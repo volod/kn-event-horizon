@@ -72,6 +72,7 @@ class ImportRun:
             self.connection,
             self.root,
             self.data_dir,
+            self.archive,
             self.source,
             collected,
             load(self.root),

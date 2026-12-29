@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self
 from pydantic import AfterValidator, Field, model_validator
 
 from kn.identity.issuers import canonicalize
+from kn.identity.tracking.blanks import Blanks
 from kn.keys.registry import Digest, derive
 from kn.keys.typed import KN_ID_FORM, ArchiveId, FetchRef, SetItemKey
 from kn.review.model import Frozen, Instant, Text, digest
@@ -233,12 +234,32 @@ class Version(Frozen):
     code_digest: Digest
     # Only fragments using a parent's link record it.
     parent_link_id: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    # What the version leaves empty: a value that arrives late needs its evidence.
+    blanks: Blanks | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def unique_fields(self) -> Self:
-        if len({item.field_id for item in self.field_hashes}) != len(self.field_hashes):
+        stated = {item.field_id: item for item in self.field_hashes}
+        if len(stated) != len(self.field_hashes):
             raise ValueError("duplicate field hashes")
+        blank = [] if self.blanks is None else [item.field_id for item in self.blanks.fields]
+        sets = {key for key, item in stated.items() if item.items is not None}
+        if len(set(blank)) != len(blank) or not sets <= set(blank) <= stated.keys():
+            raise ValueError("blanks must name each stated set and only stated fields, once")
         return self
+
+    def stated(self, field_id: str) -> FieldHash | None:
+        return next((item for item in self.field_hashes if item.field_id == field_id), None)
+
+    def holds(self, field_id: str, item_key: str | None) -> bool:
+        """Whether the version states a value for a scalar field, or a set with this member."""
+        field = self.stated(field_id)
+        if field is None:
+            return False
+        if field.items is not None:
+            return any(item.item_key == item_key for item in field.items)
+        blank = () if self.blanks is None else self.blanks.fields
+        return item_key is None and all(item.field_id != field_id for item in blank)
 
 
 class Feature(Frozen):
@@ -280,7 +301,8 @@ class Match(Frozen):
     trace: MatchTrace
 
 
-Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed"]
+# An `outdated` field of a late version has no effect, because a newer version states the field.
+Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed", "outdated"]
 
 
 class FieldChange(Frozen):
@@ -291,6 +313,8 @@ class FieldChange(Frozen):
     previous_hash: Digest | None = None
     current_hash: Digest | None = None
     item_key: SetItemKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The newer version that leaves the field or set member empty, so it supersedes a late value.
+    emptied_by: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @property
     def slot(self) -> tuple[str, str | None]:
@@ -306,9 +330,12 @@ class FieldChange(Frozen):
             "unchanged": current and self.previous_hash == self.current_hash,
             "not_stated": not current,
             "removed": previous and not current,
+            "outdated": not previous and current,
         }
         if not expected[self.change]:
             raise ValueError(f"field change {self.change} has inconsistent hashes")
+        if self.emptied_by is not None and self.change not in {"added", "changed"}:
+            raise ValueError("a newer version can empty only a value that is added or changed")
         return self
 
 

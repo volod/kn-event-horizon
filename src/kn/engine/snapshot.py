@@ -101,7 +101,9 @@ def run_snapshot(
                 raise
             report = batch.report
             journal = Journal(run.data_dir)
-            loaded = load_records(connection, journal, batch.groups, contracts, restoring=restoring)
+            loaded = load_records(
+                connection, journal, run.archive, batch.groups, contracts, restoring=restoring
+            )
             _report_left_out(report, loaded.left_out)
             metrics.record_count = batch.records - len(loaded.left_out)
             metrics.quarantine_count = len(report.quarantined)

@@ -76,6 +76,7 @@ CREATE TABLE evidence.claim_evidence_status (
 	claim_key UUID NOT NULL,
 	record_id UUID NOT NULL,
 	source_version_id BYTEA NOT NULL,
+	change_set_id BYTEA,
 	field_id TEXT NOT NULL,
 	source_item_key UUID,
 	archive_record_id UUID,
@@ -85,6 +86,7 @@ CREATE TABLE evidence.claim_evidence_status (
 	CONSTRAINT ck_claim_evidence_status_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_claim_evidence_status_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
 	CONSTRAINT ck_claim_evidence_status_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_claim_evidence_status_change_set_id_key CHECK (change_set_id IS NULL OR (octet_length(change_set_id) = 32) IS true),
 	CONSTRAINT ck_claim_evidence_status_source_item_key_key CHECK (source_item_key IS NULL OR (get_byte(uuid_send(source_item_key), 8) & 192 = 128 AND get_byte(uuid_send(source_item_key), 6) >> 4 = 8 AND (get_byte(uuid_send(source_item_key), 0) << 4) | (get_byte(uuid_send(source_item_key), 1) >> 4) IN (514)) IS true),
 	CONSTRAINT ck_claim_evidence_status_archive_record_id_key CHECK (archive_record_id IS NULL OR (get_byte(uuid_send(archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(archive_record_id), 6) >> 4 = 5) IS true),
 	CONSTRAINT ck_claim_evidence_status_status_enum CHECK (status IN ('available', 'evidence_tombstoned')),
@@ -416,6 +418,8 @@ COMMENT ON COLUMN evidence.claim_evidence_status.claim_key IS 'Stable claim key,
 COMMENT ON COLUMN evidence.claim_evidence_status.record_id IS 'Source record identity';
 
 COMMENT ON COLUMN evidence.claim_evidence_status.source_version_id IS 'Source record version that made the claim';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.change_set_id IS 'Identity change set that produced the claim, when tracked';
 
 COMMENT ON COLUMN evidence.claim_evidence_status.field_id IS 'Stable field identifier';
 

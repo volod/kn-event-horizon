@@ -65,6 +65,10 @@
             "role": "version_digest"
           },
           {
+            "path": "/*/emptied_by",
+            "role": "event_identity"
+          },
+          {
             "path": "/*/field_id",
             "role": "logical_id"
           }
@@ -75,7 +79,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "bd527b4f19a0a53be9cb44605ed186504bcc59b053abe98123a7ed7f5b24fac6",
+  "kn.contractDigest": "e9403b0493f9ce80a450f14447b9aa906bc649affdc80f3ef858875903b54cac",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -42,6 +42,15 @@ def view(fixture: Fixture, reference: str, **options: Any) -> dict[str, Any]:
     return lineage(fixture.journal.state(), fixture.rows, reference, **options)
 
 
+def _claimed_for(versions: dict[str, Any], change_set_id: str) -> set[str]:
+    """The version of a change set, and those that empty its late values."""
+    (maker,) = (
+        item for item in versions.values() if item["change_set"]["change_set_id"] == change_set_id
+    )
+    changes = maker["change_set"]["changes"]
+    return {maker["version_id"], *(item["emptied_by"] for item in changes if "emptied_by" in item)}
+
+
 def assert_complete(result: dict[str, Any]) -> None:
     """Every fact, claim and confirmation reaches its version, change set and archive record."""
     versions = {
@@ -58,7 +67,7 @@ def assert_complete(result: dict[str, Any]) -> None:
             assert key in claims
     for claim in claims.values():
         version = versions[claim["source_version_id"]]
-        assert version["change_set"]["change_set_id"] == claim["change_set_id"]
+        assert claim["source_version_id"] in _claimed_for(versions, claim["change_set_id"])
         archive = evidence[claim["evidence_id"]]["archive_record_id"]
         assert archive == version["archive_record_id"]
         assert claim["fetch_id"] == version["fetch_id"]

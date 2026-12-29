@@ -72,6 +72,17 @@ def test_an_emptied_field_under_another_condition_set_still_needs_review() -> No
     assert [item.kind for item in held.selection.items] == ["empty_claim"]
 
 
+def test_a_field_that_is_emptied_again_in_another_context_still_holds_its_value() -> None:
+    """The second empty statement supersedes the first one, which has no value of its own."""
+    first = stated(MAKER, "1300", conditions=COLD)
+    blank = {"kind": "missing", "reason": "source_empty"}
+    empty = _next(first, T0 + STEP, change_kind="emptied", value=blank, original_value="")
+    again = _next(empty, T0 + 2 * STEP, conditions={}, original_value="-", change_kind="emptied")
+    held = _facts([first, empty, again])['{"temperature_c":25}'][-1]
+    assert held.fact.claim_key == first.key and held.fact.knowledge_to is None
+    assert [item.kind for item in held.selection.items] == ["empty_claim"]
+
+
 def test_decisions_about_other_claims_replay_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     claims = [stated(MAKER, "1250", at=T0), stated(MAKER_TWO, "1300", at=T0 + STEP)]
     other = Reviews(

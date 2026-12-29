@@ -6,13 +6,13 @@ from collections.abc import Iterator
 from datetime import datetime
 from typing import Literal, Self
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import Field, model_validator
 
 from kn.evidence.model import Evidence
-from kn.evidence.records import SourceString, Time, validity
 from kn.evidence.values import Missing, TextValue, Value
-from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind, RevisionKind
+from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind
 from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
+from kn.identity.tracking.blanks import Blank, Blanks, Citation, Stated
 from kn.keys.registry import Digest, derive, fits_key
 from kn.keys.typed import ArchiveId, FetchRef
 from kn.review.model import Frozen, Instant, Text, digest
@@ -24,23 +24,13 @@ _NUMERIC = re.compile(r"[0-9]+")
 _TIMES = {"event", "published", "valid_from", "valid_to"}
 
 
-class Reading(Frozen):
+class Reading(Stated):
     """Mapped evidence for a scalar field or one set member."""
 
     value: Value | None = None
-    original_value: SourceString | None = None
-    original_unit: Text | None = None
-    conditions: dict[str, JsonValue] = Field(default_factory=dict)
-    locator: Text
-    event: Time | None = None
-    published: Time | None = None
-    valid_from: Time | None = None
-    valid_to: Time | None = None
-    revision_kind: RevisionKind | None = None
 
     @model_validator(mode="after")
     def _tracker_owns_empty(self) -> Self:
-        validity(self.valid_from, self.valid_to)
         if isinstance(self.value, Missing) and self.value.reason == "source_empty":
             raise ValueError("state an empty field with a null value; tracking records it")
         if isinstance(self.value, TextValue) and not self.value.text.strip():
@@ -111,13 +101,6 @@ def _claim_texts(reading: Reading) -> Iterator[str]:
         for name, column in reading.value.columns().items():
             if isinstance(column, str) and name != "value_text":
                 yield column
-
-
-class Citation(Frozen):
-    origin_uri: Text
-    captured_at: Instant
-    curator: Text
-    source_id: Text | None = None
 
 
 class Delivery(Frozen):
@@ -228,6 +211,27 @@ class Delivery(Frozen):
             archive_record_id=self.archive_record_id,
             code_digest=self.code_digest,
             parent_link_id=parent_link_id,
+            blanks=self._blanks(),
+        )
+
+    def _blanks(self) -> Blanks | None:
+        fields = [
+            Blank(**item.model_dump(exclude={"value"}))
+            for item in self.statements
+            if item.value is None
+        ]
+        fields += [Blank(field_id=group.field_id, locator=group.locator) for group in self.sets]
+        if not fields:
+            return None
+        return Blanks(
+            origin_uri=self.origin_uri,
+            locator_kind=self.locator_kind,
+            rights=self.rights,
+            contract_digest=self.contract_digest,
+            assertion_type=self.assertion_type,
+            evidence_class=self.evidence_class,
+            citation=self.citation,
+            fields=tuple(sorted(fields, key=lambda item: item.field_id)),
         )
 
     def evidence(self, locator: str, recorded_at: Instant) -> Evidence:

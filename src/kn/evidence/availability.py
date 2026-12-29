@@ -24,6 +24,8 @@ class ClaimEvidenceStatus(Record):
     claim_key: ClaimKey
     record_id: RecordKey
     source_version_id: Digest
+    # A version makes a second claim for a field when it empties a value that arrived late.
+    change_set_id: Digest | None
     field_id: Text
     source_item_key: SetItemKey | None
     archive_record_id: RecordID | None = None
@@ -45,6 +47,7 @@ class ClaimEvidenceStatus(Record):
             claim_key=claim.key,
             record_id=claim.record_id,
             source_version_id=claim.source_version_id,
+            change_set_id=claim.change_set_id,
             field_id=claim.field_id,
             source_item_key=claim.source_item_key,
         )

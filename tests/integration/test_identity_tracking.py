@@ -93,7 +93,7 @@ def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
     assert seen[RECORD.record_id] == T0 + timedelta(hours=4)
     assert seen[other.record_id] == T0 + timedelta(hours=5)
     assert _count(connection, identity["identity.source_versions"]) == 5
-    assert _count(connection, identity["identity.change_sets"]) == 4
+    assert _count(connection, identity["identity.change_sets"]) == 5
 
     # Check the deferred claim and evidence references before rebuilding in this transaction.
     names = tuple(

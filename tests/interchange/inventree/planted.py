@@ -5,6 +5,7 @@ from typing import Any
 
 import sqlalchemy as sa
 
+from kn.archive import Archive
 from kn.engine.loader import load_records
 from kn.engine.mapping.model import MappedRecord
 from kn.engine.profile import deployed_contracts
@@ -63,7 +64,9 @@ def vendor(
     mapped = MappedRecord("/", class_id, observation, delivery)
     journal = Journal(profile.data_dir)
     with engine.begin() as connection:
-        load_records(connection, journal, [(match, [mapped])], deployed_contracts())
+        load_records(
+            connection, journal, Archive.configured(), [(match, [mapped])], deployed_contracts()
+        )
     owner = journal.state().link_owner(record)
     assert owner is not None
     return owner

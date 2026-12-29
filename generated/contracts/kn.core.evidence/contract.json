@@ -370,6 +370,7 @@
               "evidence.claim_evidence_status.claim_key",
               "evidence.claim_evidence_status.record_id",
               "evidence.claim_evidence_status.source_version_id",
+              "evidence.claim_evidence_status.change_set_id",
               "evidence.claim_evidence_status.field_id",
               "evidence.claim_evidence_status.source_item_key",
               "evidence.claim_evidence_status.archive_record_id",
@@ -482,6 +483,27 @@
           "physicalType": "bytea",
           "primaryKey": false,
           "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.change_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
+            }
+          ],
+          "description": "Identity change set that produced the claim, when tracked",
+          "logicalType": "string",
+          "name": "change_set_id",
+          "physicalType": "bytea",
+          "primaryKey": false,
+          "required": false
         },
         {
           "customProperties": [

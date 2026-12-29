@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "dddffa30b10060f400e85af79aa2d44ad7fd9f43224449e6bc97f346601c8400",
+        "contract_digest": "f3fc30d84749014a5b7cb4974c9f126f7eebd9d5a60aa31b9ab94dd40b3e39c9",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -680,6 +680,17 @@
               "name": "source_version_id"
             },
             {
+              "description": "Identity change set that produced the claim, when tracked",
+              "meta": {
+                "fieldId": "evidence.claim_evidence_status.change_set_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
+              },
+              "name": "change_set_id"
+            },
+            {
               "description": "Stable field identifier",
               "meta": {
                 "fieldId": "evidence.claim_evidence_status.field_id",
@@ -742,6 +753,7 @@
                 "evidence.claim_evidence_status.claim_key",
                 "evidence.claim_evidence_status.record_id",
                 "evidence.claim_evidence_status.source_version_id",
+                "evidence.claim_evidence_status.change_set_id",
                 "evidence.claim_evidence_status.field_id",
                 "evidence.claim_evidence_status.source_item_key",
                 "evidence.claim_evidence_status.archive_record_id",

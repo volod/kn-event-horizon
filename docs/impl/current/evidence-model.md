@@ -18,7 +18,7 @@ labels retain their meanings and grant no human timestamp.
 
 The registered `kn.core.evidence` ODCS contract,
 [`resources/evidence/claims/1.0.0.json`](../../../src/kn/contracts/resources/evidence/claims/1.0.0.json),
-shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 159
+shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 160
 fields at development version `1.0.0`.
 `make contract-compile` writes its reviewed artifacts under
 [`generated/contracts/kn.core.evidence/`](../../../generated/contracts/kn.core.evidence/docs/contract.md).
@@ -27,7 +27,7 @@ fields at development version `1.0.0`.
 | --- | --- | --- |
 | `evidence_records` | `evidence_id` | Source, fetch and archive record IDs, redacted origin URI, fetch time, locator kind and locator, rights, licensed excerpt, code and contract digests, curator |
 | `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, optional `revision_kind` (`correction` or `scheduled`), decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
-| `claim_evidence_status` | `claim_key` | Claim identity, source record and version, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
+| `claim_evidence_status` | `claim_key` | Claim identity, source record and version, change set, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
 | `claim_confirmations` | `confirmation_id` | Re-observation of an unchanged claim: source version, evidence, fetch, observed time |
 | `aliases` | `alias_id` | Weak alias with language, normalized key and normalizer, citing its claim; not unique |
 | `text_translations` | `translation_id` | Derived translation of a text claim with method and provenance; one per language |
@@ -259,6 +259,8 @@ outranks nor agrees with, so an equal-rank retraction never settles a conflict a
 newest revision never brings back an older one silently; under `allow_clear` such a retraction
 takes effect and the leader stands. A rejected empty claim restores its predecessor without
 review. An empty claim is ignored when the leader outranks or agrees with the value it retracts.
+A source that states the field empty again, for example under other conditions, still retracts the
+same value.
 
 The optional `kn.updatePolicy` member `highImpact` marks rule-6 fields. Their value needs a
 primary claim or an accepted review; otherwise the fact is `review_pending` with a `high_impact`
@@ -604,6 +606,9 @@ Each entry names the open task that owns it.
 - `kn review decide` and `kn review replay` refresh every subject whose field declares a policy. A
   subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
   unrelated decisions. The planned task `performance-gate` measures it against a budget.
+- A confirmation does not move the observed time by which selection ranks a claim, so a price that its
+  source repeated today can lose against an older one of another source. The planned task
+  `declared-order-results` owns this.
 - When a corrected value is withdrawn, the live facts have no value, as the
   [specification](../../design/spec.md#selection-at-a-valid-time) states, but a rebuild makes the
   replaced value current again. `kn lineage` and `kn review list` still show the content of a withdrawn

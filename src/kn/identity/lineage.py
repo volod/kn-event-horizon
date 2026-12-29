@@ -264,8 +264,13 @@ def _claim_gaps(state: State, claims: list[dict[str, Any]]) -> Iterator[dict[str
         if version is None or version.record.record_id != row["record_id"]:
             yield gap("claim_version_missing", key)
         change_set = row["change_set_id"]
-        if change_set is not None and (
-            state.changes.get(change_set) is None
-            or state.changes[change_set].version_id != row["source_version_id"]
-        ):
+        if change_set is not None and not _made_by(state, change_set, row["source_version_id"]):
             yield gap("claim_change_set_missing", key)
+
+
+def _made_by(state: State, change_set_id: str, version_id: str) -> bool:
+    """Whether a change set claims for a version: its own, or one that empties its late values."""
+    made = state.changes.get(change_set_id)
+    return made is not None and (
+        made.version_id == version_id or any(item.emptied_by == version_id for item in made.changes)
+    )

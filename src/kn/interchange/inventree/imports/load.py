@@ -6,6 +6,7 @@ from pathlib import Path
 
 from sqlalchemy.engine import Connection
 
+from kn.archive import Archive
 from kn.contracts.model import Contract
 from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import MappedRecord
@@ -47,6 +48,7 @@ def load_import(
     connection: Connection,
     root: Path,
     data_dir: Path,
+    archive: Archive,
     source: InstanceSource,
     collected: Collected,
     contract: InterchangeContract,
@@ -75,7 +77,7 @@ def load_import(
         before=before,
     )
     records = list(ClaimBuilder(collected, matcher, builder, load_dictionary(root)).records())
-    loaded = load_records(connection, journal, _groups(profiles, records), contracts)
+    loaded = load_records(connection, journal, archive, _groups(profiles, records), contracts)
     classify(
         connection,
         root,

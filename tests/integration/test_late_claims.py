@@ -1,7 +1,7 @@
 """Claims that arrive after later or simultaneous ones replace only the versions they explain."""
 
 from datetime import timedelta
-from itertools import product
+from itertools import permutations, product
 from pathlib import Path
 
 import pytest
@@ -15,7 +15,7 @@ from kn.evidence.projection import Version, history
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables, record
 from kn.identity.journal import Journal
-from kn.identity.model import SourceKey
+from kn.identity.model import Merge, SourceKey
 from kn.identity.tracking.delivery import Statement
 from kn.review.facts import refresh
 from tests.evidence.selection_fixtures import (
@@ -31,8 +31,12 @@ from tests.evidence.selection_fixtures import (
     stated,
 )
 from tests.identity.tracking_fixtures import delivery, link
+from tests.integration.stated_records import organization
+from tests.integration.stated_source import CONTRACT, evidence_rows, ready_source
+from tests.integration.test_identity_effects import TWIN, _change, _named
 from tests.integration.test_identity_tracking import _track
 from tests.integration.test_review_refresh import _contract
+from tests.interchange.builders import ORG
 from tests.sample_keys import archive_id
 
 HOUR = timedelta(hours=1)
@@ -151,3 +155,39 @@ def test_a_value_moved_to_other_conditions_at_one_instant_leaves_no_old_fact(
         refresh(connection, identity, (_contract(),), arrived=arrived)
     (fact,) = _rows(connection)["canonical_facts"]
     assert (fact["conditions_json"], fact["knowledge_to"]) == ('{"temperature_c":85}', None)
+
+
+@pytest.mark.parametrize("order", tuple(permutations(range(3))))
+def test_every_order_of_an_emptied_record_gives_one_fact_for_the_survivor_and_a_rebuild(
+    seeded_connection: Connection,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    order: tuple[int, ...],
+) -> None:
+    """A record states a name, then another one, then none. Its object is merged in between."""
+    source = ready_source(seeded_connection, monkeypatch, tmp_path)
+    names = [
+        _named(TWIN, name, f"2026-03-0{day}T00:00:00Z") for day, name in enumerate(("A", "B"), 1)
+    ]
+    emptied = _named(TWIN, "", "2026-03-03T00:00:00Z")
+    del emptied["fields"][0]["value"]
+    emptied["fields"][0] |= {"change": "emptied", "missing_reason": "source_empty"}
+    versions = [*names, emptied]
+    source.load({**organization(CONTRACT), "kn_id": ORG, "fields": []})
+    for index in order[:2]:
+        source.load(versions[index])
+    _change(source, Merge(kn_id=TWIN, survivor=ORG))
+    source.load(versions[order[2]])
+    assert source.deliver(source.deliveries[-1]) == 0, "a repeated delivery adds nothing"
+    source.deliveries.pop()
+
+    stored = evidence_rows(source.connection)
+    claims = {row["claim_key"]: row for row in stored["claims"]}
+    replaced = {row["supersedes"] for row in claims.values()}
+    (current,) = (row for key, row in claims.items() if key not in replaced)
+    (fact,) = (row for row in stored["canonical_facts"] if row["knowledge_to"] is None)
+    assert current["missing_reason"] == "source_empty"
+    assert (fact["kn_id"], claims[fact["claim_key"]]["value_text"]) == (ORG, "B")
+    (item,) = (row for row in stored["review_items"] if row["item_id"] == fact["review_item_id"])
+    assert item["kind"] == "empty_claim" and current["claim_key"] in item["candidates_json"]
+    source.rebuilds_give(stored, times=2)

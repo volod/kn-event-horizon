@@ -1,4 +1,4 @@
-"""A late version and an omitted field, traced from claims through the selected fact to archives."""
+"""A late version and the field that only it states newest, traced through facts to archives."""
 
 from dataclasses import dataclass
 from datetime import timedelta
@@ -29,6 +29,8 @@ from tests.identity.tracking_fixtures import (
 )
 from tests.sample_keys import archive_id
 
+NO_RIGHTS = Audience(rights=frozenset())
+
 
 @dataclass(frozen=True)
 class Tracked:
@@ -41,7 +43,7 @@ class Tracked:
 
 @pytest.fixture
 def late(tmp_path: Path) -> Tracked:
-    """Version 3 omits the package, version 2 arrives late, and version 3 is seen again."""
+    """Version 3 omits the package, which the late version 2 changes. Version 3 is seen again."""
     journal, kn_id = linked_journal(tmp_path)
     claims = MemoryClaims()
     tracked = [
@@ -62,15 +64,16 @@ def _versions(journal: Journal) -> dict[str, str]:
     return {state.versions[key].version: key for key in state.record_versions[RECORD.record_id]}
 
 
-def test_a_late_version_and_an_omitted_field_keep_the_current_claims(late: Tracked) -> None:
+def test_a_late_version_claims_only_the_field_that_the_newer_one_omits(late: Tracked) -> None:
     assert late.outcomes == ("current", "current", "history", "seen")
     current = late.claims.current()
     versions = _versions(late.journal)
     assert {field: claim.source_version_id for field, claim in current.items()} == {
         PRICE: versions["3"],
-        PACKAGE: versions["1"],
+        PACKAGE: versions["2"],
     }
-    assert versions["2"] not in {claim.source_version_id for claim in late.claims.claims.values()}
+    made = [item for item in late.claims.claims.values() if item.source_version_id == versions["2"]]
+    assert [item.field_id for item in made] == [PACKAGE]
 
 
 def test_the_selected_facts_trace_to_their_archives_and_keep_the_late_version(
@@ -86,13 +89,46 @@ def test_the_selected_facts_trace_to_their_archives_and_keep_the_late_version(
     }
     (record,) = (item for item in result["records"] if item["record_id"] == RECORD.record_id)
     versions = {item["version"]: item for item in record["versions"]}
-    assert versions["2"]["change_set"] is None
+    changes = {item["field_id"]: item["change"] for item in versions["2"]["change_set"]["changes"]}
+    assert changes == {PRICE: "outdated", PACKAGE: "changed"}
     assert versions["2"]["archive_record_id"] == archive_id("warc:3")
     assert [item["archive_record_id"] for item in versions["3"]["sightings"]] == [
         archive_id("warc:4")
     ]
     assert [row["claim_key"] for row in result["confirmations"]] == [current[PRICE].key]
     assert record["last_seen"] == "2026-04-01T12:00:00Z"
+
+
+def test_a_claim_that_empties_a_late_value_traces_to_both_versions(tmp_path: Path) -> None:
+    """Version 2 empties the package. The late version 1 brings the value that it emptied."""
+    journal, kn_id = linked_journal(tmp_path)
+    claims = MemoryClaims()
+    conditions = {"note": "restricted remark"}
+    empty = package(None).model_copy(update={"conditions": conditions})
+    newer = delivery(price("1"), empty, fetch=1, ordering="version", version="2")
+    track(journal, claims, newer)
+    late = delivery(package("SOT-23"), fetch=2, ordering="version", version="1")
+    _, rows, _ = track(journal, claims, late)
+    result = lineage(
+        journal.state(), MemoryRows((*rows, *facts(journal, claims))), kn_id, field_id=PACKAGE
+    )
+    assert_complete(result)
+    versions = _versions(journal)
+    assert {row["change_kind"]: row["source_version_id"] for row in result["claims"]} == {
+        "added": versions["1"],
+        "emptied": versions["2"],
+    }
+    (record,) = result["records"]
+    (change,) = (
+        change
+        for version in record["versions"]
+        if version["version_id"] == versions["1"]
+        for change in version["change_set"]["changes"]
+    )
+    assert change["emptied_by"] == versions["2"]
+    # What the version leaves empty shows only through its claims, which have rights.
+    restricted = lineage(journal.state(), MemoryRows(rows), kn_id, audience=NO_RIGHTS)
+    assert restricted["claims"] == [] and "restricted remark" not in str(restricted)
 
 
 def _split_parent(journal: Journal, kn_id: str) -> None:
@@ -134,7 +170,7 @@ def test_a_fragment_claim_follows_its_parent_link_to_one_split_successor(
     assert source["versions"][0]["parent_link_id"] == parent_link_id
     assert parent_link_id in {link["link_id"] for link in first["links"]}
     assert second["claims"] == second["facts"] == []
-    restricted = lineage(state, rows, S1, audience=Audience(rights=frozenset()))
+    restricted = lineage(state, rows, S1, audience=NO_RIGHTS)
     assert restricted["claims"] == restricted["gaps"] == []
     assert restricted["withheld"]["claims"] == 2
 

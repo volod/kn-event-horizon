@@ -7,7 +7,8 @@ from typing import Any
 from kn.archive.model import Metadata
 from kn.identity.matching.observe import Observation
 from kn.identity.model import SourceKey
-from kn.identity.tracking.delivery import Citation, Delivery
+from kn.identity.tracking.blanks import Citation
+from kn.identity.tracking.delivery import Delivery
 
 
 @dataclass(frozen=True, slots=True)

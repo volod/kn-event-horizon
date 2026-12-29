@@ -1,5 +1,14 @@
 {
   "$defs": {
+    "AssertionType": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string"
+    },
     "Assignment": {
       "additionalProperties": false,
       "properties": {
@@ -82,6 +91,180 @@
       "title": "Attribute",
       "type": "object"
     },
+    "Blank": {
+      "additionalProperties": false,
+      "description": "A field that the source stated empty, or a set, which leaves every other member out.",
+      "properties": {
+        "original_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Original Value"
+        },
+        "original_unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Original Unit"
+        },
+        "conditions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Conditions",
+          "type": "object"
+        },
+        "locator": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Locator",
+          "type": "string"
+        },
+        "event": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "published": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "revision_kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RevisionKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "field_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Field Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "locator",
+        "field_id"
+      ],
+      "title": "Blank",
+      "type": "object"
+    },
+    "Blanks": {
+      "additionalProperties": false,
+      "description": "The empty statements of one version and the evidence that they share.",
+      "properties": {
+        "origin_uri": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Origin Uri",
+          "type": "string"
+        },
+        "locator_kind": {
+          "$ref": "#/$defs/LocatorKind"
+        },
+        "rights": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rights",
+          "type": "string"
+        },
+        "contract_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Contract Digest",
+          "type": "string"
+        },
+        "assertion_type": {
+          "$ref": "#/$defs/AssertionType"
+        },
+        "evidence_class": {
+          "$ref": "#/$defs/EvidenceClass"
+        },
+        "citation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Citation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/Blank"
+          },
+          "minItems": 1,
+          "title": "Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "origin_uri",
+        "locator_kind",
+        "rights",
+        "contract_digest",
+        "assertion_type",
+        "evidence_class",
+        "fields"
+      ],
+      "title": "Blanks",
+      "type": "object"
+    },
     "Candidate": {
       "additionalProperties": false,
       "properties": {
@@ -147,6 +330,49 @@
       "title": "ChangeSet",
       "type": "object"
     },
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "origin_uri": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Origin Uri",
+          "type": "string"
+        },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "curator": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Curator",
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        }
+      },
+      "required": [
+        "origin_uri",
+        "captured_at",
+        "curator"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
     "ClassStated": {
       "additionalProperties": false,
       "description": "A linked record states a class that its object did not have from this record.",
@@ -180,6 +406,15 @@
       ],
       "title": "ClassStated",
       "type": "object"
+    },
+    "EvidenceClass": {
+      "enum": [
+        "primary",
+        "secondary",
+        "derived",
+        "extracted_candidate"
+      ],
+      "type": "string"
     },
     "Feature": {
       "additionalProperties": false,
@@ -261,7 +496,8 @@
             "unchanged",
             "emptied",
             "not_stated",
-            "removed"
+            "removed",
+            "outdated"
           ],
           "title": "Change",
           "type": "string"
@@ -304,6 +540,19 @@
           ],
           "default": null,
           "title": "Item Key"
+        },
+        "emptied_by": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emptied By"
         }
       },
       "required": [
@@ -443,6 +692,7 @@
       "title": "ItemHash",
       "type": "object"
     },
+    "JsonValue": {},
     "Link": {
       "additionalProperties": false,
       "properties": {
@@ -546,6 +796,15 @@
       ],
       "title": "Link",
       "type": "object"
+    },
+    "LocatorKind": {
+      "enum": [
+        "json_pointer",
+        "row",
+        "page",
+        "offset"
+      ],
+      "type": "string"
     },
     "Match": {
       "additionalProperties": false,
@@ -863,6 +1122,13 @@
       "title": "Retire",
       "type": "object"
     },
+    "RevisionKind": {
+      "enum": [
+        "correction",
+        "scheduled"
+      ],
+      "type": "string"
+    },
     "Seen": {
       "additionalProperties": false,
       "description": "A later fetch of an already recorded version with identical content.",
@@ -975,6 +1241,38 @@
       "title": "Split",
       "type": "object"
     },
+    "Time": {
+      "additionalProperties": false,
+      "description": "A UTC instant with its precision; a year-precise date keeps its stated precision.",
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "precision": {
+          "$ref": "#/$defs/TimePrecision"
+        }
+      },
+      "required": [
+        "at",
+        "precision"
+      ],
+      "title": "Time",
+      "type": "object"
+    },
+    "TimePrecision": {
+      "enum": [
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "subsecond"
+      ],
+      "type": "string"
+    },
     "Unlink": {
       "additionalProperties": false,
       "properties": {
@@ -1084,6 +1382,17 @@
           ],
           "default": null,
           "title": "Parent Link Id"
+        },
+        "blanks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Blanks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

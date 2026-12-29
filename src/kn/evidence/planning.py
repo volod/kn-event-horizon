@@ -135,8 +135,13 @@ def _leader(candidates: list[Candidate], policy: UpdatePolicy) -> Assessed | Non
 def _predecessor(
     empty: Assessed, known: dict[str, Claim], policy: UpdatePolicy, context: Context
 ) -> list[Assessed]:
-    """The value an empty claim may not clear without review stays a candidate."""
+    """The value an empty claim may not clear without review stays a candidate.
+
+    A source that states the field empty again, in another context, still empties the same value.
+    """
     claim = known.get(empty.claim.supersedes or "")
+    while claim is not None and claim.change_kind == "emptied":
+        claim = known.get(claim.supersedes or "")
     if claim is None:
         return []
     items = assess([claim], policy, context)

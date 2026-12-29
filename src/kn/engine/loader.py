@@ -6,7 +6,9 @@ from datetime import datetime
 
 from sqlalchemy.engine import Connection
 
+from kn.archive import Archive
 from kn.contracts.model import Contract
+from kn.engine.claim_withdrawals import withdraw_cited
 from kn.engine.decisions import LeftOut, Recorded
 from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
 from kn.engine.mapping.model import MappedRecord, RelationRef
@@ -45,6 +47,7 @@ class Loaded:
 def load_records(
     connection: Connection,
     journal: Journal,
+    archive: Archive,
     groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
     contracts: Sequence[Contract],
     *,
@@ -71,18 +74,17 @@ def load_records(
     state = journal.state()
     left_out = recorded.left_out(state)
     unresolved = 0
-    arrived: set[str] = set()
-    touched: set[tuple[str, str]] = set()
+    claims: list[Claim] = []
     for item in mapped:
         if id(item) in left_out:
             continue
         delivery, missing = _with_relations(state, item)
         unresolved += missing
         receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
-        for row in receipt.rows:
-            if isinstance(row, Claim):
-                arrived.add(row.key)
-                touched.add((row.kn_id, row.field_id))
+        claims += (row for row in receipt.rows if isinstance(row, Claim))
+    withdraw_cited(connection, archive, claims)
+    arrived = {claim.key for claim in claims}
+    touched = {(claim.kn_id, claim.field_id) for claim in claims}
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
     return Loaded(len(arrived), unresolved, tuple(left_out.values()))
 

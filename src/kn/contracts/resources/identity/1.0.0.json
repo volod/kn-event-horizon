@@ -359,6 +359,26 @@
                   "role": "version_digest"
                 },
                 {
+                  "path": "/payload/changes/*/emptied_by",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/payload/blanks/contract_digest",
+                  "role": "integrity_digest"
+                },
+                {
+                  "path": "/payload/blanks/citation/curator",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/blanks/citation/source_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/blanks/fields/*/field_id",
+                  "role": "logical_id"
+                },
+                {
                   "path": "/evidence",
                   "role": "native_id"
                 },
@@ -2436,6 +2456,10 @@
                 {
                   "path": "/*/current_hash",
                   "role": "version_digest"
+                },
+                {
+                  "path": "/*/emptied_by",
+                  "role": "event_identity"
                 },
                 {
                   "path": "/*/field_id",

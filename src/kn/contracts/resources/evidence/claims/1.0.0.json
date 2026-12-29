@@ -437,6 +437,27 @@
           "description": "Source record version that made the claim"
         },
         {
+          "name": "change_set_id",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.change_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
+            }
+          ],
+          "description": "Identity change set that produced the claim, when tracked"
+        },
+        {
           "name": "field_id",
           "logicalType": "string",
           "required": true,
@@ -542,6 +563,7 @@
               "evidence.claim_evidence_status.claim_key",
               "evidence.claim_evidence_status.record_id",
               "evidence.claim_evidence_status.source_version_id",
+              "evidence.claim_evidence_status.change_set_id",
               "evidence.claim_evidence_status.field_id",
               "evidence.claim_evidence_status.source_item_key",
               "evidence.claim_evidence_status.archive_record_id",

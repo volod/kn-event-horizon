@@ -34,7 +34,10 @@ keeps one view of evidence per record. Tests compare both schemas with their Pyt
 Partial-update tracking appends a version and its change set, or a `record_seen` sighting of an
 already recorded version in a later fetch. Each field change's hashes must agree with its class:
 `added` has only a current hash, `changed` and `emptied` have two different hashes, `unchanged`
-has two equal hashes, `removed` has only a previous hash, and `not_stated` has no current hash.
+has two equal hashes, `removed` has only a previous hash, `not_stated` has no current hash, and
+`outdated` has only the current hash of its field. An `added` or `changed` value of a late version can
+name the newer version that leaves it empty in `emptied_by`. A version records its empty scalars and
+all its sets in `blanks`, with the evidence that a claim about them cites.
 A set field hash includes a sorted `items` list of member keys and their reading hashes. An
 explicit empty list records a stated empty set. Changes for individual members carry `item_key`.
 Replay matches current hashes to the version's field or member hashes and requires every stated

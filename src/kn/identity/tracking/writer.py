@@ -34,11 +34,17 @@ class SqlClaims:
         self.table = table
 
     def stored_claims(
-        self, record_id: str, field_id: str, version_id: str, item_key: str | None
+        self,
+        record_id: str,
+        field_id: str,
+        version_id: str,
+        change_set_id: str,
+        item_key: str | None,
     ) -> Sequence[str]:
         table = self.table
         query = sa.select(table.c.claim_key).where(
             table.c.source_version_id == version_id,
+            table.c.change_set_id == change_set_id,
             table.c.record_id == record_id,
             table.c.field_id == field_id,
             table.c.source_item_key == item_key,

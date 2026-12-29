@@ -90,14 +90,18 @@ class MemoryClaims:
         self.claims: dict[str, Claim] = {}
         self.confirmations: dict[str, Confirmation] = {}
 
-    def stored_claims(
-        self, record_id: str, field_id: str, version_id: str, item_key: str | None
-    ) -> list[str]:
+    def stored_claims(self, *slot: str | None) -> list[str]:
         return [
             key
             for key, item in self.claims.items()
-            if (item.record_id, item.field_id, item.source_version_id, item.source_item_key)
-            == (record_id, field_id, version_id, item_key)
+            if slot
+            == (
+                item.record_id,
+                item.field_id,
+                item.source_version_id,
+                item.change_set_id,
+                item.source_item_key,
+            )
         ]
 
     def store(self, rows: tuple[Record, ...]) -> int:
@@ -177,11 +181,14 @@ def linked_journal(data_dir: Path) -> tuple[Journal, str]:
 
 
 def track(
-    journal: Journal, claims: MemoryClaims, item: Delivery
+    journal: Journal,
+    claims: MemoryClaims,
+    item: Delivery,
+    delay: timedelta = timedelta(minutes=1),
 ) -> tuple[Tracked, tuple[Record, ...], int]:
     """The writer's sequence on a local journal: plan, validate rows, append, store."""
     with journal.locked() as locked:
         tracked, events = prepare(locked, item, actor=ACTOR)
-        rows = evidence_rows(tracked, item, claims, item.fetched_at + timedelta(minutes=1))
+        rows = evidence_rows(tracked, item, claims, item.fetched_at + delay)
         locked.append_batch(events)
     return tracked, rows, claims.store(rows)

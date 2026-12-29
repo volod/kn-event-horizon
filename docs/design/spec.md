@@ -942,13 +942,20 @@ compares every field with the record's previous version:
 | `unchanged` | Confirmation of the existing claim with the new observed time; no new claim |
 | `emptied` | New claim with missing reason `source_empty`; it changes the object only as its update policy allows |
 | `not_stated` | No effect |
+| `outdated` | No effect: the version arrived late, and a newer one states a value for the field |
 
 Each record has a `last_seen` time. A record that stops appearing keeps its claims. Those claims
 stop being confirmed and age against each field's freshness threshold, and the object is never
-deleted. An older version that arrives after a newer one is stored as history and does not become
-current. It gives a claim only for a field that no newer version of the record states or empties, so
-the values of an object do not depend on the arrival order. A fragment that carries only a weak key,
-such as a price break with a SKU, resolves through its record's existing link or its parent record.
+deleted. An older version that arrives after a newer one does not become current. It changes no field
+for which a newer version states a value. A field that no newer version states is compared like
+that of any other version. When the newer versions only leave a field or a set member empty, the late
+value becomes a claim that the newest of these empty statements supersedes at once. The review of
+the emptied field then shows the same value as after an arrival in order, and the values of an object
+do not depend on the arrival order. The identity journal keeps the evidence of each empty statement
+for this.
+
+A fragment that carries only a weak key, such as a price break with a SKU, resolves through its
+record's existing link or its parent record.
 Weak keys alone never drive scored matching. Each change set records its record version, fetch ID,
 archive record ID, and code digest. The change set decides which claims exist. The
 [update policy](#update-policy) decides the object's current value for each field.
@@ -982,7 +989,8 @@ Evaluation:
   ended class loads. Every order of arrival gives the same classes, and a new class or classification
   needs only a vocabulary row.
 - Partial-update fixtures cover a price-only record, an emptied field, a field a record omits, a
-  record that stops appearing, an identical re-delivery, and an out-of-order version.
+  record that stops appearing, an identical re-delivery, and three partial versions in every order of
+  arrival, also with an emptied field and a merged object.
 - A match record reproduces its score and probability from its stored features and profile.
 - Each calibrated class has a report with precision and recall at both thresholds.
 

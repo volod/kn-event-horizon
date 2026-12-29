@@ -62,7 +62,8 @@ opened. The batches of one source also keep their capture order, because a repla
 older than the checkpoint. A batch that the journal does not name, such as an unchanged page,
 follows the batch captured before it from the same source. If the clock was set back between two
 runs of a source, their capture order wins; the claims and facts are the same, but a review item
-that existed only between the two loads is not opened again.
+that existed only between the two loads is not opened again. A source that numbers its record versions
+is an exception, which `declared-order-results` owns: see [Known limitations](#known-limitations).
 
 A batch that was archived, but whose load stopped before the journal, is also unnamed. The first
 rebuild loads it in its capture place and records its versions, and later rebuilds replay it last.
@@ -572,6 +573,9 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
+- A rebuild stops with `E_INPUT` when a source numbers its record versions and the clock was set back
+  between two of them, because the later version replays first. The planned task
+  `declared-order-results` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed

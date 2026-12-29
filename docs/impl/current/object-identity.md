@@ -368,15 +368,15 @@ Versions of one record order by the numeric source version or the source updated
 time, then the version text that the source stated, then journal position. Under `fetch` ordering
 the version text takes no part, because it is a name that KN gave: a fetch ID, or for a package
 import a digest. Two such versions at one instant follow the journal. Under `updated` ordering, a
-stated version comes after an unversioned one. A record version holds at most one claim per field
-and set member. If the evidence tables hold several, the delivery is refused before the journal
-changes. Each field hash covers the typed value, original value, original unit, conditions and any
-stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
-and an omitted kind hash alike. An empty statement hashes alike whatever its original text. A set
-member key is a `setitem` key of its normalized typed value and conditions. Original text, unit
-conversion rule, times and locators do not affect member identity. Each set hash binds the ordered
-list of member keys and their reading hashes, so source list order has no effect. Partial versions
-compare stated fields or members with their latest claims:
+stated version comes after an unversioned one. A change set makes at most one claim of a version for
+a field or set member. If the evidence tables hold several, the delivery is refused before the
+journal changes. Each field hash covers the typed value, original value, original unit, conditions
+and any stated times with their precision. A `scheduled` revision kind is part of that hash;
+`correction` and an omitted kind hash alike. An empty statement hashes alike whatever its original
+text. A set member key is a `setitem` key of its normalized typed value and conditions. Original
+text, unit conversion rule, times and locators do not affect member identity. Each set hash binds
+the ordered list of member keys and their reading hashes, so source list order has no effect.
+Partial versions compare stated fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
@@ -386,6 +386,35 @@ compare stated fields or members with their latest claims:
 | `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
 | `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |
 | `not_stated` | Field omitted, or a scalar first stated empty with nothing to clear | None |
+| `outdated` | A field of a late version, when a newer version states a value for it | None |
+
+**Late versions.** A version is late when the declared order puts a version that arrived before it
+after it (`kn.identity.tracking.order.newer`). It gets a change set like every other version, and its
+outcome is `history`. Each of its fields has one of three results:
+
+- No newer version states the field. It is compared with the record's latest claim as above.
+- A newer version states a value for the field, or for the set member. The late one is `outdated`. A
+  late set also changes nothing when a newer version states the field as one value.
+- Every newer version that states the field leaves it, or the set member, empty. The late value is
+  `added` or `changed`, and its change names the newest of these versions as `emptied_by`. The same
+  change set makes a second claim: that version empties the value at once and cites its own
+  evidence. The object then has the current claim, the fact and the open review that it has when the
+  versions arrive in order.
+
+The newer delivery is over by then, so each `version_recorded` payload keeps its empty statements in
+`blanks`: the locator, original value, conditions and times of every scalar stated empty and of every
+set, with the origin URI, rights and classes that they share. `kn lineage` leaves `blanks` out,
+because their claims show the same content under the rights of the audience.
+
+No claim is recorded before the one that it supersedes. A version whose change set was not journaled
+has claimed nothing, so other versions ignore it until its retry, which compares it with the versions
+that arrived in between. A rebuild can replay a late version before the newer one, when the clock was
+set back between their fetches. It then writes the missing emptied claim from the journal.
+
+The two pages can be withdrawn apart. When the page of the late value is gone, a rebuild finds only the
+identity of its claim, and the replay of the newer version writes the emptied claim. When the page of
+the newer version was withdrawn before the late one arrives, its emptied claim gets a withdrawal
+receipt in the same load (`kn.engine.claim_withdrawals.withdraw_cited`), and the field has no value.
 
 For a record that formerly tracked an `accumulate` field as a scalar, its first set statement
 supersedes the scalar claim and establishes set tracking for future current versions. Replay those
@@ -400,8 +429,7 @@ version and change set. Set claims also store the member as `source_item_key` so
 confirmations address the exact claim. A delivery whose content equals the current version without a
 new source version, or a repeat of a recorded source version in another fetch, appends a
 `record_seen` event instead of a version. It advances `last_seen` and confirms the current claims. A
-version that orders before the current one is kept as history: it records its hashes and advances
-`last_seen`, but has no change set, claims or confirmations. A record that stops appearing keeps its
+sighting of an older version only advances `last_seen`. A record that stops appearing keeps its
 claims, its `last_seen` stops advancing and nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
@@ -424,8 +452,9 @@ successor does not count. Lineage and [fact refresh](evidence-model.md#fact-proj
 placement.
 
 Replay checks that change-set hashes are consistent with their class and match their version's
-field or member hashes. It requires every stated member to have a matching change and validates
-sightings against known versions and fetches.
+field or member hashes. It requires every stated member to have a matching change, or its set to be
+outdated. A version named by `emptied_by` must belong to the same record, have a change set, state the
+field and hold no value for it. Replay also validates sightings against known versions and fetches.
 `kn.identity.tracking.changes.prepare` plans a delivery against a locked journal without writing.
 
 ## Durable journal and minting
@@ -548,41 +577,48 @@ pass `rebuild(connection, data_dir=path)`. Rebuild takes the identity lock befor
 a replay or seed failure restores the complete previous SQL state. Raw replay remains planned.
 
 `tests/identity/` covers every event kind, invalid transitions, namespace validity, typed schemas,
-profile structure, source key preservation, the review decision of each change, terminal authorization,
-journal damage, retries and concurrent minting. `test_minting.py` covers exact milliseconds, refused
-instants, distinct IDs within one millisecond and unchanged replay of existing IDs.
-`tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
-database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending replay,
-malformed-log rebuild rollback, SQL/log disagreement and the partial index.
-`tests/integration/test_identity_lifecycle*.py` check CLI writes, the refusal of disjoint classes, interrupted
-appends, stale requests and repeat rebuilds with the original decision IDs. `make test-bilingual`
-compares identity lookups and command help with the English goldens. `tests/identity/test_match*.py`
-cover the labeled match fixtures, profile safety, comparators, exact and scored precedence, retries
-and concurrent writes. `test_match_order.py` submits the organization, part and variant fixtures in
-every order and compares objects and decision counts, and checks late observations, an identifier
-seen before or between its holders, and the discriminator veto. `test_object_classes.py` and
-`tests/integration/test_entity_classes.py` submit records of three classes in every order and check
-ended classes, merges, splits and a rebuild. `test_match_registry.py` covers
-per-record views after merges, splits and identifier links. `test_input_producers.py` fails when a
-field of an identity input has no production code that gives it. The
-PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
-receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
-match, then compares every identity row and review decision across two rebuilds and a schema drop.
-It also refuses a lifecycle mutation while a match batch is incomplete. `tests/identity/test_replay_scale.py`
-fails when [replay or row projection](#replay-and-projection-scale-check) grows faster than the
-history. `tests/identity/test_tracking*.py` cover every change class,
-partial, emptied, omitted and first-empty fields, records that stop appearing, identical
-re-deliveries, late versions, numeric and updated ordering, fragments, retries, interrupted
-versions, reruns after a merge, mapping inputs and replay checks.
-`tests/integration/test_identity_tracking.py` tracks a delivery sequence through PostgreSQL after a
-rolled-back first attempt, checks current claims, confirmations, `last_seen` and change-set rows,
-and compares identity rows after a schema drop and rebuild. `tests/identity/test_lineage*.py` check
-complete chains to archive record IDs for every fixture object, a late version and an omitted field
-through the selected fact, a fragment claim after a split, a merged ID against its survivor, a
-partial update with a sighting, a two-source conflict, split successors, withheld claims, facts,
-excerpts, attributes and match features, qualified and ambiguous identifiers, reported gaps, and the
-CLI refusals before any database access. `tests/e2e/test_lineage_cli.py` compares four lookups with
-the [English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
+profile structure, source key preservation, the review decision of each change, terminal
+authorization, journal damage, retries and concurrent minting. `test_minting.py` covers exact
+milliseconds, refused instants, distinct IDs within one millisecond and unchanged replay of existing
+IDs. `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay,
+complete database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending
+replay, malformed-log rebuild rollback, SQL/log disagreement and the partial index.
+`tests/integration/test_identity_lifecycle*.py` check CLI writes, the refusal of disjoint classes,
+interrupted appends, stale requests and repeat rebuilds with the original decision IDs.
+`make test-bilingual` compares identity lookups and command help with the English goldens.
+`tests/identity/test_match*.py` cover the labeled match fixtures, profile safety, comparators, exact
+and scored precedence, retries and concurrent writes. `test_match_order.py` submits the
+organization, part and variant fixtures in every order and compares objects and decision counts, and
+checks late observations, an identifier seen before or between its holders, and the discriminator
+veto. `test_object_classes.py` and `tests/integration/test_entity_classes.py` submit records of
+three classes in every order and check ended classes, merges, splits and a rebuild.
+`test_match_registry.py` covers per-record views after merges, splits and identifier links.
+`test_input_producers.py` fails when a field of an identity input has no production code that gives
+it. The PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded
+match receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a
+name-only match, then compares every identity row and review decision across two rebuilds and a
+schema drop. It also refuses a lifecycle mutation while a match batch is incomplete.
+`tests/identity/test_replay_scale.py` fails when
+[replay or row projection](#replay-and-projection-scale-check) grows faster than the history.
+`tests/identity/test_tracking*.py` cover every change class, partial, emptied, omitted and
+first-empty fields, records that stop appearing, identical re-deliveries, late versions, numeric and
+updated ordering, fragments, retries, interrupted versions, reruns after a merge, mapping inputs and
+replay checks. `tests/identity/test_late_versions.py` brings three versions in every order, for each
+combination of a field that is stated, emptied or omitted, and compares the current claims, facts
+and open reviews. It does the same for sets, for a merge at each point, for an interrupted version
+and for a rebuild in capture order. `tests/integration/test_late_claims.py` and
+`tests/engine/test_late_pages.py` repeat the orders in PostgreSQL and through archived pages, each
+with two rebuilds. The second one also withdraws the page of the late value and the page of the
+empty statement. `tests/integration/test_identity_tracking.py` tracks a delivery sequence through
+PostgreSQL after a rolled-back first attempt, checks current claims, confirmations, `last_seen` and
+change-set rows, and compares identity rows after a schema drop and rebuild.
+`tests/identity/test_lineage*.py` check complete chains to archive record IDs for every fixture
+object, a late version and an omitted field through the selected fact, a fragment claim after a
+split, a merged ID against its survivor, a partial update with a sighting, a two-source conflict,
+split successors, withheld claims, facts, excerpts, attributes and match features, qualified and
+ambiguous identifiers, reported gaps, and the CLI refusals before any database access.
+`tests/e2e/test_lineage_cli.py` compares four lookups with the
+[English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
 `tests/integration/test_lineage_cli.py` stores the same fixture in PostgreSQL and checks that the
 CLI matches the text goldens and structured results through a read-only transaction.
 `tests/integration/test_tracked_claim_projection.py` rolls back a fragment write, reviews the
@@ -658,9 +694,11 @@ Each entry names the open task that owns it.
   A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
   name. Names never discriminate, so this affects only review recall. The planned task
   `manufacturer-name-resolution` owns this.
-- A late version stays history even for fields that newer partial versions never stated, so those
-  values never reach the object. Its hashes and raw record remain. The planned task
-  `late-version-claims` owns this.
+- Three results still follow the order of arrival. A value that a later version repeats keeps the
+  observed time of the version that arrived first, so it can lose against an older value of another
+  source. A scheduled change that arrives before the value that it follows leaves no value until its
+  start. A rebuild stops with `E_INPUT` when the clock was set back between two numbered versions. The
+  planned task `declared-order-results` owns this.
 - Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
   planned task `performance-gate` measures the lookup against a budget.
 - Resolution is sequential. Of two similar records without a shared key, the first mints and the

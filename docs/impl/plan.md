@@ -38,31 +38,45 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### late-version-claims
+#### declared-order-results
 
-A value that only an older version of a source record states never reaches the object when that
-version arrives late.
+Some results still follow the order in which versions arrive or were captured, so the same deliveries
+can give another value or stop a rebuild.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-86 and L-26
-- Dependencies: The owner decided the rule, and the specification holds it. Observed:
-  `kn.identity.tracking.changes` stores a late version as history without a change set. Its fields
-  get no claim, also when no newer version states them, so two arrival orders of the same deliveries
-  give different objects.
-- User-visible outcome: The current values of an object do not depend on the order in which the
-  versions of its source records arrive.
-- Scope boundary: Fields that no newer version of the record stated or emptied. The late version
-  does not become current, and it changes no field that a newer one has. Selection rules do not
-  change.
-- Data and artifact paths: `src/kn/identity/tracking/`, `src/kn/engine/loader.py`,
-  `src/kn/evidence/`, `tests/identity/test_tracking.py`, `tests/integration/`.
-- Execution path: Add the failing case for every order of three partial versions, also with an emptied
-  field and a merged object. Then give a late version a change set for the fields that are still
-  open, with its own times.
-- Acceptance gates: Every order of the same versions gives the same current claims and facts. A field
-  that a newer version emptied stays empty. A repeated late delivery adds nothing. Two rebuilds give
-  identical claims, facts and journal. `make ci` passes.
+- Discovered in: [Record 0188](records/0188-object-identity-late-version-claims.md), D-1, D-2 and D-3
+- Dependencies: The declared order of `src/kn/identity/tracking/order.py` and the shipped
+  [late versions](current/object-identity.md#partial-update-tracking). Observed:
+  - A confirmation does not move the data time: `data_time` in `src/kn/evidence/ranking.py` reads only
+    the time of the claim. Source A stated price 1 in versions 1 and 2, fetched at 09:00 and 11:00, and
+    source B stated price 2 at 10:00. Under `latest_observed` price 2 is current when version 1 arrives
+    first, and price 1 when version 2 does. The specification says that a confirmation brings the
+    new observed time.
+  - Version 1 states a price valid from January, and version 2 a `scheduled` one valid from June. When
+    version 2 arrives first, its claim loses the `revision_kind`, and version 1 is `outdated`. The price
+    that is valid until June then has no claim.
+  - Numbered version 1 was fetched in March and version 2 in February, after the clock was set back.
+    `kn db rebuild` stops with `E_INPUT`, because `kn.engine.replay_order` keeps the capture order
+    inside one source, and version 2 finds no predecessor.
+- User-visible outcome: The same versions give the same value at every valid time, whatever their
+  order of arrival, and every load that succeeded can be rebuilt.
+- Scope boundary: The data time of a confirmed claim, a scheduled version that arrives before its
+  predecessor, and the replay order inside one source. No change of the declared order or of the
+  update policies.
+- Data and artifact paths: `src/kn/evidence/`, `src/kn/identity/tracking/`,
+  `src/kn/engine/replay_order.py`, `src/kn/engine/snapshot.py`, `src/kn/engine/curated/runner.py`,
+  `src/kn/engine/packages/runner.py`, `tests/identity/test_late_versions.py`,
+  `tests/evidence/test_projection.py`, `tests/engine/test_source_replay.py`.
+- Execution path: Add the three observed cases as failing tests, in every order of arrival. Then
+  rank a claim by its latest confirmation, let a scheduled version keep its kind and leave the
+  earlier valid times to a late predecessor, and replay the batches of one source in the order of
+  their loads without the skip of an older capture.
+- Acceptance gates: In every order, a value that its source repeats has the same data time and wins or
+  loses against another source in the same way. Before and after the start of a scheduled change, each
+  order gives the same value. A source that numbers its versions rebuilds after the clock was set back,
+  also with an unchanged page between two loads. Two rebuilds give identical claims, confirmations, facts,
+  review items and journal. `make ci` and `make ci-local` pass.
 - Documentation target: [Object identity](current/object-identity.md).
 
 #### database-role-separation
@@ -161,7 +175,7 @@ without a new statement of its source.
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
 - Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-5
-  and D-6
+  and D-6; [record 0188](records/0188-object-identity-late-version-claims.md), D-10
 - Dependencies: The withdrawal receipts of `src/kn/engine/claim_withdrawals.py` and the rule
   that a [correction supersedes its predecessor](../design/spec.md#selection-at-a-valid-time) at every
   valid time, so a replaced value does not return.
@@ -169,6 +183,8 @@ without a new statement of its source.
   - A source stated 176.5 kg and then 177.5 kg, and the second capture was withdrawn. The live
     database has no current mass. After `kn db rebuild` the replaced 176.5 kg is current. A receipt
     keeps the withdrawn claim and not the claim that it superseded.
+  - A page that left the mass empty was withdrawn, and then an older page with 1000 g arrived. The live
+    database has no current mass, and after `kn db rebuild` the 1000 g is current.
   - `kn lineage` shows the value and the evidence of a withdrawn claim like those of any other until
     the next rebuild, and it never says that the claim was withdrawn. `kn review list` reads the
     claims of an item in the same way.
@@ -182,9 +198,9 @@ without a new statement of its source.
   withdrawn correction does not rebuild yet.
 - Execution path: List each reader of a claim with the promised result before, at and after a
   withdrawal and after a rebuild. Add the failing cases: a withdrawn first, middle and last version
-  of a value, a scheduled change, a set member, and an item whose candidate is withdrawn. Then keep
-  the superseded claim and the time of recording in the receipt, and let one rule serve every
-  reader.
+  of a value, an empty statement withdrawn before and after its late value arrives, a scheduled
+  change, a set member, and an item whose candidate is withdrawn. Then keep the superseded claim and
+  the time of recording in the receipt, and let one rule serve every reader.
 - Acceptance gates: For each case the facts, exports, lineage and review items of the live database equal
   those after two rebuilds. A replaced value never returns. Lineage names a withdrawn claim, its record
   and the withdrawal time, and shows none of its content. A planted reader without the rule fails a test.
@@ -305,7 +321,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `late-version-claims`, `database-role-separation`, `stored-value-guards`,
+- Requires: `declared-order-results`, `database-role-separation`, `stored-value-guards`,
   `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
   `identity-attribute-suppression`, `inventree-company-roles`
 - Dependencies: The accepted task records of the group and the [implementation

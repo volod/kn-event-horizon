@@ -1,5 +1,5 @@
 {
-  "contract_digest": "dddffa30b10060f400e85af79aa2d44ad7fd9f43224449e6bc97f346601c8400",
+  "contract_digest": "f3fc30d84749014a5b7cb4974c9f126f7eebd9d5a60aa31b9ab94dd40b3e39c9",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -491,6 +491,10 @@
           "name": "ck_claim_evidence_status_archive_withdrawal_presence"
         },
         {
+          "expression": "evidence.claim_evidence_status.change_set_id IS NULL OR (octet_length(evidence.claim_evidence_status.change_set_id) = 32) IS true",
+          "name": "ck_claim_evidence_status_change_set_id_key"
+        },
+        {
           "expression": "(get_byte(uuid_send(evidence.claim_evidence_status.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(evidence.claim_evidence_status.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.claim_evidence_status.claim_key), 0) << 4) | (get_byte(uuid_send(evidence.claim_evidence_status.claim_key), 1) >> 4) IN (529)) IS true",
           "name": "ck_claim_evidence_status_claim_key_key"
         },
@@ -528,6 +532,12 @@
           "comment": "Source record version that made the claim",
           "name": "source_version_id",
           "nullable": false,
+          "type": "BYTEA"
+        },
+        {
+          "comment": "Identity change set that produced the claim, when tracked",
+          "name": "change_set_id",
+          "nullable": true,
           "type": "BYTEA"
         },
         {

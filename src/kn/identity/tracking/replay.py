@@ -15,8 +15,7 @@ def record_change_set(state: "State", payload: ChangeSet, event: Event) -> None:
         raise ValueError("change set requires a known source version")
     if payload.version_id in state.version_changes:
         raise ValueError("source version already has a change set")
-    changes = {item.slot: item for item in payload.changes}
-    if len(changes) != len(payload.changes):
+    if len({item.slot for item in payload.changes}) != len(payload.changes):
         raise ValueError("duplicate field changes")
     hashes = {item.field_id: item for item in version.field_hashes}
     members: dict[tuple[str, str | None], str] = {
@@ -26,14 +25,25 @@ def record_change_set(state: "State", payload: ChangeSet, event: Event) -> None:
     }
     for change in payload.changes:
         _validate_change(change, hashes.get(change.field_id), members.get(change.slot))
-    if members.keys() - changes.keys():
-        raise ValueError("change set must account for every stated set item")
+        if change.emptied_by is not None:
+            _validate_emptying(state, version, change)
+    _validate_members(payload, set(members))
     state.changes[event.event_id] = payload
     state.version_changes[payload.version_id] = event.event_id
     state.positions[event.event_id] = event.sequence
 
 
+def _validate_members(payload: ChangeSet, members: set[tuple[str, str | None]]) -> None:
+    changed = {item.slot for item in payload.changes}
+    outdated = {item.field_id for item in payload.changes if item.change == "outdated"}
+    if any(field_id not in outdated for field_id, _ in members - changed):
+        raise ValueError("change set must account for every stated set item")
+
+
 def _validate_change(change: FieldChange, field: FieldHash | None, member_hash: str | None) -> None:
+    if change.change == "outdated":
+        _validate_outdated(change, field)
+        return
     is_set = field is not None and field.items is not None
     if change.change == "removed":
         if not is_set or member_hash is not None:
@@ -47,6 +57,24 @@ def _validate_change(change: FieldChange, field: FieldHash | None, member_hash: 
     expected = scalar_hash if change.item_key is None else member_hash
     if change.current_hash is not None and change.current_hash != expected:
         raise ValueError("change set hashes must equal its version's field hashes")
+
+
+def _validate_outdated(change: FieldChange, field: FieldHash | None) -> None:
+    if field is None or change.item_key is not None or change.current_hash != field.digest:
+        raise ValueError("an outdated change names a stated field with its hash")
+
+
+def _validate_emptying(state: "State", version: Version, change: FieldChange) -> None:
+    """A late value is emptied by another version of its record that leaves the field empty."""
+    newer = state.versions.get(change.emptied_by or "")
+    if (
+        newer is None
+        or change.emptied_by not in state.version_changes
+        or newer.record != version.record
+        or newer.stated(change.field_id) is None
+        or newer.holds(change.field_id, change.item_key)
+    ):
+        raise ValueError("a late value requires a tracked version that leaves the field empty")
 
 
 def record_sighting(state: "State", payload: Seen, event: Event) -> None:

@@ -46,7 +46,8 @@ def _version(
     state: State, version_id: str, field_id: str | None, sightings: list[dict[str, Any]]
 ) -> dict[str, Any]:
     version = state.versions[version_id]
-    data = version.model_dump(mode="json", exclude={"kind", "record"})
+    # The blanks repeat what claims cite, and an audience sees claims only with their rights.
+    data = version.model_dump(mode="json", exclude={"kind", "record", "blanks"})
     data["field_hashes"] = [
         item for item in data["field_hashes"] if field_id in (None, item["field_id"])
     ]

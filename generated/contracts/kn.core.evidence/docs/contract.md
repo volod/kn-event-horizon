@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `dddffa30b10060f400e85af79aa2d44ad7fd9f43224449e6bc97f346601c8400`
+Digest: `f3fc30d84749014a5b7cb4974c9f126f7eebd9d5a60aa31b9ab94dd40b3e39c9`
 
 Storage schema: `evidence`
 
@@ -74,6 +74,7 @@ Claim identities and durable evidence withdrawal status, even after raw replay o
 | claim_key | evidence.claim_evidence_status.claim_key | string | True | True | Stable claim key, including claims whose payload cannot be rebuilt |
 | record_id | evidence.claim_evidence_status.record_id | string | True | False | Source record identity |
 | source_version_id | evidence.claim_evidence_status.source_version_id | string | True | False | Source record version that made the claim |
+| change_set_id | evidence.claim_evidence_status.change_set_id | string | False | False | Identity change set that produced the claim, when tracked |
 | field_id | evidence.claim_evidence_status.field_id | string | True | False | Stable field identifier |
 | source_item_key | evidence.claim_evidence_status.source_item_key | string | False | False | Set member identity when the claim describes a set item |
 | archive_record_id | evidence.claim_evidence_status.archive_record_id | string | False | False | Withdrawn archive record ID when evidence is tombstoned |

@@ -21,7 +21,8 @@ from kn.engine.quality.rules import QualityRules
 from kn.evidence.values import ConceptValue, NumberValue
 from kn.identity.model import SourceKey
 from kn.identity.profiles import Profile
-from kn.identity.tracking.delivery import Citation, Delivery, Reading
+from kn.identity.tracking.blanks import Citation
+from kn.identity.tracking.delivery import Delivery, Reading
 
 _LOG = logging.getLogger("kn.engine.mapping")
 PAGINATION_INCOMPLETE = "pagination_incomplete"
