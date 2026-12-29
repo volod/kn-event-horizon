@@ -23,7 +23,7 @@ from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Context, Resolve, Reviews, ReviewSnapshot
 from kn.evidence.records import Record
 from kn.evidence.selection import Selection, Subject, select
-from kn.evidence.supersession import followers, predecessors
+from kn.evidence.supersession import predecessors, replacements
 
 type SplitOwner = Callable[[str, str, tuple[str, ...]], str | None]
 
@@ -63,10 +63,13 @@ def _home(claim: Claim, by_key: Mapping[str, Claim], before: Mapping[str, str]) 
 
 
 def successors(claims: Iterable[Claim]) -> dict[str, datetime]:
-    """When each superseded claim's first successor was recorded, whatever its subject."""
+    """When each superseded claim's first successor was recorded, whatever its subject.
+
+    A late claim between two others does not change when the older one was replaced.
+    """
     known = {claim.key: claim for claim in claims}
     first: dict[str, datetime] = {}
-    for key, successor in followers(known.values()):
+    for key, successor in replacements(known.values()):
         if successor in known:
             at = known[successor].recorded_at
             first[key] = min(at, first.get(key, at))

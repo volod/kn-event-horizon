@@ -15,10 +15,11 @@ from kn.evidence.projection import Version, history
 from kn.evidence.read import related_claims
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables, record
+from kn.evidence.values import Missing
 from kn.identity.journal import Journal
 from kn.identity.model import Merge, SourceKey
 from kn.identity.tracking.delivery import Statement
-from kn.interchange.export.claim_read import _claims
+from kn.interchange.export.claim_read import _claims, _stated_conditions
 from kn.review.facts import Arrived, refresh
 from kn.review.model import digest
 from tests.evidence.selection_fixtures import (
@@ -126,6 +127,34 @@ def test_the_claim_that_a_late_one_precedes_is_read_with_it_and_replaces_it_in_a
     assert [item.key for item in current] == [scheduled.key]
 
 
+def test_an_empty_claim_names_the_conditions_of_the_late_one_right_before_it(
+    seeded_connection: Connection,
+) -> None:
+    first = stated(MAKER, "5", conditions={"temperature_c": 25})
+    empty = stated(
+        MAKER,
+        Missing(reason="source_empty"),
+        at=T0 + HOUR,
+        change_kind="emptied",
+        supersedes=first.key,
+        source_version_id=digest("empty"),
+    )
+    late = stated(
+        MAKER,
+        "9",
+        at=T0 + 2 * HOUR,
+        conditions={"temperature_c": 85},
+        change_kind="changed",
+        supersedes=first.key,
+        precedes=empty.key,
+        source_version_id=digest("late"),
+    )
+    record(seeded_connection, [first, empty])
+    assert _stated_conditions(seeded_connection, [empty]) == {empty.key: {"temperature_c": 25}}
+    record(seeded_connection, [late])
+    assert _stated_conditions(seeded_connection, [empty]) == {empty.key: {"temperature_c": 85}}
+
+
 def test_a_version_that_the_claims_do_not_explain_is_refused(
     seeded_connection: Connection, tmp_path: Path
 ) -> None:
@@ -204,6 +233,7 @@ def test_every_order_of_an_emptied_record_gives_one_fact_for_the_survivor_and_a_
     stored = evidence_rows(source.connection)
     claims = {row["claim_key"]: row for row in stored["claims"]}
     replaced = {row["supersedes"] for row in claims.values()}
+    replaced |= {key for key, row in claims.items() if row["precedes"]}
     (current,) = (row for key, row in claims.items() if key not in replaced)
     (fact,) = (row for row in stored["canonical_facts"] if row["knowledge_to"] is None)
     assert current["missing_reason"] == "source_empty"

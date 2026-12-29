@@ -24,7 +24,7 @@ class ClaimEvidenceStatus(Record):
     claim_key: ClaimKey
     record_id: RecordKey
     source_version_id: Digest
-    # A version makes a second claim for a field when it empties a value that arrived late.
+    # A version can hold several claims of a field: a late one makes it state its reading again.
     change_set_id: Digest | None
     field_id: Text
     source_item_key: SetItemKey | None

@@ -359,11 +359,11 @@
                   "role": "version_digest"
                 },
                 {
-                  "path": "/payload/changes/*/emptied_by",
+                  "path": "/payload/changes/*/restated_by/*",
                   "role": "event_identity"
                 },
                 {
-                  "path": "/payload/changes/*/compared_with",
+                  "path": "/payload/before",
                   "role": "event_identity"
                 },
                 {
@@ -2462,11 +2462,7 @@
                   "role": "version_digest"
                 },
                 {
-                  "path": "/*/emptied_by",
-                  "role": "event_identity"
-                },
-                {
-                  "path": "/*/compared_with",
+                  "path": "/*/restated_by/*",
                   "role": "event_identity"
                 },
                 {

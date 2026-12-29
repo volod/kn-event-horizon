@@ -366,8 +366,8 @@ updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
 time, then the version text that the source stated, then journal position. Under `fetch` ordering
-the version text takes no part, because it is a name that KN gave: a fetch ID, or for a package
-import a digest. Two such versions at one instant follow the journal. Under `updated` ordering, a
+a delivery takes no source version. KN names each version after its fetch, and that name says nothing
+about order. Two such versions at one instant follow the journal. Under `updated` ordering, a
 stated version comes after an unversioned one. A change set makes at most one claim of a version for
 a field or set member. If the evidence tables hold several, the delivery is refused before the
 journal changes. Each field hash covers the typed value, original value, original unit, conditions
@@ -386,39 +386,44 @@ Partial versions compare stated fields or members with their latest claims:
 | `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
 | `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |
 | `not_stated` | Field omitted, or a scalar first stated empty with nothing to clear | None |
-| `outdated` | A field of a late version, when a newer version replaces its value at once | None |
+| `outdated` | A field of a late version that cannot be placed before a newer one | None |
 
-**Late versions.** A version is late when the declared order puts a version that arrived before it
-after it (`kn.identity.tracking.order.newer`). It gets a change set like every other version, and its
-outcome is `history`. Each of its fields has one of these results
-(`kn.identity.tracking.fields`):
+**Late versions.** The claims of a field or set member stand in the declared order of the
+observations that state them (`kn.identity.tracking.slots`). An observation is one fetch of a version:
+the one that recorded it, or a later sighting. Where the source names no version, a sighting has a place
+of its own at its later time (`kn.identity.tracking.order`). A named version keeps its place.
 
-- No newer version states the field. It is compared with the record's latest claim as above.
-- The late value equals that of the version before or after it. It is `unchanged` and confirms that
-  claim, which `compared_with` names when it is not the latest one.
-- The next newer version schedules a change of the field or the set member. The late value holds until
-  the change starts, so it gets a claim. The change names the scheduled version in `compared_with`,
-  and the claim names the scheduled claim in `precedes`.
-- Another newer version states a value for the field, or for the set member. The late one is
-  `outdated`. A late set also changes nothing when a newer version states the field as one value.
-- Every newer version that states the field leaves it, or the set member, empty. The late value is
-  `added` or `changed`, and its change names the newest of these versions as `emptied_by`. The same
-  change set makes a second claim: that version empties the value at once and cites its own
-  evidence. The object then has the current claim, the fact and the open review that it has when the
-  versions arrive in order.
+A version is late when a newer observation arrived before it. Its change set has the outcome `history`
+and names the next observation in `before`. Each of its fields is compared with the claim before its
+place (`kn.identity.tracking.fields`):
+
+- The late value equals that of the claim before or after it. It is `unchanged` and confirms that claim.
+- The late value differs. It is `added`, `changed` or `emptied` as in an arrival in order. Its claim
+  supersedes the one before it and names the one after it in `precedes`. That claim then follows the
+  late one (`kn.evidence.supersession.followers`), and a scheduled change keeps its start.
+- Newer observations repeated the value before the late one, or left the field or member empty when
+  it had no value. They state their reading again after the late claim. The change names the first
+  observation of each such group in `restated_by`, and the change set makes a claim for it with the
+  evidence of that observation. Only the last repeat of the group is confirmed again, so a late
+  value among thousands of sightings writes a constant number of rows.
+- The late value is `outdated` and gets no claim in two cases: a late set before a newer version that
+  states the field as one value, and a value whose newer repeats lost their evidence in a withdrawal.
+  Without the claim of the repeat the late value would become the current one.
 
 The newer delivery is over by then, so each `version_recorded` payload keeps its empty statements in
 `blanks`: the locator, original value, conditions and times of every scalar stated empty and of every
-set, with the origin URI, rights and classes that they share. `kn lineage` leaves `blanks` out,
-because their claims show the same content under the rights of the audience.
+set, with the origin URI, rights and classes that they share. A repeated value comes from the stored
+claim with the same reading, and its evidence from the stored confirmation. `kn lineage` leaves
+`blanks` out, because their claims show the same content under the rights of the audience.
 
 No claim is recorded before the one that it supersedes. A version whose change set was not journaled
 has claimed nothing, so other versions ignore it until its retry, which compares it with the versions
 that arrived in between. A rebuild replays the versions in the order of their loads, also when the
 clock was set back between two fetches, so it finds the claims that each late version was compared with.
 
-The two pages can be withdrawn apart. When the page of the late value is gone, a rebuild finds only the
-identity of its claim, and the replay of the newer version writes the emptied claim. When the page of
+The pages can be withdrawn apart. When the page of the late value is gone, a rebuild finds only the
+identity of its claim, and the replay of the observations around it writes the claims that state
+their reading again (`kn.identity.tracking.late`). When the page of
 the newer version was withdrawn before the late one arrives, its emptied claim gets a withdrawal
 receipt in the same load (`kn.engine.claim_withdrawals.withdraw_cited`), and the field has no value.
 
@@ -435,9 +440,9 @@ version and change set. Set claims also store the member as `source_item_key` so
 confirmations address the exact claim. A delivery whose content equals the current version without a
 new source version, or a repeat of a recorded source version in another fetch, appends a
 `record_seen` event instead of a version. It advances `last_seen` and confirms the current claims. A
-sighting of an older version advances `last_seen` and confirms the claims that this version made or
-repeated. A record that stops appearing keeps its
-claims, its `last_seen` stops advancing and nothing is deleted.
+sighting confirms the claims that hold at its place. A late one names the next observation in
+`before`. A record that stops appearing keeps its claims, its `last_seen` stops advancing and
+nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
 fragment without one uses its parent record's link. The fragment's `version_recorded` payload
@@ -460,8 +465,9 @@ placement.
 
 Replay checks that change-set hashes are consistent with their class and match their version's
 field or member hashes. It requires every stated member to have a matching change, or its set to be
-outdated. A version named by `emptied_by` must belong to the same record, have a change set, state the
-field and hold no value for it. Replay also validates sightings against known versions and fetches.
+outdated. The observation in `before` must belong to the same record and be tracked. Those in
+`restated_by` must be tracked too, state the field and hold another reading than the late one. Replay
+also validates sightings against known versions and fetches.
 `kn.identity.tracking.changes.prepare` plans a delivery against a locked journal without writing.
 
 ## Durable journal and minting
@@ -613,19 +619,21 @@ updated ordering, fragments, retries, interrupted versions, reruns after a merge
 replay checks. `tests/identity/test_late_versions.py` brings three versions in every order, for each
 combination of a field that is stated, emptied or omitted, and compares the current claims, facts
 and open reviews. It does the same for sets, for a merge at each point, for an interrupted version
-and for a rebuild in capture order. `tests/integration/test_late_claims.py` and
+and for a rebuild in capture order. `test_late_schedules.py` and `test_repeated_values.py` do so for
+scheduled changes at every valid time and for a second source under each update policy.
+`test_sightings.py` does so for pages that are seen again, and `test_late_withdrawals.py` rebuilds
+without each page around a late value. `tests/integration/test_late_claims.py` and
 `tests/engine/test_late_pages.py` repeat the orders in PostgreSQL and through archived pages, each
-with two rebuilds. The second one also withdraws the page of the late value and the page of the
-empty statement. `tests/integration/test_identity_tracking.py` tracks a delivery sequence through
-PostgreSQL after a rolled-back first attempt, checks current claims, confirmations, `last_seen` and
-change-set rows, and compares identity rows after a schema drop and rebuild.
-`tests/identity/test_lineage*.py` check complete chains to archive record IDs for every fixture
-object, a late version and an omitted field through the selected fact, a fragment claim after a
-split, a merged ID against its survivor, a partial update with a sighting, a two-source conflict,
-split successors, withheld claims, facts, excerpts, attributes and match features, qualified and
-ambiguous identifiers, reported gaps, and the CLI refusals before any database access.
-`tests/e2e/test_lineage_cli.py` compares four lookups with the
-[English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
+with two rebuilds, and withdraw the pages around the late value.
+`tests/integration/test_identity_tracking.py` tracks a delivery sequence through PostgreSQL after a
+rolled-back first attempt, checks current claims, confirmations, `last_seen` and change-set rows,
+and compares identity rows after a schema drop and rebuild. `tests/identity/test_lineage*.py` check
+complete chains to archive record IDs for every fixture object, a late version and an omitted field
+through the selected fact, a fragment claim after a split, a merged ID against its survivor, a
+partial update with a sighting, a two-source conflict, split successors, withheld claims, facts,
+excerpts, attributes and match features, qualified and ambiguous identifiers, reported gaps, and the
+CLI refusals before any database access. `tests/e2e/test_lineage_cli.py` compares four lookups with
+the [English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
 `tests/integration/test_lineage_cli.py` stores the same fixture in PostgreSQL and checks that the
 CLI matches the text goldens and structured results through a read-only transaction.
 `tests/integration/test_tracked_claim_projection.py` rolls back a fragment write, reviews the
@@ -701,11 +709,6 @@ Each entry names the open task that owns it.
   A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
   name. Names never discriminate, so this affects only review recall. The planned task
   `manufacturer-name-resolution` owns this.
-- A version that arrives after both of its neighbors can still give another value than an arrival in
-  order. A scheduled change gets no claim when a newer version with a value is already there. A value
-  between two equal ones does not end the first of them, so under `fixed` an earlier observation
-  counts. Under `fetch` ordering a page that was seen again keeps the place of its first fetch. The
-  planned task `late-middle-versions` owns this.
 - Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
   planned task `performance-gate` measures the lookup against a budget.
 - Resolution is sequential. Of two similar records without a shared key, the first mints and the

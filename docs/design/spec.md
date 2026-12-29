@@ -942,19 +942,20 @@ compares every field with the record's previous version:
 | `unchanged` | Confirmation of the existing claim with the new observed time; no new claim |
 | `emptied` | New claim with missing reason `source_empty`; it changes the object only as its update policy allows |
 | `not_stated` | No effect |
-| `outdated` | No effect: the version arrived late, and a newer one replaces its value at once |
+| `outdated` | No effect: the version arrived late, and its value cannot be placed before a newer one |
 
 Each record has a `last_seen` time. A record that stops appearing keeps its claims. Those claims
 stop being confirmed and age against each field's freshness threshold, and the object is never
-deleted. An older version that arrives after a newer one does not become current. It changes no
-field for which a newer version states another value, with one exception: when that newer version
-schedules a change, the late value becomes a claim that holds until the change starts. A late
-version that states the same value as a neighbor confirms the claim of that value. A field that no
-newer version states is compared like that of any other version. When the newer versions only leave
-a field or a set member empty, the late value becomes a claim that the newest of these empty
-statements supersedes at once. The review of the emptied field then shows the same value as after an
-arrival in order, and the values of an object do not depend on the arrival order. The identity
-journal keeps the evidence of each empty statement for this.
+deleted. An older version that arrives after a newer one gets the claims that it has in an arrival in
+order, at the same place between its neighbors, so the values of an object do not depend on the arrival
+order at any valid time. The older version does not become current for a field that a newer one states.
+A late version that states the same value as a neighbor confirms the claim of that value. When newer
+versions repeated the value before the late one, or left a field or set member empty that had no value
+before, they state their reading again after the late claim, each with its own evidence. The identity
+journal keeps the evidence of each empty statement for this. Only two cases leave a late value without
+a claim: a late set before a newer version that states the field as one value, and a field whose repeated
+value lost its evidence in a withdrawal. Where the source names no version, a page that is seen again
+holds at that later time too, and a late page between the two does not become current.
 
 A fragment that carries only a weak key, such as a price break with a SKU, resolves through its
 record's existing link or its parent record.

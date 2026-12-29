@@ -43,12 +43,12 @@ def view(fixture: Fixture, reference: str, **options: Any) -> dict[str, Any]:
 
 
 def _claimed_for(versions: dict[str, Any], change_set_id: str) -> set[str]:
-    """The version of a change set, and those that empty its late values."""
+    """The version of a change set, and those that state their reading again after a late one."""
     (maker,) = (
         item for item in versions.values() if item["change_set"]["change_set_id"] == change_set_id
     )
     changes = maker["change_set"]["changes"]
-    return {maker["version_id"], *(item["emptied_by"] for item in changes if "emptied_by" in item)}
+    return {maker["version_id"], *(key for item in changes for key in item.get("restated_by", ()))}
 
 
 def assert_complete(result: dict[str, Any]) -> None:

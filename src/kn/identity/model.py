@@ -195,21 +195,14 @@ class Attribute(Frozen):
     record: SourceKey
 
 
-# Whether the value is a change that starts later. An older version that arrives late then still holds
-# until that start.
-Scheduled = Annotated[bool, Field(strict=True, exclude_if=lambda value: not value)]
-
-
 class ItemHash(Frozen):
     item_key: SetItemKey
     digest: Digest
-    scheduled: Scheduled = False
 
 
 class FieldHash(Frozen):
     field_id: Text
     digest: Digest
-    scheduled: Scheduled = False
     # An empty tuple represents a stated empty set; a scalar field omits this member.
     items: tuple[ItemHash, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
 
@@ -268,13 +261,6 @@ class Version(Frozen):
         blank = () if self.blanks is None else self.blanks.fields
         return item_key is None and all(item.field_id != field_id for item in blank)
 
-    def schedules(self, field_id: str, item_key: str | None) -> bool:
-        """Whether the version states a later change of a scalar field or set member."""
-        field = self.stated(field_id)
-        if field is None or field.items is None:
-            return field is not None and item_key is None and field.scheduled
-        return any(item.scheduled for item in field.items if item.item_key == item_key)
-
 
 class Feature(Frozen):
     field_id: Text
@@ -315,7 +301,7 @@ class Match(Frozen):
     trace: MatchTrace
 
 
-# An `outdated` field of a late version has no effect, because a newer version states another value.
+# An `outdated` field of a late version has no effect, because nothing can place it in the history.
 Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed", "outdated"]
 
 
@@ -327,10 +313,9 @@ class FieldChange(Frozen):
     previous_hash: Digest | None = None
     current_hash: Digest | None = None
     item_key: SetItemKey | None = Field(default=None, exclude_if=lambda value: value is None)
-    # The newer version that leaves the field or set member empty, so it supersedes a late value.
-    emptied_by: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
-    # The version whose claim this change repeats or comes before, when that is not the latest one.
-    compared_with: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The newer observations that state their reading again after a late one. Each gets a claim,
+    # because it repeated the reading before the late one or had nothing to empty.
+    restated_by: tuple[Digest, ...] = Field(default=(), exclude_if=lambda value: not value)
 
     @property
     def slot(self) -> tuple[str, str | None]:
@@ -350,10 +335,10 @@ class FieldChange(Frozen):
         }
         if not expected[self.change]:
             raise ValueError(f"field change {self.change} has inconsistent hashes")
-        if self.emptied_by is not None and self.change not in {"added", "changed"}:
-            raise ValueError("a newer version can empty only a value that is added or changed")
-        if self.compared_with is not None and self.change in {"not_stated", "outdated"}:
-            raise ValueError("only a claim or a confirmation is compared with a newer version")
+        if self.restated_by and self.change in {"unchanged", "not_stated", "outdated"}:
+            raise ValueError("a newer reading is stated again only after a late claim")
+        if len(set(self.restated_by)) != len(self.restated_by):
+            raise ValueError("an observation states its reading again once")
         return self
 
 
@@ -361,6 +346,8 @@ class ChangeSet(Frozen):
     kind: Literal["changes_recorded"] = "changes_recorded"
     version_id: Digest
     changes: tuple[FieldChange, ...]
+    # The observation that follows a late version in the declared order: a version or a sighting.
+    before: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Seen(Frozen):
@@ -371,6 +358,9 @@ class Seen(Frozen):
     fetch_id: FetchRef
     archive_record_id: ArchiveId
     observed_at: Instant
+    source_updated_at: Instant | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The observation that follows a late sighting in the declared order.
+    before: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 Payload = Annotated[

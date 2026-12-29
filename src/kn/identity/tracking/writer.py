@@ -9,13 +9,15 @@ from sqlalchemy.engine import Connection
 
 from kn.evidence import store as evidence_store
 from kn.evidence.availability import ClaimEvidenceStatus
-from kn.evidence.model import Confirmation
+from kn.evidence.model import Claim, Confirmation
+from kn.evidence.read import stored_claim, stored_evidence
 from kn.evidence.records import Record
 from kn.identity import store
 from kn.identity.journal import Journal, LockedJournal
 from kn.identity.tracking.changes import Tracked, prepare
 from kn.identity.tracking.claims import evidence_rows
 from kn.identity.tracking.delivery import Delivery
+from kn.identity.tracking.stored import Stored
 from kn.instants import utc
 
 
@@ -32,9 +34,9 @@ class Receipt:
 class SqlClaims:
     """Look up the claim identity even when replay omits its purged value."""
 
-    def __init__(self, connection: Connection, table: sa.Table) -> None:
+    def __init__(self, connection: Connection, tables: Mapping[str, sa.Table]) -> None:
         self.connection = connection
-        self.table = table
+        self.tables = tables
 
     def stored_claims(
         self,
@@ -44,7 +46,7 @@ class SqlClaims:
         change_set_id: str,
         item_key: str | None,
     ) -> Sequence[str]:
-        table = self.table
+        table = self.tables[ClaimEvidenceStatus.TABLE]
         query = sa.select(table.c.claim_key).where(
             table.c.source_version_id == version_id,
             table.c.change_set_id == change_set_id,
@@ -53,6 +55,47 @@ class SqlClaims:
             table.c.source_item_key == item_key,
         )
         return self.connection.scalars(query).all()
+
+    def claim(self, claim_key: str) -> Claim | None:
+        return stored_claim(self.connection, self.tables, claim_key)
+
+    def observed(
+        self, record_id: str, field_id: str, item_key: str | None, version_id: str, fetch_id: str
+    ) -> Claim | Confirmation | None:
+        """The confirmation of the fetch, or the claim that the fetch itself made."""
+        status, rows = self.tables[ClaimEvidenceStatus.TABLE], self.tables[Confirmation.TABLE]
+        slot = (
+            status.c.record_id == record_id,
+            status.c.field_id == field_id,
+            status.c.source_item_key == item_key,
+        )
+        confirmed = (
+            sa.select(rows)
+            .join(status, status.c.claim_key == rows.c.claim_key)
+            .where(rows.c.source_version_id == version_id, rows.c.fetch_id == fetch_id, *slot)
+            .order_by(rows.c.recorded_at, rows.c.confirmation_id)
+            .limit(1)
+        )
+        row = self.connection.execute(confirmed).mappings().first()
+        if row is not None:
+            evidence = stored_evidence(self.connection, self.tables, row["evidence_id"])
+            return Confirmation(
+                claim_key=row["claim_key"],
+                source_version_id=version_id,
+                evidence=evidence,
+                observed_at=row["observed_at"],
+                recorded_at=row["recorded_at"],
+            )
+        claims = self.tables[Claim.TABLE]
+        made = (
+            sa.select(claims.c.claim_key)
+            .join(status, status.c.claim_key == claims.c.claim_key)
+            .where(claims.c.source_version_id == version_id, claims.c.fetch_id == fetch_id, *slot)
+            .order_by(claims.c.recorded_at, claims.c.claim_key)
+            .limit(1)
+        )
+        key = self.connection.scalar(made)
+        return None if key is None else self.claim(key)
 
 
 def track(
@@ -74,10 +117,11 @@ def track(
     if recorded_at < delivery.fetched_at:
         raise ValueError("claims cannot be recorded before their fetch")
     tables = tables or evidence_store.evidence_tables()
-    claims = SqlClaims(connection, tables[ClaimEvidenceStatus.TABLE])
+    claims = SqlClaims(connection, tables)
 
     def write(locked: LockedJournal) -> tuple[Tracked, tuple[Record, ...]]:
-        tracked, events = prepare(locked, delivery, actor=actor)
+        stored = Stored(delivery.record.record_id, claims)
+        tracked, events = prepare(locked, delivery, actor=actor, restatable=stored.restatable)
         rows = evidence_rows(tracked, delivery, claims, recorded_at)
         locked.append_batch(events)
         return tracked, rows

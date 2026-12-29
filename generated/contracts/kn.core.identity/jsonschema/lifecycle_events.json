@@ -152,11 +152,11 @@
             "role": "version_digest"
           },
           {
-            "path": "/payload/changes/*/emptied_by",
+            "path": "/payload/changes/*/restated_by/*",
             "role": "event_identity"
           },
           {
-            "path": "/payload/changes/*/compared_with",
+            "path": "/payload/before",
             "role": "event_identity"
           },
           {

@@ -1,8 +1,8 @@
 """What a record version leaves empty, with the evidence that a claim about it cites.
 
 An older version can state a value for a field that a newer one stated empty. The value then gets its
-claim, and the empty statement supersedes it. The newer delivery is over by then, so its journal
-entry keeps what that claim needs.
+claim, and the empty statement supersedes it, with a claim of its own when it had nothing to empty
+before. The newer delivery is over by then, so its journal entry keeps what that claim needs.
 """
 
 from typing import Self

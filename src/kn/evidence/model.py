@@ -99,7 +99,7 @@ class Claim(Record):
     change_set_id: Digest | None = None
     change_kind: ChangeKind
     supersedes: ClaimKey | None = None
-    # The scheduled claim that a late one comes before. Both then hold in turn.
+    # The newer claim that a late one comes before.
     precedes: ClaimKey | None = Field(default=None, exclude_if=lambda value: value is None)
     revision_kind: RevisionKind | None = Field(default=None, exclude_if=lambda value: value is None)
     decision_ref: Text | None = None

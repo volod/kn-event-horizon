@@ -34,8 +34,10 @@ STORED = {
     "canonical_facts": "fact_version_id",
     "review_items": "item_id",
 }
-# Fetch the page of an instant, with a clock that stands there.
-type Load = Callable[[datetime], str]
+# The page of March repeats the mass of January.
+REPEATED = {JANUARY: 1000, FEBRUARY: 2000, MARCH: 1000}
+# Fetch the page of an instant, with a clock that stands there. A stated mass replaces that of MASSES.
+type Load = Callable[..., str]
 
 
 @pytest.fixture
@@ -58,8 +60,12 @@ def load(
     )
     configure(profile)
 
-    def run(instant: datetime) -> str:
-        site.body = body([{**RECORDS[1], "operator": None, "mass": MASSES[instant]}])
+    def run(instant: datetime, mass: int | None = None) -> str:
+        records = [{**RECORDS[1], "operator": None, "mass": mass or MASSES[instant]}]
+        if mass is not None:
+            # Another record changes, so a page that repeats the mass is not left out as unchanged.
+            records.append({**RECORDS[0], "name": f"Operator {instant.month}"})
+        site.body = body(records)
         return run_at(monkeypatch, instant, profile, caplog)
 
     return run
@@ -91,13 +97,34 @@ def test_every_order_of_the_pages_is_restored_with_one_value(
         load(instant)
     stored, masses = _stored(engine), _masses(engine)
     replaced = {row["supersedes"] for row in masses.values()}
+    replaced |= {key for key, row in masses.items() if row["precedes"]}
     (last,) = (row for key, row in masses.items() if key not in replaced)
-    held = last["supersedes"]
+    (held,) = _current(engine)
+    assert held is not None
     assert (last["missing_reason"], masses[held]["original_value"]) == ("source_empty", "2000")
-    assert _current(engine) == [held]
     (fact,) = (row for row in stored["canonical_facts"] if row["knowledge_to"] is None)
     (item,) = (row for row in stored["review_items"] if row["item_id"] == fact["review_item_id"])
     assert item["kind"] == "empty_claim"
+    journal = Journal(tmp_path).path
+    events = journal.read_bytes()
+    for _ in range(2):
+        assert main(["--json", "db", "rebuild"]) == 0
+        assert _stored(engine) == stored
+        assert journal.read_bytes() == events
+
+
+@pytest.mark.parametrize("order", tuple(permutations(REPEATED)))
+def test_every_order_of_a_repeated_value_is_restored_with_that_value(
+    engine: sa.Engine, load: Load, tmp_path: Path, order: tuple[datetime, ...]
+) -> None:
+    for instant in order:
+        load(instant, REPEATED[instant])
+    stored, masses = _stored(engine), _masses(engine)
+    (held,) = _current(engine)
+    assert held is not None
+    # The page of March states the mass, although that of January stated it first.
+    assert (masses[held]["original_value"], masses[held]["observed_at"]) == ("1000", MARCH)
+    assert sorted(row["original_value"] for row in masses.values()) == ["1000", "1000", "2000"]
     journal = Journal(tmp_path).path
     events = journal.read_bytes()
     for _ in range(2):
@@ -151,3 +178,36 @@ def test_an_empty_statement_of_a_withdrawn_page_is_withdrawn_when_a_late_value_n
         assert main(["--json", "db", "rebuild"]) == 0
         assert empty not in _masses(engine), "a rebuild restores no content of a withdrawn page"
         assert _stored(engine)["claim_evidence_status"] == list(status.values())
+
+
+@pytest.mark.parametrize("gone", tuple(REPEATED))
+def test_a_rebuild_without_the_pages_up_to_an_instant_keeps_the_result(
+    engine: sa.Engine, load: Load, withdraw: Callable[[str], None], gone: datetime
+) -> None:
+    """The page of February arrives last. The pages expire in the order of their captures."""
+    runs = {instant: load(instant, REPEATED[instant]) for instant in (JANUARY, MARCH, FEBRUARY)}
+    withdraw(runs[gone])
+    held, masses = _current(engine), _masses(engine)
+    kept = {key: row for key, row in masses.items() if row["observed_at"] > gone}
+    assert held == ([] if gone == MARCH else [_stated_at(masses, MARCH)])
+    for _ in range(2):
+        assert main(["--json", "db", "rebuild"]) == 0
+        assert (_current(engine), _masses(engine)) == (held, kept)
+
+
+def _stated_at(masses: dict[str, dict[str, Any]], instant: datetime) -> str:
+    (key,) = (key for key, row in masses.items() if row["observed_at"] == instant)
+    return key
+
+
+def test_a_late_value_before_a_withdrawn_repeat_does_not_become_current(
+    engine: sa.Engine, load: Load, withdraw: Callable[[str], None]
+) -> None:
+    load(JANUARY, REPEATED[JANUARY])
+    withdraw(load(MARCH, REPEATED[MARCH]))
+    load(FEBRUARY, REPEATED[FEBRUARY])
+    assert _stated_at(_masses(engine), FEBRUARY) not in _current(engine)
+    status = _stored(engine)["claim_evidence_status"]
+    for _ in range(2):
+        assert main(["--json", "db", "rebuild"]) == 0
+        assert _stored(engine)["claim_evidence_status"] == status

@@ -128,7 +128,7 @@
       "type": "kn.key.sha256"
     }
   ],
-  "kn.contractDigest": "169f9680849b4670c20f40d12aa7b2ccec4cdcdf9c482c9b71130df98c5e9938",
+  "kn.contractDigest": "244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -12,6 +12,7 @@ from kn.identity.model import ChangeSet, FieldChange, Seen, Unlink
 from kn.identity.state import replay
 from kn.identity.tracking import mapping
 from kn.identity.tracking.delivery import Statement
+from kn.identity.tracking.slots import baseline
 from kn.review.model import digest
 from tests.identity.tracking_fixtures import (
     DOCUMENTS,
@@ -143,17 +144,17 @@ def test_field_changes_refuse_inconsistent_hashes(change, previous, current) -> 
 
 @pytest.mark.parametrize(
     "change,previous,current",
-    [("emptied", A, B), ("unchanged", A, A), ("not_stated", A, None), ("outdated", None, B)],
+    [("unchanged", A, A), ("not_stated", A, None), ("outdated", None, B)],
 )
-def test_only_a_late_value_is_emptied_by_a_newer_version(change, previous, current) -> None:
-    with pytest.raises(ValidationError, match="can empty only a value"):
-        FieldChange(
-            field_id=PRICE,
-            change=change,
-            previous_hash=previous,
-            current_hash=current,
-            emptied_by=A,
-        )
+def test_a_newer_reading_is_stated_again_only_after_a_late_claim(change, previous, current) -> None:
+    hashes = {"previous_hash": previous, "current_hash": current}
+    with pytest.raises(ValidationError, match="only after a late claim"):
+        FieldChange(field_id=PRICE, change=change, restated_by=(A,), **hashes)
+
+
+def test_an_observation_states_its_reading_again_once() -> None:
+    with pytest.raises(ValidationError, match="again once"):
+        FieldChange(field_id=PRICE, change="added", current_hash=B, restated_by=(A, A))
 
 
 def _append(events, payload):
@@ -214,67 +215,63 @@ def test_replay_checks_change_set_hashes_and_sightings(tmp_path: Path) -> None:
         replay(_append(twice, Seen(version_id=version_id, fetch_id=archive_id("fetch-2"), **seen)))
 
 
-def test_replay_refuses_a_late_value_that_no_newer_version_empties(tmp_path: Path) -> None:
+def test_replay_refuses_a_late_change_in_a_wrong_place(tmp_path: Path) -> None:
+    """The late version 1 states the package that version 6 leaves empty."""
     journal, kn_id = linked_journal(tmp_path)
     link_existing(journal, FRAGMENT, kn_id)
     claims = MemoryClaims()
     numbered = {"ordering": "version"}
-    track(journal, claims, delivery(package("SOT-1"), fetch=1, version="3", **numbered))
+    track(journal, claims, delivery(package("SOT-0"), fetch=1, version="3", **numbered))
     track(journal, claims, delivery(price("1"), fetch=2, version="4", **numbered))
     other = delivery(package(None), fetch=3, version="5", record=FRAGMENT, **numbered)
     track(journal, claims, other)
     empty = delivery(package(None), fetch=4, version="6", **numbered)
-    empty_id = track(journal, claims, empty)[0].version_id
+    track(journal, claims, empty)
     late = delivery(package("SOT-0"), fetch=5, version="1", **numbered)
     events = _append(journal.read(), late.version_payload(parent_link_id=None))
     state = replay(events)
     versions = {item.version: key for key, item in state.versions.items()}
     (field,) = state.versions[versions["1"]].field_hashes
 
-    def changed(emptied_by: str) -> ChangeSet:
+    def changed(before: str | None, *restated_by: str) -> ChangeSet:
         change = FieldChange(
-            field_id=PACKAGE, change="added", current_hash=field.digest, emptied_by=emptied_by
+            field_id=PACKAGE, change="added", current_hash=field.digest, restated_by=restated_by
         )
-        return ChangeSet(version_id=versions["1"], changes=(change,))
+        return ChangeSet(version_id=versions["1"], changes=(change,), before=before)
 
-    assert versions["6"] == empty_id
-    assert replay(_append(events, changed(empty_id))).version_changes[versions["1"]]
-    # It is unknown, holds a value, does not state the field, is of another record, or is itself.
-    for wrong in (A, versions["3"], versions["4"], versions["5"], versions["1"]):
-        with pytest.raises(ValueError, match="leaves the field empty"):
+    right = _append(events, changed(versions["3"], versions["6"]))
+    assert replay(right).restated == {RECORD.record_id}
+    # It is unknown, is of another record, or is itself without a change set.
+    for wrong in (A, versions["5"], versions["1"]):
+        with pytest.raises(ValueError, match="requires a tracked one of its record"):
             replay(_append(events, changed(wrong)))
+    # As before, or it does not state the field.
+    for wrong in (A, versions["4"], versions["5"], versions["1"]):
+        with pytest.raises(ValueError, match="observation that states the field"):
+            replay(_append(events, changed(versions["3"], wrong)))
+    with pytest.raises(ValueError, match="another reading than the late claim"):
+        replay(_append(events, changed(versions["3"], versions["3"])))
+    with pytest.raises(ValueError, match="only a late version"):
+        replay(_append(events, changed(None, versions["6"])))
+    # The next delivery compares the history with the claims that it gives.
+    with pytest.raises(ValueError, match="other observations than those that repeat"):
+        baseline(replay(right), RECORD)
 
 
-def test_replay_refuses_a_late_change_in_a_wrong_place(tmp_path: Path) -> None:
-    journal, kn_id = linked_journal(tmp_path)
-    link_existing(journal, FRAGMENT, kn_id)
+def test_replay_refuses_a_late_sighting_in_a_wrong_place(tmp_path: Path) -> None:
+    journal, _ = linked_journal(tmp_path)
     claims = MemoryClaims()
-    numbered = {"ordering": "version"}
-    later = price("2").model_copy(update={"revision_kind": "scheduled"})
-    track(journal, claims, delivery(price("3"), fetch=1, version="4", **numbered))
-    track(journal, claims, delivery(later, fetch=2, version="5", **numbered))
-    track(journal, claims, delivery(package("SOT-1"), fetch=3, version="6", **numbered))
-    other = delivery(later, fetch=4, version="7", record=FRAGMENT, **numbered)
-    track(journal, claims, other)
-    late = delivery(price("1"), fetch=5, version="1", **numbered)
-    events = _append(journal.read(), late.version_payload(parent_link_id=None))
-    state = replay(events)
-    versions = {item.version: key for key, item in state.versions.items()}
-    (field,) = state.versions[versions["1"]].field_hashes
-
-    def placed(before: str) -> ChangeSet:
-        change = FieldChange(
-            field_id=PRICE, change="added", current_hash=field.digest, compared_with=before
-        )
-        return ChangeSet(version_id=versions["1"], changes=(change,))
-
-    assert replay(_append(events, placed(versions["5"]))).version_changes[versions["1"]]
-    # It is unknown, does not state the field, is of another record, or is itself without a claim.
-    for wrong in (A, versions["6"], versions["7"], versions["1"]):
-        with pytest.raises(ValueError, match="tracked version with a claim"):
-            replay(_append(events, placed(wrong)))
-    with pytest.raises(ValueError, match="only before a scheduled change"):
-        replay(_append(events, placed(versions["4"])))
+    for fetch in (1, 3):
+        track(journal, claims, delivery(price("1"), fetch=fetch))
+    late = {"fetch_id": archive_id("fetch-2"), "archive_record_id": archive_id("warc:2")}
+    events = journal.read()
+    version_id = events[-1].payload.version_id
+    payload = Seen(version_id=version_id, observed_at=T0 + timedelta(hours=2), **late, before=A)
+    with pytest.raises(ValueError, match="requires a tracked one of its record"):
+        replay(_append(events, payload))
+    placed = payload.model_copy(update={"before": events[-1].event_id})
+    known = baseline(replay(_append(events, placed)), RECORD)
+    assert [item.observed_at.hour - T0.hour for item in known.timeline] == [1, 2, 3]
 
 
 def test_replay_refuses_an_outdated_change_that_its_version_does_not_state(tmp_path: Path) -> None:

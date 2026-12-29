@@ -92,6 +92,11 @@ class State:
     # Journal sequence of each sighting, version and change set, for as-of comparisons.
     sightings: dict[tuple[str, str], int] = field(default_factory=dict)
     positions: dict[str, int] = field(default_factory=dict)
+    seen: dict[str, Seen] = field(default_factory=dict)
+    # The change sets and sightings of each record in journal order, and the records with a late claim
+    # after which newer observations state their reading again.
+    tracked: dict[str, list[str]] = field(default_factory=dict)
+    restated: set[str] = field(default_factory=set)
     # The latest match of each request. A request is matched again only when its match no longer holds.
     requests: dict[str, Event] = field(default_factory=dict)
     last_match: Event | None = None

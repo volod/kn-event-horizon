@@ -128,5 +128,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0187 | `compact-keys-implementation-audit` | [Compact keys implementation audit](0187-data-contracts-compact-keys-implementation-audit.md) |
 | 0188 | `late-version-claims` | [Late version claims](0188-object-identity-late-version-claims.md) |
 | 0189 | `declared-order-results` | [Declared order results](0189-object-identity-declared-order-results.md) |
+| 0190 | `late-middle-versions` | [Late middle versions](0190-object-identity-late-middle-versions.md) |
 
-Next unused sequence is `0190`.
+Next unused sequence is `0191`.

@@ -321,6 +321,19 @@
           },
           "title": "Changes",
           "type": "array"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Before"
         }
       },
       "required": [
@@ -541,31 +554,14 @@
           "default": null,
           "title": "Item Key"
         },
-        "emptied_by": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{64}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Emptied By"
-        },
-        "compared_with": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{64}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Compared With"
+        "restated_by": {
+          "default": [],
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "title": "Restated By",
+          "type": "array"
         }
       },
       "required": [
@@ -588,11 +584,6 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
-        },
-        "scheduled": {
-          "default": false,
-          "title": "Scheduled",
-          "type": "boolean"
         },
         "items": {
           "anyOf": [
@@ -701,11 +692,6 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
-        },
-        "scheduled": {
-          "default": false,
-          "title": "Scheduled",
-          "type": "boolean"
         }
       },
       "required": [
@@ -1189,6 +1175,32 @@
           "format": "date-time",
           "title": "Observed At",
           "type": "string"
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Updated At"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Before"
         }
       },
       "required": [

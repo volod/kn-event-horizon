@@ -35,11 +35,11 @@ Partial-update tracking appends a version and its change set, or a `record_seen`
 already recorded version in a later fetch. Each field change's hashes must agree with its class:
 `added` has only a current hash, `changed` and `emptied` have two different hashes, `unchanged`
 has two equal hashes, `removed` has only a previous hash, `not_stated` has no current hash, and
-`outdated` has only the current hash of its field. An `added` or `changed` value of a late version can
-name the newer version that leaves it empty in `emptied_by`. `compared_with` names the version whose
-claim a late change repeats or comes before, when that is not the latest one. A hash carries
-`scheduled` when the reading is a change that its source schedules. A version records its empty scalars and
-all its sets in `blanks`, with the evidence that a claim about them cites.
+`outdated` has only the current hash of its field. The change set of a late version and a late sighting
+name in `before` the version or sighting that follows them in the declared order. A late change names
+in `restated_by` the newer observations that get a claim of their own after it, because they repeat the
+reading before it or had nothing to empty. A version records its empty scalars and all its sets in
+`blanks`, with the evidence that a claim about them cites.
 A set field hash includes a sorted `items` list of member keys and their reading hashes. An
 explicit empty list records a stated empty set. Changes for individual members carry `item_key`.
 Replay matches current hashes to the version's field or member hashes and requires every stated

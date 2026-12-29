@@ -1,18 +1,27 @@
-"""The claims of one record by field and set member, as its journaled change sets give them."""
+"""The claims of one record by field and set member, as its journaled change sets give them.
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+The claims of a slot stand in the declared order of the observations that state them, whatever the
+order in which those arrived. A late version finds its place between two claims, or inside the span of
+one claim that newer observations repeat. In that case the claim ends at the late one, and the first
+of these observations states the reading again, as in an arrival in order.
+"""
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Self
 
 from kn.identity.model import ChangeSet, FieldChange, SourceKey, Version
 from kn.identity.state import State
+from kn.identity.tracking.order import Observation, is_named
 from kn.review.model import digest
 
 # A removed member has no current reading hash. This baseline distinguishes its removal from
 # any stated value so a later re-addition can supersede the removal, even with identical content.
 REMOVED = digest({"removed": True})
-_WITHOUT_EFFECT = frozenset({"not_stated", "outdated"})
+
+# A field, with the key of a set member or none for a single value.
+type SlotKey = tuple[str, str | None]
 
 
 @dataclass(frozen=True)
@@ -23,123 +32,231 @@ class Baseline:
     version_id: str
     change_set_id: str
     recorded_at: datetime
-    # For an emptied claim, the claim that it supersedes.
-    empties: Self | None = None
+    # The first observation in the declared order that states the claim.
+    since: str
+    # Whether the change set of a late version made it for a newer observation.
+    restated: bool = False
 
 
-@dataclass
-class Slot:
-    """The claims of one field or set member, each before the one that replaces it."""
+@dataclass(frozen=True)
+class Repeats:
+    """Newer observations that state one reading, up to the claim that follows."""
 
-    claims: list[Baseline] = field(default_factory=list)
-    # The claim that each version made or repeated.
-    stated: dict[str, Baseline] = field(default_factory=dict)
+    digest: str
+    first: Observation
+    last: Observation
 
-    @property
-    def latest(self) -> Baseline | None:
-        return self.claims[-1] if self.claims else None
 
-    def before(self, claim: Baseline) -> Baseline | None:
-        place = self._place(claim)
-        return self.claims[place - 1] if place else None
+@dataclass(frozen=True)
+class Place:
+    """Where a statement stands among the claims of its slot."""
 
-    def insert(self, claim: Baseline, following: Baseline | None) -> None:
-        place = len(self.claims) if following is None else self._place(following)
-        self.claims.insert(place, claim)
-        self.stated[claim.version_id] = claim
+    index: int = 0
+    previous: Baseline | None = None
+    following: Baseline | None = None
+    # What states the reading before a late statement again, or an empty one after no value.
+    repeats: tuple[Repeats, ...] = ()
 
-    def _place(self, claim: Baseline) -> int:
-        return next(place for place, item in enumerate(self.claims) if item is claim)
+    def repeated(self, reading: str | None) -> Baseline | None:
+        """The claim beside the place that has this reading."""
+        if self.previous is not None and self.previous.digest == reading:
+            return self.previous
+        after = None if self.repeats else self.following
+        return after if after is not None and after.digest == reading else None
+
+
+@dataclass(frozen=True)
+class Made:
+    """The claim of a change and those that state newer readings again after it."""
+
+    place: Place
+    claim: Baseline
+    restated: tuple[tuple[Baseline, Repeats], ...]
+
+
+def reading(version: Version, slot: SlotKey) -> str | None:
+    """What a version states about a slot: its reading hash, a removal, or nothing."""
+    stated = version.stated(slot[0])
+    if stated is None:
+        return None
+    if stated.items is None:
+        return stated.digest if slot[1] is None else None
+    found = (item.digest for item in stated.items if item.item_key == slot[1])
+    return next(found, REMOVED)
 
 
 @dataclass
 class Fields:
-    slots: dict[str, dict[str | None, Slot]] = field(default_factory=dict)
+    """The claims of a record and its observations, each in the declared order."""
+
+    slots: dict[str, dict[str | None, list[Baseline]]] = field(default_factory=dict)
     sets: set[str] = field(default_factory=set)
+    timeline: list[Observation] = field(default_factory=list)
+    # Fields of versions that have no effect.
+    _outdated: set[tuple[str, str]] = field(default_factory=set)
+    _places: dict[str, int] = field(default_factory=dict)
 
-    def previous(self, change: FieldChange) -> Baseline | None:
-        """The claim that a change confirms or replaces, if any."""
-        slot = self.slots.get(change.field_id, {}).get(change.item_key, Slot())
-        if change.compared_with is None:
-            return slot.latest
-        newer = slot.stated[change.compared_with]
-        repeats = change.change == "unchanged" and change.current_hash == newer.digest
-        return newer if repeats else slot.before(newer)
-
-    def following(self, change: FieldChange) -> Baseline | None:
-        """The scheduled claim that a late one comes before, if any."""
-        if change.compared_with is None or change.change == "unchanged":
-            return None
-        return self.slots[change.field_id][change.item_key].stated[change.compared_with]
+    def claims(self, slot: SlotKey) -> list[Baseline]:
+        return self.slots.get(slot[0], {}).get(slot[1], [])
 
     def latest(self, field_id: str) -> dict[str | None, Baseline]:
-        slots = self.slots.get(field_id, {})
-        return {key: slot.latest for key, slot in slots.items() if slot.latest is not None}
+        return {key: claims[-1] for key, claims in self.slots.get(field_id, {}).items() if claims}
 
-    def apply(self, change_set_id: str, made: ChangeSet, versions: Mapping[str, Version]) -> None:
-        version = versions[made.version_id]
-        outdated = {item.field_id for item in made.changes if item.change == "outdated"}
-        stated = {item.field_id for item in version.field_hashes if item.items is not None}
-        self.sets.update(stated - outdated)
+    def states(self, item: Observation, field_id: str) -> bool:
+        """Whether an observation states a field with an effect on its claims."""
+        outdated = (item.version_id, field_id) in self._outdated
+        return not outdated and item.version.stated(field_id) is not None
+
+    def split(self, before: str | None) -> tuple[list[Observation], list[Observation]]:
+        """The observations before and after the place of a statement."""
+        place = len(self.timeline) if before is None else self._index()[before]
+        return self.timeline[:place], self.timeline[place:]
+
+    def at(self, slot: SlotKey, event_id: str) -> Baseline | None:
+        """The claim that an observation of the timeline states, if it states the slot."""
+        index = self._index()
+        if event_id not in index:
+            return None
+        held = [item for item in self.claims(slot) if index[item.since] <= index[event_id]]
+        return held[-1] if held else None
+
+    def place(self, slot: SlotKey, before: str | None) -> Place:
+        """The place of a statement right before an observation, or after all of them."""
+        claims = self.claims(slot)
+        if before is None:
+            return Place(len(claims), claims[-1] if claims else None)
+        index = self._index()
+        start = index[before]
+        count = sum(index[item.since] < start for item in claims)
+        following = claims[count] if count < len(claims) else None
+        stop = len(self.timeline) if following is None else index[following.since]
+        repeats = tuple(self._repeats(slot, start, stop))
+        return Place(count, claims[count - 1] if count else None, following, repeats)
+
+    def made(
+        self, change: FieldChange, change_set_id: str, version: Observation, before: str | None
+    ) -> Made:
+        """The claims of a change that states another reading than the claim before it."""
+        place = self.place(change.slot, before)
+        if tuple(item.first.event_id for item in place.repeats) != change.restated_by:
+            raise ValueError("a late change names other observations than those that repeat")
+        at = version.observed_at
+        if before is not None and place.previous is not None:
+            # No claim is recorded before the one that it supersedes.
+            at = max(at, place.previous.recorded_at)
+        current = change.current_hash or REMOVED
+        claim = Baseline(current, version.version_id, change_set_id, at, version.event_id)
+        restated: list[tuple[Baseline, Repeats]] = []
+        for item in place.repeats:
+            first = item.first
+            at = max(at, first.observed_at)
+            again = Baseline(
+                item.digest, first.version_id, change_set_id, at, first.event_id, restated=True
+            )
+            restated.append((again, item))
+        return Made(place, claim, tuple(restated))
+
+    def apply(self, change_set_id: str, made: ChangeSet, version: Observation) -> None:
+        self._outdated.update(
+            (made.version_id, item.field_id) for item in made.changes if item.change == "outdated"
+        )
         for change in made.changes:
-            if change.change in _WITHOUT_EFFECT:
+            if change.change in {"not_stated", "outdated"}:
                 continue
-            before = self.previous(change)
-            slots = self.slots.setdefault(change.field_id, {})
-            slot = slots.setdefault(change.item_key, Slot())
             if change.change == "unchanged":
-                assert before is not None
-                slot.stated[made.version_id] = before
+                self._reach(change.slot, version, made.before)
                 continue
-            following = self.following(change)
-            claim = _claimed(change_set_id, made.version_id, version.observed_at, change, before)
-            slot.insert(claim, following)
-            if change.emptied_by is not None:
-                claim = _emptied(claim, change, versions[change.emptied_by])
-                slot.insert(claim, following)
-            # A set replaces the single value that the field had before.
-            if claim.digest == REMOVED and change.item_key is None:
-                del slots[None]
+            found = self.made(change, change_set_id, version, made.before)
+            claims = self.slots.setdefault(change.field_id, {}).setdefault(change.item_key, [])
+            again = (item for item, _ in found.restated)
+            claims[found.place.index : found.place.index] = [found.claim, *again]
+        self._members(made, version)
+        self.observe(version, made.before)
+
+    def _members(self, made: ChangeSet, version: Observation) -> None:
+        """The sets of a version. A late one repeats that a member is absent without a change."""
+        changed = {item.slot for item in made.changes}
+        for item in version.version.field_hashes:
+            if item.items is None or not self.states(version, item.field_id):
+                continue
+            self.sets.add(item.field_id)
+            for key in self.slots.get(item.field_id, {}):
+                if made.before is not None and (item.field_id, key) not in changed:
+                    self._reach((item.field_id, key), version, made.before)
+
+    def observe(self, item: Observation, before: str | None) -> None:
+        """Add an observation at its place."""
+        place = len(self.timeline) if before is None else self._index()[before]
+        self.timeline.insert(place, item)
+
+    def _reach(self, slot: SlotKey, version: Observation, before: str | None) -> None:
+        """Let the next claim start at a late version that states its reading earlier."""
+        place = self.place(slot, before)
+        claim = place.repeated(reading(version.version, slot))
+        if claim is not None and claim is place.following:
+            self.claims(slot)[place.index] = replace(claim, since=version.event_id)
+
+    def _index(self) -> dict[str, int]:
+        if len(self._places) != len(self.timeline):
+            self._places = {item.event_id: at for at, item in enumerate(self.timeline)}
+        return self._places
+
+    def _repeats(self, slot: SlotKey, start: int, stop: int) -> Iterator[Repeats]:
+        """Successive observations with one reading, among those that no later claim covers."""
+        found: Repeats | None = None
+        version_id, stated = "", None
+        for item in self.timeline[start:stop]:
+            if item.version_id != version_id:
+                version_id = item.version_id
+                stated = reading(item.version, slot) if self.states(item, slot[0]) else None
+            if stated is None:
+                continue
+            if found is not None and found.digest == stated:
+                found = replace(found, last=item)
+                continue
+            if found is not None:
+                yield found
+            found = Repeats(stated, item, item)
+        if found is not None:
+            yield found
 
 
-def _claimed(
-    change_set_id: str, version_id: str, at: datetime, change: FieldChange, before: Baseline | None
-) -> Baseline:
-    """The claim that a version makes for a field or set member after the claim `before` it."""
-    if change.emptied_by is not None and before is not None:
-        at = max(at, before.recorded_at)
-    empties = before if change.change in {"emptied", "removed"} else None
-    return Baseline(change.current_hash or REMOVED, version_id, change_set_id, at, empties)
+@dataclass
+class History:
+    """The tracking events of a record, applied in journal order."""
 
+    state: State
+    record: SourceKey
+    known: Fields = field(default_factory=Fields)
+    applied: int = 0
 
-def _emptied(claim: Baseline, change: FieldChange, newer: Version) -> Baseline:
-    """The claim of a newer version that empties a late value at once."""
-    assert change.emptied_by is not None
-    stated = newer.stated(change.field_id)
-    return Baseline(
-        REMOVED if stated is None or stated.items is not None else stated.digest,
-        change.emptied_by,
-        claim.change_set_id,
-        max(claim.recorded_at, newer.observed_at),
-        claim,
-    )
+    @classmethod
+    def until(cls, state: State, record: SourceKey, at: int | None = None) -> Self:
+        """The history as of a journal position, or all of it."""
+        result = cls(state, record)
+        while (key := result.following()) is not None:
+            if at is not None and state.positions[key] >= at:
+                break
+            result.advance()
+        return result
 
+    def following(self) -> str | None:
+        """The next change set or sighting to apply."""
+        events = self.state.tracked.get(self.record.record_id, ())
+        return events[self.applied] if self.applied < len(events) else None
 
-def change_sets(state: State, record: SourceKey) -> list[str]:
-    """The change sets of a record in journal order.
-
-    An interrupted version gets its own after those of versions that arrived later.
-    """
-    made = (
-        state.version_changes.get(key) for key in state.record_versions.get(record.record_id, ())
-    )
-    return sorted((key for key in made if key is not None), key=state.positions.__getitem__)
+    def advance(self) -> None:
+        key = self.following()
+        assert key is not None
+        self.applied += 1
+        made = self.state.changes.get(key)
+        if made is not None:
+            version = Observation.recorded(self.state, made.version_id)
+            self.known.apply(key, made, version)
+        elif not is_named((seen := Observation.recorded(self.state, key)).version):
+            self.known.observe(seen, self.state.seen[key].before)
 
 
 def baseline(state: State, record: SourceKey, at: int | None = None) -> Fields:
     """The claims as of a journal position, including removals for re-additions."""
-    known = Fields()
-    for key in change_sets(state, record):
-        if at is None or state.positions[key] < at:
-            known.apply(key, state.changes[key], state.versions)
-    return known
+    return History.until(state, record, at).known

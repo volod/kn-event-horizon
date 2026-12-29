@@ -475,7 +475,7 @@ COMMENT ON COLUMN evidence.claims.change_kind IS 'Change that produced the claim
 
 COMMENT ON COLUMN evidence.claims.supersedes IS 'Earlier claim of the same record and field';
 
-COMMENT ON COLUMN evidence.claims.precedes IS 'Scheduled claim that this claim comes before, because it arrived after it';
+COMMENT ON COLUMN evidence.claims.precedes IS 'Newer claim that this claim comes before, because it arrived after it';
 
 COMMENT ON COLUMN evidence.claims.revision_kind IS 'Whether a successor corrects its predecessor or schedules a later change; null means correction';
 

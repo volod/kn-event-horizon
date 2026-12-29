@@ -7,6 +7,7 @@ from typing import Any
 
 from kn.evidence.model import Claim, Confirmation
 from kn.evidence.records import Record
+from kn.evidence.supersession import followers
 from kn.evidence.values import NumberValue, TextValue
 from kn.identity.events import event
 from kn.identity.journal import Journal
@@ -14,6 +15,7 @@ from kn.identity.model import Link, Merge, SourceKey
 from kn.identity.tracking.changes import Tracked, prepare
 from kn.identity.tracking.claims import evidence_rows
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
+from kn.identity.tracking.stored import Stored
 from kn.review.model import digest
 from tests.sample_keys import archive_id
 
@@ -104,6 +106,29 @@ class MemoryClaims:
             )
         ]
 
+    def claim(self, claim_key: str) -> Claim | None:
+        return self.claims.get(claim_key)
+
+    def observed(self, *slot: str | None) -> Claim | Confirmation | None:
+        """The confirmation of a fetch in a slot, or the claim that the fetch made."""
+
+        def fits(claim: Claim, row: Claim | Confirmation) -> bool:
+            return slot == (
+                claim.record_id,
+                claim.field_id,
+                claim.source_item_key,
+                row.source_version_id,
+                row.evidence.fetch_id,
+            )
+
+        confirmed = (
+            row
+            for row in self.confirmations.values()
+            if row.claim_key in self.claims and fits(self.claims[row.claim_key], row)
+        )
+        made = (row for row in self.claims.values() if fits(row, row))
+        return next(confirmed, None) or next(made, None)
+
     def store(self, rows: tuple[Record, ...]) -> int:
         added = 0
         for row in rows:
@@ -114,7 +139,7 @@ class MemoryClaims:
 
     def current(self, record: SourceKey = RECORD) -> dict[str, Claim]:
         """A record's claims that no stored claim supersedes, as `claims_as_of` selects them."""
-        replaced = {item.supersedes for item in self.claims.values()}
+        replaced = {first for first, _ in followers(self.claims.values())}
         return {
             item.field_id: item
             for key, item in self.claims.items()
@@ -188,7 +213,8 @@ def track(
 ) -> tuple[Tracked, tuple[Record, ...], int]:
     """The writer's sequence on a local journal: plan, validate rows, append, store."""
     with journal.locked() as locked:
-        tracked, events = prepare(locked, item, actor=ACTOR)
+        stored = Stored(item.record.record_id, claims)
+        tracked, events = prepare(locked, item, actor=ACTOR, restatable=stored.restatable)
         rows = evidence_rows(tracked, item, claims, item.fetched_at + delay)
         locked.append_batch(events)
     return tracked, rows, claims.store(rows)

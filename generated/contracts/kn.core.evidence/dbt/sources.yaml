@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "585eab8d3dfd3450bd6107fd7ffb7d7bdced7d0cbf03c7383e111b765ae3390b",
+        "contract_digest": "eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -928,7 +928,7 @@
               "name": "supersedes"
             },
             {
-              "description": "Scheduled claim that this claim comes before, because it arrived after it",
+              "description": "Newer claim that this claim comes before, because it arrived after it",
               "meta": {
                 "fieldId": "evidence.claims.precedes",
                 "foreignKey": {

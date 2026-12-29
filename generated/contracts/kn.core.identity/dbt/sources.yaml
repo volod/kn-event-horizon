@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "169f9680849b4670c20f40d12aa7b2ccec4cdcdf9c482c9b71130df98c5e9938",
+        "contract_digest": "244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da",
         "contract_id": "kn.core.identity"
       },
       "name": "identity",
@@ -182,11 +182,7 @@
                     "role": "version_digest"
                   },
                   {
-                    "path": "/*/emptied_by",
-                    "role": "event_identity"
-                  },
-                  {
-                    "path": "/*/compared_with",
+                    "path": "/*/restated_by/*",
                     "role": "event_identity"
                   },
                   {
@@ -574,11 +570,11 @@
                     "role": "version_digest"
                   },
                   {
-                    "path": "/payload/changes/*/emptied_by",
+                    "path": "/payload/changes/*/restated_by/*",
                     "role": "event_identity"
                   },
                   {
-                    "path": "/payload/changes/*/compared_with",
+                    "path": "/payload/before",
                     "role": "event_identity"
                   },
                   {

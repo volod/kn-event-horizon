@@ -42,11 +42,7 @@
             "role": "version_digest"
           },
           {
-            "path": "/*/emptied_by",
-            "role": "event_identity"
-          },
-          {
-            "path": "/*/compared_with",
+            "path": "/*/restated_by/*",
             "role": "event_identity"
           },
           {

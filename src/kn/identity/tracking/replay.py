@@ -23,16 +23,18 @@ def record_change_set(state: "State", payload: ChangeSet, event: Event) -> None:
         for item in version.field_hashes
         for member in item.items or ()
     }
+    _validate_place(state, version.record, payload.before)
     for change in payload.changes:
         _validate_change(change, hashes.get(change.field_id), members.get(change.slot))
-        if change.emptied_by is not None:
-            _validate_emptying(state, version, change)
-        if change.compared_with is not None:
-            _validate_place(state, version, change)
+        if change.restated_by and payload.before is None:
+            raise ValueError("only a late version comes before newer observations")
+        _validate_restated(state, version, change, change.current_hash or "")
     _validate_members(payload, set(members))
     state.changes[event.event_id] = payload
     state.version_changes[payload.version_id] = event.event_id
-    state.positions[event.event_id] = event.sequence
+    if any(change.restated_by for change in payload.changes):
+        state.restated.add(version.record.record_id)
+    _track(state, version.record, event)
 
 
 def _validate_members(payload: ChangeSet, members: set[tuple[str, str | None]]) -> None:
@@ -66,46 +68,38 @@ def _validate_outdated(change: FieldChange, field: FieldHash | None) -> None:
         raise ValueError("an outdated change names a stated field with its hash")
 
 
-def _validate_emptying(state: "State", version: Version, change: FieldChange) -> None:
-    """A late value is emptied by another version of its record that leaves the field empty."""
-    newer = state.versions.get(change.emptied_by or "")
-    if (
-        newer is None
-        or change.emptied_by not in state.version_changes
-        or newer.record != version.record
-        or newer.stated(change.field_id) is None
-        or newer.holds(change.field_id, change.item_key)
-    ):
-        raise ValueError("a late value requires a tracked version that leaves the field empty")
+def _validate_restated(state: "State", version: Version, change: FieldChange, held: str) -> None:
+    """After a late claim, newer observations of its record state their own reading again."""
+    for key in change.restated_by:
+        newer = _tracked(state, key)
+        stated = None if newer is None else newer.stated(change.field_id)
+        if newer is None or newer.record != version.record or stated is None:
+            raise ValueError("a late claim requires a tracked observation that states the field")
+        items = {item.item_key: item.digest for item in stated.items or ()}
+        again = stated.digest if stated.items is None else items.get(change.item_key or "", "")
+        if again == held:
+            raise ValueError("a newer observation states another reading than the late claim")
 
 
-def _validate_place(state: "State", version: Version, change: FieldChange) -> None:
-    """A late change repeats a claim beside its place, or comes before one that starts later."""
-    newer_id = change.compared_with or ""
-    newer = state.versions.get(newer_id)
-    if (
-        newer is None
-        or newer.record != version.record
-        or newer.stated(change.field_id) is None
-        or not _has_claim(state, newer_id, change.slot)
-    ):
-        raise ValueError("a late change requires a tracked version with a claim for the field")
-    if change.change != "unchanged" and not newer.schedules(*change.slot):
-        raise ValueError("a late claim comes only before a scheduled change")
+def _validate_place(state: "State", record: SourceKey, before: str | None) -> None:
+    """A late version or sighting stands before another observation of its record."""
+    if before is None:
+        return
+    newer = _tracked(state, before)
+    if newer is None or newer.record != record:
+        raise ValueError("a late observation requires a tracked one of its record that follows it")
 
 
-def _has_claim(state: "State", version_id: str, slot: tuple[str, str | None]) -> bool:
-    """Whether a version made or confirmed a claim, or a late one was claimed for it to empty."""
-    record = state.versions[version_id].record.record_id
-    made = [state.version_changes.get(key) for key in state.record_versions[record]]
-    return any(
-        change.slot == slot
-        and change.change not in {"not_stated", "outdated"}
-        and version_id in {state.changes[key].version_id, change.emptied_by}
-        for key in made
-        if key is not None
-        for change in state.changes[key].changes
-    )
+def _tracked(state: "State", key: str) -> Version | None:
+    """The version of an observation that has a place among the claims of its record."""
+    seen = state.seen.get(key)
+    version_id = key if seen is None else seen.version_id
+    return state.versions[version_id] if version_id in state.version_changes else None
+
+
+def _track(state: "State", record: SourceKey, event: Event) -> None:
+    state.tracked.setdefault(record.record_id, []).append(event.event_id)
+    state.positions[event.event_id] = event.sequence
 
 
 def record_sighting(state: "State", payload: Seen, event: Event) -> None:
@@ -115,7 +109,10 @@ def record_sighting(state: "State", payload: Seen, event: Event) -> None:
     sighting = (payload.version_id, payload.fetch_id)
     if payload.fetch_id == version.fetch_id or sighting in state.sightings:
         raise ValueError("source version was already seen in this fetch")
+    _validate_place(state, version.record, payload.before)
     state.sightings[sighting] = event.sequence
+    state.seen[event.event_id] = payload
+    _track(state, version.record, event)
     state.saw(version.record, payload.observed_at)
 
 

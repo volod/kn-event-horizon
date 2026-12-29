@@ -52,6 +52,26 @@ def claims(connection: Connection, tables: Mapping[str, sa.Table]) -> list[Claim
     return _models(connection.execute(sa.select(tables["claims"])).mappings(), evidence)
 
 
+def stored_evidence(
+    connection: Connection, tables: Mapping[str, sa.Table], evidence_id: str
+) -> Evidence:
+    table = tables["evidence_records"]
+    query = sa.select(table).where(table.c.evidence_id == evidence_id)
+    row = connection.execute(query).mappings().one()
+    return Evidence.model_validate({name: row[name] for name in Evidence.model_fields})
+
+
+def stored_claim(
+    connection: Connection, tables: Mapping[str, sa.Table], claim_key: str
+) -> Claim | None:
+    table = tables["claims"]
+    query = sa.select(table).where(table.c.claim_key == claim_key)
+    row = connection.execute(query).mappings().one_or_none()
+    if row is None:
+        return None
+    return claim(dict(row), stored_evidence(connection, tables, row["evidence_id"]))
+
+
 def related_claims(
     connection: Connection,
     tables: Mapping[str, sa.Table],

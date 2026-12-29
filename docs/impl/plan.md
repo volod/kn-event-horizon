@@ -38,44 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### late-middle-versions
-
-A version that arrives after its neighbors can still give another value than an arrival in order, because
-it gets no claim.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Discovered in: [Record 0189](records/0189-object-identity-declared-order-results.md), D-4, D-5 and
-  D-6
-- Dependencies: The shipped [late versions](current/object-identity.md#partial-update-tracking),
-  where a late value gets a claim only before a scheduled change. The owner chose this instead of a
-  claim for every late value. Observed:
-  - Version 1 states a price, version 2 schedules a new price or an end, and version 3 states a price
-    again. When version 2 arrives after version 3 it gets no claim, so version 3 holds at every valid
-    time. An arrival in order shows another value at some of them.
-  - Versions 1 and 3 state the mass 1 and version 2 states 20 or leaves it empty. Another source
-    states 2 between versions 2 and 3. Under `fixed` with observed time an arrival in order holds 2.
-    When version 2 arrives last, the first observation of version 1 still counts and 1 holds. Ten
-    supply fields have this policy, such as `mpn` and `sku`. A review is open in both cases.
-  - Under `fetch` ordering a page fetched at 09:00 is seen again at 12:00. A page with another value,
-    fetched at 10:00, then arrives late and becomes current, because the sighting did not move the
-    place of the first version. An arrival in order makes it current only until 12:00.
-- User-visible outcome: A version that arrives after both of its neighbors gives the same value at every
-  valid time as an arrival in order.
-- Scope boundary: The three observed cases for scalar fields and set members. Values that an arrival
-  in order also replaces at once stay without a claim. No change of the update policies.
-- Data and artifact paths: `src/kn/identity/tracking/`, `src/kn/evidence/supersession.py`,
-  `src/kn/evidence/observations.py`, `tests/identity/test_late_schedules.py`, whose `CORRECTED`
-  cases are left out, `tests/identity/test_repeated_values.py`, whose `INTERRUPTED` cases are left
-  out, and `tests/identity/test_late_versions.py`.
-- Execution path: Remove the two exclusions and add the sighting case as failing tests, in every order
-  of arrival. Then settle one rule for the claim of a version whose newer neighbor made or repeated a
-  claim, and for the place of a version that was seen again.
-- Acceptance gates: No arrival order is left out of the two test modules, and the sighting case
-  gives the same current value in all six orders. Two rebuilds give identical claims, confirmations,
-  facts, review items and journal. `make ci` and `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### database-role-separation
 
 Every `kn` command connects as the database superuser, so the loader and reader roles protect
@@ -172,7 +134,8 @@ without a new statement of its source.
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
 - Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-5
-  and D-6; [record 0188](records/0188-object-identity-late-version-claims.md), D-10
+  and D-6; [record 0188](records/0188-object-identity-late-version-claims.md), D-10;
+  [record 0190](records/0190-object-identity-late-middle-versions.md), D-7
 - Dependencies: The withdrawal receipts of `src/kn/engine/claim_withdrawals.py` and the rule
   that a [correction supersedes its predecessor](../design/spec.md#selection-at-a-valid-time) at every
   valid time, so a replaced value does not return.
@@ -186,6 +149,10 @@ without a new statement of its source.
     ([record 0189](records/0189-object-identity-declared-order-results.md), D-7). The live database
     keeps its confirmation, which now moves the time by which the value ranks. A rebuild loses the
     confirmation, so another source can win.
+  - Pages of January and March stated 1000 g and were withdrawn, and then a page of February with
+    2000 g arrived. The live database has no current mass, and after `kn db rebuild` the 2000 g is
+    current. When the rebuild comes before the page of February, the late value gets no claim
+    instead.
   - `kn lineage` shows the value and the evidence of a withdrawn claim like those of any other until
     the next rebuild, and it never says that the claim was withdrawn. `kn review list` reads the
     claims of an item in the same way.
@@ -200,7 +167,8 @@ without a new statement of its source.
 - Execution path: List each reader of a claim with the promised result before, at and after a
   withdrawal and after a rebuild. Add the failing cases: a withdrawn first, middle and last version
   of a value, an empty statement withdrawn before and after its late value arrives, a scheduled
-  change with a late value before it, a set member, a page that only repeated a value, and an item whose
+  change with a late value before it, a set member, a page that only repeated a value, also with a
+  different value that arrives late before it, and an item whose
   candidate is withdrawn. Then keep the superseded claim and
   the time of recording in the receipt, and let one rule serve every reader.
 - Acceptance gates: For each case the facts, exports, lineage and review items of the live database equal
@@ -217,7 +185,8 @@ run reports success.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Requires: `withdrawn-evidence-rebuild`
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-7
+- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-7;
+  [record 0190](records/0190-object-identity-late-middle-versions.md), D-8
 - Dependencies: The [identifier design](../design/identifiers.md#corner-cases): a new capture
   derives its own keys, a withdrawal covers its own capture or source, and purged content stays out
   until a rule of the reviewed retention policy readmits it. The owner decided the last part.
@@ -231,6 +200,10 @@ run reports success.
   - Two captures stated the same value, and only the first one expired. The value disappears
     although the second capture is kept, and a third fetch adds no claim. A value that a source
     repeats at each fetch is so lost when its first capture expires.
+  - A set member was stated by the first page and repeated by the third, and the first one was
+    withdrawn. A fourth page schedules a change of it, and the second page without the member
+    arrived last. A rebuild drops the claim that states the member again after the second page: 2 of
+    1,052 random histories with withdrawn pages.
 - User-visible outcome: A value stays while one permitted capture of it is kept, a new permitted capture
   restores it with evidence of its own, and a run says when it leaves out purged content.
 - Scope boundary: Captures of the same content before and after an expiry, an ended source rule and
@@ -239,16 +212,45 @@ run reports success.
   `src/kn/engine/packages/runner.py`, `src/kn/identity/tracking/`, `src/kn/archive/sweep.py`,
   `src/kn/archive/purges.py`, `tests/engine/test_retention.py`, `tests/identity/test_tracking.py`.
 - Execution path: Add the failing cases for each path: expired, expired with a later capture that
-  confirmed the value, source rule in force, source rule
-  ended, purged, and purged with a rule that readmits its scope from a stated date. Then let a
-  checkpoint and a known version count only while a capture behind them is available. Add the rule
-  to the policy document of `kn raw enforce-retention`.
+  confirmed the value, the same with a late version between the two captures and a change after
+  them, source rule in force, source rule ended, purged, and purged with a rule that readmits its
+  scope from a stated date. Then let a checkpoint and a known version count only while a capture
+  behind them is available. Add the rule to the policy document of `kn raw enforce-retention`.
 - Acceptance gates: Each case gives the promised result on the HTTP, curated, package and InvenTree
   paths. A new claim cites the new capture and has its own key. While a source rule is in force nothing
   returns. Purged content without a readmitting rule stays out, and the run reports it. A repeated run
   adds nothing. Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
   `make test-inventree` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#capture-retention).
+
+#### unchanged-page-replay
+
+An operator who replays a failed older page puts its values over newer ones that the source has confirmed
+since.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0190](records/0190-object-identity-late-middle-versions.md), D-6
+- Dependencies: The rule that an operator replay skips a batch older than the last loaded one
+  (`kn.engine.snapshot_state.replays_older`). A run with an unchanged page reports `not_modified`, and
+  neither the checkpoint nor the identity journal learns its capture time. Observed: a page with the
+  name X is loaded in January. The load of a page with the name W fails in February. In March the source
+  shows X again and the run reports `not_modified`. `kn source replay --archive-run-id` of the
+  February run then loads W, makes one claim and advances the checkpoint from 1 to 2. W stays current
+  until the page changes again or the next run loads X.
+- User-visible outcome: A replay of an older page never replaces what the source showed later.
+- Scope boundary: The time of the last unchanged fetch in operator replays on the HTTP, curated,
+  package and InvenTree paths. No change of rebuilds, which follow the load order.
+- Data and artifact paths: `src/kn/engine/snapshot_state.py`, `src/kn/engine/snapshot.py`,
+  `src/kn/engine/packages/runner.py`, `src/kn/interchange/inventree/imports/apply.py`,
+  `tests/engine/test_source_replay.py`.
+- Execution path: Add the observed case as a failing test for each path. Then settle where the time of
+  an unchanged fetch is kept, also when its capture has expired, and compare a replay with it.
+- Acceptance gates: On each path the replay of the February page after the unchanged one of March
+  reports `skipped`, adds no claim and leaves the checkpoint. Without the page of March it is loaded.
+  Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
+  `make test-inventree` pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### identity-attribute-suppression
 
@@ -323,9 +325,9 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `late-middle-versions`, `database-role-separation`, `stored-value-guards`,
+- Requires: `database-role-separation`, `stored-value-guards`,
   `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
-  `identity-attribute-suppression`, `inventree-company-roles`
+  `unchanged-page-replay`, `identity-attribute-suppression`, `inventree-company-roles`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

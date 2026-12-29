@@ -12,6 +12,7 @@ import pytest
 from kn.evidence.model import Claim, Confirmation
 from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Context
+from kn.evidence.supersession import followers, predecessors
 from kn.evidence.values import Missing
 from kn.identity.events import Event
 from kn.identity.journal import Journal, JournalDraft
@@ -107,7 +108,7 @@ def _tracked(source: Path | tuple[Event, ...], steps: Sequence[Step]) -> tuple[A
 
 def _claimed(claims: MemoryClaims) -> dict[tuple[str, str | None], str | None]:
     """The value of each current claim by field and set member; none for an emptied one."""
-    replaced = {item.supersedes for item in claims.claims.values()}
+    replaced = {first for first, _ in followers(claims.claims.values())}
     found: dict[tuple[str, str | None], str | None] = {}
     for key, item in claims.claims.items():
         if key in replaced:
@@ -185,14 +186,15 @@ def test_a_late_middle_value_is_the_one_that_the_emptied_claim_holds(tmp_path: P
     journal, claims = _tracked(tmp_path, [items[0], items[2]])
     late, rows, _ = track(journal, claims, items[1])
     assert late.outcome == "history"
-    value, emptied = (row for row in rows if isinstance(row, Claim))
+    (value,) = rows
+    (emptied,) = (item for item in claims.claims.values() if isinstance(item.value, Missing))
     versions = {item.version: key for key, item in journal.state().versions.items()}
+    assert isinstance(value, Claim) and value.change_set_id == late.change_set_id
     assert (value.source_version_id, emptied.source_version_id) == (versions["2"], versions["3"])
-    assert emptied.supersedes == value.key and value.supersedes in claims.claims
-    # The emptied claim cites the page that states the empty field, not the late one.
-    assert emptied.evidence.archive_record_id == items[2].archive_record_id
-    assert value.change_set_id == emptied.change_set_id == late.change_set_id
-    # The newest version is seen again and confirms the claim that now stands for it.
+    # The late value stands between the first one and the empty statement.
+    assert (value.supersedes, value.precedes) == (emptied.supersedes, emptied.key)
+    assert predecessors(claims.claims.values())[emptied.key] == value.key
+    # The newest version is seen again and confirms its claim.
     again = items[2].model_copy(update={"fetch_id": delivery(fetch=9).fetch_id})
     _, (confirmed,), _ = track(journal, claims, again)
     assert getattr(confirmed, "claim_key", None) == emptied.key
@@ -346,8 +348,9 @@ def test_a_late_version_of_a_fragment_claims_through_the_link_of_its_parent(tmp_
         _version(2, "version", price("0.90"), record=FRAGMENT, parent=RECORD),
     ]
     journal, claims = _tracked(tmp_path, [items[1]])
-    tracked, (claim,), _ = track(journal, claims, items[0])
-    assert isinstance(claim, Claim) and (claim.field_id, claim.kn_id) == (PACKAGE, tracked.kn_id)
+    tracked, rows, _ = track(journal, claims, items[0])
+    assert {row.field_id for row in rows if isinstance(row, Claim)} == {PACKAGE, PRICE}
+    assert {row.kn_id for row in rows if isinstance(row, Claim)} == {tracked.kn_id}
     assert claims.current(FRAGMENT)[PRICE].original_value == "0.90"
 
 
@@ -357,8 +360,9 @@ def test_a_late_set_changes_nothing_when_a_newer_version_states_one_value(tmp_pa
     journal, claims = _tracked(tmp_path, [newer])
     before = dict(claims.claims)
     late = _version(1, "version", sets=(documents("a"),))
-    _, rows, _ = track(journal, claims, late)
+    tracked, rows, _ = track(journal, claims, late)
     assert rows == () and claims.claims == before
+    assert [item.change for item in tracked.changes] == ["outdated"]
     # The field still takes one value.
     changed = Statement(field_id=DOCUMENTS, value=price("8").value, locator="/documents")
     _, (claim,), _ = track(journal, claims, _version(3, "version", changed))

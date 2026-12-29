@@ -891,7 +891,7 @@
               }
             }
           ],
-          "description": "Scheduled claim that this claim comes before, because it arrived after it"
+          "description": "Newer claim that this claim comes before, because it arrived after it"
         },
         {
           "name": "revision_kind",

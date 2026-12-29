@@ -47,11 +47,6 @@ MODES = {
 }
 
 
-# The planned task `late-middle-versions` owns these: a value between two equal ones gets no claim when
-# it arrives last, so the first of the equal ones still counts as the first observation.
-INTERRUPTED = [(("same", middle, "same"), "fixed") for middle in ("other", "empties")]
-
-
 @pytest.fixture(scope="module")
 def linked(tmp_path_factory: pytest.TempPathFactory) -> tuple[Event, ...]:
     """Two sources that describe one offer."""
@@ -123,9 +118,7 @@ def _agree(linked: tuple[Event, ...], items: Sequence[Delivery], rule: UpdatePol
         assert _result(_arrive(linked, order), rule) == expected, [item.fetch_id for item in order]
 
 
-@pytest.mark.parametrize(
-    ("says", "mode"), [case for case in product(VERSIONS, MODES) if case not in INTERRUPTED]
-)
+@pytest.mark.parametrize(("says", "mode"), tuple(product(VERSIONS, MODES)))
 def test_a_repeated_value_wins_or_loses_against_another_source_in_every_order(
     linked: tuple[Event, ...], says: tuple[str, ...], mode: str
 ) -> None:

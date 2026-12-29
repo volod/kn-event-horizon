@@ -92,10 +92,7 @@ class SetStatement(Frozen):
         return self
 
     def field_hash(self) -> FieldHash:
-        hashes = (
-            ItemHash(item_key=item.item_key, digest=item.digest, scheduled=item.scheduled)
-            for item in self.items
-        )
+        hashes = (ItemHash(item_key=item.item_key, digest=item.digest) for item in self.items)
         items = tuple(sorted(hashes, key=lambda item: item.item_key))
         return FieldHash(field_id=self.field_id, digest=item_hash_digest(items), items=items)
 
@@ -146,6 +143,9 @@ class Delivery(Frozen):
             self.version is not None and _NUMERIC.fullmatch(self.version)
         ):
             raise ValueError("ordering by source version requires a numeric version")
+        if self.ordering == "fetch" and self.version is not None:
+            # Each fetch has a place of its own there, and a stated version keeps the one it has.
+            raise ValueError("ordering by fetch time takes no source version")
         if self.ordering == "updated" and self.source_updated_at is None:
             raise ValueError("ordering by updated time requires the source updated time")
         # Refuse unusable provenance before anything reaches the durable journal.
@@ -173,11 +173,7 @@ class Delivery(Frozen):
     @property
     def field_hashes(self) -> tuple[FieldHash, ...]:
         hashes = [
-            FieldHash(
-                field_id=item.field_id,
-                digest=self._attributed(item.digest),
-                scheduled=item.scheduled,
-            )
+            FieldHash(field_id=item.field_id, digest=self._attributed(item.digest))
             for item in self.statements
         ]
         for group in self.sets:

@@ -32,15 +32,7 @@ MIDDLES = tuple(month + timedelta(days=14) for month in MONTHS)
 # empty field, a change that starts later, or an end that comes later.
 SAYS = ("omits", "plain", "same", "empty", "scheduled", "ends")
 LATER = {"scheduled", "ends"}
-# The planned task `late-middle-versions` owns these: a value corrects a change that starts
-# later, and the scheduled version gets no claim when it arrives after that value.
-CORRECTED = [("plain", "same"), ("scheduled", "ends"), ("plain",)]
-CASES = [
-    case
-    for size in (2, 3)
-    for case in product(SAYS, repeat=size)
-    if LATER & {*case} and case not in product(*CORRECTED)
-]
+CASES = [case for size in (2, 3) for case in product(SAYS, repeat=size) if LATER & {*case}]
 
 
 @pytest.fixture(scope="module")
@@ -186,7 +178,7 @@ SETS = [
     case
     for size in (2, 3)
     for case in product(("with", "without", "scheduled"), repeat=size)
-    if "scheduled" in case and case != ("with", "scheduled", "with")
+    if "scheduled" in case
 ]
 
 

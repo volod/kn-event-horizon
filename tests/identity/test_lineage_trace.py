@@ -64,7 +64,9 @@ def _versions(journal: Journal) -> dict[str, str]:
     return {state.versions[key].version: key for key in state.record_versions[RECORD.record_id]}
 
 
-def test_a_late_version_claims_only_the_field_that_the_newer_one_omits(late: Tracked) -> None:
+def test_a_late_version_is_current_only_for_the_field_that_the_newer_one_omits(
+    late: Tracked,
+) -> None:
     assert late.outcomes == ("current", "current", "history", "seen")
     current = late.claims.current()
     versions = _versions(late.journal)
@@ -73,7 +75,7 @@ def test_a_late_version_claims_only_the_field_that_the_newer_one_omits(late: Tra
         PACKAGE: versions["2"],
     }
     made = [item for item in late.claims.claims.values() if item.source_version_id == versions["2"]]
-    assert [item.field_id for item in made] == [PACKAGE]
+    assert sorted(item.field_id for item in made) == [PACKAGE, PRICE]
 
 
 def test_the_selected_facts_trace_to_their_archives_and_keep_the_late_version(
@@ -90,7 +92,7 @@ def test_the_selected_facts_trace_to_their_archives_and_keep_the_late_version(
     (record,) = (item for item in result["records"] if item["record_id"] == RECORD.record_id)
     versions = {item["version"]: item for item in record["versions"]}
     changes = {item["field_id"]: item["change"] for item in versions["2"]["change_set"]["changes"]}
-    assert changes == {PRICE: "outdated", PACKAGE: "changed"}
+    assert changes == {PRICE: "changed", PACKAGE: "changed"}
     assert versions["2"]["archive_record_id"] == archive_id("warc:3")
     assert [item["archive_record_id"] for item in versions["3"]["sightings"]] == [
         archive_id("warc:4")
@@ -125,7 +127,7 @@ def test_a_claim_that_empties_a_late_value_traces_to_both_versions(tmp_path: Pat
         if version["version_id"] == versions["1"]
         for change in version["change_set"]["changes"]
     )
-    assert change["emptied_by"] == versions["2"]
+    assert change["restated_by"] == [versions["2"]]
     # What the version leaves empty shows only through its claims, which have rights.
     restricted = lineage(journal.state(), MemoryRows(rows), kn_id, audience=NO_RIGHTS)
     assert restricted["claims"] == [] and "restricted remark" not in str(restricted)

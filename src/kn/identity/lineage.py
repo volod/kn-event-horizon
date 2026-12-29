@@ -269,8 +269,10 @@ def _claim_gaps(state: State, claims: list[dict[str, Any]]) -> Iterator[dict[str
 
 
 def _made_by(state: State, change_set_id: str, version_id: str) -> bool:
-    """Whether a change set claims for a version: its own, or one that empties its late values."""
+    """Whether a change set claims for a version: its own, or one that states its reading again."""
     made = state.changes.get(change_set_id)
-    return made is not None and (
-        made.version_id == version_id or any(item.emptied_by == version_id for item in made.changes)
-    )
+    if made is None:
+        return False
+    again = {key for item in made.changes for key in item.restated_by}
+    stating = {state.seen[key].version_id if key in state.seen else key for key in again}
+    return version_id in {made.version_id, *stating}

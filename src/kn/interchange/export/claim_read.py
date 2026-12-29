@@ -85,7 +85,7 @@ def _claims(
     """Current claims in the journal order of their versions, the order that settles equal ones.
 
     A withdrawn claim is not read. It still supersedes its predecessor, as in fact selection. A late
-    claim is replaced by the scheduled one that it precedes.
+    claim is replaced by the newer one that it precedes.
     """
     tables = evidence_tables()
     claims = tables["claims"]
@@ -159,34 +159,52 @@ def _stated_conditions(
 ) -> dict[str, dict[str, Any] | None]:
     """The conditions of emptied claims that name none, by claim key.
 
-    A set that loses a member leaves them out. Such a claim empties the reading of the claim it
-    supersedes, as in fact selection. None means that this claim was withdrawn, so nothing
-    tells which reading is empty.
+    A set that loses a member leaves them out. Such a claim empties the reading of the claim before
+    it, as in fact selection. None means that this claim was withdrawn, so nothing tells which
+    reading is empty.
     """
     table = evidence_tables()["claims"]
-    waiting: dict[str, list[str]] = defaultdict(list)
-    for item in claims:
-        if item.change_kind == "emptied" and not item.conditions and item.supersedes is not None:
-            waiting[item.supersedes].append(item.key)
-    found: dict[str, dict[str, Any] | None] = {
-        key: None for keys in waiting.values() for key in keys
+    waiting = {
+        item.key: (item.supersedes, [item.key])
+        for item in claims
+        if item.change_kind == "emptied" and not item.conditions and item.supersedes is not None
     }
+    found: dict[str, dict[str, Any] | None] = dict.fromkeys(waiting)
     while waiting:
+        earlier: dict[str, tuple[str, list[str]]] = {}
+        before: dict[str, list[str]] = defaultdict(list)
+        for key, predecessor in _predecessors(connection, table, waiting).items():
+            before[predecessor] += waiting[key][1]
         rows = connection.execute(
             sa.select(
                 table.c.claim_key, table.c.change_kind, table.c.conditions_json, table.c.supersedes
-            ).where(table.c.claim_key.in_(sorted(waiting)), _available(table))
+            ).where(table.c.claim_key.in_(sorted(before)), _available(table))
         ).all()
-        earlier: dict[str, list[str]] = defaultdict(list)
         for row in rows:
-            keys = waiting[str(row.claim_key)]
+            keys = before[str(row.claim_key)]
             stated = json.loads(row.conditions_json)
             if row.change_kind == "emptied" and not stated and row.supersedes is not None:
-                earlier[str(row.supersedes)].extend(keys)
+                earlier[str(row.claim_key)] = (str(row.supersedes), keys)
             else:
                 found.update(dict.fromkeys(keys, stated))
         waiting = earlier
     return found
+
+
+def _predecessors(
+    connection: Connection, table: sa.Table, claims: Mapping[str, tuple[str, list[str]]]
+) -> dict[str, str]:
+    """The claim right before each of these: a late one that stands before it, if there is any."""
+    query = sa.select(table.c.claim_key, table.c.supersedes, table.c.precedes)
+    late = connection.execute(query.where(table.c.precedes.in_(sorted(claims)))).all()
+    older = {(row.supersedes, row.precedes) for row in late}
+    result = {key: predecessor for key, (predecessor, _) in claims.items()}
+    result.update(
+        (str(row.precedes), str(row.claim_key))
+        for row in late
+        if (row.claim_key, row.precedes) not in older
+    )
+    return result
 
 
 def _statement(

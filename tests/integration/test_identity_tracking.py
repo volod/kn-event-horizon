@@ -85,7 +85,7 @@ def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
     assert current[PRICE].value_number == 1.25 and current[PRICE].supersedes is not None
     assert current[PACKAGE].missing_reason == "source_empty"
     assert current[VOLTAGE].change_kind == "added"
-    assert _count(connection, claims) == 6 and _count(connection, confirmations) == 1
+    assert _count(connection, claims) == 7 and _count(connection, confirmations) == 1
 
     identity = metadata(store.contract()).tables
     records = identity["identity.source_records"]
