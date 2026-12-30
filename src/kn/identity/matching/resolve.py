@@ -4,16 +4,16 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from kn.contracts.model import canonical
+from kn.identity.disjoint import excluded
 from kn.identity.matching.comparators import AGREEING_OUTCOMES, DISAGREE
 from kn.identity.matching.drift import guard
-from kn.identity.matching.former import left_out, record_owners, takers
+from kn.identity.matching.former import all_retired, record_owners, takers
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import (
     anchor,
     authoritative_targets,
     blocked_owners,
     current_attributes,
-    is_active,
     surviving,
 )
 from kn.identity.matching.scoring import Value, blocks, prepare, score, shortcut
@@ -42,18 +42,16 @@ def _rank(candidates: list[Candidate]) -> tuple[Candidate, ...]:
 
 
 def _exact(state: State, incoming: Observation, entity_class: str) -> Decision | None:
-    authority, occupied = authoritative_targets(
-        state, incoming.authoritative, entity_class, incoming.observed_at
-    )
+    """The object of an identifier or a link. The record can state a class that it lacks."""
+    authority, occupied = authoritative_targets(state, incoming.authoritative, incoming.observed_at)
     hits = {
         kn_id: shortcut(kn_id, "authoritative_key", tuple(canonical(key.parts) for key in keys))
         for kn_id, keys in authority.items()
     }
     owners = record_owners(state, incoming.record)
-    reason = left_out(state, owners, entity_class)
-    if reason is not None and not hits:
-        return Decision(reason, "left_out")
-    held = takers(state, incoming.record, entity_class)
+    if not hits and all_retired(state, owners):
+        return Decision("retired", "left_out")
+    held = takers(state, incoming.record)
     source_key = (canonical(incoming.record.model_dump(mode="json")),)
     for owner in held:
         hits.setdefault(owner, shortcut(owner, "existing_link", source_key))
@@ -61,13 +59,20 @@ def _exact(state: State, incoming: Observation, entity_class: str) -> Decision |
     if occupied or len(hits) > 1 or (linked and not held):
         return Decision("conflict", "review", _rank(list(hits.values())))
     if hits:
-        (candidate,) = hits.values()
-        route: MatchRoute = "authoritative_key" if candidate.kn_id in authority else "existing_link"
-        return Decision(route, "link", (candidate,), candidate.kn_id)
+        ((kn_id, candidate),) = hits.items()
+        route: MatchRoute = "authoritative_key" if kn_id in authority else "existing_link"
+        return _only(state, candidate, route, entity_class)
     if owners or anchor(state, incoming.record) is not None:
         # The record has an object that cannot take it, or it anchored one and a person unlinked it.
         return Decision("conflict", "review")
     return None
+
+
+def _only(state: State, candidate: Candidate, route: MatchRoute, entity_class: str) -> Decision:
+    """The one object of a record takes it, unless the classes of the two are disjoint."""
+    if excluded(state, candidate.kn_id, entity_class):
+        return Decision("conflict", "review", (candidate,))
+    return Decision(route, "link", (candidate,), candidate.kn_id)
 
 
 def can_link(profile: Profile, ranked: tuple[Candidate, ...]) -> bool:
@@ -128,33 +133,11 @@ def _blocked(
     return _rank([item for item in candidates if item is not None])
 
 
-def _aliases(state: State, incoming: Observation, entity_class: str) -> set[str]:
-    """Follow redirects, so an alias that names a merged or split object reaches its successors."""
-    known = (key for key in incoming.aliases if key in state.objects)
-    return {
-        successor
-        for key in known
-        for successor in state.resolve(key)
-        if is_active(state, entity_class, successor)
-    }
-
-
-def _names_retired(state: State, incoming: Observation) -> bool:
-    """Whether an alias names an object that is retired, so the record is not of a new one."""
-    known = (key for key in incoming.aliases if key in state.objects)
-    return any(
-        state.objects[successor].state == "retired"
-        for key in known
-        for successor in state.resolve(key)
-    )
-
-
 def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
     left = prepare(
         profile, {item.field_id: surviving(state, item.value) for item in incoming.attributes}
     )
-    aliases = _aliases(state, incoming, profile.entity_class)
-    possible = blocked_owners(state, profile, left) | aliases
+    possible = blocked_owners(state, profile, left)
     right = {
         kn_id: tuple(prepare(profile, raw) for raw in views)
         for kn_id, views in current_attributes(state, possible, incoming.observed_at).items()
@@ -162,27 +145,9 @@ def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
     blocked = _blocked(profile, left, right)
     if blocked and can_link(profile, blocked):
         return Decision("scored_match", "link", blocked, blocked[0].kn_id)
-    if aliases:
-        known = {item.kn_id for item in blocked}
-        return Decision(
-            "alias", "review", _with_aliases(profile, left, right, blocked, aliases - known)
-        )
     if blocked and blocked[0].probability >= profile.review_threshold:
         return Decision("scored_match", "review", blocked)
-    if _names_retired(state, incoming):
-        return Decision("retired", "left_out")
     return Decision("no_match", "mint", blocked)
-
-
-def _with_aliases(
-    profile: Profile,
-    left: Mapping[str, Value],
-    right: Mapping[str, tuple[dict[str, Value], ...]],
-    blocked: tuple[Candidate, ...],
-    aliases: set[str],
-) -> tuple[Candidate, ...]:
-    scored = [_best(profile, key, left, right.get(key) or ({},)) for key in aliases]
-    return _rank([*blocked, *(item for item in scored if item is not None)])
 
 
 def resolve(state: State, profile: Profile, incoming: Observation) -> Match:
@@ -195,7 +160,6 @@ def resolve(state: State, profile: Profile, incoming: Observation) -> Match:
         profile_version=profile.version,
         decision=result.decision,
         selected=result.selected,
-        stated_class=profile.entity_class if result.decision == "left_out" else None,
         candidates=result.candidates,
         trace=MatchTrace(
             route=result.route,

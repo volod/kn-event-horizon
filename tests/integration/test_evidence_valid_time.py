@@ -169,3 +169,64 @@ def test_claims_as_of_and_select_agree_on_a_schedule_with_two_corrections(
         evaluated = [] if chosen is None else sorted(item.claim_key for item in chosen.explained)
         assert read == evaluated, instant
     assert _keys(engine, tables, history, MID_FEB) == [backdated.key]
+
+
+def test_claims_as_of_and_select_agree_on_a_late_value_before_a_scheduled_change(
+    evidence_db: tuple[sa.Engine, Tables],
+) -> None:
+    """The late value was in force before the change that was recorded first."""
+    engine, tables = evidence_db
+    first = _first()
+    scheduled = _successor(
+        first, recorded=FEB, fetch="fetch-3", revision_kind="scheduled", valid_from=_at(MAR)
+    )
+    late = _successor(
+        first,
+        recorded=FEB + timedelta(days=5),
+        fetch="fetch-2",
+        precedes=scheduled.key,
+        source_version_id=VERSION_3,
+        valid_from=_at(FEB),
+    )
+    history = [first, scheduled, late]
+    known = late.recorded_at
+    rule = UpdatePolicy.model_validate(POLICY)
+    for instant, current in ((MID_FEB, late), (MID_MAR, scheduled), (None, scheduled)):
+        assert _keys(engine, tables, history, instant) == [current.key], instant
+        chosen = select(Subject.of(first), history, rule, Context(), known, valid_time=instant)
+        assert chosen is not None and [item.claim_key for item in chosen.explained] == [current.key]
+    # Before the late value arrived, the first one held until the change.
+    assert _keys(engine, tables, history, MID_FEB, known=scheduled.recorded_at) == [first.key]
+
+
+@pytest.mark.parametrize("late_kind", [None, "scheduled"])
+def test_claims_as_of_and_select_agree_on_a_late_value_before_a_correction(
+    evidence_db: tuple[sa.Engine, Tables], late_kind: str | None
+) -> None:
+    """The newest value arrived before a value, or a change from March, that stands before it."""
+    engine, tables = evidence_db
+    first = _first()
+    newest = _successor(
+        first, recorded=FEB + timedelta(days=5), fetch="fetch-3", valid_from=_at(APR)
+    )
+    late = _successor(
+        first,
+        recorded=FEB + timedelta(days=5),
+        fetch="fetch-2",
+        source_version_id=VERSION_3,
+        precedes=newest.key,
+        valid_from=_at(MAR),
+        revision_kind=late_kind,
+    )
+    history = [first, newest, late]
+    known = max(item.recorded_at for item in history)
+    rule = UpdatePolicy.model_validate(POLICY)
+    for instant in (MID_FEB, MID_MAR, MID_APR):
+        read = _keys(engine, tables, history, instant)
+        chosen = select(Subject.of(first), history, rule, Context(), known, valid_time=instant)
+        evaluated = [] if chosen is None else sorted(item.claim_key for item in chosen.explained)
+        assert read == evaluated, instant
+    # A correction is known to be right at once. The change that it corrects never starts in March.
+    held = [first.key] if late_kind else []
+    assert _keys(engine, tables, history, MID_MAR) == held
+    assert _keys(engine, tables, history, MID_APR) == [newest.key]

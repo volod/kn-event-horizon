@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from kn.identity.calibration.model import Sample
 from kn.identity.matching.observe import Key
 from kn.identity.model import SourceKey
+from tests.identity.fixtures import fixture_lei
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -39,7 +40,7 @@ def organization_pair(index: int, *, domain: str | None = None) -> tuple[Sample,
     token = f"{index:04d}"
     host = domain or f"org{token}.com"
     attributes = {
-        "organization.lei": f"LEI{token}VALUE0001",
+        "organization.lei": fixture_lei(index),
         "organization.name": f"Maker {token} Ltd",
         "organization.domain": host,
         "organization.country": "GB",

@@ -1,18 +1,22 @@
 """Keep a plan and its apply on the current identities of KN.
 
-A plan names only active objects: values, references and observations of a merged, split or
-reclassified object belong to the object that holds them now. Apply refuses a plan that an identity
-change has overtaken.
+A plan names only active objects: values, references and observations of a merged or split object
+belong to the object that holds them now. The classes of an object select its resources. Apply
+refuses a plan that an identity change has overtaken, or whose evidence was withdrawn.
 """
 
+from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
+from itertools import batched
 from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
 
+from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.model import Claim
+from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.claim_placement import claim_owner
 from kn.identity.journal import Journal as IdentityJournal
@@ -25,12 +29,15 @@ from kn.interchange.inventree.moves import settle_bindings, waiting
 from kn.interchange.ledger.model import LedgerRows
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.interchange.sync.sent import SentValues, sent_values
 from kn.keys.typed import KN_ID_FORM
 from kn.review.fact_scope import applied
 from kn.review.model import Decision
 
 _ACTIVE = "active"
-OVERTAKEN = "an identity change moved an object of this plan; plan again"
+OVERTAKEN = "an identity change moved or reclassified an object of this plan; plan again"
+WITHDRAWN = "evidence behind a value of this plan was withdrawn; plan again"
+_LOOKUP_BATCH = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,19 +48,22 @@ class Known:
     decisions: tuple[Decision, ...]
     rows: LedgerRows
     waiting: frozenset[str]
+    last_writes: SentValues
 
 
 def read_known(engine: sa.Engine, data_dir: Path, instance: str, audience: str) -> Known:
     """Finish an interrupted identity change, then read everything under the identity lock."""
     with engine.begin() as connection:
         state = _settled(connection, data_dir)
-        rows = fold(Journal(data_dir, instance).read())
+        events = Journal(data_dir, instance).read()
+        rows = fold(events)
 
         def owner(claim: Claim) -> str | None:
             return claim_owner(state, claim.kn_id, claim.record_id, claim.source_version_id)
 
         snapshot = current(read_snapshot(connection, audience, owner), state)
-        return Known(snapshot, applied(connection), rows, waiting(rows, state))
+        decisions = applied(connection)
+        return Known(snapshot, decisions, rows, waiting(rows, state), sent_values(events))
 
 
 def _settled(connection: sa.Connection, data_dir: Path) -> State:
@@ -97,10 +107,11 @@ def _resolved(value: Any, state: State) -> Any:
 
 
 class CurrentPlan:
-    """Refuses to go on with a plan when an identity change has moved one of its objects."""
+    """Refuses to go on with a plan when an identity change has overtaken one of its objects."""
 
     def __init__(self, plan: ExportPlan, data_dir: Path) -> None:
-        self._named = frozenset(_named(plan))
+        self._classes = plan.classes
+        self._named = frozenset((*named(plan), *plan.classes))
         self._identity = IdentityJournal(data_dir)
         self._ledger = Journal(data_dir, plan.instance)
         self._seen: int | None = None
@@ -121,9 +132,37 @@ class CurrentPlan:
             for kn_id in self._named:
                 if kn_id in held or kn_id not in objects or objects[kn_id].state != _ACTIVE:
                     raise ExportError("reference", OVERTAKEN)
+            for kn_id, planned in self._classes.items():
+                if state.classes.of(kn_id) != planned:
+                    raise ExportError("reference", OVERTAKEN)
 
 
-def _named(plan: ExportPlan) -> Iterator[str]:
+def require_evidence(engine: sa.Engine, plan: ExportPlan) -> None:
+    """Refuse a plan when a claim behind its values is withdrawn or no longer stored."""
+    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    with engine.begin() as connection:
+        # A sweep holds the same lock, so this waits for one that has begun.
+        store.lock(connection)
+        for keys in batched(plan.claims, _LOOKUP_BATCH):
+            query = (
+                sa.select(sa.func.count())
+                .select_from(status)
+                .where(status.c.claim_key.in_(keys), status.c.status != TOMBSTONED)
+            )
+            if connection.scalar(query) != len(keys):
+                raise ExportError("reference", WITHDRAWN)
+
+
+def with_classes(plan: ExportPlan, snapshot: Snapshot) -> ExportPlan:
+    """The plan with the classes that its objects had when it was made."""
+    found: dict[str, list[str]] = defaultdict(list)
+    for item in snapshot.objects:
+        found[item.kn_id].append(item.class_id)
+    names = sorted(set(named(plan)) & found.keys())
+    return replace(plan, classes={kn_id: tuple(sorted(found[kn_id])) for kn_id in names})
+
+
+def named(plan: ExportPlan) -> Iterator[str]:
     """Every KN ID of the plan: its objects, the references they send, and its conflicts."""
     for item in plan.objects:
         yield from _ids(item.kn_id)

@@ -9,9 +9,9 @@ import pytest
 from kn.identity import lifecycle, store
 from kn.identity.events import event
 from kn.identity.journal import UUID_RANDOM_BITS, Journal, LockedJournal, new_id
-from kn.identity.lifecycle_reviews import Reclassification, ReviewDetails
+from kn.identity.lifecycle_reviews import ReviewDetails
 from kn.identity.matching.ingest import record
-from kn.identity.model import Mint, SourceKey
+from kn.identity.model import Merge, Mint, Reclassify, SourceKey
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.protocol import Reviewer
 from tests.identity.fixtures import KEY, NOW, OTHER
@@ -32,10 +32,12 @@ def milliseconds(kn_id: str) -> int:
     return parsed.int >> 80
 
 
-def mint(locked: LockedJournal, key: SourceKey, occurred_at: datetime) -> str:
+def mint(
+    locked: LockedJournal, key: SourceKey, occurred_at: datetime, entity_class: str = CLASS
+) -> str:
     return locked.mint(
         key,
-        CLASS,
+        entity_class,
         occurred_at=occurred_at,
         actor="engine:test",
         reason="First sight",
@@ -123,12 +125,15 @@ def test_refused_match_mint_leaves_the_journal_unchanged(tmp_path: Path) -> None
     assert receipt.kn_id in Journal(tmp_path).state().objects
 
 
-def test_refused_reclassification_writes_no_review_decision(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("merges", [True, False])
+def test_a_change_to_disjoint_classes_is_refused_without_a_review_decision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, merges: bool
 ) -> None:
+    """The packaged ontology says that no organization is a family."""
     journal = Journal(tmp_path)
     with journal.locked() as locked:
         known = mint(locked, KEY, NOW)
+        family = mint(locked, OTHER, NOW, "core.product_family")
     before = journal.path.read_bytes()
 
     def apply(_connection, target: Journal, write):
@@ -136,12 +141,16 @@ def test_refused_reclassification_writes_no_review_decision(
             return write(locked)
 
     monkeypatch.setattr(store, "apply", apply)
-    change = Reclassification(kn_id=known, entity_class="core.manufacturer", anchor=OTHER)
+    change = (
+        Merge(kn_id=family, survivor=known)
+        if merges
+        else Reclassify(kn_id=known, added="core.product_family")
+    )
     details = ReviewDetails(
-        request_id="early", performed_at=PRE_EPOCH, reason="Reviewed", evidence="archive:review"
+        request_id="refused", performed_at=NOW, reason="Reviewed", evidence="archive:review"
     )
     reviewer = Reviewer("local:fixture", "human", True, frozenset({"workflow"}))
-    with pytest.raises(ValueError, match=REFUSED):
+    with pytest.raises(ValueError, match="disjoint"):
         lifecycle.submit(None, journal, change, details, lambda: reviewer, lambda: NOW)
     assert journal.path.read_bytes() == before
     assert ReviewJournal(tmp_path).read() == ()

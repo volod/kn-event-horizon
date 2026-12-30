@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495`
+Digest: `fcb88b1617156995e902ee2d9aaff974d88c8f574de4a7c9d50eed0a81eca0aa`
 
 Storage schema: `interchange`
 
@@ -20,11 +20,11 @@ Approval or rejection of one plan, with the approver and provenance.
 | purpose | interchange.approvals.purpose | string | True | False | Review purpose |
 | target_digest | interchange.approvals.target_digest | string | True | False | Digest of the exact plan content |
 | rights | interchange.approvals.rights | string | True | False | Rights profile of the decision |
-| claim_key | interchange.approvals.claim_key | string | True | False | SHA-256 claim key cited by this row |
+| claim_key | interchange.approvals.claim_key | string | True | False | Key of the claim or record that this row cites |
 | origin_uri | interchange.approvals.origin_uri | string | True | False | Redacted origin URI with no userinfo |
 | fetched_at | interchange.approvals.fetched_at | timestamp | True | False | UTC instant the cited record was fetched |
 | licence | interchange.approvals.licence | string | True | False | Licence token of the cited record |
-| record_version | interchange.approvals.record_version | string | True | False | Record version of the cited record |
+| record_version | interchange.approvals.record_version | string | True | False | Version of the cited record, or the digest of its capture |
 
 ## bindings
 
@@ -38,7 +38,7 @@ Counterpart bindings. An active binding leaves ended_at null.
 | class_id | interchange.bindings.class_id | string | True | False | Interchange class id of the bound KN object |
 | counterpart_key | interchange.bindings.counterpart_key | string | True | False | Counterpart object key |
 | kn_id | interchange.bindings.kn_id | string | False | False | Subject KN ID; null when the binding is a parameter template |
-| series | interchange.bindings.series | string | True | False | Observation series or template field; empty for an object |
+| series | interchange.bindings.series | string | True | False | Digest of the conditions or template field; empty for an object |
 | binding_version | interchange.bindings.binding_version | string | True | False | Binding generation |
 | bound_at | interchange.bindings.bound_at | timestamp | True | False | UTC instant the binding was recorded |
 | status | interchange.bindings.status | string | True | False | Binding status |
@@ -46,11 +46,11 @@ Counterpart bindings. An active binding leaves ended_at null.
 | redirect_kn_id | interchange.bindings.redirect_kn_id | string | False | False | KN ID the binding redirects to |
 | ended_at | interchange.bindings.ended_at | timestamp | False | False | UTC instant the binding closed |
 | rights | interchange.bindings.rights | string | True | False | Rights profile of the binding |
-| claim_key | interchange.bindings.claim_key | string | True | False | SHA-256 claim key cited by this row |
+| claim_key | interchange.bindings.claim_key | string | True | False | Key of the claim or record that this row cites |
 | origin_uri | interchange.bindings.origin_uri | string | True | False | Redacted origin URI with no userinfo |
 | fetched_at | interchange.bindings.fetched_at | timestamp | True | False | UTC instant the cited record was fetched |
 | licence | interchange.bindings.licence | string | True | False | Licence token of the cited record |
-| record_version | interchange.bindings.record_version | string | True | False | Record version of the cited record |
+| record_version | interchange.bindings.record_version | string | True | False | Version of the cited record, or the digest of its capture |
 
 ## conflicts
 
@@ -73,11 +73,11 @@ Recorded conflicts. field_id is binding when the conflict names the whole bindin
 | plan_id | interchange.conflicts.plan_id | string | False | False | Plan that recorded the conflict |
 | detail_json | interchange.conflicts.detail_json | string | True | False | Canonical JSON object with no credentials |
 | rights | interchange.conflicts.rights | string | True | False | Rights profile of the conflict |
-| claim_key | interchange.conflicts.claim_key | string | True | False | SHA-256 claim key cited by this row |
+| claim_key | interchange.conflicts.claim_key | string | True | False | Key of the claim or record that this row cites |
 | origin_uri | interchange.conflicts.origin_uri | string | True | False | Redacted origin URI with no userinfo |
 | fetched_at | interchange.conflicts.fetched_at | timestamp | True | False | UTC instant the cited record was fetched |
 | licence | interchange.conflicts.licence | string | True | False | Licence token of the cited record |
-| record_version | interchange.conflicts.record_version | string | True | False | Record version of the cited record |
+| record_version | interchange.conflicts.record_version | string | True | False | Version of the cited record, or the digest of its capture |
 
 ## field_owners
 
@@ -146,11 +146,11 @@ Exchange plans. idempotency_key resumes the same plan version.
 | contract_version | interchange.plans.contract_version | string | True | False | Interchange contract version |
 | contract_digest | interchange.plans.contract_digest | string | True | False | Interchange contract digest |
 | rights | interchange.plans.rights | string | True | False | Rights profile of the plan |
-| claim_key | interchange.plans.claim_key | string | True | False | SHA-256 claim key cited by this row |
+| claim_key | interchange.plans.claim_key | string | True | False | Key of the claim or record that this row cites |
 | origin_uri | interchange.plans.origin_uri | string | True | False | Redacted origin URI with no userinfo |
 | fetched_at | interchange.plans.fetched_at | timestamp | True | False | UTC instant the cited record was fetched |
 | licence | interchange.plans.licence | string | True | False | Licence token of the cited record |
-| record_version | interchange.plans.record_version | string | True | False | Record version of the cited record |
+| record_version | interchange.plans.record_version | string | True | False | Version of the cited record, or the digest of its capture |
 
 ## receipts
 
@@ -194,11 +194,11 @@ Read-back receipts. Columns cover later apply, echo, conflict, loss and verifica
 | rights | interchange.receipts.rights | string | True | False | Rights profile of the receipt |
 | contract_version | interchange.receipts.contract_version | string | True | False | Interchange contract version |
 | contract_digest | interchange.receipts.contract_digest | string | True | False | Interchange contract digest |
-| claim_key | interchange.receipts.claim_key | string | True | False | SHA-256 claim key cited by this row |
+| claim_key | interchange.receipts.claim_key | string | True | False | Key of the claim or record that this row cites |
 | origin_uri | interchange.receipts.origin_uri | string | True | False | Redacted origin URI with no userinfo |
 | fetched_at | interchange.receipts.fetched_at | timestamp | True | False | UTC instant the cited record was fetched |
 | licence | interchange.receipts.licence | string | True | False | Licence token of the cited record |
-| record_version | interchange.receipts.record_version | string | True | False | Record version of the cited record |
+| record_version | interchange.receipts.record_version | string | True | False | Version of the cited record, or the digest of its capture |
 | verification_ref | interchange.receipts.verification_ref | string | False | False | Digest of a referenced review |
 | verification_purpose | interchange.receipts.verification_purpose | string | False | False | Purpose of the referenced review |
 | verification_attribution | interchange.receipts.verification_attribution | string | False | False | Whether the reference is local or external |

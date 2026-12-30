@@ -14,7 +14,7 @@ from kn.review.model import Choice, ItemRecord, Request, digest
 from kn.review.protocol import decide
 from kn.review.queue_model import domain_name
 from kn.review.reversal import OpposedDecision, check_reversal
-from kn.review.selection import accepted_reviews, dispute_rates
+from kn.review.selection import accepted_reviews, dispute_rates, latest
 from tests.evidence.fixtures import one_of_each
 from tests.evidence.selection_fixtures import (
     AGGREGATOR,
@@ -153,6 +153,12 @@ def test_decisions_recorded_together_keep_the_rejection():
     for events in permutations(together):
         assert accepted_reviews(events).rejected == {CLAIM: NOW}
         assert accepted_reviews(events).selected == {}
+
+
+def test_acceptances_recorded_together_name_one_decision_in_every_order():
+    together = [_kept(item, (CLAIM,), CLAIM, NOW) for item in (ITEM, OTHER_ITEM)]
+    named = {latest(events)[CLAIM].decision_id for events in permutations(together)}
+    assert len(named) == 1
 
 
 @pytest.mark.parametrize(("before", "after"), [("reject", "accept"), ("accept", "reject")])

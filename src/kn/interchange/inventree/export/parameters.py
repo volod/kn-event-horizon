@@ -98,6 +98,7 @@ def _template(key: str, members: list[Group]) -> Group:
             None,
             first.subject_resource,
             "",
+            None,
         )
     shared = tuple(
         replace(fields[name], kn_id="", series=key, rights=token) for name in sorted(fields)

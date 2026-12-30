@@ -256,7 +256,7 @@ def test_a_rounded_price_reads_back_at_the_declared_scale(
     if recover:
         with pytest.raises(RuntimeError, match="crash"):
             session.perform(store, write)
-        (receipt,) = session.recover(store)
+        receipt = session.perform(store, write)
         assert store.writes == 1
     else:
         receipt = session.perform(store, write)

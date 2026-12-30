@@ -114,7 +114,7 @@
               }
             }
           ],
-          "description": "SHA-256 of authenticated reviewer and client request ID",
+          "description": "Key derived from authenticated reviewer and client request ID",
           "logicalType": "string",
           "name": "request_key",
           "physicalType": "uuid",

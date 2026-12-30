@@ -12,6 +12,7 @@ from kn.identity.calibration.run import calibrate, enabled_source_ids, load_prof
 from kn.identity.calibration.samples import load_samples
 from kn.identity.matching.observe import Key
 from tests.identity.calibration_fixtures import lei, organization_pair, organization_samples, sample
+from tests.identity.fixtures import LEI
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,15 +55,15 @@ def test_name_only_similarity_never_auto_links() -> None:
         "core.organization",
         "fixture:left",
         "n1",
-        {"organization.name": "Fixture Products", "organization.lei": "LEINAME0001"},
-        authoritative=(lei("LEINAME0001"),),
+        {"organization.name": "Fixture Products", "organization.lei": LEI},
+        authoritative=(lei(LEI),),
     )
     right = sample(
         "core.organization",
         "fixture:right",
         "n1",
-        {"organization.name": "Fixture Product", "organization.lei": "LEINAME0001"},
-        authoritative=(lei("LEINAME0001"),),
+        {"organization.name": "Fixture Product", "organization.lei": LEI},
+        authoritative=(lei(LEI),),
     )
     report = evaluate_class((left, right), load_profiles(ROOT)["core.organization"])
     assert report.auto_link_recall == 0

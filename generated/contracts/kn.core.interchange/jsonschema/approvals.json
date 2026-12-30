@@ -144,7 +144,10 @@
     "record_version": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.record_version"
+        "fieldId": "interchange.approvals.record_version",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {

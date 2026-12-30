@@ -76,6 +76,7 @@ CREATE TABLE evidence.claim_evidence_status (
 	claim_key UUID NOT NULL,
 	record_id UUID NOT NULL,
 	source_version_id BYTEA NOT NULL,
+	change_set_id BYTEA,
 	field_id TEXT NOT NULL,
 	source_item_key UUID,
 	archive_record_id UUID,
@@ -85,6 +86,7 @@ CREATE TABLE evidence.claim_evidence_status (
 	CONSTRAINT ck_claim_evidence_status_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_claim_evidence_status_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
 	CONSTRAINT ck_claim_evidence_status_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_claim_evidence_status_change_set_id_key CHECK (change_set_id IS NULL OR (octet_length(change_set_id) = 32) IS true),
 	CONSTRAINT ck_claim_evidence_status_source_item_key_key CHECK (source_item_key IS NULL OR (get_byte(uuid_send(source_item_key), 8) & 192 = 128 AND get_byte(uuid_send(source_item_key), 6) >> 4 = 8 AND (get_byte(uuid_send(source_item_key), 0) << 4) | (get_byte(uuid_send(source_item_key), 1) >> 4) IN (514)) IS true),
 	CONSTRAINT ck_claim_evidence_status_archive_record_id_key CHECK (archive_record_id IS NULL OR (get_byte(uuid_send(archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(archive_record_id), 6) >> 4 = 5) IS true),
 	CONSTRAINT ck_claim_evidence_status_status_enum CHECK (status IN ('available', 'evidence_tombstoned')),
@@ -103,6 +105,7 @@ CREATE TABLE evidence.claims (
 	change_set_id BYTEA,
 	change_kind TEXT NOT NULL,
 	supersedes UUID,
+	precedes UUID,
 	revision_kind TEXT,
 	decision_ref TEXT,
 	evidence_id UUID NOT NULL,
@@ -144,6 +147,7 @@ CREATE TABLE evidence.claims (
 	CONSTRAINT ck_claims_change_set_id_key CHECK (change_set_id IS NULL OR (octet_length(change_set_id) = 32) IS true),
 	CONSTRAINT ck_claims_change_kind_enum CHECK (change_kind IN ('added', 'changed', 'emptied', 'decided')),
 	CONSTRAINT ck_claims_supersedes_key CHECK (supersedes IS NULL OR (get_byte(uuid_send(supersedes), 8) & 192 = 128 AND get_byte(uuid_send(supersedes), 6) >> 4 = 8 AND (get_byte(uuid_send(supersedes), 0) << 4) | (get_byte(uuid_send(supersedes), 1) >> 4) IN (529)) IS true),
+	CONSTRAINT ck_claims_precedes_key CHECK (precedes IS NULL OR (get_byte(uuid_send(precedes), 8) & 192 = 128 AND get_byte(uuid_send(precedes), 6) >> 4 = 8 AND (get_byte(uuid_send(precedes), 0) << 4) | (get_byte(uuid_send(precedes), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_claims_revision_kind_enum CHECK (revision_kind IN ('correction', 'scheduled')),
 	CONSTRAINT ck_claims_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_claims_fetch_id_key CHECK ((get_byte(uuid_send(fetch_id), 8) & 192 = 128 AND (get_byte(uuid_send(fetch_id), 6) >> 4 = 5 OR get_byte(uuid_send(fetch_id), 6) >> 4 = 8 AND (get_byte(uuid_send(fetch_id), 0) << 4) | (get_byte(uuid_send(fetch_id), 1) >> 4) IN (512))) IS true),
@@ -309,7 +313,7 @@ CREATE INDEX aliases_key_idx ON evidence.aliases USING btree (normalized_key);
 
 COMMENT ON TABLE evidence.aliases IS 'Weak, non-unique alias identifiers of objects.';
 
-COMMENT ON COLUMN evidence.aliases.alias_id IS 'SHA-256 of the object, text, language and claim';
+COMMENT ON COLUMN evidence.aliases.alias_id IS 'Key derived from the object, text, language and claim';
 
 COMMENT ON COLUMN evidence.aliases.kn_id IS 'Object the alias weakly identifies';
 
@@ -339,9 +343,9 @@ CREATE INDEX facts_subject_idx ON evidence.canonical_facts USING btree (kn_id, f
 
 COMMENT ON TABLE evidence.canonical_facts IS 'Bitemporal projection of selected claims and unresolved fields.';
 
-COMMENT ON COLUMN evidence.canonical_facts.fact_version_id IS 'SHA-256 of the fact key, selection content and knowledge start';
+COMMENT ON COLUMN evidence.canonical_facts.fact_version_id IS 'Key derived from the fact key, selection content and knowledge start';
 
-COMMENT ON COLUMN evidence.canonical_facts.fact_key IS 'SHA-256 of object, field, conditions and audience';
+COMMENT ON COLUMN evidence.canonical_facts.fact_key IS 'Key derived from object, field, conditions and audience';
 
 COMMENT ON COLUMN evidence.canonical_facts.kn_id IS 'Object of the fact; a survivor after merges';
 
@@ -393,7 +397,7 @@ CREATE INDEX confirmations_claim_idx ON evidence.claim_confirmations USING btree
 
 COMMENT ON TABLE evidence.claim_confirmations IS 'Re-observations of unchanged claim values.';
 
-COMMENT ON COLUMN evidence.claim_confirmations.confirmation_id IS 'SHA-256 of the claim key, source version and fetch';
+COMMENT ON COLUMN evidence.claim_confirmations.confirmation_id IS 'Key derived from the claim key, source version and fetch';
 
 COMMENT ON COLUMN evidence.claim_confirmations.claim_key IS 'Unchanged claim that was observed again';
 
@@ -417,6 +421,8 @@ COMMENT ON COLUMN evidence.claim_evidence_status.record_id IS 'Source record ide
 
 COMMENT ON COLUMN evidence.claim_evidence_status.source_version_id IS 'Source record version that made the claim';
 
+COMMENT ON COLUMN evidence.claim_evidence_status.change_set_id IS 'Identity change set that produced the claim, when tracked';
+
 COMMENT ON COLUMN evidence.claim_evidence_status.field_id IS 'Stable field identifier';
 
 COMMENT ON COLUMN evidence.claim_evidence_status.source_item_key IS 'Set member identity when the claim describes a set item';
@@ -429,11 +435,15 @@ COMMENT ON COLUMN evidence.claim_evidence_status.tombstoned_at IS 'UTC time the 
 
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_evidence_id FOREIGN KEY(evidence_id) REFERENCES evidence.evidence_records (evidence_id) DEFERRABLE INITIALLY DEFERRED;
 
+ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_precedes FOREIGN KEY(precedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
+
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_supersedes FOREIGN KEY(supersedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
 
 CREATE INDEX claims_object_idx ON evidence.claims USING btree (value_kn_id);
+
+CREATE INDEX claims_precedes_idx ON evidence.claims USING btree (precedes);
 
 CREATE INDEX claims_subject_idx ON evidence.claims USING btree (kn_id, field_id);
 
@@ -443,13 +453,13 @@ CREATE INDEX claims_version_idx ON evidence.claims USING btree (source_version_i
 
 COMMENT ON TABLE evidence.claims IS 'Immutable claims about KN objects with claim-level provenance.';
 
-COMMENT ON COLUMN evidence.claims.claim_key IS 'Deterministic SHA-256 of the claim content and its evidence';
+COMMENT ON COLUMN evidence.claims.claim_key IS 'Key derived from the claim content and its evidence';
 
 COMMENT ON COLUMN evidence.claims.kn_id IS 'KN ID of the object the claim is about';
 
 COMMENT ON COLUMN evidence.claims.field_id IS 'Stable contract field ID the claim states';
 
-COMMENT ON COLUMN evidence.claims.source_item_key IS 'Stable SHA-256 key of a tracked set member, null for scalar claims';
+COMMENT ON COLUMN evidence.claims.source_item_key IS 'Stable key of a tracked set member, null for scalar claims';
 
 COMMENT ON COLUMN evidence.claims.conditions_json IS 'Canonical JSON object of conditions; {} when unconditioned';
 
@@ -464,6 +474,8 @@ COMMENT ON COLUMN evidence.claims.change_set_id IS 'Identity change set that pro
 COMMENT ON COLUMN evidence.claims.change_kind IS 'Change that produced the claim';
 
 COMMENT ON COLUMN evidence.claims.supersedes IS 'Earlier claim of the same record and field';
+
+COMMENT ON COLUMN evidence.claims.precedes IS 'Newer claim that this claim comes before, because it arrived after it';
 
 COMMENT ON COLUMN evidence.claims.revision_kind IS 'Whether a successor corrects its predecessor or schedules a later change; null means correction';
 
@@ -533,7 +545,7 @@ CREATE INDEX evidence_fetch_idx ON evidence.evidence_records USING btree (fetch_
 
 COMMENT ON TABLE evidence.evidence_records IS 'Fetch-level provenance of claims: origin, locator, rights and digests.';
 
-COMMENT ON COLUMN evidence.evidence_records.evidence_id IS 'SHA-256 of the canonical provenance content';
+COMMENT ON COLUMN evidence.evidence_records.evidence_id IS 'Key derived from the canonical provenance content';
 
 COMMENT ON COLUMN evidence.evidence_records.source_id IS 'Qualified source catalogue ID';
 
@@ -573,9 +585,9 @@ CREATE INDEX relations_subject_idx ON evidence.relation_assertions USING btree (
 
 COMMENT ON TABLE evidence.relation_assertions IS 'Typed relations between objects with no active duplicates.';
 
-COMMENT ON COLUMN evidence.relation_assertions.assertion_id IS 'SHA-256 of the relation key and the claim that opened it';
+COMMENT ON COLUMN evidence.relation_assertions.assertion_id IS 'Key derived from the relation key and the claim that opened it';
 
-COMMENT ON COLUMN evidence.relation_assertions.relation_key IS 'SHA-256 of subject, type, object, qualifiers and validity';
+COMMENT ON COLUMN evidence.relation_assertions.relation_key IS 'Key derived from subject, type, object, qualifiers and validity';
 
 COMMENT ON COLUMN evidence.relation_assertions.subject_kn_id IS 'Subject object';
 
@@ -653,7 +665,7 @@ CREATE INDEX review_items_subject_idx ON evidence.review_items USING btree (kn_i
 
 COMMENT ON TABLE evidence.review_items IS 'Candidates, conflicts and quarantine awaiting human review.';
 
-COMMENT ON COLUMN evidence.review_items.item_id IS 'SHA-256 of the kind, subject and sorted candidates';
+COMMENT ON COLUMN evidence.review_items.item_id IS 'Key derived from the kind, subject and sorted candidates';
 
 COMMENT ON COLUMN evidence.review_items.kind IS 'Registered review item kind';
 
@@ -681,7 +693,7 @@ CREATE INDEX outcomes_version_idx ON evidence.selection_outcomes USING btree (fa
 
 COMMENT ON TABLE evidence.selection_outcomes IS 'Explained outcome of each claim evaluated by selection.';
 
-COMMENT ON COLUMN evidence.selection_outcomes.outcome_id IS 'SHA-256 of the fact version and evaluated claim';
+COMMENT ON COLUMN evidence.selection_outcomes.outcome_id IS 'Key derived from the fact version and evaluated claim';
 
 COMMENT ON COLUMN evidence.selection_outcomes.fact_key IS 'Fact whose selection evaluated the claim';
 
@@ -703,7 +715,7 @@ CREATE UNIQUE INDEX translations_language_idx ON evidence.text_translations USIN
 
 COMMENT ON TABLE evidence.text_translations IS 'Derived translations of text claims; originals stay unchanged.';
 
-COMMENT ON COLUMN evidence.text_translations.translation_id IS 'SHA-256 of the claim, language, text and provenance';
+COMMENT ON COLUMN evidence.text_translations.translation_id IS 'Key derived from the claim, language, text and provenance';
 
 COMMENT ON COLUMN evidence.text_translations.claim_key IS 'Text claim whose original stays unchanged';
 

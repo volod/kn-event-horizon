@@ -9,6 +9,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
+from kn.identity.claim_placement import _successor_since
 from kn.identity.events import Event, event
 from kn.identity.model import (
     Assignment,
@@ -17,7 +18,6 @@ from kn.identity.model import (
     Match,
     Merge,
     Mint,
-    Reclassify,
     Restore,
     SourceKey,
     Split,
@@ -28,7 +28,7 @@ from kn.identity.projection import rows
 from kn.identity.state import replay
 from kn.identity.store import contract
 from kn.review.targets import declared_coverage
-from tests.identity.fixtures import KEY, NOW, A, B, C, D, E, F, history
+from tests.identity.fixtures import KEY, LEI, NOW, A, B, C, D, E, F, history
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -56,9 +56,9 @@ def test_all_event_kinds_round_trip_and_replay_to_identical_rows() -> None:
     restored = tuple(Event.model_validate_json(item.model_dump_json()) for item in events)
     assert rows(replay(restored)) == rows(replay(events))
     state = replay(events)
-    assert state.resolve(A) == state.resolve(B) == state.resolve(C) == (D, F)
-    assert state.objects[E].state == "retired"
-    assert state.objects[F].entity_class == "core.manufacturer"
+    assert state.resolve(A) == state.resolve(B) == state.resolve(C) == (D, E)
+    assert state.objects[E].state == "active"
+    assert state.classes.of(E) == ("core.distributor", "core.manufacturer")
     assert state.objects[D].state == "active"
     assert all(rows(state).values())
     assert len(declared_coverage(contract())) == len(contract().tables)
@@ -110,7 +110,7 @@ def test_nonactive_objects_refuse_links_and_merges(kind: str) -> None:
             replay(append(current, payload))
 
 
-def test_cross_class_merge_and_split_refuse_and_terminal_restore_refuses() -> None:
+def test_unknown_objects_refuse_a_merge_and_a_split_and_ended_ones_a_restore() -> None:
     events = history()
     for payload in (
         Merge(kn_id=D, survivor=F),
@@ -170,7 +170,7 @@ def test_events_that_cite_a_decision_are_indexed_in_journal_order() -> None:
     identifier = Identifier(
         kn_id=A,
         namespace="lei",
-        value="fixture-lei",
+        value=LEI,
         issuer="lei:fixture",
         authority="authoritative",
         valid_from=NOW,
@@ -190,20 +190,6 @@ def test_envelope_rejects_digest_version_predecessor_and_reordering() -> None:
         replay((events[1], events[0]))
     with pytest.raises(ValueError, match="text form of a KN ID"):
         Mint(kn_id="kn:550e8400-e29b-41d4-a716-446655440000", entity_class="x", anchor=KEY)
-    with pytest.raises(ValueError, match="different class"):
-        replay(
-            append(
-                events[:5],
-                Reclassify(
-                    kn_id=A,
-                    successor=Mint(
-                        kn_id=F,
-                        entity_class="core.organization",
-                        anchor=SourceKey(source="x", key="y"),
-                    ),
-                ),
-            )
-        )
 
 
 def test_long_redirect_chain_resolves_without_recursion() -> None:
@@ -214,11 +200,13 @@ def test_long_redirect_chain_resolves_without_recursion() -> None:
     for index, key in enumerate(keys):
         state.objects[key] = Object(
             key,
-            "core.organization",
             SourceKey(source="fixture:chain", key=str(index)),
             "a" * 64,
             "a" * 64,
         )
-    for source, successor in pairwise(keys):
-        state.redirect(state.objects[source], (successor,), "b" * 64)
+    *_, change = append((), Mint(kn_id=A, entity_class="fixture.object", anchor=KEY))
+    for number, (source, successor) in enumerate(pairwise(keys), start=1):
+        changed = change.model_copy(update={"sequence": number})
+        state.redirect(state.objects[source], (successor,), changed)
     assert state.resolve(keys[0]) == (keys[-1],)
+    assert _successor_since(state, keys[0], keys[-1]) == len(keys) - 1

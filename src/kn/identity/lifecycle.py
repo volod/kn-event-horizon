@@ -7,18 +7,18 @@ from datetime import datetime
 from sqlalchemy.engine import Connection
 
 from kn.identity import store
+from kn.identity.disjoint import require_compatible
 from kn.identity.events import REVIEW_REF, Event, event
-from kn.identity.journal import Journal, LockedJournal, new_id
+from kn.identity.journal import Journal, LockedJournal
 from kn.identity.lifecycle_reviews import (
     Change,
-    Reclassification,
     ReviewDetails,
     check_binding,
     check_history,
     references,
     target,
 )
-from kn.identity.model import Merge, Mint, Reclassify, Restore, Retire, Split
+from kn.identity.model import Split
 from kn.review import store as review_store
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.model import Decision, Request, Target
@@ -47,8 +47,6 @@ def submit(
     expected_head: str | None = None,
 ) -> Event:
     """Apply one accepted transition; the caller owns and commits the SQL transaction."""
-    if isinstance(change, Merge) and change.authoritative is not None:
-        raise ValueError("reviewed merges must use operator approval")
     if isinstance(change, Split):
         change = Split(
             kn_id=change.kn_id,
@@ -118,6 +116,7 @@ def _write(
     check_binding(value, decision)
     if prior is not None:
         return prior
+    require_compatible(locked.state, change)
 
     def approve() -> None:
         _require_acceptance(project((*history, decision), reviewed_target).heads, decision)
@@ -145,20 +144,8 @@ def _ref(decision: Decision) -> str:
 
 
 def _make_event(change: Change, previous: Event | None, decision: Decision) -> Event:
-    payload: Merge | Split | Retire | Restore | Reclassify
-    if isinstance(change, Reclassification):
-        payload = Reclassify(
-            kn_id=change.kn_id,
-            successor=Mint(
-                kn_id=new_id(decision.performed_at),
-                entity_class=change.entity_class,
-                anchor=change.anchor,
-            ),
-        )
-    else:
-        payload = change
     return event(
-        payload,
+        change,
         previous=previous,
         occurred_at=decision.performed_at,
         actor=decision.reviewer,

@@ -25,11 +25,11 @@
     "objects": [
       {
         "attributes": {"organization.name": "Old Fixture Ltd"},
-        "lei": "00000000000000000042"
+        "lei": "5299000J2N45DDNE4Y28"
       }
     ],
     "incoming": {"organization.name": "Renamed Fixture Ltd"},
-    "lei": "00000000000000000042",
+    "lei": "5299000J2N45DDNE4Y28",
     "decision": "link",
     "candidates": [0]
   },

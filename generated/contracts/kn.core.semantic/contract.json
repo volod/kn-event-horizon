@@ -782,6 +782,91 @@
             "defaultFieldContext": "record",
             "fieldContexts": {},
             "recordFields": [
+              "semantic.disjoint_classes.class_id",
+              "semantic.disjoint_classes.other_id"
+            ],
+            "resolver": "contract-v1",
+            "strategy": "external"
+          }
+        }
+      ],
+      "description": "Pairs of entity classes that one object cannot have together. Each pair is stated once.",
+      "logicalType": "object",
+      "name": "disjoint_classes",
+      "physicalType": "table",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "semantic.disjoint_classes.class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "fields": [
+                  "class_id"
+                ],
+                "table": "entity_classes",
+                "targetFields": [
+                  "id"
+                ]
+              }
+            }
+          ],
+          "description": "The class of the pair that sorts first",
+          "logicalType": "string",
+          "name": "class_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "semantic.disjoint_classes.other_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "fields": [
+                  "other_id"
+                ],
+                "table": "entity_classes",
+                "targetFields": [
+                  "id"
+                ]
+              }
+            }
+          ],
+          "description": "The class of the pair that sorts last",
+          "logicalType": "string",
+          "name": "other_id",
+          "primaryKey": true,
+          "required": true
+        }
+      ]
+    },
+    {
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "defaultFieldContext": "record",
+            "fieldContexts": {},
+            "recordFields": [
               "semantic.relation_types.id",
               "semantic.relation_types.source_class_id",
               "semantic.relation_types.target_class_id",

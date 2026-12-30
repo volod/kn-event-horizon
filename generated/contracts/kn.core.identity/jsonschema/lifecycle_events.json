@@ -59,19 +59,11 @@
             "role": "opaque_id"
           },
           {
-            "path": "/payload/authoritative/kn_id",
-            "role": "opaque_id"
-          },
-          {
             "path": "/payload/successors/*",
             "role": "opaque_id"
           },
           {
             "path": "/payload/assignments/*/successor",
-            "role": "opaque_id"
-          },
-          {
-            "path": "/payload/successor/kn_id",
             "role": "opaque_id"
           },
           {
@@ -160,6 +152,30 @@
             "role": "version_digest"
           },
           {
+            "path": "/payload/changes/*/restated_by/*",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/before",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/blanks/contract_digest",
+            "role": "integrity_digest"
+          },
+          {
+            "path": "/payload/blanks/citation/curator",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/blanks/citation/source_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/blanks/fields/*/field_id",
+            "role": "logical_id"
+          },
+          {
             "path": "/evidence",
             "role": "native_id"
           },
@@ -184,11 +200,11 @@
             "role": "logical_id"
           },
           {
-            "path": "/payload/stated_class",
+            "path": "/payload/added",
             "role": "logical_id"
           },
           {
-            "path": "/payload/successor/entity_class",
+            "path": "/payload/ended",
             "role": "logical_id"
           },
           {
@@ -212,15 +228,7 @@
             "role": "logical_id"
           },
           {
-            "path": "/payload/authoritative/namespace",
-            "role": "logical_id"
-          },
-          {
             "path": "/payload/value",
-            "role": "native_id"
-          },
-          {
-            "path": "/payload/authoritative/value",
             "role": "native_id"
           },
           {
@@ -240,14 +248,6 @@
             "role": "native_id"
           },
           {
-            "path": "/payload/successor/anchor/source",
-            "role": "logical_id"
-          },
-          {
-            "path": "/payload/successor/anchor/key",
-            "role": "native_id"
-          },
-          {
             "path": "/payload/original",
             "role": "opaque_id"
           },
@@ -260,15 +260,7 @@
             "role": "opaque_id"
           },
           {
-            "path": "/payload/authoritative/issuer",
-            "role": "opaque_id"
-          },
-          {
             "path": "/payload/issuer",
-            "role": "logical_id"
-          },
-          {
-            "path": "/payload/authoritative/issuer",
             "role": "logical_id"
           },
           {
@@ -294,6 +286,7 @@
     "kind": {
       "enum": [
         "minted",
+        "class_stated",
         "linked",
         "unlinked",
         "merged",
@@ -312,6 +305,7 @@
       "x-kn": {
         "enum": [
           "minted",
+          "class_stated",
           "linked",
           "unlinked",
           "merged",

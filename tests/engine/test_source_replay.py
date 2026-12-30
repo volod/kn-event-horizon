@@ -18,12 +18,20 @@ from kn.engine import captures, replay
 from kn.engine.replay_order import as_loaded, recorded_positions
 from kn.evidence.store import evidence_tables
 from kn.identity.journal import Journal
+from kn.identity.model import Version
 from tests.engine.conftest import ProfileFile, Site, build_database
+from tests.engine.test_mapped_run import body, configure
 from tests.engine.test_snapshot import invoke, rows
 from tests.sources.lifecycle_support import SOURCE
 
 OTHER = "space:fixture-other"
-JANUARY, MARCH = datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 3, 1, tzinfo=UTC)
+JANUARY, FEBRUARY, MARCH, APRIL = (datetime(2026, month, 1, tzinfo=UTC) for month in range(1, 5))
+STORED = {
+    "claims": "claim_key",
+    "claim_confirmations": "confirmation_id",
+    "canonical_facts": "fact_version_id",
+    "review_items": "item_id",
+}
 
 
 @pytest.fixture
@@ -64,10 +72,10 @@ def test_a_rebuild_keeps_the_order_of_two_sources(
     order: list[str] = []
     original = replay._replay_http
 
-    def spied(*given: Any) -> None:
+    def spied(*given: Any, **named: Any) -> None:
         capture: Metadata = given[-1]
         order.append(capture.batch.source_id)
-        original(*given)
+        original(*given, **named)
 
     monkeypatch.setattr(replay, "_replay_http", spied)
     assert main(["--json", "db", "rebuild"]) == 0
@@ -93,11 +101,83 @@ def test_a_page_fetched_with_the_clock_set_back_is_restored(
     order = [
         item.batch.run_id for item in as_loaded(Archive.configured().iter_metadata(), recorded)
     ]
-    assert list(dict.fromkeys(order)) == [loaded[1], loaded[0]]
+    assert list(dict.fromkeys(order)) == loaded
     claims = evidence_tables()["claims"]
     stored = rows(engine, claims, "claim_key")
     assert main(["--json", "db", "rebuild"]) == 0
     assert rows(engine, claims, "claim_key") == stored
+
+
+# The clock at each fetch of version 1, of the same page again (or none) and of version 2.
+CLOCKS = [
+    pytest.param(MARCH, None, FEBRUARY, id="set-back"),
+    pytest.param(MARCH, APRIL, FEBRUARY, id="unchanged-before"),
+    pytest.param(MARCH, JANUARY, FEBRUARY, id="unchanged-after"),
+    pytest.param(FEBRUARY, MARCH, APRIL, id="in-order"),
+]
+
+
+@pytest.mark.parametrize(("first", "again", "second"), CLOCKS)
+def test_a_source_that_numbers_its_versions_is_restored_after_the_clock_was_set_back(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    first: datetime,
+    again: datetime | None,
+    second: datetime,
+) -> None:
+    """The second version supersedes the claims of the first one, whatever the capture times say."""
+    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    configure(profile)
+    profile.config["mapping"]["version_field"] = "revision"
+    profile.save()
+    record = {"_class": "satellite", "id": "sat-1", "name": "Sich", "code": "S1"}
+    site.body = body([{**record, "revision": 1}])
+    assert run_at(monkeypatch, first, profile, caplog)
+    if again is not None:
+        run_at(monkeypatch, again, profile, caplog)
+    site.body = body([{**record, "name": "Sich-2", "revision": 2}])
+    run_at(monkeypatch, second, profile, caplog)
+
+    journal = Journal(tmp_path)
+    versions = [item.payload for item in journal.read() if isinstance(item.payload, Version)]
+    assert [(item.version, item.observed_at) for item in versions] == [("1", first), ("2", second)]
+    stored = {name: rows(engine, evidence_tables()[name], key) for name, key in STORED.items()}
+    assert any(row["supersedes"] for row in stored["claims"])
+    events = journal.path.read_bytes()
+    for _ in range(2):
+        assert main(["--json", "db", "rebuild"]) == 0
+        assert journal.path.read_bytes() == events
+        for name, key in STORED.items():
+            assert rows(engine, evidence_tables()[name], key) == stored[name], name
+
+
+def test_a_page_that_returns_after_an_empty_one_is_loaded_again_in_a_rebuild(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The journal names the page that returns, although its content is that of the first one."""
+    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    configure(profile)
+    profile.save()
+    page = body([{"_class": "satellite", "id": "sat-1", "name": "Sich", "code": "S1"}])
+    for instant, content in ((MARCH, page), (JANUARY, body([])), (APRIL, page)):
+        site.body = content
+        run_at(monkeypatch, instant, profile, caplog)
+    confirmations = evidence_tables()["claim_confirmations"]
+    stored = rows(engine, confirmations, "confirmation_id")
+    assert [row["observed_at"] for row in stored] == [APRIL]
+    events = Journal(tmp_path).path.read_bytes()
+    assert main(["--json", "db", "rebuild"]) == 0
+    assert rows(engine, confirmations, "confirmation_id") == stored
+    assert Journal(tmp_path).path.read_bytes() == events
 
 
 def run_at(

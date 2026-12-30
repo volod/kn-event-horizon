@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "contract_digest": "49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf",
+    "contract_digest": "244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da",
     "contract_version": "1.0.0",
     "decimal_encoding": "exact base-10 strings"
   },
@@ -12,9 +12,6 @@
       "type": "keyword"
     },
     "current_redirect": {
-      "type": "keyword"
-    },
-    "entity_class": {
       "type": "keyword"
     },
     "kn_id": {

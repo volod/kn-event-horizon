@@ -315,9 +315,9 @@ The group gate keeps ordinary database tests alongside a separate clean recovery
 instance. It interrupts the first import, completes it by a rebuild and checks that a repeated run
 adds nothing. It then loads a corrected name and an emptied field, merges two companies by a review,
 and loads a late name of the merged record. It checks explicit claims, facts, the private price, the
-public ZIP and the decision ID across two further full rebuilds. It also compares SQL projections and
-durable input bytes. The package of this test leaves out the identifiers of objects, which the export
-refuses until the plan task `natural-key-export` is done.
+public ZIP and the decision ID across two further full rebuilds. It also compares SQL projections
+and durable input bytes. The test passes the complete snapshot, including identifiers, to
+[package export](data-interchange.md#package-export) for both audiences.
 
 `make ci-local` records the time and the tested content digest of its pass in
 `$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and

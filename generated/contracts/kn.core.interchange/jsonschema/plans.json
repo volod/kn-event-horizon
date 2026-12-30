@@ -123,7 +123,10 @@
     "record_version": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.record_version"
+        "fieldId": "interchange.plans.record_version",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {

@@ -34,6 +34,10 @@ _ROLES: Final[dict[str, dict[str, Any]]] = {
     "approver": _LOGICAL,
     "resource": _NATIVE,
     "counterpart_key": _NATIVE,
+    # A binding of an object has an empty series, a template the ID of its field, and an observation
+    # the SHA-256 of its conditions. A cited version is one of its source or the digest of a capture.
+    "series": _LOGICAL,
+    "record_version": _NATIVE,
     "base_hash": _VALUE,
     "kn_hash": _VALUE,
     "counterpart_hash": _VALUE,

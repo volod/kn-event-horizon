@@ -1,15 +1,20 @@
 """How an import matches existing KN objects, and what it leaves to a person."""
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
 import sqlalchemy as sa
 
+from kn.cli import main
 from kn.engine.profile import deployed_contracts
 from kn.evidence.values import ObjectValue
 from kn.identity.journal import Journal
+from kn.interchange.export import command
+from kn.interchange.package_files import read_frame
 from kn.review.queue import items
 from kn.review.queue_store import submit
 from kn.review.targets import ContractResolver
@@ -56,6 +61,44 @@ def _of(engine: sa.Engine, kn_id: str, field_id: str, source: str = SOURCE) -> l
 def _imported_claims(engine: sa.Engine) -> list[dict[str, Any]]:
     """The planted vendor source has no archive, so a rebuild restores only the import."""
     return [row for row in claims(engine) if row["source_id"] == SOURCE]
+
+
+def test_export_after_a_scripted_import(
+    import_engine: sa.Engine,
+    imported: Runner,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert imported()["status"] == "success"
+    with import_engine.connect() as connection:
+        snapshot = command.read_snapshot(connection, "internal")
+    monkeypatch.setattr(command, "engine_from_env", lambda: import_engine)
+    assert main(["--json", "interchange", "export"]) == 0, caplog.records[-1].message
+    path = json.loads(caplog.records[-1].message)["path"]
+    assert main(["--json", "interchange", "validate", path]) == 0
+    frame = read_frame(Path(path).read_bytes())
+    records = [json.loads(line) for line in frame.lines()]
+    found = {item["kn_id"]: item for item in records if "kn_id" in item}
+    assert {key: item["class"] for key, item in found.items()} == objects(import_engine)
+    for obj in snapshot.objects:
+        record = found[obj.kn_id]
+        assert record["identity_attributes"] == list(obj.attributes)
+        assert {
+            field["field_id"]: field.get("provenance", {}).get("claim_key")
+            for field in record["fields"]
+        } == {
+            reading.field_id: (reading.provenance or {}).get("claim_key")
+            for reading in obj.readings
+        }
+        assert "kn:" not in json.dumps(record["identifiers"]).lower()
+    omitted = sum(
+        len(obj.identifiers) - len(found[obj.kn_id]["identifiers"]) for obj in snapshot.objects
+    )
+    assert omitted > 0
+    assert (
+        sum(loss["count"] for loss in frame.loss_report["items"] if "identifier" in loss["reason"])
+        == omitted
+    )
 
 
 def test_an_owner_value_wins_over_a_manufacturer_value_and_is_flagged(

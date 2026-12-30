@@ -1,10 +1,11 @@
-"""Map one interchange field, or its value in wire form, onto a claim statement."""
+"""Map one interchange field, or its value in wire form, onto a claim statement and back."""
 
+import json
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, cast
 
-from kn.contracts.model import canonical
+from kn.contracts.model import canonical, decimal_text
 from kn.evidence.records import Time
 from kn.evidence.values import BooleanValue, DateValue, Missing, NumberValue, ObjectValue, TextValue
 from kn.evidence.vocabulary import MissingReason
@@ -96,6 +97,27 @@ def typed_value(
     if not isinstance(raw, str):
         raise ValueError("text")
     return TextValue(text=raw, language="und")
+
+
+def wire_form(value: object, spec: FieldSpec) -> object:
+    """The wire form of a stored claim value, the reverse of `typed_value`.
+
+    A database returns every number as a Decimal and a JSON value as its text. A value that does
+    not fit the field stays as it is, so the check of the record refuses it.
+    """
+    if spec.value_kind == "json" and isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            return value
+        return parsed if isinstance(parsed, dict) else value
+    if isinstance(value, bool) or not isinstance(value, int | Decimal):
+        return value
+    if spec.value_kind == "decimal":
+        return decimal_text(Decimal(value))
+    if spec.value_kind == "integer" and value == int(value):
+        return int(value)
+    return value
 
 
 def _number(raw: object, spec: FieldSpec) -> NumberValue:

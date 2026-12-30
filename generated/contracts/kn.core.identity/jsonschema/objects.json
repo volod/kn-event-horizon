@@ -50,15 +50,6 @@
         }
       ]
     },
-    "entity_class": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "identity.objects.entity_class",
-        "key": {
-          "role": "logical_id"
-        }
-      }
-    },
     "kn_id": {
       "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
@@ -128,7 +119,6 @@
   },
   "required": [
     "kn_id",
-    "entity_class",
     "state",
     "anchor_record_id",
     "mint_event",
@@ -141,7 +131,6 @@
       "fieldContexts": {},
       "recordFields": [
         "identity.objects.kn_id",
-        "identity.objects.entity_class",
         "identity.objects.state",
         "identity.objects.anchor_record_id",
         "identity.objects.mint_event",

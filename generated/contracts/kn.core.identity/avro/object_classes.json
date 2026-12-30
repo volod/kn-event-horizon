@@ -1,0 +1,192 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.statement_id",
+        "foreignKey": {
+          "fields": [
+            "statement_id"
+          ],
+          "table": "lifecycle_events",
+          "targetFields": [
+            "event_id"
+          ]
+        },
+        "key": {
+          "role": "event_identity"
+        }
+      },
+      "kn.fieldId": "identity.object_classes.statement_id",
+      "name": "statement_id",
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.kn_id",
+        "foreignKey": {
+          "fields": [
+            "kn_id"
+          ],
+          "table": "objects",
+          "targetFields": [
+            "kn_id"
+          ]
+        },
+        "key": {
+          "role": "opaque_id"
+        }
+      },
+      "kn.fieldId": "identity.object_classes.kn_id",
+      "name": "kn_id",
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.entity_class",
+        "key": {
+          "role": "logical_id"
+        }
+      },
+      "kn.fieldId": "identity.object_classes.entity_class",
+      "name": "entity_class",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.record_id",
+        "foreignKey": {
+          "fields": [
+            "record_id"
+          ],
+          "table": "source_records",
+          "targetFields": [
+            "record_id"
+          ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
+        }
+      },
+      "kn.fieldId": "identity.object_classes.record_id",
+      "name": "record_id",
+      "type": [
+        "null",
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.evidence",
+        "key": {
+          "role": "native_id"
+        }
+      },
+      "kn.fieldId": "identity.object_classes.evidence",
+      "name": "evidence",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.valid_from"
+      },
+      "kn.fieldId": "identity.object_classes.valid_from",
+      "name": "valid_from",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.valid_to"
+      },
+      "kn.fieldId": "identity.object_classes.valid_to",
+      "name": "valid_to",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "identity.object_classes.ended_event",
+        "foreignKey": {
+          "fields": [
+            "ended_event"
+          ],
+          "table": "lifecycle_events",
+          "targetFields": [
+            "event_id"
+          ]
+        },
+        "key": {
+          "role": "event_identity"
+        }
+      },
+      "kn.fieldId": "identity.object_classes.ended_event",
+      "name": "ended_event",
+      "type": [
+        "null",
+        "kn.key.sha256"
+      ]
+    }
+  ],
+  "kn.contractDigest": "244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "identity.object_classes.statement_id",
+        "identity.object_classes.kn_id",
+        "identity.object_classes.entity_class",
+        "identity.object_classes.record_id",
+        "identity.object_classes.evidence",
+        "identity.object_classes.valid_from",
+        "identity.object_classes.valid_to",
+        "identity.object_classes.ended_event"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "kn_id",
+          "entity_class"
+        ],
+        "method": "btree",
+        "name": "identity_object_classes_object_idx",
+        "unique": false
+      }
+    ]
+  },
+  "name": "object_classes",
+  "namespace": "kn.identity",
+  "type": "record"
+}

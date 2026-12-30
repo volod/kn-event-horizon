@@ -32,10 +32,12 @@ def identity_result(tr: Translator, result: dict[str, object]) -> str:
     }
     successors = result["successors"]
     assert isinstance(successors, list)
+    classes = result["entity_classes"]
+    assert isinstance(classes, list)
     heading = tr.text(
         "cli.identity_shown",
         kn_id=result["kn_id"],
-        entity_class=canonical(result["entity_class"]),
+        entity_classes=", ".join(sorted({row["entity_class"] for row in classes})),
         state=states[str(result["state"])],
         anchor=canonical(result["anchor"]),
         mint_event=result["mint_event"],

@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from datetime import datetime
 
 from kn.contracts.model import canonical
+from kn.identity.classes import StatementKey
 from kn.identity.events import Event
 from kn.identity.model import Attribute, ChangeSet, Identifier, Link, Match, Version
 from kn.identity.state import State
@@ -22,6 +23,7 @@ def rows(state: State, after: int | None = None) -> Rows:
         for name in (
             "lifecycle_events",
             "objects",
+            "object_classes",
             "source_records",
             "source_versions",
             "identifiers",
@@ -35,6 +37,7 @@ def rows(state: State, after: int | None = None) -> Rows:
     events = state.events if after is None else state.events[after:]
     _events(events, result)
     _objects(state, result, state.objects if dirty is None else dirty.objects)
+    _classes(state, result, state.classes.statements if dirty is None else dirty.classes)
     redirect_keys = state.redirects if dirty is None else dirty.redirects
     result["redirects"] = [
         {"kn_id": key, "successor": target}
@@ -72,12 +75,28 @@ def _objects(state: State, result: Rows, keys: Iterable[str]) -> None:
         result["objects"].append(
             {
                 "kn_id": item.kn_id,
-                "entity_class": item.entity_class,
                 "state": item.state,
                 "anchor_record_id": item.anchor.record_id,
                 "mint_event": item.mint_event,
                 "revision_event": item.revision_event,
                 "current_redirect": successors[0] if len(successors) == 1 else None,
+            }
+        )
+
+
+def _classes(state: State, result: Rows, keys: Iterable[StatementKey]) -> None:
+    for key in keys:
+        item = state.classes.statements[key]
+        result["object_classes"].append(
+            {
+                "statement_id": item.stated.event_id,
+                "kn_id": item.kn_id,
+                "entity_class": item.entity_class,
+                "record_id": None if item.record is None else item.record.record_id,
+                "evidence": item.stated.evidence,
+                "valid_from": item.stated.occurred_at,
+                "valid_to": item.valid_to,
+                "ended_event": None if item.ended is None else item.ended.event_id,
             }
         )
 

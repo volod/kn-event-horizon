@@ -58,6 +58,22 @@
       }
     },
     {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "evidence.claim_evidence_status.change_set_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
+      },
+      "kn.fieldId": "evidence.claim_evidence_status.change_set_id",
+      "name": "change_set_id",
+      "type": [
+        "null",
+        "kn.key.sha256"
+      ]
+    },
+    {
       "kn.extensions": {
         "fieldId": "evidence.claim_evidence_status.field_id",
         "key": {
@@ -141,7 +157,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
+  "kn.contractDigest": "eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -151,6 +167,7 @@
         "evidence.claim_evidence_status.claim_key",
         "evidence.claim_evidence_status.record_id",
         "evidence.claim_evidence_status.source_version_id",
+        "evidence.claim_evidence_status.change_set_id",
         "evidence.claim_evidence_status.field_id",
         "evidence.claim_evidence_status.source_item_key",
         "evidence.claim_evidence_status.archive_record_id",

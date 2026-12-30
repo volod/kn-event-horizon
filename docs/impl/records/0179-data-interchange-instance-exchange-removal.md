@@ -107,7 +107,7 @@ Status: accepted.
 | A rebuild names an archived package and stops | `tests/engine/test_archived_package.py` passes: two rebuilds leave the claims and the journal as they were |
 | A full export validates, and two exports are identical bytes | `tests/interchange/test_package_export.py`, `tests/interchange/test_observation_export.py` and `tests/integration/test_stated_export.py` pass |
 | The InvenTree import, plan and apply tests pass unchanged | No InvenTree test file changed. The setup of the live stack did, see D-4 |
-| The known limits of the import leave the page | [Data interchange](../current/data-interchange.md#known-limits) names only limits of the export and of identities |
+| The known limits of the import leave the page | [Data interchange](../current/data-interchange.md#package-export) names only limits of the export and of identities |
 | `make ci-local` | Passes: static checks, 4253 unit tests, 360 database tests, the history test and SKOS |
 | `make test-history` | Passes, 1 test, as a step of `make ci-local` |
 | `make test-inventree` | Passes twice in a row, 26 tests each. The first run of this task failed, see D-4 |

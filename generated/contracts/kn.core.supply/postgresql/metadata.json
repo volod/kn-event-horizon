@@ -1,5 +1,5 @@
 {
-  "contract_digest": "22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13",
+  "contract_digest": "62e40857acc06a50dbd50106208f57cf9b0df92cd813e15ebf05f1e2f7884907",
   "contract_version": "1.0.0",
   "schema": "supply",
   "tables": {
@@ -36,7 +36,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the declaration and its source version",
+          "comment": "Key derived from the declaration and its source version",
           "name": "declaration_id",
           "nullable": false,
           "type": "UUID"
@@ -179,7 +179,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the link and its source version",
+          "comment": "Key derived from the link and its source version",
           "name": "link_id",
           "nullable": false,
           "type": "UUID"
@@ -425,7 +425,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the lead time and its source version",
+          "comment": "Key derived from the lead time and its source version",
           "name": "leadtime_id",
           "nullable": false,
           "type": "UUID"
@@ -547,7 +547,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the declaration and its source version",
+          "comment": "Key derived from the declaration and its source version",
           "name": "declaration_id",
           "nullable": false,
           "type": "UUID"
@@ -891,7 +891,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the media reference and its source version",
+          "comment": "Key derived from the media reference and its source version",
           "name": "media_id",
           "nullable": false,
           "type": "UUID"
@@ -1213,7 +1213,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the relation content and its source version",
+          "comment": "Key derived from the relation content and its source version",
           "name": "control_id",
           "nullable": false,
           "type": "UUID"
@@ -1522,7 +1522,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the observation and its source version",
+          "comment": "Key derived from the observation and its source version",
           "name": "observation_id",
           "nullable": false,
           "type": "UUID"
@@ -1743,7 +1743,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the price break and its source version",
+          "comment": "Key derived from the price break and its source version",
           "name": "price_id",
           "nullable": false,
           "type": "UUID"
@@ -1995,7 +1995,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the stock reading and its source version",
+          "comment": "Key derived from the stock reading and its source version",
           "name": "stock_id",
           "nullable": false,
           "type": "UUID"
@@ -2117,7 +2117,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the relation and its source version",
+          "comment": "Key derived from the relation and its source version",
           "name": "relation_id",
           "nullable": false,
           "type": "UUID"
@@ -2362,7 +2362,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the declaration and its source version",
+          "comment": "Key derived from the declaration and its source version",
           "name": "declaration_id",
           "nullable": false,
           "type": "UUID"
@@ -2478,7 +2478,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the category and its source version",
+          "comment": "Key derived from the category and its source version",
           "name": "category_id",
           "nullable": false,
           "type": "UUID"

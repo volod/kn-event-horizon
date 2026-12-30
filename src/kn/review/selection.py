@@ -29,10 +29,13 @@ def accepts(event: Request) -> bool:
 def _choices(events: Iterable[Decision]) -> list[tuple[str, Decision]]:
     """The claim of each active fact decision, in recording order.
 
-    Of decisions recorded together a rejection comes last, so the order in which storage returns
-    them never matters.
+    Of decisions recorded together a rejection comes last. The reviewer and the request ID, which no
+    two decisions share, order the rest, so the order in which storage returns them never matters.
     """
-    ordered = sorted(active(events), key=lambda each: (each.recorded_at, not accepts(each)))
+    ordered = sorted(
+        active(events),
+        key=lambda each: (each.recorded_at, not accepts(each), each.reviewer, each.request_id),
+    )
     return [
         (choice.selected, event)
         for event in ordered

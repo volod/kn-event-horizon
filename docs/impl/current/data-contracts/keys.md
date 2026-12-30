@@ -89,9 +89,14 @@ applies `fits_key` to each outside text that a recipe holds as text.
 `kn contract lint` names a column without a role when the column belongs to a primary, foreign or
 unique key, has a `physicalType`, or has a name or description that says it holds a key, a digest or
 an identifier. The names include part numbers, cited evidence, people and namespaces. Value lists,
-partial dates and geometries need none. URIs, units, prices and classification codes are values. Lint
-cannot find an identifier that neither its name nor its description shows, so such a column is declared
-by review.
+partial dates and geometries need none. URIs, units, prices and classification codes are values.
+Lint cannot find an identifier that neither its name nor its description shows, so such a column is
+declared by review. `tests/integration/undeclared_keys.py` looks at the stored values instead: after
+the integrated baseline, the InvenTree import and an exchange, no column without a role holds a key,
+a KN ID or a SHA-256. Its two exceptions name their reason.
+
+A `uuid` column holds a key or an ID and never a digest, so lint refuses a description that calls
+one a SHA-256. The description reaches the documents and the models of every engine.
 
 A reference without a foreign key states why in `unlinked`:
 

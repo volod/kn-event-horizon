@@ -25,7 +25,7 @@ explains when to revisit earlier decisions.
 - SATCOM imports preserve the source snapshot. The canonical space and supply tables have fixture
   writers. The planned tasks `supply-row-writer` and `space-source-celestrak-gp` map the first sources
   into them.
-- [Packages](current/data-interchange.md#known-limits) export objects, observations and relations.
+- [Packages](current/data-interchange.md#package-export) export objects, observations and relations.
   KN does not import them, and exchange between KN instances is out of scope before the first release.
 - [Bilingual acceptance](current/localization.md#bilingual-acceptance) still needs browser evidence
   for dashboards and maps. The [integrated baseline](plan.md#development-model-baseline) and release

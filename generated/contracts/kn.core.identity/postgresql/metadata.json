@@ -1,5 +1,5 @@
 {
-  "contract_digest": "49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf",
+  "contract_digest": "244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da",
   "contract_version": "1.0.0",
   "schema": "identity",
   "tables": {
@@ -282,7 +282,7 @@
           "name": "ck_lifecycle_events_event_id_key"
         },
         {
-          "expression": "identity.lifecycle_events.kind IN ('minted', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen')",
+          "expression": "identity.lifecycle_events.kind IN ('minted', 'class_stated', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen')",
           "name": "ck_lifecycle_events_kind_enum"
         },
         {
@@ -672,6 +672,140 @@
       ],
       "unique_keys": []
     },
+    "object_classes": {
+      "checks": [
+        {
+          "expression": "identity.object_classes.ended_event IS NULL OR (octet_length(identity.object_classes.ended_event) = 32) IS true",
+          "name": "ck_object_classes_ended_event_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.object_classes.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.object_classes.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_object_classes_kn_id_key"
+        },
+        {
+          "expression": "identity.object_classes.record_id IS NULL OR (get_byte(uuid_send(identity.object_classes.record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.object_classes.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.object_classes.record_id), 0) << 4) | (get_byte(uuid_send(identity.object_classes.record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_object_classes_record_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.object_classes.statement_id) = 32) IS true",
+          "name": "ck_object_classes_statement_id_key"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "The event that states the class.",
+          "name": "statement_id",
+          "nullable": false,
+          "type": "BYTEA"
+        },
+        {
+          "comment": "The object that has the class.",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "The class. Every class of an object has the same rank.",
+          "name": "entity_class",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "The source record that states the class, or null when a review added it.",
+          "name": "record_id",
+          "nullable": true,
+          "type": "UUID"
+        },
+        {
+          "comment": "The evidence of the statement.",
+          "name": "evidence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "The time from which the object has the class.",
+          "name": "valid_from",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "The time at which the class ended, or null.",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "The event that ended the statement, or null.",
+          "name": "ended_event",
+          "nullable": true,
+          "type": "BYTEA"
+        }
+      ],
+      "comment": "The entity classes of each object: one row for each class and source record that states it.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "ended_event"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_object_classes_ended_event",
+          "targets": [
+            "identity.lifecycle_events.event_id"
+          ]
+        },
+        {
+          "columns": [
+            "kn_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_object_classes_kn_id",
+          "targets": [
+            "identity.objects.kn_id"
+          ]
+        },
+        {
+          "columns": [
+            "record_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_object_classes_record_id",
+          "targets": [
+            "identity.source_records.record_id"
+          ]
+        },
+        {
+          "columns": [
+            "statement_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_object_classes_statement_id",
+          "targets": [
+            "identity.lifecycle_events.event_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "kn_id",
+            "entity_class"
+          ],
+          "method": "btree",
+          "name": "identity_object_classes_object_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "statement_id",
+        "kn_id"
+      ],
+      "unique_keys": []
+    },
     "objects": {
       "checks": [
         {
@@ -705,12 +839,6 @@
           "name": "kn_id",
           "nullable": false,
           "type": "UUID"
-        },
-        {
-          "comment": "objects: entity class.",
-          "name": "entity_class",
-          "nullable": false,
-          "type": "TEXT"
         },
         {
           "comment": "objects: state.",

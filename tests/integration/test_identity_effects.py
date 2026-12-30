@@ -22,8 +22,12 @@ from kn.evidence.values import TextValue
 from kn.identity import lifecycle, store
 from kn.identity.events import Event
 from kn.identity.journal import Journal
-from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
-from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
+from kn.identity.lifecycle_reviews import Change, ReviewDetails
+from kn.identity.matching import ingest
+from kn.identity.matching.observe import Observation, Reading
+from kn.identity.model import Assignment, Merge, Reclassify, Restore, Retire, Split
+from kn.identity.profiles import load_profiles
+from kn.quality.project_root import discover_project_root
 from kn.review import settle
 from kn.review.facts import refresh
 from kn.review.operator import listing
@@ -37,6 +41,7 @@ from tests.integration.stated_source import (
     StatedSource,
     delivery,
     evidence_rows,
+    object_record,
     ready_source,
 )
 from tests.integration.stated_source import settle as fire_checks
@@ -45,7 +50,7 @@ from tests.integration.test_review_queue import ACTOR, request
 from tests.interchange.builders import ORG, PART
 from tests.sample_keys import archive_id
 
-TWIN, THIRD = (f"kn:019b76da-a800-7000-8000-0000000000{end}" for end in ("b1", "b2"))
+TWIN, THIRD, UNNAMED = (f"kn:019b76da-a800-7000-8000-0000000000{end}" for end in ("b1", "b2", "b3"))
 AT = datetime(2026, 4, 1, tzinfo=UTC)
 DECIDED = datetime(2026, 3, 4, tzinfo=UTC)
 EARLY, FIRST, SECOND, LAST = (f"2026-03-0{day}T00:00:00Z" for day in (1, 2, 3, 5))
@@ -87,8 +92,7 @@ def _split(source: StatedSource) -> Change:
 
 
 def _reclassify(_source: StatedSource) -> Change:
-    anchor = SourceKey(source="fixture:class", key="1")
-    return Reclassification(kn_id=ORG, entity_class="core.manufacturer", anchor=anchor)
+    return Reclassify(kn_id=ORG, added="core.manufacturer", ended="core.organization")
 
 
 def _retire(_source: StatedSource) -> Change:
@@ -102,7 +106,7 @@ def _restore(source: StatedSource) -> Change:
 
 def _decide(source: StatedSource) -> None:
     """A person accepts the name Alpha while the source also states Alpha Two for the object."""
-    source.load(_named(ORG, "Alpha Two", FIRST), key="b")
+    _second_name(source)
     connection, journal = source.connection, Journal(source.data)
     resolver = ContractResolver.registered(registered_contracts())
     found = items(connection, resolver, journal).values()
@@ -117,6 +121,10 @@ def _decide(source: StatedSource) -> None:
     refresh(connection, journal, registered_contracts())
 
 
+def _second_name(source: StatedSource) -> None:
+    source.load(_named(ORG, "Alpha Two", FIRST), key="b")
+
+
 def _late_claim(source: StatedSource) -> None:
     source.load(_named(ORG, "Alpha Before", EARLY), key="late")
 
@@ -128,8 +136,20 @@ def _direct_record(source: StatedSource) -> None:
 
 
 def _part_of_twin(source: StatedSource) -> None:
-    """Another object names the merged one, and the source states the maker of the part."""
-    source.load({**part(CONTRACT, PART, "LM358DR"), "fields": [stated("part.manufacturer", TWIN)]})
+    """Two records name different makers of one part. The merge makes them one, without a conflict."""
+    for maker in (TWIN, ORG):
+        fields = [stated("part.manufacturer", maker, at=FIRST, claim=maker)]
+        source.load({**part(CONTRACT, PART, "LM358DR"), "fields": fields}, key=f"part-{maker}")
+
+
+def _decide_beside_an_unnamed(source: StatedSource) -> None:
+    _decide(source)
+    fields = [stated("organization.country", "GB", at=FIRST, claim=UNNAMED)]
+    source.load({**organization(CONTRACT), "kn_id": UNNAMED, "fields": fields})
+
+
+def _merge_into_unnamed(_source: StatedSource) -> Change:
+    return Merge(kn_id=ORG, survivor=UNNAMED)
 
 
 def _nothing(_source: StatedSource) -> None:
@@ -160,14 +180,21 @@ CASES = {
         _merge, CONFLICT, [("Alpha", "Alpha Before", "Beta")], _late_claim
     ),
     "merge_after_a_decision": Case(_merge, "Alpha", [THREE], _decide),
+    # The survivor gets the decided claims and no other one, so the same question is not asked again.
+    "merge_into_an_unnamed_object_after_a_decision": Case(
+        _merge_into_unnamed, "Alpha", [], _decide_beside_an_unnamed, LIVE
+    ),
     "merge_of_a_named_value": Case(_merge, CONFLICT, [BOTH], _part_of_twin),
     "split": Case(_split, CONFLICT, [BOTH]),
     "split_after_a_decision": Case(_split, "Alpha", [THREE], _decide),
     "split_without_a_parent_link": Case(
         _split, CONFLICT, [("Alpha", "Alpha Direct", "Beta"), BOTH], _direct_record
     ),
-    "reclassify": Case(_reclassify, "Alpha", [], later=LIVE),
-    "reclassify_after_a_decision": Case(_reclassify, "Alpha", [], _decide, LIVE),
+    "reclassify": Case(_reclassify, "Alpha", []),
+    "reclassify_with_an_open_question": Case(
+        _reclassify, CONFLICT, [("Alpha", "Alpha Two")], _second_name
+    ),
+    "reclassify_after_a_decision": Case(_reclassify, "Alpha", [], _decide),
     "retire": Case(_retire, "Alpha", [], later=LIVE),
     "retire_after_a_decision": Case(_retire, "Alpha", [], _decide, LIVE),
     "restore": Case(_restore, "Alpha", [], later=LIVE),
@@ -224,7 +251,52 @@ def test_a_change_leaves_what_a_rebuild_gives(loaded: StatedSource, name: str) -
     loaded.rebuilds_give(evidence_rows(loaded.connection))
 
 
-@pytest.mark.parametrize("change", [_merge, _split, _reclassify])
+def _choose(source: StatedSource, successor: str) -> None:
+    """A person links the record of the split object, as `kn review decide` does."""
+    connection, journal = source.connection, Journal(source.data)
+    reading = Reading(field_id=NAME, value="Alpha")
+    incoming = Observation(
+        record=object_record(ORG), version="1", observed_at=AT, attributes=(reading,)
+    )
+    profile = load_profiles(discover_project_root())["core.organization"]
+    ingest.submit(connection, journal, profile, incoming, actor="fixture", evidence="archive:r")
+    resolver = ContractResolver.registered(registered_contracts())
+    (item,) = (
+        found
+        for found in items(connection, resolver, journal).values()
+        if found.kind.startswith("identity_")
+    )
+    review = request(item, successor, at=AT)
+    submit(connection, source.data, "fixture", resolver, review, lambda: ACTOR, lambda: AT)
+    refresh(connection, journal, registered_contracts())
+
+
+@pytest.mark.parametrize("stated_at", [EARLY, FIRST, SECOND])
+def test_the_successor_that_a_person_chooses_gets_the_earlier_claims(
+    source: StatedSource, stated_at: str
+) -> None:
+    """A retirement closed the link of the record, so the split could give it to nobody."""
+    for kn_id, name, at in (
+        (ORG, "Alpha", stated_at),
+        (TWIN, "Beta", FIRST),
+        (THIRD, "Gamma", FIRST),
+    ):
+        source.load(_named(kn_id, name, at))
+    _change(source, _restore(source), "restore")
+    _change(source, _split(source), "split")
+    names = {TWIN: "Beta", THIRD: "Gamma"}
+    assert {key: _current(source)[key] for key in LIVE} == names
+    _choose(source, TWIN)
+    chosen = _current(source)
+    assert {key: chosen[key] for key in LIVE} == {**names, TWIN: CONFLICT}
+    source.rebuilds_give(evidence_rows(source.connection))
+    _change(source, Retire(kn_id=TWIN), "retire-chosen")
+    assert _current(source) == chosen, "a retirement moves no claim"
+    source.rebuilds_give(evidence_rows(source.connection))
+    assert source.load(_named(THIRD, "Later", LAST)) == 1
+
+
+@pytest.mark.parametrize("change", [_merge, _split])
 def test_an_interrupted_change_leaves_the_old_data_and_the_next_write_finishes_it(
     loaded: StatedSource, monkeypatch: pytest.MonkeyPatch, change: Changing
 ) -> None:

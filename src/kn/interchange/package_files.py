@@ -100,15 +100,29 @@ def read_frame(payload: bytes) -> PackageFrame:
 
 
 def unique_objects(records: Iterable[dict[str, Any]]) -> None:
-    """An object appears once in a package. Observations of one subject may repeat."""
-    seen: set[str] = set()
+    """An object appears once for each of its classes. Observations of one subject may repeat."""
+    seen: set[tuple[str, object]] = set()
+    stated: dict[str, tuple[object, object]] = {}
     for record in records:
         kn_id = record.get("kn_id")
         if "lifecycle" not in record or not isinstance(kn_id, str):
             continue
-        if kn_id in seen:
-            raise InterchangeError([problem(("kn_id",), "duplicate", "list each object once")])
-        seen.add(kn_id)
+        if (kn_id, record.get("class")) in seen:
+            raise InterchangeError(
+                [problem(("kn_id",), "duplicate", "list each object once for each class")]
+            )
+        seen.add((kn_id, record.get("class")))
+        same = (record["lifecycle"], record.get("classes"))
+        if stated.setdefault(kn_id, same) != same:
+            raise InterchangeError(
+                [
+                    problem(
+                        ("classes",),
+                        "reference",
+                        "state one lifecycle and class list for an object",
+                    )
+                ]
+            )
 
 
 def parse_object(data: bytes) -> dict[str, Any]:

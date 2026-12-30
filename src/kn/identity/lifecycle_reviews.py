@@ -6,7 +6,7 @@ from sqlalchemy.engine import Connection
 
 from kn.identity.events import REVIEW_REF, Event
 from kn.identity.journal import LockedJournal
-from kn.identity.model import KnId, Merge, Reclassify, Restore, Retire, SourceKey, Split
+from kn.identity.model import Merge, Reclassify, Restore, Retire, Split
 from kn.review import store
 from kn.review.journal import Journal
 from kn.review.model import Decision, Frozen, Instant, KeyPart, Purpose, Target, Text, digest
@@ -14,15 +14,7 @@ from kn.review.model import Decision, Frozen, Instant, KeyPart, Purpose, Target,
 PURPOSE: Purpose = "workflow"
 
 
-class Reclassification(Frozen):
-    """The requested change; the new ID is first made public by the durable event."""
-
-    kn_id: KnId
-    entity_class: Text
-    anchor: SourceKey
-
-
-type Change = Merge | Split | Retire | Restore | Reclassification
+type Change = Merge | Split | Retire | Restore | Reclassify
 
 
 class ReviewDetails(Frozen):
@@ -34,21 +26,13 @@ class ReviewDetails(Frozen):
 
 def change_from_event(value: Event) -> Change:
     payload = value.payload
-    if isinstance(payload, Reclassify):
-        return Reclassification(
-            kn_id=payload.kn_id,
-            entity_class=payload.successor.entity_class,
-            anchor=payload.successor.anchor,
-        )
-    if isinstance(payload, (Merge, Split, Retire, Restore)):
+    if isinstance(payload, (Merge, Split, Retire, Restore, Reclassify)):
         return payload
     raise ValueError("identity review references an unsupported transition")
 
 
 def target(change: Change, previous: str | None) -> Target:
     intent = change.model_dump(mode="json")
-    if isinstance(change, Reclassification):
-        intent["kind"] = "reclassified"
     return Target(
         contract_id="kn.core.identity",
         dataset="objects",

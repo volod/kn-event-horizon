@@ -1,5 +1,12 @@
 {
   "class": "core.product_family",
+  "classes": [
+    {
+      "class": "core.product_family",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": null
+    }
+  ],
   "contract_version": "0.1.0",
   "fields": [],
   "identifiers": [],

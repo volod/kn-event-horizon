@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "class_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "semantic.disjoint_classes.class_id",
+        "foreignKey": {
+          "fields": [
+            "class_id"
+          ],
+          "table": "entity_classes",
+          "targetFields": [
+            "id"
+          ]
+        },
+        "key": {
+          "role": "logical_id"
+        }
+      }
+    },
+    "other_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "semantic.disjoint_classes.other_id",
+        "foreignKey": {
+          "fields": [
+            "other_id"
+          ],
+          "table": "entity_classes",
+          "targetFields": [
+            "id"
+          ]
+        },
+        "key": {
+          "role": "logical_id"
+        }
+      }
+    }
+  },
+  "required": [
+    "class_id",
+    "other_id"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "semantic.disjoint_classes.class_id",
+        "semantic.disjoint_classes.other_id"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  }
+}

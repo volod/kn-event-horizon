@@ -1,0 +1,175 @@
+{
+  "domain": "core",
+  "format": "kn.semantic.reviewed-seeds.v1",
+  "provenance": {
+    "decision": "docs/impl/records/0185-object-identity-object-entity-classes.md"
+  },
+  "snapshot": {
+    "disjoint_classes": [
+      {
+        "class_id": "core.document_reference",
+        "other_id": "core.organization"
+      },
+      {
+        "class_id": "core.manufacturer_part",
+        "other_id": "core.organization"
+      },
+      {
+        "class_id": "core.orderable_variant",
+        "other_id": "core.organization"
+      },
+      {
+        "class_id": "core.organization",
+        "other_id": "core.product_family"
+      },
+      {
+        "class_id": "core.organization",
+        "other_id": "core.product_model"
+      },
+      {
+        "class_id": "core.organization",
+        "other_id": "core.supplier_offer"
+      }
+    ],
+    "entity_classes": [
+      {
+        "id": "core.document_reference",
+        "parent_id": null
+      },
+      {
+        "id": "core.manufacturer_part",
+        "parent_id": null
+      },
+      {
+        "id": "core.orderable_variant",
+        "parent_id": null
+      },
+      {
+        "id": "core.organization",
+        "parent_id": null
+      },
+      {
+        "id": "core.product_family",
+        "parent_id": null
+      },
+      {
+        "id": "core.product_model",
+        "parent_id": null
+      },
+      {
+        "id": "core.supplier_offer",
+        "parent_id": null
+      }
+    ],
+    "labels": [
+      {
+        "label": "Document reference",
+        "locale": "en",
+        "term_id": "core.document_reference"
+      },
+      {
+        "label": "Manufacturer part",
+        "locale": "en",
+        "term_id": "core.manufacturer_part"
+      },
+      {
+        "label": "Orderable variant",
+        "locale": "en",
+        "term_id": "core.orderable_variant"
+      },
+      {
+        "label": "Organization",
+        "locale": "en",
+        "term_id": "core.organization"
+      },
+      {
+        "label": "Product family",
+        "locale": "en",
+        "term_id": "core.product_family"
+      },
+      {
+        "label": "Product model",
+        "locale": "en",
+        "term_id": "core.product_model"
+      },
+      {
+        "label": "Supplier offer",
+        "locale": "en",
+        "term_id": "core.supplier_offer"
+      }
+    ],
+    "namespace_labels": [
+      {
+        "label": "Core",
+        "locale": "en",
+        "namespace_id": "core"
+      }
+    ],
+    "namespaces": [
+      {
+        "code": "core",
+        "definition": "The classes of the core contracts, which the records of every domain can state.",
+        "domain": "core",
+        "id": "core"
+      }
+    ],
+    "terms": [
+      {
+        "code": "document_reference",
+        "definition": "A published document, such as a datasheet or a certificate, that KN names by its URI, digest or document number.",
+        "id": "core.document_reference",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "manufacturer_part",
+        "definition": "A part that one manufacturer publishes under one part number.",
+        "id": "core.manufacturer_part",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "orderable_variant",
+        "definition": "A manufacturer part in one packaging or ordering form that a buyer can order.",
+        "id": "core.orderable_variant",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "organization",
+        "definition": "A legal entity or another body that makes, supplies, buys or publishes.",
+        "id": "core.organization",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "product_family",
+        "definition": "A named group of the related products of one manufacturer.",
+        "id": "core.product_family",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "product_model",
+        "definition": "One model of a manufacturer, within a family or alone.",
+        "id": "core.product_model",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "supplier_offer",
+        "definition": "The offer of one supplier for a part or a variant under the supplier's own number.",
+        "id": "core.supplier_offer",
+        "kind": "entity_class",
+        "namespace_id": "core",
+        "status": "active"
+      }
+    ]
+  }
+}

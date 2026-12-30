@@ -6,13 +6,13 @@ from datetime import datetime
 
 from sqlalchemy.engine import Connection
 
+from kn.archive import Archive
 from kn.contracts.model import Contract
+from kn.engine.claim_withdrawals import withdraw_cited
 from kn.engine.decisions import LeftOut, Recorded
-from kn.engine.identities import UNMINTED, Request, in_identity_order, with_named
 from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
 from kn.engine.mapping.model import MappedRecord, RelationRef
 from kn.engine.outcomes import RunFailure
-from kn.engine.references import with_objects
 from kn.evidence.model import Claim
 from kn.evidence.values import ObjectValue
 from kn.identity import store
@@ -23,13 +23,16 @@ from kn.identity.matching.observe import Observation
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
-from kn.identity.state import RecordKey, State, record_key
+from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
-from kn.review.facts import refresh
+from kn.review.facts import Arrived, refresh
 
 ACTOR = "engine:ingestion"
+
+# An observation to resolve, and the archived record that is its evidence.
+type Request = tuple[Profile, Observation, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,13 +40,14 @@ class Loaded:
     claims: int
     # Relations left unstated because a target record has no single current object.
     unresolved_relations: int
-    # Records that wait for a restoration of their object, or for a class that it has.
+    # Records that wait for a restoration of their object.
     left_out: tuple[LeftOut, ...] = ()
 
 
 def load_records(
     connection: Connection,
     journal: Journal,
+    archive: Archive,
     groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
     contracts: Sequence[Contract],
     *,
@@ -51,44 +55,40 @@ def load_records(
 ) -> Loaded:
     """Resolve every record's identity, then track its claims and project touched facts.
 
-    Identities resolve first, so a relation can target a record of the same batch, and of these an
-    object before the ones whose attributes name it. The record of a retired object stays out, and
-    the others load. A rebuild is `restoring` and leaves out the same records as the loads did.
+    Identities resolve first, so a relation can target a record of the same batch. The record of a
+    retired object stays out, and the others load. A rebuild is `restoring` and leaves out the same
+    records as the loads did.
     """
-    mapped, requests = _ordered(groups)
-    recorded = Recorded.of(groups, restoring=restoring)
-    store.apply(connection, journal, lambda locked: _prepare(locked, requests, recorded))
-    for request in requests:
-        _identify(connection, journal, request, recorded)
-    state = journal.state()
-    left_out = recorded.left_out(state)
-    unresolved = 0
-    arrived: set[str] = set()
-    touched: set[tuple[str, str]] = set()
-    for item in mapped:
-        if id(item) in left_out:
-            continue
-        delivery, missing = _with_relations(state, item)
-        unresolved += missing
-        receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
-        for row in receipt.rows:
-            if isinstance(row, Claim):
-                arrived.add(row.key)
-                touched.add((row.kn_id, row.field_id))
-    refresh(connection, journal, contracts, touched=touched, arrived=arrived)
-    return Loaded(len(arrived), unresolved, tuple(left_out.values()))
-
-
-def _ordered(
-    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
-) -> tuple[list[MappedRecord], list[Request]]:
     mapped = [item for _, items in groups for item in items]
     requests: list[Request] = [
         (profile, item.observation, item.delivery.archive_record_id)
         for profile, items in groups
         for item in items
     ]
-    return mapped, in_identity_order(requests)
+    recorded = Recorded.of(groups, restoring=restoring)
+    store.apply(connection, journal, lambda locked: _prepare(locked, requests, recorded))
+    # Two records of one batch can contradict each other, which no state before the load shows.
+    asked = [_identify(connection, journal, request, recorded) for request in requests]
+    if reviews := [item for item in asked if item is not None]:
+        raise ReviewNeeded(reviews)
+    state = journal.state()
+    left_out = recorded.left_out(state)
+    unresolved = 0
+    claims: list[Claim] = []
+    confirmed: set[str] = set()
+    for item in mapped:
+        if id(item) in left_out:
+            continue
+        delivery, missing = _with_relations(state, item)
+        unresolved += missing
+        receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
+        claims += (row for row in receipt.rows if isinstance(row, Claim))
+        confirmed |= receipt.confirmed
+    withdraw_cited(connection, archive, claims)
+    arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
+    touched = {(claim.kn_id, claim.field_id) for claim in claims}
+    refresh(connection, journal, contracts, touched=touched, arrived=arrived)
+    return Loaded(len(arrived.claims), unresolved, tuple(left_out.values()))
 
 
 def _at(instant: datetime) -> Callable[[], datetime]:
@@ -98,26 +98,31 @@ def _at(instant: datetime) -> Callable[[], datetime]:
 
 def _identify(
     connection: Connection, journal: Journal, request: Request, recorded: Recorded
-) -> None:
-    store.apply(connection, journal, lambda locked: _record(locked, request, recorded))
+) -> OpenReview | None:
+    return store.apply(connection, journal, lambda locked: _record(locked, request, recorded))
 
 
-def _record(locked: JournalDraft, request: Request, recorded: Recorded) -> None:
-    """Record the match of a request, unless its recorded one or a decided review still holds."""
+def _record(locked: JournalDraft, request: Request, recorded: Recorded) -> OpenReview | None:
+    """Record the match of a request, unless its recorded one or a decided review still holds.
+
+    Return the review that a person has to decide first.
+    """
     profile, incoming, evidence = request
     state = locked.state
     entry = state.requests.get(incoming.fingerprint(profile.digest))
     holds = entry is not None and recorded.holds(state, entry)
     if holds and entry is not None and is_answered(state, entry):
-        return
-    named = with_named(state, profile, incoming)
-    record(locked, profile, named, actor=ACTOR, evidence=evidence, reconsider=not holds)
+        return None
+    match = record(
+        locked, profile, incoming, actor=ACTOR, evidence=evidence, reconsider=not holds
+    ).match
+    return OpenReview(profile, incoming, match, evidence) if match.decision == "review" else None
 
 
 def _prepare(locked: JournalDraft, requests: Sequence[Request], recorded: Recorded) -> None:
     """Refuse a load with an identity that needs a review, before any of them is journaled.
 
-    The refusal carries every such identity. One that names another of them waits for its decision.
+    The refusal carries every such identity.
     """
     state = locked.state
     by_request = {
@@ -125,42 +130,25 @@ def _prepare(locked: JournalDraft, requests: Sequence[Request], recorded: Record
         for profile, incoming, evidence in requests
     }
     pending = state.pending_match()
-    planned: dict[RecordKey, str] = {}
     reviews: list[OpenReview] = []
     for profile, incoming, evidence in by_request.values():
-        found = _undecided(state, profile, incoming, recorded, planned)
-        if found is None:
-            continue
-        named, match = found
-        # Its link is not journaled yet, so a later name cannot find the object there.
-        planned[record_key(incoming.record)] = match.selected or match.trace.minted_id or UNMINTED
-        if match.decision == "review":
-            reviews.append(OpenReview(profile, named, match, evidence))
+        match = _match(state, profile, incoming, recorded)
+        if match is not None and match.decision == "review":
+            reviews.append(OpenReview(profile, incoming, match, evidence))
     if reviews:
         raise ReviewNeeded(reviews)
     if pending is not None:
         _finish_pending(locked, pending, by_request, recorded)
 
 
-def _undecided(
-    state: State,
-    profile: Profile,
-    incoming: Observation,
-    recorded: Recorded,
-    planned: Mapping[RecordKey, str],
-) -> tuple[Observation, Match] | None:
-    """The match that this load gives a record. None when a recorded one holds, or it stays out."""
+def _match(
+    state: State, profile: Profile, incoming: Observation, recorded: Recorded
+) -> Match | None:
+    """The match that this load gives a record, or none when a recorded one holds."""
     saved = state.requests.get(incoming.fingerprint(profile.digest))
     if saved is not None and recorded.holds(state, saved):
-        if saved is not state.pending_match():
-            return None
-        assert isinstance(saved.payload, Match)
-        named, match = incoming, saved.payload
-    else:
-        named = with_named(state, profile, incoming, planned)
-        match = resolve(state, profile, named)
-    # A name of a record that stays out still finds its retired object.
-    return None if match.decision == "left_out" else (named, match)
+        return None
+    return resolve(state, profile, incoming)
 
 
 def _finish_pending(
@@ -179,7 +167,7 @@ def _finish_pending(
 
 
 def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
-    delivery = with_objects(state, item)
+    delivery = item.delivery
     if not item.relations:
         return delivery, 0
     sets = list(delivery.sets)

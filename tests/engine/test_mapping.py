@@ -220,3 +220,10 @@ def test_mapping_and_curated_rows_set_revision_kind() -> None:
     assert problems(unknown) == (Problem("value_invalid", "revision_kind"),)
     omitted = mapped()
     assert mass_statement(omitted).revision_kind is None
+
+
+def test_duplicate_public_identifier_spellings_quarantine_only_their_record() -> None:
+    identifier = mapping()["identifiers"][0]
+    alias = {**identifier, "native": "other", "namespace": "space.spacecraft.cospar_id"}
+    row = NativeRecord("/records/0", native(other="2011-044a"), "uk", "satellite")
+    assert problems(row, identifiers=[identifier, alias]) == (Problem("value_invalid"),)

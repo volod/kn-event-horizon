@@ -12,7 +12,7 @@ from kn.db.rebuild import rebuild
 from kn.identity import store
 from kn.identity.journal import Journal
 from kn.identity.model import Link, Merge, Mint, SourceKey
-from tests.identity.fixtures import KEY, A, B, D, F, history
+from tests.identity.fixtures import KEY, A, B, D, E, history
 from tests.identity.test_state import append
 from tests.integration.identity_fixtures import seed_identity_fixture as seed_journal
 from tests.integration.test_model_baseline import _snapshot
@@ -29,7 +29,7 @@ def test_identity_replay_twice_and_database_drop_preserve_all_rows(
     rebuild(connection, data_dir=tmp_path)
     state = store.replay(connection, journal)
     first = _snapshot(connection, [store.contract()])
-    assert state.resolve(A) == (D, F)
+    assert state.resolve(A) == (D, E)
     assert all(first.values())
     assert any(row["native_key"] == "00042" for row in first["identity.source_records"])
     store.replay(connection, journal)

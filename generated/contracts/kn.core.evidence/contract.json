@@ -95,7 +95,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the canonical provenance content",
+          "description": "Key derived from the canonical provenance content",
           "logicalType": "string",
           "name": "evidence_id",
           "physicalType": "uuid",
@@ -370,6 +370,7 @@
               "evidence.claim_evidence_status.claim_key",
               "evidence.claim_evidence_status.record_id",
               "evidence.claim_evidence_status.source_version_id",
+              "evidence.claim_evidence_status.change_set_id",
               "evidence.claim_evidence_status.field_id",
               "evidence.claim_evidence_status.source_item_key",
               "evidence.claim_evidence_status.archive_record_id",
@@ -482,6 +483,27 @@
           "physicalType": "bytea",
           "primaryKey": false,
           "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.change_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
+            }
+          ],
+          "description": "Identity change set that produced the claim, when tracked",
+          "logicalType": "string",
+          "name": "change_set_id",
+          "physicalType": "bytea",
+          "primaryKey": false,
+          "required": false
         },
         {
           "customProperties": [
@@ -600,6 +622,7 @@
               "evidence.claims.change_set_id",
               "evidence.claims.change_kind",
               "evidence.claims.supersedes",
+              "evidence.claims.precedes",
               "evidence.claims.revision_kind",
               "evidence.claims.decision_ref",
               "evidence.claims.evidence_id",
@@ -762,6 +785,14 @@
             },
             {
               "fields": [
+                "precedes"
+              ],
+              "method": "btree",
+              "name": "claims_precedes_idx",
+              "unique": false
+            },
+            {
+              "fields": [
                 "value_kn_id"
               ],
               "method": "btree",
@@ -800,7 +831,7 @@
               }
             }
           ],
-          "description": "Deterministic SHA-256 of the claim content and its evidence",
+          "description": "Key derived from the claim content and its evidence",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -864,7 +895,7 @@
               }
             }
           ],
-          "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
+          "description": "Stable key of a tracked set member, null for scalar claims",
           "logicalType": "string",
           "name": "source_item_key",
           "physicalType": "uuid",
@@ -1026,6 +1057,41 @@
           "description": "Earlier claim of the same record and field",
           "logicalType": "string",
           "name": "supersedes",
+          "physicalType": "uuid",
+          "primaryKey": false,
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "fields": [
+                  "precedes"
+                ],
+                "table": "claim_evidence_status",
+                "targetFields": [
+                  "claim_key"
+                ]
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claims.precedes"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
+            }
+          ],
+          "description": "Newer claim that this claim comes before, because it arrived after it",
+          "logicalType": "string",
+          "name": "precedes",
           "physicalType": "uuid",
           "primaryKey": false,
           "required": false
@@ -1661,7 +1727,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim key, source version and fetch",
+          "description": "Key derived from the claim key, source version and fetch",
           "logicalType": "string",
           "name": "confirmation_id",
           "physicalType": "uuid",
@@ -1867,7 +1933,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the object, text, language and claim",
+          "description": "Key derived from the object, text, language and claim",
           "logicalType": "string",
           "name": "alias_id",
           "physicalType": "uuid",
@@ -2065,7 +2131,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim, language, text and provenance",
+          "description": "Key derived from the claim, language, text and provenance",
           "logicalType": "string",
           "name": "translation_id",
           "physicalType": "uuid",
@@ -2293,7 +2359,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation key and the claim that opened it",
+          "description": "Key derived from the relation key and the claim that opened it",
           "logicalType": "string",
           "name": "assertion_id",
           "physicalType": "uuid",
@@ -2317,7 +2383,7 @@
               }
             }
           ],
-          "description": "SHA-256 of subject, type, object, qualifiers and validity",
+          "description": "Key derived from subject, type, object, qualifiers and validity",
           "logicalType": "string",
           "name": "relation_key",
           "physicalType": "uuid",
@@ -2844,7 +2910,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact key, selection content and knowledge start",
+          "description": "Key derived from the fact key, selection content and knowledge start",
           "logicalType": "string",
           "name": "fact_version_id",
           "physicalType": "uuid",
@@ -2868,7 +2934,7 @@
               }
             }
           ],
-          "description": "SHA-256 of object, field, conditions and audience",
+          "description": "Key derived from object, field, conditions and audience",
           "logicalType": "string",
           "name": "fact_key",
           "physicalType": "uuid",
@@ -3363,7 +3429,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact version and evaluated claim",
+          "description": "Key derived from the fact version and evaluated claim",
           "logicalType": "string",
           "name": "outcome_id",
           "physicalType": "uuid",
@@ -3602,7 +3668,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the kind, subject and sorted candidates",
+          "description": "Key derived from the kind, subject and sorted candidates",
           "logicalType": "string",
           "name": "item_id",
           "physicalType": "uuid",

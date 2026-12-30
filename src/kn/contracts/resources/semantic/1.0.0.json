@@ -777,6 +777,91 @@
       ]
     },
     {
+      "name": "disjoint_classes",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Pairs of entity classes that one object cannot have together. Each pair is stated once.",
+      "properties": [
+        {
+          "name": "class_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "description": "The class of the pair that sorts first",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "semantic.disjoint_classes.class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "entity_classes",
+                "fields": [
+                  "class_id"
+                ],
+                "targetFields": [
+                  "id"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "other_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "description": "The class of the pair that sorts last",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "semantic.disjoint_classes.other_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "entity_classes",
+                "fields": [
+                  "other_id"
+                ],
+                "targetFields": [
+                  "id"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "semantic.disjoint_classes.class_id",
+              "semantic.disjoint_classes.other_id"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        }
+      ]
+    },
+    {
       "name": "relation_types",
       "logicalType": "object",
       "physicalType": "table",

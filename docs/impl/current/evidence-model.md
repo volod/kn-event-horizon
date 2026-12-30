@@ -18,7 +18,7 @@ labels retain their meanings and grant no human timestamp.
 
 The registered `kn.core.evidence` ODCS contract,
 [`resources/evidence/claims/1.0.0.json`](../../../src/kn/contracts/resources/evidence/claims/1.0.0.json),
-shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 159
+shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 160
 fields at development version `1.0.0`.
 `make contract-compile` writes its reviewed artifacts under
 [`generated/contracts/kn.core.evidence/`](../../../generated/contracts/kn.core.evidence/docs/contract.md).
@@ -27,7 +27,7 @@ fields at development version `1.0.0`.
 | --- | --- | --- |
 | `evidence_records` | `evidence_id` | Source, fetch and archive record IDs, redacted origin URI, fetch time, locator kind and locator, rights, licensed excerpt, code and contract digests, curator |
 | `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, optional `revision_kind` (`correction` or `scheduled`), decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
-| `claim_evidence_status` | `claim_key` | Claim identity, source record and version, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
+| `claim_evidence_status` | `claim_key` | Claim identity, source record and version, change set, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
 | `claim_confirmations` | `confirmation_id` | Re-observation of an unchanged claim: source version, evidence, fetch, observed time |
 | `aliases` | `alias_id` | Weak alias with language, normalized key and normalizer, citing its claim; not unique |
 | `text_translations` | `translation_id` | Derived translation of a text claim with method and provenance; one per language |
@@ -225,29 +225,39 @@ below `1E-999999999999999999`, is refused with `ValueError`. Sync echoes use the
 the declared-scale rule: the counterpart must have no nonzero digit past the scale, read from its
 digits, and differ from KN's last write by at most half a unit. A half unit outside the decimal
 exponent range is no echo. A candidate ranks by its best claim, so repetition and confirmations add
-no rank. At equal strength a reviewed claim represents its candidate. Object values follow merge
+no rank.
+
+A confirmation can move the data time of its claim (`kn.evidence.observations`). With the time basis
+`observed`, a claim ranks by its newest observation under `latest_observed` and `priority`.
+Everywhere else the first observation counts, also for the `fixed` fallback and the tie-break. A
+repeat can arrive before or after the version that it repeats, so both rules read every confirmation
+recorded by then. A repeat of the selected value opens no fact version: the stored criteria describe
+the opening of the version, and the current data time comes from the claim and its confirmations. A
+repeat that makes another value win opens one.
+
+At equal strength a reviewed claim represents its candidate. Object values follow merge
 redirects before they are compared.
 
 No selection compares keys. Claims that rank, review and data time leave equal follow the declared
 tie-break of `kn.evidence.ties`: the lowest value (a number within its unit, otherwise the text),
-then the source ID, the newest observed time, the rest of the statement, such as its original value,
-stated times and origin URI, then the journal position of the claim's record version, and the
-locator within one version. Claim keys, KN IDs, version IDs, record keys, digests, archive IDs and
-recording times take no part, so none of them orders claims of different versions. The tie-break decides
-which agreeing claim a fact cites, how a tolerance chain is grouped and the order in which tied
-candidates are shown, and it never settles a conflict: at tolerance 1, equal-rank values `0`, `1`
-and `2` give the groups `0, 1` and `2`, which conflict under `priority` and are two members under
-`accumulate`. The strongest empty claim, in the same order, explains a cleared or held field. Fact
-refresh passes the journal positions as `Context.positions`. Two cases leave claims interchangeable,
-and the fact cites one of them: claims with equal statements selected without positions, and
-different objects that one version states with the same locator and original value.
-`tests/evidence/test_key_independence.py` reruns selections with every key replaced and checks the
-same outcomes.
+then the source ID, the newest of the observed times that count, the rest of the statement, such as
+its original value, stated times and origin URI, then the journal position of the claim's record
+version, and the locator within one version. Claim keys, KN IDs, version IDs, record keys, digests,
+archive IDs and recording times take no part, so none of them orders claims of different versions.
+The tie-break decides which agreeing claim a fact cites, how a tolerance chain is grouped and the
+order in which tied candidates are shown, and it never settles a conflict: at tolerance 1,
+equal-rank values `0`, `1` and `2` give the groups `0, 1` and `2`, which conflict under `priority`
+and are two members under `accumulate`. The strongest empty claim, in the same order, explains a
+cleared or held field. Fact refresh passes the journal positions as `Context.positions`. Two cases
+leave claims interchangeable, and the fact cites one of them: claims with equal statements selected
+without positions, and different objects that one version states with the same locator and original
+value. `tests/evidence/test_key_independence.py` reruns selections with every key replaced and
+checks the same outcomes.
 
 | Mode | Rule as implemented |
 | --- | --- |
 | `priority` | Declared `priorityCriteria` order of source rank and evidence class. Data time decides tied candidates only when one source states all of them and every time is known. Otherwise the tie is a `conflict` with a `fact_conflict` item and no selected claim. |
-| `latest_observed` | Newest data time on the policy's `timeBasis` first, then the declared criteria; an unknown time sorts last. `stale(fact, policy, at)` returns the winner's age once it exceeds `freshnessSeconds`; zero declares no limit. |
+| `latest_observed` | Newest data time on the policy's `timeBasis` first, then the declared criteria; an unknown time sorts last. `stale(fact, policy, at, observations)` returns the winner's age since its newest observation once it exceeds `freshnessSeconds`; zero declares no limit. |
 | `accumulate` | Every eligible candidate is a member (`Selection.members`); the fact row names the best one and each member's outcome is `filled`. A record's newer version supersedes its own earlier item, and an item leaves when no current claim supports it or it is rejected. |
 | `fixed` | The candidate with the earliest data time, or observed time, holds. A different value is `conflict` with a `fixed_value_change` item naming the challengers, and the held claim stays selected. An accepted review selection holds instead, the most recently accepted one first, and settles claims recorded by the decision. Different values that share the earliest time, or the latest review, hold nothing: the fact is `conflict` with a `fixed_value_change` item (`fixed_values_tie`) naming every candidate. |
 
@@ -259,6 +269,8 @@ outranks nor agrees with, so an equal-rank retraction never settles a conflict a
 newest revision never brings back an older one silently; under `allow_clear` such a retraction
 takes effect and the leader stands. A rejected empty claim restores its predecessor without
 review. An empty claim is ignored when the leader outranks or agrees with the value it retracts.
+A source that states the field empty again, for example under other conditions, still retracts the
+same value.
 
 The optional `kn.updatePolicy` member `highImpact` marks rule-6 fields. Their value needs a
 primary claim or an accepted review; otherwise the fact is `review_pending` with a `high_impact`
@@ -526,10 +538,8 @@ Record/field factual verification uses the independent exact-target interface be
 An accepted identity choice registers the source link, authoritative keys and normalized identity
 attributes using the original journaled observation and profile. Changed discriminating attributes
 on an existing source link open `identity_drift` review; they do not silently replace identity data.
-A record that states the class of its object before a reclassification opens one `identity_drift` item
-without a candidate (`kn.review.left_out`). Its `details.settled_by` names the record to remove and the
-class for a reclassification back. It can be rejected, not accepted. An open item leaves the list
-when the record loads again.
+An accepted choice also gives the object the class of the record. A choice of an object with a
+[disjoint class](object-identity.md#entity-classes) is refused.
 Authority already held by another object must be resolved before accepting a conflicting choice.
 Decisions are fsynced before identity effects and SQL projections, and retries recover interrupted
 batches. An unapplied choice for a source record with a newer match observation is stale and
@@ -571,7 +581,7 @@ does not approve the row or sibling fields.
 Each decision about a fact stores the item that it answered: its object, field, fact key, reason and
 opening. A rebuild opens that item again when all its claims exist, also when a merge, a split or a
 later claim means that no current fact opens it, so the decision stays in force. `list` leaves out an
-open item whose candidates are those of an answered one, such as the item of a reclassified object.
+open item whose candidates are those of an answered one.
 
 After restoring claims and their review items, run `kn review replay`. It reads root and domain
 journals, reapplies exact matches idempotently and reports each decision as `applied`, `orphan`,
@@ -606,6 +616,15 @@ Each entry names the open task that owns it.
 - `kn review decide` and `kn review replay` refresh every subject whose field declares a policy. A
   subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
   unrelated decisions. The planned task `performance-gate` measures it against a budget.
+- Two sources that repeat different values in turn under a newest-wins policy give one fact version
+  for each turn, and each load replays them all: 1,000 turns take about 5 s and 10,000 about 66 s.
+  Repeats of the selected value cost almost nothing. The planned task `performance-gate` measures it
+  against a budget.
+- When a corrected value is withdrawn, the live facts have no value, as the
+  [specification](../../design/spec.md#selection-at-a-valid-time) states, but a rebuild makes the
+  replaced value current again. `kn lineage` and `kn review list` still show the content of a withdrawn
+  claim until the next rebuild and do not say that it was withdrawn. The planned task
+  `withdrawn-evidence-rebuild` owns this.
 
 ## Boundaries
 

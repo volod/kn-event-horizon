@@ -17,13 +17,12 @@ from kn.interchange.inventree.imports.source import InstanceSource, admit
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.model import LedgerRows
-from kn.interchange.sync.fold import fold
 from tests.interchange.inventree.import_support import SITE, SOURCE, enabled_config
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
 from tests.interchange.inventree.snapshot_edits import target_profile
 
 CODE = "c" * 64
-EMPTY = LedgerView(fold(()))
+EMPTY = LedgerView(())
 PRICES = "/api/company/price-break/"
 
 
@@ -280,6 +279,23 @@ def test_a_withdrawn_page_leaves_its_objects_out(
     archive.withdraw(collected.manifest.record_id, "owner-request", capture.fetched_at)
     with pytest.raises(ArchiveError, match="capture_tombstoned"):
         read(archive, _key())
+
+
+@pytest.mark.parametrize("kind", ["page", "metadata", "lookup"])
+def test_a_response_withdrawn_after_the_read_is_noticed(
+    kind: str,
+    tmp_path: Path,
+    source: InstanceSource,
+    instance: Instance,
+    instance_site: InstanceSite,
+) -> None:
+    request = _request(source, bound={"company": frozenset({"77"})})
+    archive, collected = _archived(tmp_path, source, instance, request)
+    assert not collected.withdrawn_since(archive)
+    capture = next(item for item in collected.responses if item.key.startswith(f"{kind}."))
+    archive.withdraw(capture.record_id, "owner-request", capture.fetched_at)
+    assert collected.withdrawn_since(archive)
+    assert not read(archive, _key()).withdrawn_since(archive)
 
 
 def test_the_content_token_follows_only_what_kn_reads(

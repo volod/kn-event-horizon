@@ -6,9 +6,13 @@ A query without a valid time keeps latest-recorded supersession. At a valid time
 corrections branch, the earliest start among the branch heads applies, as in `claims_as_of`.
 Validity is checked after that retirement, so a future-effective claim cannot win early and a
 predecessor does not revive after its successor ends.
+
+A claim that arrived late names the newer claim that it `precedes`. That claim then follows the late
+one, and no longer the claim that both of them supersede.
 """
 
-from collections.abc import Collection, Iterable, Mapping
+from collections import defaultdict
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from datetime import datetime
 
 from kn.evidence.model import Claim
@@ -32,6 +36,27 @@ def covers(claim: Claim, valid_time: datetime) -> bool:
     return end is None or end.at > instant
 
 
+def replacements(claims: Iterable[Claim]) -> Iterator[tuple[str, str]]:
+    """Each claim with one that comes after it, by key, also when a late claim stands between."""
+    for item in claims:
+        if item.supersedes is not None:
+            yield item.supersedes, item.key
+        if item.precedes is not None:
+            yield item.key, item.precedes
+
+
+def followers(claims: Iterable[Claim]) -> Iterator[tuple[str, str]]:
+    """Each claim with one that replaces it, by key; a late claim stands between two others."""
+    held = list(claims)
+    placed = {(item.supersedes, item.precedes) for item in held if item.precedes is not None}
+    return (pair for pair in dict.fromkeys(replacements(held)) if pair not in placed)
+
+
+def predecessors(claims: Iterable[Claim]) -> dict[str, str]:
+    """The claim that each claim replaces, by key."""
+    return {second: first for first, second in followers(claims)}
+
+
 def retired(
     claims: Mapping[str, Claim],
     valid_time: datetime | None,
@@ -39,10 +64,10 @@ def retired(
 ) -> set[str]:
     """Keys that recorded successors have retired at this valid time."""
     found = set(extra)
-    successors: dict[str, list[Claim]] = {}
-    for claim in claims.values():
-        if claim.supersedes:
-            successors.setdefault(claim.supersedes, []).append(claim)
+    successors: dict[str, list[Claim]] = defaultdict(list)
+    for key, successor in followers(claims.values()):
+        if successor in claims:
+            successors[key].append(claims[successor])
     if valid_time is None:
         found.update(successors)
         return found
@@ -77,9 +102,9 @@ def _schedule_starts(claim: Claim, claims: Mapping[str, Claim]) -> list[datetime
     one claim give two heads, and either can start the change.
     """
     corrections: dict[str, list[Claim]] = {}
-    for item in claims.values():
-        if item.supersedes is not None and kind(item) != SCHEDULED:
-            corrections.setdefault(item.supersedes, []).append(item)
+    for first, second in followers(claims.values()):
+        if (item := claims.get(second)) is not None and kind(item) != SCHEDULED:
+            corrections.setdefault(first, []).append(item)
     starts: list[datetime | None] = []
     pending, seen = [claim], {claim.key}
     while pending:

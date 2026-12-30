@@ -1,6 +1,5 @@
 """Build and apply a stored plan from KN and one InvenTree instance."""
 
-import json
 from collections.abc import Mapping
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
@@ -15,7 +14,12 @@ from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
 from kn.interchange.inventree.export.choose import collect
-from kn.interchange.inventree.export.current import CurrentPlan, read_known
+from kn.interchange.inventree.export.current import (
+    CurrentPlan,
+    read_known,
+    require_evidence,
+    with_classes,
+)
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
@@ -44,10 +48,9 @@ from kn.interchange.inventree.session import Connection, probe
 from kn.interchange.inventree.snapshots import compare
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.keys import plan_reference
-from kn.interchange.ledger.model import FieldOwner, LedgerRows, Provenance, Receipt
+from kn.interchange.ledger.model import FieldOwner, Provenance
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
-from kn.interchange.sync.receipts import FieldTarget, latest_writes
 from kn.interchange.sync.session import Session
 
 _RIGHTS = "owner_private"
@@ -121,10 +124,9 @@ def _planned(
     require_readable(compare(root, live, str(load_release(root).api_version)))
     known = read_known(engine_from_env(), data_dir, instance_id, audience.name)
     snapshot, rows = known.snapshot, known.rows
-    last_writes = _last_values(rows)
     owners = _owners(instance_id, adapter, config)
     chosen, _ = collect(snapshot, adapter, owners, audience)
-    wanted = changed_metadata(chosen, rows.bindings, last_writes)
+    wanted = changed_metadata(chosen, rows.bindings, known.last_writes)
     with Connection(instance, pacing(config)) as connection:
         listed = counterpart_objects(connection, adapter, _page_size(config))
         remotes = with_metadata(connection, adapter, listed, wanted)
@@ -139,10 +141,11 @@ def _planned(
         owners=owners,
         remotes=remotes,
         bindings=rows.bindings,
-        last_writes=last_writes,
+        last_writes=known.last_writes,
         history=FieldHistory.of(rows, known.decisions),
         waiting=known.waiting,
     )
+    plan = with_classes(plan, snapshot)
     save_plan(data_dir, plan)
     return plan
 
@@ -152,8 +155,13 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
     config = load_config(root, plan.instance)
     approval_reference(config)
     require_plan_profile(config, plan.export_profile)
-    require_current = CurrentPlan(plan, data_dir)
-    require_current.settle(engine_from_env())
+    engine, identities = engine_from_env(), CurrentPlan(plan, data_dir)
+    identities.settle(engine)
+
+    def require_current() -> None:
+        identities()
+        require_evidence(engine, plan)
+
     require_current()
     contract = load(root)
     adapter = reviewed_adapter(root, config, contract)
@@ -192,18 +200,6 @@ def _owners(
             raise ExportError("configuration", "name a field that the adapter profile maps")
         rows[key] = replace(rows[key], owner=owner)
     return tuple(rows[key] for key in sorted(rows))
-
-
-def _last_values(rows: LedgerRows) -> dict[FieldTarget, object]:
-    written = {target: _written(receipt) for target, receipt in latest_writes(rows).items()}
-    return {target: value for target, value in written.items() if value is not None}
-
-
-def _written(receipt: Receipt) -> object | None:
-    if receipt.written is None:
-        return None
-    loaded: object = json.loads(receipt.written.value)
-    return loaded
 
 
 def _session(

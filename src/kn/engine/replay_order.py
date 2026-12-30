@@ -11,13 +11,18 @@ import math
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
-from itertools import accumulate
 
 from kn.archive.model import BatchKey, Metadata
 from kn.identity.journal import Journal
 from kn.identity.model import Seen, Version
 
 _LOG = logging.getLogger(__name__)
+# Journal positions start at 1.
+_BEFORE_ALL = 0.0
+
+# The journal position that a batch follows, whether it is unnamed there, and its capture order.
+type Place = tuple[float, bool, int]
+type Content = frozenset[tuple[str, str, str, str]]
 
 
 def recorded_positions(journal: Journal) -> dict[str, int]:
@@ -32,21 +37,16 @@ def recorded_positions(journal: Journal) -> dict[str, int]:
 def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list[Metadata]:
     """Captures by the place of their batch in the order of loads; within a batch the order stays.
 
-    A batch takes the first journal position of its captures. The batches of one source also keep
-    their capture order, because a replay skips a batch older than its source's checkpoint.
+    A batch takes the first journal position of its captures.
     """
     captures = list(captures)
     _report_ties(captures, recorded)
-    positions: dict[BatchKey, float] = {}
-    streams: dict[str, dict[BatchKey, datetime]] = {}
+    streams: dict[str, dict[BatchKey, list[Metadata]]] = {}
     for item in captures:
-        found = recorded.get(item.record_id, math.inf)
-        positions[item.batch] = min(found, positions.get(item.batch, math.inf))
-        times = streams.setdefault(item.batch.source_id, {})
-        times[item.batch] = max(item.fetched_at, times.get(item.batch, item.fetched_at))
-    places: dict[BatchKey, tuple[float, int]] = {}
-    for times in streams.values():
-        places.update(_stream_places(times, positions))
+        streams.setdefault(item.batch.source_id, {}).setdefault(item.batch, []).append(item)
+    places: dict[BatchKey, Place] = {}
+    for batches in streams.values():
+        places.update(_stream_places(batches, recorded))
     return sorted(captures, key=lambda item: places[item.batch])
 
 
@@ -73,20 +73,39 @@ def _report_ties(captures: Sequence[Metadata], recorded: Mapping[str, int]) -> N
 
 
 def _stream_places(
-    times: Mapping[BatchKey, datetime], positions: Mapping[BatchKey, float]
-) -> dict[BatchKey, tuple[float, int]]:
-    """One source's batches in capture order, and in journal order where the times are equal.
+    batches: Mapping[BatchKey, Sequence[Metadata]], recorded: Mapping[str, int]
+) -> dict[BatchKey, Place]:
+    """One source's batches in journal order, whatever their capture times say.
 
-    A batch that the journal does not name, such as an unchanged page, can still move the checkpoint,
-    so it follows the batch before it. A batch recorded after a later capture, which needs a clock
-    that was set back, goes before that capture.
+    The journal does not name a batch that stated nothing. If its content equals that of a loaded
+    batch, it is an unchanged page and follows that batch, so it is not loaded a second time. Any other
+    one, such as an empty listing, can move the checkpoint and follows the batch captured before it.
     """
-    ordered = sorted(times, key=lambda batch: (times[batch], positions[batch]))
-    named = list(accumulate((positions[batch] for batch in reversed(ordered)), min))[::-1]
-    places: dict[BatchKey, tuple[float, int]] = {}
-    previous = 0.0
-    for index, (batch, position) in enumerate(zip(ordered, named, strict=True)):
-        if positions[batch] != math.inf:
-            previous = position
-        places[batch] = (previous, index)
+    positions = {
+        batch: min(recorded.get(item.record_id, math.inf) for item in items)
+        for batch, items in batches.items()
+    }
+    loaded = {
+        _content(items): positions[batch]
+        for batch, items in batches.items()
+        if positions[batch] != math.inf
+    }
+    ordered = sorted(
+        batches, key=lambda batch: (max(i.fetched_at for i in batches[batch]), positions[batch])
+    )
+    places: dict[BatchKey, Place] = {}
+    previous = _BEFORE_ALL
+    for index, batch in enumerate(ordered):
+        named = positions[batch] != math.inf
+        if named:
+            previous = positions[batch]
+        position = previous if named else loaded.get(_content(batches[batch]), previous)
+        places[batch] = (position, not named, index)
     return places
+
+
+def _content(items: Iterable[Metadata]) -> Content:
+    """What a load of the batch would read: its payloads and the versions that parse them."""
+    return frozenset(
+        (item.key, item.payload_sha256, item.config_sha256, item.code_sha256) for item in items
+    )

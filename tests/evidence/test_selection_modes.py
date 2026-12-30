@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from kn.evidence.observations import Observations, Repeat
 from kn.evidence.projection import stale
 from kn.evidence.values import Missing
 from tests.evidence.selection_fixtures import (
@@ -20,7 +21,7 @@ from tests.evidence.selection_fixtures import (
     stated,
 )
 
-DAY = timedelta(days=1)
+DAY, HOUR = timedelta(days=1), timedelta(hours=1)
 PRICES = policy(
     mode="latest_observed",
     timeBasis="observed",
@@ -42,6 +43,11 @@ def test_a_newer_price_wins_and_an_old_winner_shows_stale() -> None:
     assert stale(fact, PRICES, T0 - 2 * DAY + timedelta(hours=1)) is None
     assert stale(fact, PRICES, T0) == 2 * DAY
     assert stale(fact, policy(), T0) is None
+    # The value is as old as its newest repeat, which opens no new fact version.
+    repeats = Observations.of([Repeat("r", new.key, T0 - HOUR, T0 + HOUR)])
+    assert stale(fact, PRICES, T0, repeats) is None
+    assert stale(fact, PRICES, T0 + 2 * DAY, repeats) == 2 * DAY + HOUR
+    assert stale(fact, PRICES, T0, repeats.at(T0)) == 2 * DAY
 
 
 def test_latest_observed_skips_claims_below_its_minimum_rank() -> None:

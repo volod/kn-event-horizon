@@ -39,7 +39,12 @@ def latest[T](items: Iterable[T], reading: Callable[[T], Reading]) -> T | None:
     first = _content(reading(held[0]))
     if strongest >= _MISSING and any(_content(reading(item)) != first for item in held):
         return None
-    return min(held, key=lambda item: _citation(reading(item)))
+    return min(held, key=lambda item: citation(reading(item)))
+
+
+def declaration_rank(readings: Iterable[Reading]) -> list[tuple[datetime, int]]:
+    """Compare whole declarations by their newest statements first, then the remaining ones."""
+    return sorted(((changed(item), _strength(item)) for item in readings), reverse=True)
 
 
 def one_per_field(readings: Sequence[Reading]) -> tuple[tuple[Reading, ...], tuple[Reading, ...]]:
@@ -82,7 +87,7 @@ def _strength(reading: Reading) -> int:
     return _NOT_STATED if reading.missing_reason is None else _MISSING
 
 
-def _citation(reading: Reading) -> str:
+def citation(reading: Reading) -> str:
     """What tells equal statements apart besides their keys."""
     origin = "" if reading.provenance is None else reading.provenance["origin_uri"]
     return canonical([reading.source_id, reading.rights, origin])

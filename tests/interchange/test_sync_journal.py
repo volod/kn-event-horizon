@@ -158,12 +158,12 @@ def test_a_crash_between_call_and_receipt_does_not_call_again(tmp_path: Path) ->
     with pytest.raises(RuntimeError, match="crash"):
         session.perform(probe, write)
     assert len(probe.writes) == 1
-    (receipt,) = session.recover(probe)
+    receipt = session.perform(probe, write)
     assert len(probe.writes) == 1
     assert probe.reads == 1
     assert receipt.outcome == "read_back_equal"
     assert receipt.sync_state == "in_sync"
-    session.recover(probe)
+    assert session.perform(probe, write) == receipt
     assert probe.reads == 1
     projected = project(session.rows(), load(ROOT))
     assert projected["receipts"][0]["outcome"] == "read_back_equal"
@@ -213,25 +213,6 @@ def test_a_losing_kn_owned_claim_opens_review_and_does_not_write(tmp_path: Path)
     assert "intent" not in kinds
     assert "receipt" not in kinds
     project(session.rows(), load(ROOT))
-
-
-def test_a_retry_after_a_crash_reads_and_does_not_write_again(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    binding = _binding("part:1001", "a1")
-    session.bind(binding)
-    _own(session)
-    probe = Probe(crash=True)
-    write = Write(
-        binding, FIELD, "kn", snapshot("1", "old"), snapshot("2", "new"), RECORDED, "permitted"
-    )
-    with pytest.raises(RuntimeError, match="crash"):
-        session.perform(probe, write)
-    probe.crash = False
-    receipt = session.perform(probe, write)
-    assert len(probe.writes) == 1
-    assert probe.reads == 1
-    assert receipt.outcome == "read_back_equal"
-    assert session.recover(probe) == ()
 
 
 def test_a_changed_value_is_a_new_write(tmp_path: Path) -> None:

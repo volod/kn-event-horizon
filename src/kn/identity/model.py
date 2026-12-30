@@ -5,23 +5,23 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, Field, model_validator
 
+from kn.identity.issuers import canonicalize
+from kn.identity.tracking.blanks import Blanks
 from kn.keys.registry import Digest, derive
 from kn.keys.typed import KN_ID_FORM, ArchiveId, FetchRef, SetItemKey
 from kn.review.model import Frozen, Instant, Text, digest
 
 Authority = Literal["authoritative", "source_qualified", "weak"]
 Method = Literal["authoritative_key", "existing_link", "scored_match", "review_decision", "minted"]
-# A `left_out` record belongs to an object that takes no records, or not of the stated class.
+# A `left_out` record belongs to a retired object, which takes no records.
 MatchDecision = Literal["link", "review", "mint", "left_out"]
 MatchRoute = Literal[
     "authoritative_key",
     "existing_link",
     "scored_match",
-    "alias",
     "conflict",
     "no_match",
     "retired",
-    "reclassified",
 ]
 MATCH_LINK_METHODS: dict[MatchRoute, Method] = {
     "authoritative_key": "authoritative_key",
@@ -79,6 +79,15 @@ class Mint(Frozen):
     anchor: SourceKey
 
 
+class ClassStated(Frozen):
+    """A linked record states a class that its object did not have from this record."""
+
+    kind: Literal["class_stated"] = "class_stated"
+    kn_id: KnId
+    entity_class: Text
+    record: SourceKey
+
+
 class Link(Frozen):
     kind: Literal["linked"] = "linked"
     record: SourceKey
@@ -123,7 +132,8 @@ class Identifier(Frozen):
     valid_to: Instant | None = None
 
     @model_validator(mode="after")
-    def interval(self) -> Self:
+    def valid_identifier(self) -> Self:
+        canonicalize(self)
         if self.valid_to is not None and self.valid_to <= self.valid_from:
             raise ValueError("identifier validity must be a nonempty half-open interval")
         return self
@@ -133,8 +143,6 @@ class Merge(Frozen):
     kind: Literal["merged"] = "merged"
     kn_id: KnId
     survivor: KnId
-    # The identifier both objects share, when a reviewed merge names one.
-    authoritative: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Assignment(Frozen):
@@ -150,9 +158,20 @@ class Split(Frozen):
 
 
 class Reclassify(Frozen):
+    """A reviewed change of the classes. The KN ID, the links and the claims stay."""
+
     kind: Literal["reclassified"] = "reclassified"
     kn_id: KnId
-    successor: Mint
+    added: Text | None = None
+    ended: Text | None = None
+
+    @model_validator(mode="after")
+    def has_effect(self) -> Self:
+        if self.added is None and self.ended is None:
+            raise ValueError("a reclassification adds a class, ends one, or both")
+        if self.added == self.ended:
+            raise ValueError("a reclassification adds and ends different classes")
+        return self
 
 
 class Retire(Frozen):
@@ -215,12 +234,32 @@ class Version(Frozen):
     code_digest: Digest
     # Only fragments using a parent's link record it.
     parent_link_id: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    # What the version leaves empty: a value that arrives late needs its evidence.
+    blanks: Blanks | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def unique_fields(self) -> Self:
-        if len({item.field_id for item in self.field_hashes}) != len(self.field_hashes):
+        stated = {item.field_id: item for item in self.field_hashes}
+        if len(stated) != len(self.field_hashes):
             raise ValueError("duplicate field hashes")
+        blank = [] if self.blanks is None else [item.field_id for item in self.blanks.fields]
+        sets = {key for key, item in stated.items() if item.items is not None}
+        if len(set(blank)) != len(blank) or not sets <= set(blank) <= stated.keys():
+            raise ValueError("blanks must name each stated set and only stated fields, once")
         return self
+
+    def stated(self, field_id: str) -> FieldHash | None:
+        return next((item for item in self.field_hashes if item.field_id == field_id), None)
+
+    def holds(self, field_id: str, item_key: str | None) -> bool:
+        """Whether the version states a value for a scalar field, or a set with this member."""
+        field = self.stated(field_id)
+        if field is None:
+            return False
+        if field.items is not None:
+            return any(item.item_key == item_key for item in field.items)
+        blank = () if self.blanks is None else self.blanks.fields
+        return item_key is None and all(item.field_id != field_id for item in blank)
 
 
 class Feature(Frozen):
@@ -259,12 +298,11 @@ class Match(Frozen):
     candidates: tuple[Candidate, ...]
     decision: MatchDecision
     selected: KnId | None = None
-    # The class that a left-out record states. It loads when its object has this class again.
-    stated_class: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     trace: MatchTrace
 
 
-Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed"]
+# An `outdated` field of a late version has no effect, because nothing can place it in the history.
+Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed", "outdated"]
 
 
 class FieldChange(Frozen):
@@ -275,6 +313,9 @@ class FieldChange(Frozen):
     previous_hash: Digest | None = None
     current_hash: Digest | None = None
     item_key: SetItemKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The newer observations that state their reading again after a late one. Each gets a claim,
+    # because it repeated the reading before the late one or had nothing to empty.
+    restated_by: tuple[Digest, ...] = Field(default=(), exclude_if=lambda value: not value)
 
     @property
     def slot(self) -> tuple[str, str | None]:
@@ -290,9 +331,14 @@ class FieldChange(Frozen):
             "unchanged": current and self.previous_hash == self.current_hash,
             "not_stated": not current,
             "removed": previous and not current,
+            "outdated": not previous and current,
         }
         if not expected[self.change]:
             raise ValueError(f"field change {self.change} has inconsistent hashes")
+        if self.restated_by and self.change in {"unchanged", "not_stated", "outdated"}:
+            raise ValueError("a newer reading is stated again only after a late claim")
+        if len(set(self.restated_by)) != len(self.restated_by):
+            raise ValueError("an observation states its reading again once")
         return self
 
 
@@ -300,6 +346,8 @@ class ChangeSet(Frozen):
     kind: Literal["changes_recorded"] = "changes_recorded"
     version_id: Digest
     changes: tuple[FieldChange, ...]
+    # The observation that follows a late version in the declared order: a version or a sighting.
+    before: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Seen(Frozen):
@@ -310,10 +358,14 @@ class Seen(Frozen):
     fetch_id: FetchRef
     archive_record_id: ArchiveId
     observed_at: Instant
+    source_updated_at: Instant | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The observation that follows a late sighting in the declared order.
+    before: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 Payload = Annotated[
     Mint
+    | ClassStated
     | Link
     | Unlink
     | Merge

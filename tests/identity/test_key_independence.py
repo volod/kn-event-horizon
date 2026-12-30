@@ -17,7 +17,6 @@ from kn.identity.calibration.samples import samples_from_state
 from kn.identity.tracking.changes import prepare
 from kn.identity.tracking.delivery import Delivery, Statement
 from kn.interchange.inventree.imports.batch import IMPORT_BATCH
-from kn.review.model import digest
 from tests.identity.tracking_fixtures import (
     PACKAGE,
     PRICE,
@@ -32,7 +31,6 @@ from tests.identity.tracking_fixtures import (
     track,
 )
 from tests.key_schemes import SCHEMES, archive_id, keys_from
-from tests.sample_keys import sample_key
 
 NOON = T0 + timedelta(hours=4)
 
@@ -69,25 +67,6 @@ def test_simultaneous_unversioned_fetches_follow_journal_order(scheme: str, tmp_
         assert restored.claims.keys() == claims.claims.keys()
         assert restored.confirmations.keys() == claims.confirmations.keys()
         assert track(journal, claims, sequence[1])[1] == ()
-
-
-def test_a_version_named_by_a_digest_follows_journal_order(scheme: str, tmp_path: Path) -> None:
-    """A source can name its versions by a digest of the producer's keys and the value."""
-    with keys_from(scheme):
-        provenance = {
-            "producer_instance_id": "producer:fixture",
-            "claim_key": sample_key("claim", scheme),
-            "record_version": "1",
-        }
-        for number, amounts in enumerate((("1.10", "1.20"), ("1.20", "1.10"))):
-            journal, _ = linked_journal(tmp_path / str(number))
-            claims = MemoryClaims()
-            for amount in amounts:
-                stated = price(amount)
-                version = digest({"claim": provenance, "value": amount})
-                item = fetched(scheme, amount, stated, version=version)
-                assert track(journal, claims, item)[0].outcome == "current"
-            assert _chain(claims) == list(amounts)
 
 
 def test_an_interrupted_simultaneous_fetch_is_finished(scheme: str, tmp_path: Path) -> None:

@@ -158,7 +158,7 @@ def test_an_identical_redelivery_confirms_and_adds_no_claim(tmp_path: Path, orde
     assert state.last_seen[RECORD.record_id] == T0 + timedelta(hours=2)
 
 
-def test_a_late_older_version_is_history_and_never_current(tmp_path: Path) -> None:
+def test_a_late_older_version_changes_no_current_value_of_a_newer_one(tmp_path: Path) -> None:
     journal, _ = linked_journal(tmp_path)
     claims = MemoryClaims()
     newer = {"ordering": "updated", "source_updated_at": T0 + timedelta(days=2)}
@@ -166,11 +166,15 @@ def test_a_late_older_version_is_history_and_never_current(tmp_path: Path) -> No
     track(journal, claims, delivery(price("1.30"), fetch=1, version="r2", **newer))
     current = claims.current()
     tracked, rows, written = track(journal, claims, delivery(price("1.10"), fetch=2, **older))
-    assert tracked.outcome == "history" and tracked.changes == () and rows == ()
-    assert written == 0 and claims.current() == current
+    assert tracked.outcome == "history" and _changes(tracked) == {PRICE: "added"}
+    # The late value stands before the current one, as after an arrival in order.
+    (late,) = rows
+    assert isinstance(late, Claim) and written == 1
+    assert (late.supersedes, late.precedes) == (None, current[PRICE].key)
+    assert claims.current() == current
     state = journal.state()
     assert len(state.record_versions[RECORD.record_id]) == 2
-    assert tracked.version_id not in state.version_changes
+    assert state.version_changes[tracked.version_id] == tracked.change_set_id
     assert state.last_seen[RECORD.record_id] == T0 + timedelta(hours=2)
     # A later delivery still compares with the newer version, not the late one.
     tracked, _, _ = track(journal, claims, delivery(price("1.30"), fetch=3, **newer))
@@ -192,6 +196,9 @@ def test_numeric_source_versions_order_before_fetch_time(tmp_path: Path) -> None
     assert tracked.outcome == "history" and claims.current()[PRICE].original_value == "2.00"
     with pytest.raises(ValueError, match="ordered by updated"):
         track(journal, claims, delivery(fetch=4, ordering="updated", source_updated_at=T0))
+    # The place of a fetch says nothing about a version that the source names.
+    with pytest.raises(ValueError, match="takes no source version"):
+        delivery(price("1.00"), fetch=5, version="r1")
 
 
 def test_a_retried_delivery_appends_and_writes_nothing_new(tracker) -> None:

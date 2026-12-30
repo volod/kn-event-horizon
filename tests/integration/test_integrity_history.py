@@ -2,7 +2,6 @@
 
 import io
 import zipfile
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -129,10 +128,8 @@ def _expected(engine: sa.Engine, data: Path, owner: str, twin: str) -> None:
 
 
 def _public(connection: sa.Connection) -> None:
-    found = read_snapshot(connection, "internal")
-    # The natural keys of an InvenTree import have no wire form, so a package with them is refused.
-    bare = tuple(replace(item, identifiers=()) for item in found.objects)
-    snapshot = replace(found, objects=bare)
+    snapshot = read_snapshot(connection, "internal")
+    assert any(item.identifiers for item in snapshot.objects)
 
     def content(audience: Audience) -> bytes:
         payload = build_package(snapshot, CONTRACT, audience, producer_instance_id=PRODUCER)

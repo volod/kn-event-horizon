@@ -17,8 +17,16 @@ from kn.evidence.store import evidence_tables
 from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
 from kn.interchange.claim_reference import cited
-from kn.interchange.export.identifiers import Stated, stated_identifiers
+from kn.interchange.export.classes import (
+    ObjectClasses,
+    class_attributes,
+    class_readings,
+    object_classes,
+)
+from kn.interchange.export.identifiers import stated_identifiers
 from kn.interchange.export.model import ClaimOwner, ObjectSnapshot, Reading, Snapshot
+from kn.interchange.field_values import wire_form
+from kn.interchange.model import InterchangeContract
 
 _LOG = logging.getLogger(__name__)
 _CHANGES = {
@@ -40,7 +48,9 @@ _VALUE_COLUMNS = (
 
 
 def assemble(
+    contract: InterchangeContract,
     objects: Sequence[Mapping[str, Any]],
+    classes: Mapping[str, ObjectClasses],
     redirects: Sequence[Mapping[str, Any]],
     identifiers: Sequence[Mapping[str, Any]],
     attributes: Sequence[Mapping[str, Any]],
@@ -49,7 +59,7 @@ def assemble(
     *,
     as_of: str,
 ) -> Snapshot:
-    """Objects keep the attributes recorded for that KN ID, including after a merge."""
+    """One entry for each class of an object, which keeps what was recorded for its KN ID."""
     parsed = [_event(item) for item in events]
     places = {event_id: place for place, (event_id, _payload) in enumerate(parsed)}
     recorded_attributes = _recorded(parsed, "attribute_recorded", _attribute)
@@ -65,15 +75,26 @@ def assemble(
         _journaled(identifiers, "identifier_id", places),
     )
     items = [
-        _object(
-            row,
-            successors,
-            recorded_attributes,
-            table_attributes,
-            stated,
-            by_object,
+        ObjectSnapshot(
+            kn_id=kn_id,
+            class_id=class_id,
+            state=str(row["state"]),
+            redirects=tuple(sorted(successors.get(kn_id, ()))),
+            identifiers=tuple(value for _, value in sorted(stated.get(kn_id, {}).items())),
+            attributes=class_attributes(
+                class_id,
+                contract,
+                recorded_attributes.get(kn_id, {}),
+                table_attributes.get(kn_id, {}),
+            ),
+            readings=class_readings(
+                class_id, classes[kn_id].current, contract, by_object.get(kn_id, ())
+            ),
+            classes=classes[kn_id].stated,
         )
         for row in objects
+        for kn_id in (str(row["kn_id"]),)
+        for class_id in classes[kn_id].current
     ]
     return Snapshot(as_of, tuple(sorted(items, key=lambda item: (item.class_id, item.kn_id))))
 
@@ -96,47 +117,38 @@ def read_snapshot(
     known = {str(row["kn_id"]) for row in objects}
     contract = load(discover_project_root())
     owned = frozenset(linked_fields(contract))
-    readings = _fact_readings(connection, audience, known, owned)
+    readings = _fact_readings(connection, audience, known, contract, owned)
     events = tables["identity.lifecycle_events"]
-    history = sa.select(events).order_by(events.c.sequence)
+    history = [
+        dict(row)
+        for row in connection.execute(sa.select(events).order_by(events.c.sequence)).mappings()
+    ]
+    classes = object_classes(
+        _rows(connection, tables["identity.object_classes"]),
+        {str(row["event_id"]): str(row["kind"]) for row in history},
+    )
     built = assemble(
+        contract,
         objects,
+        classes,
         _rows(connection, tables["identity.redirects"]),
         _rows(connection, tables["identity.identifiers"]),
         _rows(connection, tables["identity.attributes"]),
-        [dict(row) for row in connection.execute(history).mappings()],
+        history,
         readings,
         as_of=as_of,
     )
-    class_of = {str(row["kn_id"]): str(row["entity_class"]) for row in objects}
-    observations, relations, omissions = read_linked(connection, contract, class_of, owner)
+    current = {kn_id: item.current for kn_id, item in classes.items()}
+    observations, relations, omissions = read_linked(connection, contract, current, owner)
     return Snapshot(built.as_of, built.objects, observations, relations, omissions)
 
 
-def _object(
-    row: Mapping[str, Any],
-    successors: Mapping[str, list[str]],
-    recorded_attributes: Mapping[str, dict[str, dict[str, str]]],
-    table_attributes: Mapping[str, dict[str, dict[str, str]]],
-    stated: Mapping[str, Stated],
-    readings: Mapping[str, list[Reading]],
-) -> ObjectSnapshot:
-    kn_id = str(row["kn_id"])
-    attributes = recorded_attributes.get(kn_id) or table_attributes.get(kn_id) or {}
-    identifiers = stated.get(kn_id, {})
-    return ObjectSnapshot(
-        kn_id=kn_id,
-        class_id=str(row["entity_class"]),
-        state=str(row["state"]),
-        redirects=tuple(sorted(successors.get(kn_id, ()))),
-        identifiers=tuple(identifiers[key] for key in sorted(identifiers)),
-        attributes=tuple(attributes[key] for key in sorted(attributes)),
-        readings=tuple(sorted(readings.get(kn_id, ()), key=lambda item: item.field_id)),
-    )
-
-
 def _fact_readings(
-    connection: Connection, audience: str, known: set[str], skip: frozenset[str] = frozenset()
+    connection: Connection,
+    audience: str,
+    known: set[str],
+    contract: InterchangeContract,
+    skip: frozenset[str],
 ) -> list[tuple[str, Reading]]:
     tables = evidence_tables()
     facts = tables["canonical_facts"]
@@ -159,7 +171,7 @@ def _fact_readings(
         if kn_id not in known:
             skipped += 1
             continue
-        reading = _fact(fact, claims, evidence)
+        reading = _fact(fact, claims, evidence, contract)
         if reading is None:
             skipped += 1
             continue
@@ -173,6 +185,7 @@ def _fact(
     fact: Mapping[str, Any],
     claims: Mapping[str, Mapping[str, Any]],
     evidence: Mapping[str, Mapping[str, Any]],
+    contract: InterchangeContract,
 ) -> Reading | None:
     changed_at = _text_time(fact["knowledge_from"])
     field_id = str(fact["field_id"])
@@ -199,10 +212,11 @@ def _fact(
     if row is None:
         return None
     has_value, value, missing = _claim_value(claim)
+    spec = contract.fields_by_id.get(field_id)
     return Reading(
         field_id=field_id,
         change=change,
-        value=value,
+        value=value if spec is None else wire_form(value, spec),
         has_value=has_value,
         missing_reason=missing,
         unit=_text(claim.get("normalized_unit")),
@@ -211,6 +225,7 @@ def _fact(
         rights=str(row["rights"]),
         source_id=str(row["source_id"]),
         changed_at=changed_at,
+        claim_key=str(claim["claim_key"]),
         **validity,
     )
 

@@ -26,7 +26,7 @@ from kn.identity.profiles import Profile
 from kn.identity.state import State, replay
 from kn.quality.project_root import discover_project_root
 from tests.identity.calibration_fixtures import lei
-from tests.identity.fixtures import NOW, A, B
+from tests.identity.fixtures import NOW, A, B, fixture_lei
 from tests.identity.test_matching import calibrated, observation, profile
 from tests.identity.test_state import append
 from tests.key_schemes import SCHEMES, archive_id, keys_from
@@ -148,7 +148,6 @@ def _proven_samples(scheme: str, *, blocked: bool) -> list[Sample]:
     """Pairs that share an identifier and vary in what they state, and unlabeled records."""
     result = []
     for index in range(24):
-        token = f"{index // 2:04d}"
         attributes = {"organization.country": ("GB", "DE", "FR")[index % 3]}
         if blocked:
             attributes["organization.name"] = f"Maker {index // 6}"
@@ -160,7 +159,7 @@ def _proven_samples(scheme: str, *, blocked: bool) -> list[Sample]:
                 version=archive_id(scheme, f"version-{index}"),
                 observed_at=NOW,
                 attributes=attributes,
-                authoritative=(lei(f"LEI{token}"),) if index < 20 else (),
+                authoritative=(lei(fixture_lei(index // 2)),) if index < 20 else (),
             )
         )
     return result
@@ -206,7 +205,7 @@ def test_records_that_state_the_same_follow_their_groups(scheme: str) -> None:
             version="1",
             observed_at=NOW,
             attributes={"organization.country": country},
-            authoritative=(lei(f"LEI{group}"),) if proven else (),
+            authoritative=(lei(fixture_lei(int(group))),) if proven else (),
             same_as=None if proven or group is None else anchors[group].record_id,
         )
 
@@ -217,6 +216,14 @@ def test_records_that_state_the_same_follow_their_groups(scheme: str) -> None:
     equal = [sample(f"equal-{group}", "IT", group) for group in ("1", "2")]
     found = pair_sets([*anchors.values(), *others, *equal], profile())
     assert (len(found.positive), len(found.negative), found.unknown) == (2, 0, 16)
+
+
+def _gtin(group: int) -> str:
+    body = f"{group:07d}"
+    total = sum(
+        int(digit) * weight for digit, weight in zip(body, (3, 1, 3, 1, 3, 1, 3), strict=True)
+    )
+    return body + str(-total % 10)
 
 
 def _parts(seed: int, makers: list[str]) -> list[Sample]:
@@ -239,7 +246,7 @@ def _parts(seed: int, makers: list[str]) -> list[Sample]:
                 version="1",
                 observed_at=NOW,
                 attributes=attributes,
-                authoritative=(Key(namespace="part.gtin", issuer="gs1", value=f"{group:08d}"),)
+                authoritative=(Key(namespace="part.gtin", issuer="gs1", value=_gtin(group)),)
                 if proven
                 else (),
             )

@@ -17,11 +17,13 @@ from typing import Self
 
 from kn.evidence.facts import CanonicalFact, SelectionOutcome
 from kn.evidence.model import Claim
+from kn.evidence.observations import Observations, newest_counts
 from kn.evidence.origins import origin_times
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Context, Resolve, Reviews, ReviewSnapshot
 from kn.evidence.records import Record
 from kn.evidence.selection import Selection, Subject, select
+from kn.evidence.supersession import predecessors, replacements
 
 type SplitOwner = Callable[[str, str, tuple[str, ...]], str | None]
 
@@ -32,10 +34,11 @@ def subjects(
     """Claims by terminal subject, and any claims that cannot be placed."""
     known = list(claims)
     by_key = {claim.key: claim for claim in known}
+    before = predecessors(known)
     grouped: dict[Subject, list[Claim]] = {}
     unattributed: list[Claim] = []
     for claim in known:
-        home = _home(claim, by_key)
+        home = _home(claim, by_key, before)
         targets = resolve(home.kn_id)
         owner = targets[0] if len(targets) == 1 else None
         if owner is None and split_owner is not None:
@@ -47,11 +50,11 @@ def subjects(
     return grouped, unattributed
 
 
-def _home(claim: Claim, by_key: Mapping[str, Claim]) -> Claim:
+def _home(claim: Claim, by_key: Mapping[str, Claim], before: Mapping[str, str]) -> Claim:
     """The claim whose subject this claim belongs to: an emptied claim follows its predecessor."""
     seen = {claim.key}
-    while claim.change_kind == "emptied" and claim.supersedes is not None:
-        predecessor = by_key.get(claim.supersedes)
+    while claim.change_kind == "emptied":
+        predecessor = by_key.get(before.get(claim.key, ""))
         if predecessor is None or predecessor.key in seen:
             break
         claim = predecessor
@@ -60,14 +63,16 @@ def _home(claim: Claim, by_key: Mapping[str, Claim]) -> Claim:
 
 
 def successors(claims: Iterable[Claim]) -> dict[str, datetime]:
-    """When each superseded claim's first successor was recorded, whatever its subject."""
+    """When each superseded claim's first successor was recorded, whatever its subject.
+
+    A late claim between two others does not change when the older one was replaced.
+    """
+    known = {claim.key: claim for claim in claims}
     first: dict[str, datetime] = {}
-    for claim in claims:
-        if claim.supersedes is None:
-            continue
-        known = first.get(claim.supersedes)
-        if known is None or claim.recorded_at < known:
-            first[claim.supersedes] = claim.recorded_at
+    for key, successor in replacements(known.values()):
+        if successor in known:
+            at = known[successor].recorded_at
+            first[key] = min(at, first.get(key, at))
     return first
 
 
@@ -100,35 +105,42 @@ def history(
     """Fact versions in knowledge order; a version ends when the next starts or nothing applies.
 
     Selection is replayed at every claim recording time, every time a decision or origin-group
-    assignment about these claims changes and every time a claim of another subject supersedes
-    one of them (`successors`). A claim that changes nothing a version states (an ignored claim,
-    a new runner-up) adds its outcome to that version.
+    assignment about these claims changes, every time a repeat moves the observation by which one of
+    them ranks and every time a claim of another subject supersedes one of them (`successors`). A
+    claim that changes nothing a version states (an ignored claim, a new runner-up) adds its outcome
+    to that version. A repeat of the selected value adds nothing.
     """
     known = list(claims)
     keys = {claim.key for claim in known}
     retiring = {key: at for key, at in (superseded or {}).items() if key in keys}
     recorded = {claim.recorded_at for claim in known} | set(retiring.values())
     removed = {key: at for key, at in (withdrawn or {}).items() if key in keys}
-    times = sorted(
+    changed = (
         recorded
         | set(removed.values())
         | _review_times(context.reviews, known)
         | origin_times(context.origins, known)
     )
+    repeated = context.observations.times(known, policy)
     versions: list[Version] = []
     current: Selection | None = None
-    for instant in times:
+    for instant in sorted(changed | repeated.keys()):
+        if instant not in changed and _stays(current, repeated[instant], policy):
+            continue
         visible = _visible_claims(known, instant, removed)
-        at = replace(
-            context,
-            reviews=context.reviews.at(instant),
-            origins=context.origins.at(instant),
-        )
+        at = context.at(instant)
         retired = frozenset(key for key, time in retiring.items() if time <= instant)
         result = select(subject, visible, policy, at, instant, current, retired)
         arrived = {claim.key for claim in visible if claim.recorded_at == instant}
         current = _record(versions, current, result, instant, arrived)
     return versions
+
+
+def _stays(current: Selection | None, repeated: Collection[str], policy: UpdatePolicy) -> bool:
+    """Whether only the selected claim got a newer observation, so it still wins."""
+    if current is None or current.items or current.fact.claim_key is None:
+        return False
+    return newest_counts(policy) and set(repeated) == {current.fact.claim_key}
 
 
 def _visible_claims(
@@ -191,14 +203,23 @@ def _review_times(reviews: Reviews, claims: Collection[Claim]) -> set[datetime]:
     return changed
 
 
-def stale(fact: CanonicalFact, policy: UpdatePolicy, at: datetime) -> timedelta | None:
+def stale(
+    fact: CanonicalFact,
+    policy: UpdatePolicy,
+    at: datetime,
+    observations: Observations | None = None,
+) -> timedelta | None:
     """The winner's age when a `latest_observed` value is older than its freshness threshold.
 
-    A threshold of zero declares no freshness limit. A stale value is never shown as current.
+    A threshold of zero declares no freshness limit. A stale value is never shown as current. The
+    criteria of a fact version hold the time at which it opened, so pass the repeats of its claim.
     """
     observed = fact.winner_criteria.data_time
     limit = timedelta(seconds=policy.freshness_seconds)
     if policy.mode != "latest_observed" or fact.claim_key is None or observed is None:
         return None
+    repeats = None if observations is None else observations.span(fact.claim_key)
+    if repeats is not None and newest_counts(policy):
+        observed = max(observed, repeats[1])
     age = at - observed
     return age if policy.freshness_seconds and age > limit else None

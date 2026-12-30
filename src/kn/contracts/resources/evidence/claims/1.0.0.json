@@ -39,7 +39,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the canonical provenance content"
+          "description": "Key derived from the canonical provenance content"
         },
         {
           "name": "source_id",
@@ -437,6 +437,27 @@
           "description": "Source record version that made the claim"
         },
         {
+          "name": "change_set_id",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.change_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
+            }
+          ],
+          "description": "Identity change set that produced the claim, when tracked"
+        },
+        {
           "name": "field_id",
           "logicalType": "string",
           "required": true,
@@ -542,6 +563,7 @@
               "evidence.claim_evidence_status.claim_key",
               "evidence.claim_evidence_status.record_id",
               "evidence.claim_evidence_status.source_version_id",
+              "evidence.claim_evidence_status.change_set_id",
               "evidence.claim_evidence_status.field_id",
               "evidence.claim_evidence_status.source_item_key",
               "evidence.claim_evidence_status.archive_record_id",
@@ -611,7 +633,7 @@
               }
             }
           ],
-          "description": "Deterministic SHA-256 of the claim content and its evidence"
+          "description": "Key derived from the claim content and its evidence"
         },
         {
           "name": "kn_id",
@@ -675,7 +697,7 @@
               }
             }
           ],
-          "description": "Stable SHA-256 key of a tracked set member, null for scalar claims"
+          "description": "Stable key of a tracked set member, null for scalar claims"
         },
         {
           "name": "conditions_json",
@@ -835,6 +857,41 @@
             }
           ],
           "description": "Earlier claim of the same record and field"
+        },
+        {
+          "name": "precedes",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "claim_evidence_status",
+                "fields": [
+                  "precedes"
+                ],
+                "targetFields": [
+                  "claim_key"
+                ]
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claims.precedes"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "claim"
+                ]
+              }
+            }
+          ],
+          "description": "Newer claim that this claim comes before, because it arrived after it"
         },
         {
           "name": "revision_kind",
@@ -1419,6 +1476,7 @@
               "evidence.claims.change_set_id",
               "evidence.claims.change_kind",
               "evidence.claims.supersedes",
+              "evidence.claims.precedes",
               "evidence.claims.revision_kind",
               "evidence.claims.decision_ref",
               "evidence.claims.evidence_id",
@@ -1580,6 +1638,14 @@
               "unique": false
             },
             {
+              "name": "claims_precedes_idx",
+              "fields": [
+                "precedes"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
               "name": "claims_object_idx",
               "fields": [
                 "value_kn_id"
@@ -1626,7 +1692,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim key, source version and fetch"
+          "description": "Key derived from the claim key, source version and fetch"
         },
         {
           "name": "claim_key",
@@ -1840,7 +1906,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the object, text, language and claim"
+          "description": "Key derived from the object, text, language and claim"
         },
         {
           "name": "kn_id",
@@ -2038,7 +2104,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim, language, text and provenance"
+          "description": "Key derived from the claim, language, text and provenance"
         },
         {
           "name": "claim_key",
@@ -2211,7 +2277,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation key and the claim that opened it"
+          "description": "Key derived from the relation key and the claim that opened it"
         },
         {
           "name": "relation_key",
@@ -2235,7 +2301,7 @@
               }
             }
           ],
-          "description": "SHA-256 of subject, type, object, qualifiers and validity"
+          "description": "Key derived from subject, type, object, qualifiers and validity"
         },
         {
           "name": "subject_kn_id",
@@ -2739,7 +2805,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact key, selection content and knowledge start"
+          "description": "Key derived from the fact key, selection content and knowledge start"
         },
         {
           "name": "fact_key",
@@ -2763,7 +2829,7 @@
               }
             }
           ],
-          "description": "SHA-256 of object, field, conditions and audience"
+          "description": "Key derived from object, field, conditions and audience"
         },
         {
           "name": "kn_id",
@@ -3328,7 +3394,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact version and evaluated claim"
+          "description": "Key derived from the fact version and evaluated claim"
         },
         {
           "name": "fact_key",
@@ -3573,7 +3639,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the kind, subject and sorted candidates"
+          "description": "Key derived from the kind, subject and sorted candidates"
         },
         {
           "name": "kind",

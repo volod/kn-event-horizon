@@ -52,7 +52,7 @@ CREATE TABLE identity.lifecycle_events (
 	CONSTRAINT pk_lifecycle_events PRIMARY KEY (event_id),
 	CONSTRAINT ck_lifecycle_events_event_id_key CHECK ((octet_length(event_id) = 32) IS true),
 	CONSTRAINT ck_lifecycle_events_previous_key CHECK (previous IS NULL OR (octet_length(previous) = 32) IS true),
-	CONSTRAINT ck_lifecycle_events_kind_enum CHECK (kind IN ('minted', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen'))
+	CONSTRAINT ck_lifecycle_events_kind_enum CHECK (kind IN ('minted', 'class_stated', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen'))
 );
 
 CREATE TABLE identity.links (
@@ -94,9 +94,24 @@ CREATE TABLE identity.matches (
 	CONSTRAINT ck_matches_selected_key CHECK (selected IS NULL OR (get_byte(uuid_send(selected), 8) & 192 = 128 AND get_byte(uuid_send(selected), 6) >> 4 = 7) IS true)
 );
 
-CREATE TABLE identity.objects (
+CREATE TABLE identity.object_classes (
+	statement_id BYTEA NOT NULL,
 	kn_id UUID NOT NULL,
 	entity_class TEXT NOT NULL,
+	record_id UUID,
+	evidence TEXT NOT NULL,
+	valid_from TIMESTAMP WITH TIME ZONE NOT NULL,
+	valid_to TIMESTAMP WITH TIME ZONE,
+	ended_event BYTEA,
+	CONSTRAINT pk_object_classes PRIMARY KEY (statement_id, kn_id),
+	CONSTRAINT ck_object_classes_statement_id_key CHECK ((octet_length(statement_id) = 32) IS true),
+	CONSTRAINT ck_object_classes_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_object_classes_record_id_key CHECK (record_id IS NULL OR (get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
+	CONSTRAINT ck_object_classes_ended_event_key CHECK (ended_event IS NULL OR (octet_length(ended_event) = 32) IS true)
+);
+
+CREATE TABLE identity.objects (
+	kn_id UUID NOT NULL,
 	state TEXT NOT NULL,
 	anchor_record_id UUID NOT NULL,
 	mint_event BYTEA NOT NULL,
@@ -294,6 +309,34 @@ COMMENT ON COLUMN identity.matches.selected IS 'matches: selected.';
 
 COMMENT ON COLUMN identity.matches.decision_ref IS 'matches: decision ref.';
 
+ALTER TABLE identity.object_classes ADD CONSTRAINT fk_object_classes_ended_event FOREIGN KEY(ended_event) REFERENCES identity.lifecycle_events (event_id) DEFERRABLE INITIALLY DEFERRED;
+
+ALTER TABLE identity.object_classes ADD CONSTRAINT fk_object_classes_kn_id FOREIGN KEY(kn_id) REFERENCES identity.objects (kn_id) DEFERRABLE INITIALLY DEFERRED;
+
+ALTER TABLE identity.object_classes ADD CONSTRAINT fk_object_classes_record_id FOREIGN KEY(record_id) REFERENCES identity.source_records (record_id) DEFERRABLE INITIALLY DEFERRED;
+
+ALTER TABLE identity.object_classes ADD CONSTRAINT fk_object_classes_statement_id FOREIGN KEY(statement_id) REFERENCES identity.lifecycle_events (event_id) DEFERRABLE INITIALLY DEFERRED;
+
+CREATE INDEX identity_object_classes_object_idx ON identity.object_classes USING btree (kn_id, entity_class);
+
+COMMENT ON TABLE identity.object_classes IS 'The entity classes of each object: one row for each class and source record that states it.';
+
+COMMENT ON COLUMN identity.object_classes.statement_id IS 'The event that states the class.';
+
+COMMENT ON COLUMN identity.object_classes.kn_id IS 'The object that has the class.';
+
+COMMENT ON COLUMN identity.object_classes.entity_class IS 'The class. Every class of an object has the same rank.';
+
+COMMENT ON COLUMN identity.object_classes.record_id IS 'The source record that states the class, or null when a review added it.';
+
+COMMENT ON COLUMN identity.object_classes.evidence IS 'The evidence of the statement.';
+
+COMMENT ON COLUMN identity.object_classes.valid_from IS 'The time from which the object has the class.';
+
+COMMENT ON COLUMN identity.object_classes.valid_to IS 'The time at which the class ended, or null.';
+
+COMMENT ON COLUMN identity.object_classes.ended_event IS 'The event that ended the statement, or null.';
+
 ALTER TABLE identity.objects ADD CONSTRAINT fk_objects_anchor_record_id FOREIGN KEY(anchor_record_id) REFERENCES identity.source_records (record_id) DEFERRABLE INITIALLY DEFERRED;
 
 ALTER TABLE identity.objects ADD CONSTRAINT fk_objects_current_redirect FOREIGN KEY(current_redirect) REFERENCES identity.objects (kn_id) DEFERRABLE INITIALLY DEFERRED;
@@ -307,8 +350,6 @@ CREATE UNIQUE INDEX identity_anchor_idx ON identity.objects USING btree (anchor_
 COMMENT ON TABLE identity.objects IS 'Disposable projection of identity events: objects.';
 
 COMMENT ON COLUMN identity.objects.kn_id IS 'objects: kn id.';
-
-COMMENT ON COLUMN identity.objects.entity_class IS 'objects: entity class.';
 
 COMMENT ON COLUMN identity.objects.state IS 'objects: state.';
 

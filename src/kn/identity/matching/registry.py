@@ -65,9 +65,9 @@ def holder(state: State, key: Key, at: datetime) -> tuple[tuple[str, Identifier]
 def authoritative_targets(
     state: State,
     keys: tuple[Key, ...],
-    entity_class: str,
     at: datetime,
 ) -> tuple[dict[str, tuple[Key, ...]], bool]:
+    """The active objects that hold the keys, whatever classes they have, and any conflict."""
     matches: dict[str, tuple[Key, ...]] = {}
     conflict = False
     for key in sorted(keys, key=lambda item: item.parts):
@@ -76,7 +76,7 @@ def authoritative_targets(
         if current is None:
             continue
         owner, identifier = current
-        if is_active(state, entity_class, owner) and identifier.authority == "authoritative":
+        if is_active(state, owner) and identifier.authority == "authoritative":
             matches[owner] = (*matches.get(owner, ()), key)
         else:
             conflict = True
@@ -93,9 +93,14 @@ def surviving(state: State, value: str) -> str:
     return successors[0] if len(successors) == 1 else value
 
 
-def is_active(state: State, entity_class: str, key: str | None) -> bool:
+def is_active(state: State, key: str | None) -> bool:
     item = state.objects.get(key) if key is not None else None
-    return item is not None and item.state == "active" and item.entity_class == entity_class
+    return item is not None and item.state == "active"
+
+
+def is_comparable(state: State, entity_class: str, key: str) -> bool:
+    """Whether a score can compare a record of this class with an object."""
+    return is_active(state, key) and state.classes.has(key, entity_class)
 
 
 def blocked_owners(state: State, profile: Profile, left: Mapping[str, Value]) -> set[str]:
@@ -113,7 +118,7 @@ def blocked_owners(state: State, profile: Profile, left: Mapping[str, Value]) ->
                 key=len,
             )
             candidates.update(state.holdings[key].kn_id for key in bucket)
-    return {key for key in candidates if is_active(state, profile.entity_class, key)}
+    return {key for key in candidates if is_comparable(state, profile.entity_class, key)}
 
 
 def _bucket(state: State, field_id: str, normalizer: str, value: str) -> set[str]:

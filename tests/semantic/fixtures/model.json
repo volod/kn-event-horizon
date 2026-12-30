@@ -298,6 +298,12 @@
       "parent_id": null
     }
   ],
+  "disjoint_classes": [
+    {
+      "class_id": "space.demo.Organization",
+      "other_id": "space.demo.Satellite"
+    }
+  ],
   "relation_types": [
     {
       "id": "space.demo.operates",

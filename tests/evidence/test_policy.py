@@ -15,10 +15,10 @@ from kn.evidence.policy import (
     Criteria,
     PriorityCriterion,
     UpdatePolicy,
-    field_policy,
 )
 from kn.evidence.ranking import RankTable
 from kn.sources.ranks import Override
+from kn.supply.contract import policies
 from tests.contracts.test_references import EXAMPLES, semantic_fixture
 
 
@@ -52,15 +52,13 @@ def test_a_field_policy_is_read_with_a_stable_digest(tmp_path: Path) -> None:
     path, refs = semantic_fixture(tmp_path, "kn.updatePolicy")
     contract = load_contract(path, references=refs)
     field_ids = [field.field_id for field in contract.tables[0].fields]
-    declared = field_policy(contract, field_ids[1])
+    declared = policies(contract)[field_ids[1]]
     assert declared == UpdatePolicy.model_validate(EXAMPLES["kn.updatePolicy"])
-    assert declared is not None and declared.mode == "priority"
+    assert declared.mode == "priority"
     assert declared.digest == UpdatePolicy.model_validate(EXAMPLES["kn.updatePolicy"]).digest
     changed = UpdatePolicy.model_validate({**EXAMPLES["kn.updatePolicy"], "freshnessSeconds": 1})
     assert changed.digest != declared.digest
-    assert field_policy(contract, field_ids[0]) is None
-    with pytest.raises(ValueError, match="unknown stable field"):
-        field_policy(contract, "space.example.absent")
+    assert field_ids[0] not in policies(contract)
 
 
 @pytest.mark.parametrize(

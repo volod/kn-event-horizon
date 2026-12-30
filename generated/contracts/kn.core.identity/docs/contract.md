@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf`
+Digest: `244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da`
 
 Storage schema: `identity`
 
@@ -97,6 +97,21 @@ Disposable projection of identity events: matches.
 | selected | identity.matches.selected | string | False | False | matches: selected. |
 | decision_ref | identity.matches.decision_ref | string | False | False | matches: decision ref. |
 
+## object_classes
+
+The entity classes of each object: one row for each class and source record that states it.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| statement_id | identity.object_classes.statement_id | string | True | True | The event that states the class. |
+| kn_id | identity.object_classes.kn_id | string | True | True | The object that has the class. |
+| entity_class | identity.object_classes.entity_class | string | True | False | The class. Every class of an object has the same rank. |
+| record_id | identity.object_classes.record_id | string | False | False | The source record that states the class, or null when a review added it. |
+| evidence | identity.object_classes.evidence | string | True | False | The evidence of the statement. |
+| valid_from | identity.object_classes.valid_from | timestamp | True | False | The time from which the object has the class. |
+| valid_to | identity.object_classes.valid_to | timestamp | False | False | The time at which the class ended, or null. |
+| ended_event | identity.object_classes.ended_event | string | False | False | The event that ended the statement, or null. |
+
 ## objects
 
 Disposable projection of identity events: objects.
@@ -104,7 +119,6 @@ Disposable projection of identity events: objects.
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
 | kn_id | identity.objects.kn_id | string | True | True | objects: kn id. |
-| entity_class | identity.objects.entity_class | string | True | False | objects: entity class. |
 | state | identity.objects.state | string | True | False | objects: state. |
 | anchor_record_id | identity.objects.anchor_record_id | string | True | False | objects: anchor record id. |
 | mint_event | identity.objects.mint_event | string | True | False | objects: mint event. |

@@ -9,21 +9,21 @@ The first authorized calibration run left every class review-only; see
 
 ## Operator lifecycle commands
 
-`kn identity show KN_ID` shows the requested object's class, state, anchor, mint event, terminal
-successors, and current holdings. `kn identity resolve KN_ID` returns the terminal IDs in sorted
-order, including multiple successors after a split. An active or retired object without a
-successor resolves to itself. `kn identity history KN_ID` returns events involving the object
-or its successor paths in journal order, with their original actor, time, evidence and decision
-reference. These commands read the durable identity journal, including any event pending SQL
-projection.
+`kn identity show KN_ID` shows the requested object's [classes](#entity-classes) with their
+evidence, its state, anchor, mint event, terminal successors, and current holdings.
+`kn identity resolve KN_ID` returns the terminal IDs in sorted order, including multiple successors
+after a split. An active or retired object without a successor resolves to itself.
+`kn identity history KN_ID` returns events involving the object or its successor paths in journal
+order, with their original actor, time, evidence and decision reference. These commands read the
+durable identity journal, including any event pending SQL projection.
 
 | Command | Operation |
 | --- | --- |
-| `identity merge KN_ID SURVIVOR` | Move current holdings to a distinct active object of the same class. |
-| `identity split KN_ID SUCCESSOR SUCCESSOR ... --assign ITEM=KN_ID` | Assign every current link, identifier and attribute once. Repeat `--assign` with the holding's `event_id` from `show`. Use existing same-class active successors. |
+| `identity merge KN_ID SURVIVOR` | Move current holdings and classes to a distinct active object without a [disjoint class](#entity-classes). |
+| `identity split KN_ID SUCCESSOR SUCCESSOR ... --assign ITEM=KN_ID` | Assign every current link, identifier and attribute once. Repeat `--assign` with the holding's `event_id` from `show`. Use existing active successors. Each gets the classes that its links state. |
 | `identity retire KN_ID` | Retire the object and close its current links. |
 | `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical, and the next load links its records again. |
-| `identity reclassify KN_ID ENTITY_CLASS --anchor-source SOURCE --anchor-key KEY` | Retire the old ID and mint a new-class successor in one event. Use an anchoring source key that has never minted an object. Current holdings move to the successor. |
+| `identity reclassify KN_ID [--add CLASS] [--end CLASS]` | Add an entity class, end one, or do both. The KN ID, links and claims stay. The last class of an object cannot end. |
 | `identity calibrate [--samples PATH] [--run-id ID]` | Measure each class profile on held-out authorized samples and write `$DATA_DIR/identity-eval/<run-id>/`. |
 
 Each mutation requires `--request-id`, `--performed-at` (an ISO 8601 instant with offset),
@@ -45,9 +45,9 @@ owner refusals report `E_IDENTITY_AUTH`, and SQL errors report `E_DATABASE`. Whi
 adapter's interrupted match waits for its retry, a mutation reports `E_INPUT` before the
 confirmation prompt and writes no review decision. Rerun the adapter first.
 
-Merge, split and reclassification preserve the original link ID and source record ID while
-changing link ownership. Later claim lineage can follow that source record through the move.
-The original link and every move remain in history.
+Merge and split preserve the original link ID and source record ID while changing link ownership.
+Later claim lineage can follow that source record through the move. The original link and every move
+remain in history.
 
 A change also settles what depends on the objects, in its own transaction, as the
 [effects table](../../design/spec.md#object-identity) promises. No rebuild or refresh is needed.
@@ -94,7 +94,7 @@ successors. The view lists, in this order:
 | `receipts` | Outbound exchange receipts for covered objects, in time order: counterpart resource, interchange class, action, outcome, sync state, written value and read-back value |
 | `withheld`, `gaps` | Counts of rows withheld by rights, and broken references in the chain |
 
-A claim about a split object belongs to the successor that now holds its source record, so each
+A claim about a split object belongs to the successor that got its source record, so each
 successor shows only the records and claims it received. `--field` keeps one stable field ID in
 claims, facts, attributes, field hashes, change sets and outbound receipts. Versions that did
 not state the field stay listed. JSON columns appear parsed, without their `_json` suffix, exact
@@ -132,13 +132,14 @@ the audience and field. `rows` implements `kn.evidence.lineage.EvidenceRows`;
 ## Storage and wire contracts
 
 Registered ODCS contract `kn.core.identity` lives in
-`src/kn/contracts/resources/identity/1.0.0.json`. It adds ten tables and 72 stable fields to the
+`src/kn/contracts/resources/identity/1.0.0.json`. It adds eleven tables and 79 stable fields to the
 editable `1.0.0` development baseline. `make contract-compile` derives the SQLAlchemy/PostgreSQL,
 Pydantic, wire and engine artifacts under `generated/contracts/kn.core.identity/`.
 
 | Table | Content |
 | --- | --- |
-| `objects` | KN UUIDv7, entity class, lifecycle state, anchoring source record, mint event, revision event and current single redirect |
+| `objects` | KN UUIDv7, lifecycle state, anchoring source record, mint event, revision event and current single redirect |
+| `object_classes` | One row for each class of an object and source record that states it, with evidence, validity and the event that ended it. A class from a review has no record |
 | `identifiers` | Namespace/native value, issuer, authority level, half-open validity and evidence |
 | `attributes` | Original and normalized values, field ID, normalizer, profile digest and evidence |
 | `source_records` | `srcrecord` key of the source and its key, original source/key and last-seen instant |
@@ -174,8 +175,8 @@ Lifecycle workflow approvals use their own purpose and versions.
 
 Use `kn.identity.matching.ingest.submit(connection, journal, profile, observation, actor=...,
 evidence=...)` from a trusted source adapter in a caller-owned PostgreSQL transaction. The
-`Observation` carries a `SourceKey`, opaque version, time with offset, mapped field readings,
-optional authoritative keys and optional alias KN IDs. The adapter supplies the authority
+`Observation` carries a `SourceKey`, opaque version, time with offset, mapped field readings and
+optional authoritative keys. The adapter supplies the authority
 classification and exact namespace, issuer and native value for authoritative keys, such as an
 LEI or a reviewed manufacturer-plus-MPN key. The adapter also supplies the trusted actor and
 archive evidence reference. Include the issuing jurisdiction in `organization.tax_id`.
@@ -195,11 +196,41 @@ plus revision. Use resolved KN IDs for manufacturer, parent part, supplier and o
 references. Domains use the pinned local Public Suffix List, including private suffixes, and IDNA
 normalization without network access. [Match profile files](../../../contracts/core/identity/README.md).
 
+### Public identifiers
+
+An authoritative key and a recorded identifier use the same name and value in the index, the
+journal and qualified lineage lookups. The short name and the listed field names are
+interchangeable, ignoring case and outer whitespace. The issuer stays as stated but does not
+distinguish public keys. Other namespaces keep their exact name, issuer and value, including the
+scoped natural keys of the pinned InvenTree import.
+
+| Stored name | Other names | Accepted value and stored spelling |
+| --- | --- | --- |
+| `lei` | `organization.lei` | 18 uppercase letters or digits and two MOD 97-10 check digits. Lowercase letters become uppercase. |
+| `gtin` | `part.gtin`, `variant.gtin` | 8, 12, 13 or 14 digits with a valid check digit. Left-pad with zeros to 14 digits. |
+| `cospar` | `space.spacecraft.cospar_id` | Four digits, a hyphen, three digits and one to three letters, stored in uppercase. |
+| `norad` | `space.spacecraft.norad_id` | One to nine digits representing a positive catalog number. Drop leading zeros. |
+
+These are local format checks. KN does not query registries. `kn.identity.issuers` uses the match
+profile normalizers `gtin-v1` and `upper-identifier-v1`, which trim outer whitespace. An attribute
+alone keeps its profile authority. Calibration groups by the same keys and masks the profile fields
+that supplied the proof.
+
+The source mapper treats empty fields as absent from identity matching. A malformed public key or a
+repeated key in one observation reports `value_invalid` for the row before any lookup, even when
+another key is valid. Other rows follow the source's quality policy. The archived input and original
+field readings retain their spellings. Recreate earlier development journals from their sources.
+
+`tests/identity/test_issuers.py` checks both arrival orders, late observations, retries, merge
+proof, lineage and calibration. `tests/engine/test_public_identifiers.py` checks row rejection and
+compares objects and claims through a repeat load and archive rebuilds.
+
+### Resolution order
+
 The resolver checks exact current authoritative identifiers first, then the record's existing
 ownership. An identifier interval starts at its first observation, so an observation earlier than
 every recorded interval of the identifier belongs to the earliest holder; one that falls between two
-holders goes to review. In a public namespace, such as `lei`, the stated issuer takes no part. In
-every other namespace a value of another issuer is another identifier (`kn.identity.issuers`).
+holders goes to review.
 Contradictory authoritative targets, an occupied identifier with a mismatched class, and a conflict
 with current ownership go to review. A new binding or mint stores the match reference in
 `identity.links`. Existing links retain their original IDs. Successful decisions record declared
@@ -222,20 +253,39 @@ posterior combines the sum and the profile prior. Candidates are ordered by desc
 ascending KN ID. A scored link requires a calibrated profile, the link threshold, agreement on a
 discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
 the margin in posterior probability. Candidates reaching the review threshold go to review when
-these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
-redirects to its active successors of the profile's class; unknown alias IDs are ignored. A record
-that would mint although an alias names a retired object is left out instead. In the
-absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
-uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
-threshold reachable by nondiscriminating evidence alone.
+these gates fail. In the absence of a qualifying candidate the resolver mints a new UUIDv7. All
+seven supplied profiles are uncalibrated. Name and description fields cannot discriminate, and
+profile validation rejects a link threshold reachable by nondiscriminating evidence alone.
 
 A record keeps its object when its link has closed. The last link that a retirement closed, or the
 anchor of an object without links, names the object, and redirects lead to its present successors
-(`kn.identity.matching.former`). An active object of the stated class takes the record without a
-question. A retired object, and one that a reclassification gave another class, leave it out with the
-decision `left_out` and the route `retired` or `reclassified`. After a split without a link the
-successors are the candidates of a review. A record that states a class that its object never had
-stays a conflict.
+(`kn.identity.matching.former`). An active object takes the record without a question. A retired
+object leaves it out with the decision `left_out` and the route `retired`. After a split without a
+link the successors are the candidates of a review.
+
+### Entity classes
+
+An object has one or more entity classes under one KN ID, all of the same rank
+(`kn.identity.classes`). The class of a record, not of its object, selects the match profile, the
+contract fields and the counterpart resource:
+
+- An authoritative identifier, an existing link or a natural key of InvenTree finds the object whatever
+  its classes are. A class that the object lacks is added with the evidence of the record, in a
+  `class_stated` event that follows the link. No review is needed, also when the class had ended.
+- A scored match compares only objects that have the class of the record, so it never links across
+  classes.
+- Two classes of a pair in `semantic.disjoint_classes` never meet in one object
+  (`kn.identity.disjoint`). A record that would join them goes to review as a conflict, and such a
+  merge, split, reclassification or accepted match is refused. The rule applies to new changes only.
+  A replay does not check it, so a new pair never makes an existing journal unreadable. The packaged
+  `src/kn/semantic/resources/core.json` declares that `core.organization` is disjoint from the six
+  other core classes. A class without a row there has no pair, and a new row needs no code change.
+- A merge gives the survivor the classes of both. A split gives each successor the classes that its
+  links state. The former object still shows what it was.
+- An unlinked record takes its statement along, except the last one of the object.
+
+`kn identity show`, the lineage and the package export state every class with its validity. The
+database keeps the rows of ended classes.
 
 A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for review. An
 engine load resolves an observation that waits for a review again, because the candidates can have
@@ -316,17 +366,17 @@ updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
 time, then the version text that the source stated, then journal position. Under `fetch` ordering
-the version text takes no part, because it is a name that KN gave: a fetch ID, or for a package
-import a digest. Two such versions at one instant follow the journal. Under `updated` ordering, a
-stated version comes after an unversioned one. A record version holds at most one claim per field
-and set member. If the evidence tables hold several, the delivery is refused before the journal
-changes. Each field hash covers the typed value, original value, original unit, conditions and any
-stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
-and an omitted kind hash alike. An empty statement hashes alike whatever its original text. A set
-member key is a `setitem` key of its normalized typed value and conditions. Original text, unit
-conversion rule, times and locators do not affect member identity. Each set hash binds the ordered
-list of member keys and their reading hashes, so source list order has no effect. Partial versions
-compare stated fields or members with their latest claims:
+a delivery takes no source version. KN names each version after its fetch, and that name says nothing
+about order. Two such versions at one instant follow the journal. Under `updated` ordering, a
+stated version comes after an unversioned one. A change set makes at most one claim of a version for
+a field or set member. If the evidence tables hold several, the delivery is refused before the
+journal changes. Each field hash covers the typed value, original value, original unit, conditions
+and any stated times with their precision. A `scheduled` revision kind is part of that hash;
+`correction` and an omitted kind hash alike. An empty statement hashes alike whatever its original
+text. A set member key is a `setitem` key of its normalized typed value and conditions. Original
+text, unit conversion rule, times and locators do not affect member identity. Each set hash binds
+the ordered list of member keys and their reading hashes, so source list order has no effect.
+Partial versions compare stated fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
@@ -336,6 +386,46 @@ compare stated fields or members with their latest claims:
 | `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
 | `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |
 | `not_stated` | Field omitted, or a scalar first stated empty with nothing to clear | None |
+| `outdated` | A field of a late version that cannot be placed before a newer one | None |
+
+**Late versions.** The claims of a field or set member stand in the declared order of the
+observations that state them (`kn.identity.tracking.slots`). An observation is one fetch of a version:
+the one that recorded it, or a later sighting. Where the source names no version, a sighting has a place
+of its own at its later time (`kn.identity.tracking.order`). A named version keeps its place.
+
+A version is late when a newer observation arrived before it. Its change set has the outcome `history`
+and names the next observation in `before`. Each of its fields is compared with the claim before its
+place (`kn.identity.tracking.fields`):
+
+- The late value equals that of the claim before or after it. It is `unchanged` and confirms that claim.
+- The late value differs. It is `added`, `changed` or `emptied` as in an arrival in order. Its claim
+  supersedes the one before it and names the one after it in `precedes`. That claim then follows the
+  late one (`kn.evidence.supersession.followers`), and a scheduled change keeps its start.
+- Newer observations repeated the value before the late one, or left the field or member empty when
+  it had no value. They state their reading again after the late claim. The change names the first
+  observation of each such group in `restated_by`, and the change set makes a claim for it with the
+  evidence of that observation. Only the last repeat of the group is confirmed again, so a late
+  value among thousands of sightings writes a constant number of rows.
+- The late value is `outdated` and gets no claim in two cases: a late set before a newer version that
+  states the field as one value, and a value whose newer repeats lost their evidence in a withdrawal.
+  Without the claim of the repeat the late value would become the current one.
+
+The newer delivery is over by then, so each `version_recorded` payload keeps its empty statements in
+`blanks`: the locator, original value, conditions and times of every scalar stated empty and of every
+set, with the origin URI, rights and classes that they share. A repeated value comes from the stored
+claim with the same reading, and its evidence from the stored confirmation. `kn lineage` leaves
+`blanks` out, because their claims show the same content under the rights of the audience.
+
+No claim is recorded before the one that it supersedes. A version whose change set was not journaled
+has claimed nothing, so other versions ignore it until its retry, which compares it with the versions
+that arrived in between. A rebuild replays the versions in the order of their loads, also when the
+clock was set back between two fetches, so it finds the claims that each late version was compared with.
+
+The pages can be withdrawn apart. When the page of the late value is gone, a rebuild finds only the
+identity of its claim, and the replay of the observations around it writes the claims that state
+their reading again (`kn.identity.tracking.late`). When the page of
+the newer version was withdrawn before the late one arrives, its emptied claim gets a withdrawal
+receipt in the same load (`kn.engine.claim_withdrawals.withdraw_cited`), and the field has no value.
 
 For a record that formerly tracked an `accumulate` field as a scalar, its first set statement
 supersedes the scalar claim and establishes set tracking for future current versions. Replay those
@@ -350,9 +440,9 @@ version and change set. Set claims also store the member as `source_item_key` so
 confirmations address the exact claim. A delivery whose content equals the current version without a
 new source version, or a repeat of a recorded source version in another fetch, appends a
 `record_seen` event instead of a version. It advances `last_seen` and confirms the current claims. A
-version that orders before the current one is kept as history: it records its hashes and advances
-`last_seen`, but has no change set, claims or confirmations. A record that stops appearing keeps its
-claims, its `last_seen` stops advancing and nothing is deleted.
+sighting confirms the claims that hold at its place. A late one names the next observation in
+`before`. A record that stops appearing keeps its claims, its `last_seen` stops advancing and
+nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
 fragment without one uses its parent record's link. The fragment's `version_recorded` payload
@@ -367,12 +457,17 @@ source version delivered again with different content is refused, as is a missin
 The parent link is in the canonical lifecycle event payload. Split assignments still name links,
 identifiers and attributes. The fragment claim retains its recorded KN ID and resolves under the
 successor that inherited its parent link. If the recorded link has no terminal owner, placement can
-use a replacement link for the parent when a terminal successor holds it. Lineage and [fact
-refresh](evidence-model.md#fact-projection) use the same placement.
+use the latest link of the parent that names a terminal successor, also when that link has ended. A
+link that a person chooses after the split therefore moves the earlier claims, and the facts settle
+with it. A retirement or an unlink moves none, and a link that ended before its object became a
+successor does not count. Lineage and [fact refresh](evidence-model.md#fact-projection) use the same
+placement.
 
 Replay checks that change-set hashes are consistent with their class and match their version's
-field or member hashes. It requires every stated member to have a matching change and validates
-sightings against known versions and fetches.
+field or member hashes. It requires every stated member to have a matching change, or its set to be
+outdated. The observation in `before` must belong to the same record and be tracked. Those in
+`restated_by` must be tracked too, state the field and hold another reading than the late one. Replay
+also validates sightings against known versions and fetches.
 `kn.identity.tracking.changes.prepare` plans a delivery against a locked journal without writing.
 
 ## Durable journal and minting
@@ -388,7 +483,8 @@ logs or untrusted actor strings into it.
 Inside `Journal.locked()`, `LockedJournal.mint(anchor, entity_class, occurred_at=..., actor=...,
 reason=..., evidence=...)` mints a random UUIDv7 once per exact `SourceKey(source, key)`. The ID is
 stored in the event before it is returned. Retries, including concurrent callers, return the
-original ID; a changed class for the same anchor refuses. IDs display as `kn:<uuid>`, preserve the
+original ID; a changed class for the same anchor refuses. The minted class is the first one of the
+object. IDs display as `kn:<uuid>`, preserve the
 first-sight UTC milliseconds and use 74 random bits. IDs are never derived from labels. Numeric
 looking record keys retain leading zeroes, and the source is part of their identity.
 
@@ -409,8 +505,8 @@ replacement active links. Tracking uses the same incremental write path.
 Reuse a `Journal` instance across submissions. It retains validated state and matching indexes
 under the file lock. A changed file identity, size or modification stamp triggers full validation
 before reuse. An invalid batch leaves the durable prefix intact. Matching selects candidates
-through indexed authoritative keys, source links, aliases and historical blocking values. It
-checks each candidate's current owner, class and as-of values per contributing record before
+through indexed authoritative keys, source links and historical blocking values. It
+checks each candidate's current owner, classes and as-of values per contributing record before
 scoring. Retry validation uses the link and identifier history as of the original decision.
 
 Callers own short PostgreSQL READ COMMITTED transactions and commit after application. Appends
@@ -439,18 +535,16 @@ The pure replay validator in `state.py` and `transitions.py` enforces:
   active-record uniqueness through the compiled `whereNull: ended_event` partial unique index.
 - Identifier namespace/value intervals never overlap; validity is half-open, so adjacent intervals
   can use the same identifier. Authority levels stay distinct.
-- Merge targets are active, distinct objects of the same class. Merged and split states are
+- Merge targets are active, distinct objects. Merged and split states are
   terminal. Replay maintains flattened terminal successors for a single lookup, including
   converging split branches.
-- A split names at least two distinct active objects of the same class and assigns every current
-  link, identifier and attribute to exactly one successor. Reclassification retires the old object
-  and mints a new-class successor in one event, retaining ownership lineage.
+- A split names at least two distinct active objects and assigns every current link, identifier and
+  attribute to exactly one successor.
+- A reclassification adds a class that the object lacks, ends one that it has, or does both, and leaves
+  at least one.
 - Retirement closes active links. Restore permits a retired object without a successor. The next load
-  links its records again. Operator events cite the accepted review. Trusted ingestion can instead
-  append a `Merge` with an `authoritative` observation, using the opposing object's recorded
-  identifier with the same namespace, exact value and, in a private namespace, issuer. Both
-  identifiers must be authoritative and valid at the event instant. The merge carries the new
-  evidence without inserting a duplicate identifier interval.
+  links its records again. Every merge, split, reclassification and restoration cites the accepted
+  review, and the journal refuses one without it.
 - Record versions are unique per source key. Older observations remain history without reducing
   `last_seen`. Change sets cite an existing version once with consistent field hashes. Sightings
   cite a known version once per other fetch. Scored links cite a stored match with the same record,
@@ -496,29 +590,41 @@ pass `rebuild(connection, data_dir=path)`. Rebuild takes the identity lock befor
 a replay or seed failure restores the complete previous SQL state. Raw replay remains planned.
 
 `tests/identity/` covers every event kind, invalid transitions, namespace validity, typed schemas,
-profile structure, source key preservation, authoritative merge proof, terminal authorization,
-journal damage, retries and concurrent minting. `test_minting.py` covers exact milliseconds, refused
-instants, distinct IDs within one millisecond and unchanged replay of existing IDs.
-`tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
-database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending replay,
-malformed-log rebuild rollback, SQL/log disagreement and the partial index.
-`tests/integration/test_identity_lifecycle*.py` check CLI writes, cross-class refusal, interrupted
-appends, stale requests and repeat rebuilds with the original decision IDs. `make test-bilingual`
-compares identity lookups and command help with the English goldens. `tests/identity/test_match*.py`
-cover the labeled match fixtures, profile safety, comparators, exact and scored precedence, retries
-and concurrent writes. `test_match_order.py` submits the organization, part and variant fixtures in
-every order and compares objects and decision counts, and checks late observations, an identifier
-seen before or between its holders, and the discriminator veto. `test_match_registry.py` covers
-per-record views after merges, splits and identifier links, and aliases of merged objects. The
-PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
-receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
-match, then compares every identity row and review decision across two rebuilds and a schema drop.
-It also refuses a lifecycle mutation while a match batch is incomplete. `tests/identity/test_replay_scale.py`
-fails when [replay or row projection](#replay-and-projection-scale-check) grows faster than the
-history. `tests/identity/test_tracking*.py` cover every change class,
-partial, emptied, omitted and first-empty fields, records that stop appearing, identical
-re-deliveries, late versions, numeric and updated ordering, fragments, retries, interrupted
-versions, reruns after a merge, mapping inputs and replay checks.
+profile structure, source key preservation, the review decision of each change, terminal
+authorization, journal damage, retries and concurrent minting. `test_minting.py` covers exact
+milliseconds, refused instants, distinct IDs within one millisecond and unchanged replay of existing
+IDs. `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay,
+complete database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending
+replay, malformed-log rebuild rollback, SQL/log disagreement and the partial index.
+`tests/integration/test_identity_lifecycle*.py` check CLI writes, the refusal of disjoint classes,
+interrupted appends, stale requests and repeat rebuilds with the original decision IDs.
+`make test-bilingual` compares identity lookups and command help with the English goldens.
+`tests/identity/test_match*.py` cover the labeled match fixtures, profile safety, comparators, exact
+and scored precedence, retries and concurrent writes. `test_match_order.py` submits the
+organization, part and variant fixtures in every order and compares objects and decision counts, and
+checks late observations, an identifier seen before or between its holders, and the discriminator
+veto. `test_object_classes.py` and `tests/integration/test_entity_classes.py` submit records of
+three classes in every order and check ended classes, merges, splits and a rebuild.
+`test_match_registry.py` covers per-record views after merges, splits and identifier links.
+`test_input_producers.py` fails when a field of an identity input has no production code that gives
+it. The PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded
+match receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a
+name-only match, then compares every identity row and review decision across two rebuilds and a
+schema drop. It also refuses a lifecycle mutation while a match batch is incomplete.
+`tests/identity/test_replay_scale.py` fails when
+[replay or row projection](#replay-and-projection-scale-check) grows faster than the history.
+`tests/identity/test_tracking*.py` cover every change class, partial, emptied, omitted and
+first-empty fields, records that stop appearing, identical re-deliveries, late versions, numeric and
+updated ordering, fragments, retries, interrupted versions, reruns after a merge, mapping inputs and
+replay checks. `tests/identity/test_late_versions.py` brings three versions in every order, for each
+combination of a field that is stated, emptied or omitted, and compares the current claims, facts
+and open reviews. It does the same for sets, for a merge at each point, for an interrupted version
+and for a rebuild in capture order. `test_late_schedules.py` and `test_repeated_values.py` do so for
+scheduled changes at every valid time and for a second source under each update policy.
+`test_sightings.py` does so for pages that are seen again, and `test_late_withdrawals.py` rebuilds
+without each page around a late value. `tests/integration/test_late_claims.py` and
+`tests/engine/test_late_pages.py` repeat the orders in PostgreSQL and through archived pages, each
+with two rebuilds, and withdraw the pages around the late value.
 `tests/integration/test_identity_tracking.py` tracks a delivery sequence through PostgreSQL after a
 rolled-back first attempt, checks current claims, confirmations, `last_seen` and change-set rows,
 and compares identity rows after a schema drop and rebuild. `tests/identity/test_lineage*.py` check
@@ -592,9 +698,6 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 
 Each entry names the open task that owns it.
 
-- An object has one entity class. A reclassification retires it and mints a successor, and a later
-  record that states the old class stays out. The specification gives an object any number of classes.
-  The planned task `object-entity-classes` owns this.
 - The roles of an organization come from two fixed lists instead of an open vocabulary. The planned
   task `object-classifications` owns this.
 - A new `Journal` instance or a write by another instance requires full file validation. It takes
@@ -606,9 +709,6 @@ Each entry names the open task that owns it.
   A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
   name. Names never discriminate, so this affects only review recall. The planned task
   `manufacturer-name-resolution` owns this.
-- A late version stays history even for fields that newer partial versions never stated, so those
-  values never reach the object. Its hashes and raw record remain. The planned task
-  `late-version-claims` owns this.
 - Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
   planned task `performance-gate` measures the lookup against a budget.
 - Resolution is sequential. Of two similar records without a shared key, the first mints and the
@@ -641,7 +741,7 @@ environment.
 - A lifecycle command reads the review journal and, when an object has moved, the journal of each
   exchange counterpart once in full. The database work depends only on the changed objects.
 - The matcher never merges by itself. A shared authoritative identifier on two records goes to
-  review, and a person's decision or a trusted adapter appends the merge.
+  review, and only a person's decision merges them.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing
   records, so scored matches stay in review. Reopen calibration when an enabled source supplies
   at least 200 held-out positive pairs for a class whose records keep scorable attributes after

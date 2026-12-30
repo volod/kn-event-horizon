@@ -18,12 +18,10 @@ from kn.identity.matching.resolve import resolve
 from kn.identity.model import Assignment, Merge, SourceKey, Split
 from kn.identity.profiles import Profile
 from kn.review.journal import Journal as ReviewJournal
-from tests.identity.fixtures import NOW
+from tests.identity.fixtures import LEI, NOW
 from tests.identity.test_matching import calibrated, profile
 from tests.integration.test_identity_lifecycle import _decision_ids, _submit
 from tests.integration.test_model_baseline import _snapshot
-
-LEI = "00000000000000000042"
 
 
 def _org(source: str, minutes: int, *, version: str = "1", lei: str = "", **fields: str):
@@ -87,7 +85,7 @@ def test_merge_split_and_name_only_match_reproduce_across_rebuilds(
     assert _ingest(connection, journal, config, name_only) == review
     assert resolve(journal.state(), calibrated(config), name_only).decision == "review"
     redelivered = _ingest(connection, journal, config, _org("src:alpha", 10, version="2"))
-    by_key = _ingest(connection, journal, config, _org("src:lei", 11, lei=LEI))
+    by_key = _ingest(connection, journal, config, _org("src:lei", 11, lei=LEI.lower()))
     assert (redelivered.match.trace.route, redelivered.kn_id) == ("existing_link", gamma)
     assert (by_key.match.trace.route, by_key.kn_id) == ("authoritative_key", gamma)
 

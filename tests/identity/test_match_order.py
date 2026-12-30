@@ -12,12 +12,12 @@ from kn.identity.matching.observe import Observation, Reading
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Identifier, Mint, SourceKey
 from kn.identity.state import replay
-from tests.identity.fixtures import NOW, A, B
-from tests.identity.test_match_registry import LEI, _ingest, _org
+from tests.identity.fixtures import LEI, NOW, A, B
+from tests.identity.test_match_registry import _ingest, _org
 from tests.identity.test_matching import calibrated, observation, profile, registry
 from tests.identity.test_state import append
 
-OTHER_LEI = "00000000000000000043"
+OTHER_LEI = "529900T8BM49AURSDO55"
 MAKER, OTHER_MAKER, PART = (f"kn:019b76da-a800-7000-8000-{n:012x}" for n in (0xB1, 0xB2, 0xB3))
 GTIN, OTHER_GTIN = "4006381333931", "5901234123457"
 

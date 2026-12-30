@@ -58,11 +58,11 @@ engine replays retained batches in the order in which they were loaded: by the f
 which the identity journal cites a capture of the batch (`kn.engine.replay_order`). Capture times do
 not give that order, because a curated page copy carries the time of the copy, and an archived batch
 can be loaded late. The journal order decides which version is current and which review items were
-opened. The batches of one source also keep their capture order, because a replay skips a batch
-older than the checkpoint. A batch that the journal does not name, such as an unchanged page,
-follows the batch captured before it from the same source. If the clock was set back between two
-runs of a source, their capture order wins; the claims and facts are the same, but a review item
-that existed only between the two loads is not opened again.
+opened. This also holds inside one source when the clock was set back between two runs: a rebuild loads
+a batch that is older than the checkpoint, and only a replay that an operator starts skips it. A batch
+that the journal does not name, such as an unchanged page, follows the loaded batch with the same
+content, or otherwise the batch captured before it from the same source. A batch that the journal names
+is loaded again even when its payload equals that of the checkpoint.
 
 A batch that was archived, but whose load stopped before the journal, is also unnamed. The first
 rebuild loads it in its capture place and records its versions, and later rebuilds replay it last.
@@ -248,7 +248,6 @@ run is `partial`, and the report lists the record like a quarantined one. It doe
 | Rule | The record | It loads again when |
 | --- | --- | --- |
 | `object_retired` | belongs to a retired object | the object is restored |
-| `object_reclassified` | states a class that its object had before a reclassification | the source mapping states the new class, or the object is reclassified back |
 
 The identity journal records each left-out observation as a match with the decision `left_out`, so a
 rebuild leaves out the same records at the same place. When the object takes the record again, the
@@ -377,11 +376,12 @@ matching rule, and allows on ties. Robots rules are reused within the acquisitio
 
 ## Retry and replay
 
-The session lock covers registration, acquisition, and the load commit for one source and scope.
-An HTTP run keeps one batch named `snapshot` under
+The session lock covers registration, acquisition, and the load commit for one source and scope. An
+HTTP run keeps one batch named `snapshot` under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/`. A fresh run retains a new response
-even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce
-no new identity events, claims, or revision, unless a record that the last load left out can load now.
+even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce no
+new identity events, claims, or revision, unless the page has a record that the last load left out
+and that can load now.
 
 After interruption, rerun the same command with the same profile and adapter version. The next
 attempt resumes the logical run from the committed checkpoint. A finalized WARC batch supplies
@@ -435,6 +435,10 @@ publishing tombstones. Those receipts hold claim and source-version identifiers 
 archive record ID. A tombstone activates its receipts. The SQL projection records
 `evidence_tombstoned` in `evidence.claim_evidence_status` and refreshes affected canonical facts.
 The sweep also reconciles tombstones written earlier through the archive API.
+
+A run that waits for a sweep checks its captures again before it loads them. When one was withdrawn
+after the run read it, the run ends `failed` with `integrity_lost` and stores nothing
+(`tests/engine/test_concurrent_withdrawal.py`). The next run fetches the source again.
 
 Development rebuild reapplies the status receipts before replaying retained inputs. A retained
 successor or confirmation can still reference a withdrawn claim key. In curated rebuild, batches
@@ -574,6 +578,10 @@ Each entry names the open task that owns it.
   mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
   the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
   rebuild gate.
+- Content whose capture was withdrawn does not come back when its source delivers it again. The run
+  reports `not_modified`, or loads the record without a new claim. A value also disappears when a later
+  capture that is still kept had confirmed it. The planned task
+  `withdrawn-content-recapture` owns this.
 
 ## Boundaries
 

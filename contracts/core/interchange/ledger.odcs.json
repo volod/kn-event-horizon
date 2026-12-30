@@ -147,9 +147,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.series"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
-          "description": "Observation series or template field; empty for an object"
+          "description": "Digest of the conditions or template field; empty for an object"
         },
         {
           "name": "binding_version",
@@ -301,7 +307,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row"
+          "description": "Key of the claim or record that this row cites"
         },
         {
           "name": "origin_uri",
@@ -351,9 +357,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record"
+          "description": "Version of the cited record, or the digest of its capture"
         }
       ],
       "customProperties": [
@@ -1060,7 +1072,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row"
+          "description": "Key of the claim or record that this row cites"
         },
         {
           "name": "origin_uri",
@@ -1110,9 +1122,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record"
+          "description": "Version of the cited record, or the digest of its capture"
         }
       ],
       "customProperties": [
@@ -1665,7 +1683,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row"
+          "description": "Key of the claim or record that this row cites"
         },
         {
           "name": "origin_uri",
@@ -1715,9 +1733,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record"
+          "description": "Version of the cited record, or the digest of its capture"
         }
       ],
       "customProperties": [
@@ -2124,7 +2148,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row"
+          "description": "Key of the claim or record that this row cites"
         },
         {
           "name": "origin_uri",
@@ -2174,9 +2198,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record"
+          "description": "Version of the cited record, or the digest of its capture"
         }
       ],
       "customProperties": [
@@ -3018,7 +3048,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row"
+          "description": "Key of the claim or record that this row cites"
         },
         {
           "name": "origin_uri",
@@ -3068,9 +3098,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record"
+          "description": "Version of the cited record, or the digest of its capture"
         },
         {
           "name": "verification_ref",

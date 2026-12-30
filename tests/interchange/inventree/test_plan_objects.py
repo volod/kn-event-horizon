@@ -62,6 +62,29 @@ def _parameters() -> Snapshot:
     )
 
 
+@pytest.mark.parametrize(
+    ("field_id", "value", "text"),
+    [
+        ("offer.minimum_order_quantity", 5, "5"),
+        ("offer.authorized", True, "true"),
+        ("offer.authorized", False, "false"),
+    ],
+)
+def test_a_number_or_flag_is_the_text_of_its_parameter(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field_id: str, value: object, text: str
+) -> None:
+    site = WriteSite(_adapter())
+    site.install(monkeypatch)
+    base = _offer_snapshot()
+    company, part, offer = base.objects
+    offer = replace(offer, readings=(_reading(field_id, value),))
+    plan = _plan(replace(base, objects=(company, part, offer)), PROFILE)
+    save_plan(tmp_path, plan)
+    result = apply_http(tmp_path, load_plan(tmp_path, plan.plan_id))
+    assert [row["data"] for row in site.created("/api/parameter/")] == [text]
+    assert {row.outcome for row in result.receipts} == {"read_back_equal"}
+
+
 def test_each_parameter_reads_back_on_its_own_object(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

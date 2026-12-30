@@ -34,7 +34,7 @@ from kn.interchange.field_values import fetched_at, field_statement
 from kn.interchange.load import load
 from kn.interchange.package_records import owner_id
 from kn.quality.project_root import discover_project_root
-from kn.review.facts import refresh
+from kn.review.facts import Arrived, refresh
 from kn.sources.ranks import Override
 from tests.interchange.sealing import read_records
 from tests.interchange.supply_package import PRODUCER
@@ -101,17 +101,19 @@ class StatedSource:
         connection = connection or self.connection
         journal = Journal(self.data)
         written: list[Claim] = []
+        confirmed: set[str] = set()
         for item in deliveries:
             receipt = track(
                 connection, journal, item, actor="fixture", clock=lambda at=item: at.fetched_at
             )
             written += [row for row in receipt.rows if isinstance(row, Claim) and receipt.written]
+            confirmed |= receipt.confirmed
         refresh(
             connection,
             journal,
             registered_contracts(),
             touched={(row.kn_id, row.field_id) for row in written},
-            arrived={row.key for row in written},
+            arrived=Arrived(frozenset(row.key for row in written), frozenset(confirmed)),
         )
         return len(written)
 

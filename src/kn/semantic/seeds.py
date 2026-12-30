@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 from uuid import uuid4
 
 from kn.semantic import validate_model
+from kn.semantic.disjoint import CORE
 from kn.semantic.lifecycle import lifecycle_report
 from kn.semantic.oecd_reference import publication_references
 from kn.semantic.proposals import DOMAINS, Proposal, read_proposals
@@ -186,19 +187,37 @@ def import_proposals(root: Path, data_dir: Path, *, check: bool = False) -> dict
     }
 
 
+def _reviewed_document(resources: Path, domain: str) -> dict[str, Any]:
+    document = json.loads((resources / f"{domain}.json").read_bytes())
+    if (
+        not isinstance(document, dict)
+        or set(document) != {"format", "domain", "snapshot", "provenance"}
+        or document.get("format") != "kn.semantic.reviewed-seeds.v1"
+        or document.get("domain") != domain
+    ):
+        raise ValueError("invalid reviewed seed envelope")
+    return document
+
+
+def _core_snapshot(resources: Path) -> Snapshot:
+    """The core classes and the disjoint pairs. No workbook proposes them: an owner decided them.
+
+    A pair can name the classes of every domain, so only the merged snapshot is validated.
+    """
+    document = _reviewed_document(resources, CORE)
+    decision = document["provenance"]
+    if not isinstance(decision, dict) or not isinstance(decision.get("decision"), str):
+        raise ValueError("core seed provenance names the decision")
+    snapshot: Snapshot = document["snapshot"]
+    return snapshot
+
+
 def reviewed_snapshot(resources: Path = RESOURCES) -> Snapshot:
     """Explicit filenames, independent of cwd; proposals and examples are never runtime inputs."""
     snapshots: list[Snapshot] = []
     references = publication_references(resources)
     for domain in DOMAINS:
-        document = json.loads((resources / f"{domain}.json").read_bytes())
-        if (
-            not isinstance(document, dict)
-            or set(document) != {"format", "domain", "snapshot", "provenance"}
-            or document.get("format") != "kn.semantic.reviewed-seeds.v1"
-            or document.get("domain") != domain
-        ):
-            raise ValueError("invalid reviewed seed envelope")
+        document = _reviewed_document(resources, domain)
         validate_model(document["snapshot"], references)
         validate_provenance(document)
         if domain == "microelectronics":
@@ -207,6 +226,7 @@ def reviewed_snapshot(resources: Path = RESOURCES) -> Snapshot:
             document["snapshot"], resources / f"{domain}-verification.json", domain, check=True
         )
         snapshots.append(document["snapshot"])
+    snapshots.append(_core_snapshot(resources))
     snapshot = merge_snapshots(snapshots)
     validate_model(snapshot, references)
     validate_oecd(snapshot, resources)

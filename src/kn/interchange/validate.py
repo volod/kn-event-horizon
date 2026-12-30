@@ -8,7 +8,7 @@ from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.model import RECORD_DOCUMENTS, InterchangeContract
 from kn.interchange.packages import loss_problems, manifest_problems
-from kn.interchange.records import record_problems
+from kn.interchange.records import identifier_problems, record_problems
 from kn.interchange.schema import compile_schemas
 from kn.interchange.values import claim_key_problem
 
@@ -58,6 +58,12 @@ def validate(document: dict[str, Any], schema_name: str, contract: InterchangeCo
     found.extend(_semantic(document, schema_name, contract))
     if found:
         raise InterchangeError(found)
+
+
+def valid_identifier(item: dict[str, Any], contract: InterchangeContract) -> bool:
+    """Whether the contract can carry this identifier on an object."""
+    schema = _schemas(contract)["object_record"]["$defs"]["identifier"]
+    return Draft202012Validator(schema).is_valid(item) and not identifier_problems([item])
 
 
 def _schemas(contract: InterchangeContract) -> dict[str, dict[str, Any]]:

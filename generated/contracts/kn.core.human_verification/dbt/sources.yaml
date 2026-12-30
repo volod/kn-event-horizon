@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "13d48492aa532b45efddbffc68f2029c5ee670a0795535053ecafa523f2925d8",
+        "contract_digest": "c39eae59a98a997b49c8d320b31ecee7f90d90bf2076d76764be332ffc3f4f14",
         "contract_id": "kn.core.human_verification"
       },
       "name": "evidence",
@@ -31,7 +31,7 @@
               "name": "target_id"
             },
             {
-              "description": "SHA-256 of authenticated reviewer and client request ID",
+              "description": "Key derived from authenticated reviewer and client request ID",
               "meta": {
                 "fieldId": "evidence.human_verification_decisions.request_key",
                 "key": {

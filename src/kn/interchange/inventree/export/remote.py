@@ -17,9 +17,8 @@ from kn.interchange.inventree.imports.pages import document, parse
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection
-from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding
-from kn.interchange.sync.receipts import FieldTarget
+from kn.interchange.sync.sent import SentValues, keeps
 
 METADATA_PATH = "/api/metadata/{model}/{key}/"
 _FIELDS = "fields"
@@ -44,7 +43,7 @@ def counterpart_objects(
 def changed_metadata(
     chosen: Collection[Candidate],
     bindings: Collection[Binding],
-    last_writes: Mapping[FieldTarget, object],
+    last_writes: SentValues,
 ) -> frozenset[tuple[str, str]]:
     """The bound objects with a metadata field whose KN value is not the last one that KN wrote.
 
@@ -60,8 +59,7 @@ def changed_metadata(
         key = keys.get((item.resource, item.kn_id))
         if item.carrier != METADATA or key is None:
             continue
-        last = last_writes.get((item.resource, key, item.field_id))
-        if last is None or value_text(last) != value_text(item.value):
+        if not keeps(last_writes.get((item.resource, key, item.field_id), ()), item.value):
             found.add((item.resource, key))
     return frozenset(found)
 

@@ -99,6 +99,8 @@ class Claim(Record):
     change_set_id: Digest | None = None
     change_kind: ChangeKind
     supersedes: ClaimKey | None = None
+    # The newer claim that a late one comes before.
+    precedes: ClaimKey | None = Field(default=None, exclude_if=lambda value: value is None)
     revision_kind: RevisionKind | None = Field(default=None, exclude_if=lambda value: value is None)
     decision_ref: Text | None = None
     evidence: Evidence
@@ -132,6 +134,8 @@ class Claim(Record):
             raise ValueError("a changed or emptied claim names its predecessor")
         if self.change_kind == "added" and self.supersedes is not None:
             raise ValueError("an added claim does not name a predecessor")
+        if self.precedes is not None and self.precedes == self.supersedes:
+            raise ValueError("a claim cannot come before the one that it supersedes")
         if self.source_id != self.evidence.source_id:
             raise ValueError("a claim and its evidence name one source")
         if self.evidence.fetched_at > self.recorded_at:
@@ -151,6 +155,7 @@ class Claim(Record):
             "change_set_id": self.change_set_id,
             "change_kind": self.change_kind,
             "supersedes": self.supersedes,
+            "precedes": self.precedes,
             "revision_kind": self.revision_kind,
             "decision_ref": self.decision_ref,
             "evidence_id": self.evidence.key,

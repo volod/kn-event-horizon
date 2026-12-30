@@ -101,9 +101,12 @@ with rule `key.size`, because their evidence would have [no key](data-contracts/
 ## Identity and lifecycle
 
 The seven object classes copy the match-profile blocking keys and normalizers. An object record
-includes one complete blocking key in `identity_attributes`. The normalizer must be the profile's.
-When the attribute's catalog kind is `kn_id`, the normalized value is a canonical `kn:` UUIDv7.
-Blocking keys are not inferred from the field list.
+describes the object as one class, `class`, and an object with several classes has one record for
+each, all with one KN ID. `classes` lists every class of the object with `valid_from` and
+`valid_to`, also the ended ones, and all records of an object state the same list and lifecycle. An
+object record includes one complete blocking key of its class in `identity_attributes`. The
+normalizer must be the profile's. When the attribute's catalog kind is `kn_id`, the normalized value
+is a canonical `kn:` UUIDv7. Blocking keys are not inferred from the field list.
 
 Lifecycle state is `active` or `retired` with no redirects, `merged` with exactly one other KN ID,
 or `split` with two or more. Redirects are unique and never name the record itself. Retired and
@@ -201,11 +204,16 @@ An object record holds one reading of a field. When canonical facts state the fi
 condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
 left out is `unrepresentable`, reason `a record holds one condition set of a field`. An object that
 took over the identity attributes or identifiers of a merged object exports the ones journaled last.
+A field and an identity attribute stand in the record of the class that they belong to
+(`kn.interchange.export.classes`).
 
 An unknown field is `unrepresentable`, reason `field is not in the interchange catalog`, with no
 field ID. A known field on the wrong class uses reason `field does not belong to this class` and
 includes the field ID. A class outside the catalog is `unrepresentable`, reason
-`class is not in the interchange catalog`.
+`class is not in the interchange catalog`. So is a class of an object that has no complete blocking
+key yet, for example one that a review added, reason
+`the object has no complete identity attributes of this class`. The other classes of the object are
+exported.
 
 Text output for an export is `Interchange package <run-id>: <records> records, <excluded> excluded.`
 Validation text is `Interchange package <version>: <records> records, <files> files.` JSON status
@@ -216,6 +224,13 @@ An object states the identifiers that were recorded for its KN ID, also after a 
 record of its own states those that it holds now (`kn.interchange.export.identifiers`). The proof of
 a merge stays in the identity journal. Each field names the claim that it cites by producer
 instance, claim key and record version.
+
+Package selection omits an identifier if the contract cannot carry it or its native value contains a
+KN ID, including an upper-case or embedded ID. Each omission adds one to the manifest's
+`unrepresentable` count. The loss report names the object and the reason,
+`identifier does not match the contract` or `identifier contains a KN ID`, without the value. For
+example, the InvenTree natural key `part.mpn` stays available for matching. The package keeps the
+part, its identity attributes, fields and other usable identifiers.
 
 The reader writes object records from canonical facts, and observation and relation records from
 current claims. A fact whose field belongs to an observation or relation class is not written on
@@ -232,9 +247,14 @@ left out, and each disputed field is `unrepresentable` with reason
 (`kn.interchange.export.ties`). A claim that another claim supersedes is not current.
 
 A relation is also told apart by its target, so each substitute of a part is a record with its own
-kind and declarer. The target is the one that the source record of the claim states. Records that
-state one target are one relation, and the rules above choose between their statements. A record
-that states several targets has no single relation for its other fields: it is left out, and
+kind and declarer. The target is the one that the source record of the claim states. When several
+records name the same target, the export takes all fields from the record with the latest fetch of
+any field. It leaves absent fields absent. For records tied at that time, the disagreement rule
+above still applies. Otherwise the export compares their statements from newest to oldest,
+preferring a value over a missing or empty statement at the same time. Citation and journal order
+settle a remaining tie.
+
+A record that states several targets has no single relation for its other fields: it is left out, and
 `substitute.target_part` is `unrepresentable` with reason
 `statements of one time disagree on this field`. The members of a set count as stated together, even
 when the source added them at different times. A record without a target is a loss of its own and
@@ -257,6 +277,10 @@ member of a set that still has another member is not exported, because the field
 InvenTree import states each parameter as such a set. When the superseded claim was withdrawn,
 nothing tells which reading is empty. The claim is left out and is `unrepresentable`, reason
 `conditions of an emptied field were withdrawn with its value`.
+
+A withdrawn claim leaves the export as soon as the
+[retention sweep](ingestion-engine.md#capture-retention) marks it, without a rebuild. It still
+supersedes the claim that it replaced, so an earlier value does not return.
 
 Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
@@ -282,6 +306,11 @@ The integration tests load their records through an ordinary source
 relation with its provenance, emptied readings and their conditions, a withdrawn value, validity
 intervals and a decision that a late correction leaves in place, each also after a rebuild.
 
+Run
+`make test-integration TESTS=tests/integration/test_inventree_matching.py::test_export_after_a_scripted_import`
+to check export and validation against a scripted catalogue. Run `make test-history` for both
+audiences after recovery and rebuild.
+
 The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 `tests/interchange/test_package_rights.py`.
 
@@ -301,8 +330,8 @@ hint `list each package file once`. Each listed file must match its SHA-256, con
 and hold exactly `count` lines (`count the records`). A final line without a newline is accepted.
 Each line and the manifest are strict UTF-8 JSON objects: duplicate keys, NUL and nesting deeper
 than 32 are refused. An object KN ID may appear once in a package, with hint
-`list each object once`. Observations of one subject may repeat. Two of them with the same
-conditions are fetches of one record, so different values of one field at one fetch time, or
+`list each object once for each class`. Observations of one subject may repeat. Two of them with the
+same conditions are fetches of one record, so different values of one field at one fetch time, or
 different missing reasons without a value, are refused with rule `conflict` and hint
 `state one value or missing reason of a field at one fetch time`. One value with two validity
 intervals is such a conflict.
@@ -441,14 +470,15 @@ subject. The object key is `counterpart_id`, `resource` and `counterpart_key`. T
 is `kn_id`, `counterpart_id`, `resource` and `series`. A closed row with the same keys is
 history. Replay reports a second active row as rule `duplicate_binding` before any write.
 
-`bindings.series` tells those subjects apart. An object leaves it empty and still binds once to
-each resource. An observation's series is the SHA-256 of its canonical condition set, from
-`kn.interchange.ledger.series.observation_series`. That digest is the `series` condition package
-export writes when the condition keys cannot travel on the wire. A parameter with no conditions
-uses its interchange field id, such as `offer.authorized`. A parameter template has no KN
-object, so its `kn_id` is null, which the unique index treats as one value, and its series is the attribute-dictionary
-field it stands for, such as `param.operating_temp_min_max`. A template does not redirect. The
-binding id still covers only the counterpart, resource, counterpart key and binding version.
+`bindings.series` (role `logical_id`) tells those subjects apart. An object leaves it empty and
+still binds once to each resource. An observation's series is the SHA-256 of its canonical condition
+set, from `kn.interchange.ledger.series.observation_series`. That digest is the `series` condition
+package export writes when the condition keys cannot travel on the wire. A parameter with no
+conditions uses its interchange field id, such as `offer.authorized`. A parameter template has no KN
+object, so its `kn_id` is null, which the unique index treats as one value, and its series is the
+attribute-dictionary field it stands for, such as `param.operating_temp_min_max`. A template does
+not redirect. The binding id still covers only the counterpart, resource, counterpart key and
+binding version.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
 value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
@@ -534,9 +564,12 @@ field unchanged. A losing claim on a counterpart-owned field stays a claim. That
 review row and no write.
 
 `perform` fsyncs the plan, operation, approval and intent before the counterpart write. A crash
-after that call leaves the intent without a receipt. `recover`, and a later `perform` of the same
-operation, read the counterpart and append the receipt, using the scale stored on the intent.
-That operation stays a read. The receipt outcome is `read_back_equal` or `read_back_differs`. A
+after that call leaves the intent without a receipt. A later `perform` of the same operation reads
+the counterpart and appends the receipt, using the scale stored on the intent. That operation stays
+a read. An identity change can refuse the plan, and then nobody finishes the intent. So
+`kn.interchange.sync.sent` treats a write without a receipt, or one whose read-back is the value it
+replaced, as one that may be in place: its value and the one of the write before both count as KN's
+for an import and a plan. The receipt outcome is `read_back_equal` or `read_back_differs`. A
 read-back that echoes the intended write by kind, unit and that scale is equal, and the sync
 state becomes `in_sync`. The receipt keeps the text it read and does not store the scale. A write
 with no declared scale treats a rounded
@@ -547,7 +580,7 @@ only when the operation has none, so a second reader returns the first receipt. 
 write. A plan version covers one change of one counterpart object, so the same change on two
 objects or two resources is two plans, each with its own approval.
 
-A reviewed merge, split or reclassification moves the bindings of the object with the change itself;
+A reviewed merge, split or reclassification settles the bindings of the object with the change itself;
 see [identity changes](inventree-exchange.md#identity-changes). `bind` refuses a second active
 counterpart object, or a second active subject with the same KN ID, counterpart, resource and
 series. An identical re-bind appends nothing.
@@ -570,17 +603,14 @@ uv run pytest tests/interchange/test_sync_compare.py \
 uv run pytest tests/integration/test_exchange_sync.py
 ```
 
-## Known limits
+## Known limitations
 
 Each entry names the open task that owns it.
 
-- Records that state one substitute are one relation, and each field keeps its latest statement. A
-  relation can therefore show the kind of one source beside the declarer of another. The planned
-  task `natural-key-export` owns this.
-- Public identifiers compare as exact text. An LEI in lower case, or under the namespace
-  `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
-- `kn interchange export` fails after an InvenTree import, because the natural keys use namespaces that
-  the contract refuses. The planned task `natural-key-export` owns this.
+- Identity attributes and identifiers stay on an exported object when its audience may not read their
+  source, and also after their captures were withdrawn or purged. The planned task
+  `identity-attribute-suppression` lets them follow their evidence, as the
+  [specification](../../design/spec.md#data-interchange) states.
 
 ## Boundaries
 
@@ -600,8 +630,6 @@ environment.
   conflict. Readings that must stay apart need different
   conditions. A condition key the wire cannot carry is exported as `series`, the digest of the
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
-  Identity attributes stay on an object when field values are withheld, because the object record
-  requires its blocking key.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - `kn interchange diff` classifies a field newly allowed on another class as breaking, because a

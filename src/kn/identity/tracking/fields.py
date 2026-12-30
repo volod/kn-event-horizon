@@ -1,122 +1,127 @@
 """Compare scalar fields and complete set statements with their record's claim history."""
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator
 
-from kn.identity.model import Change, FieldChange, FieldHash, SourceKey
-from kn.identity.state import State
-from kn.review.model import digest
-
-# A removed member has no current reading hash. This baseline distinguishes its removal from
-# any stated value so a later re-addition can supersede the removal, even with identical content.
-_REMOVED = digest({"removed": True})
-_CLAIMED = frozenset({"added", "changed", "emptied"})
+from kn.identity.model import Change, FieldChange, FieldHash, Version
+from kn.identity.tracking.order import Observation
+from kn.identity.tracking.slots import REMOVED, Baseline, Fields, Place, SlotKey, reading
 
 
-@dataclass(frozen=True)
-class Baseline:
-    digest: str
-    version_id: str
-
-
-@dataclass
-class Fields:
-    slots: dict[str, dict[str | None, Baseline]] = field(default_factory=dict)
-    sets: set[str] = field(default_factory=set)
-
-    def previous(self, change: FieldChange) -> Baseline:
-        return self.slots[change.field_id][change.item_key]
-
-    def apply(self, change: FieldChange, version_id: str) -> None:
-        if change.change == "removed":
-            slots = self.slots.setdefault(change.field_id, {})
-            if change.item_key is None:
-                slots.pop(None, None)
-            else:
-                slots[change.item_key] = Baseline(_REMOVED, version_id)
-        elif change.change in _CLAIMED and change.current_hash is not None:
-            slots = self.slots.setdefault(change.field_id, {})
-            slots[change.item_key] = Baseline(change.current_hash, version_id)
-
-
-def baseline(state: State, record: SourceKey, at: int | None = None) -> Fields:
-    """Latest claim hashes as of a journal position, including removals for re-additions."""
-    known = Fields()
-    for version_id in state.record_versions.get(record.record_id, ()):
-        change_set = state.version_changes.get(version_id)
-        if change_set is None or (at is not None and state.positions[change_set] >= at):
-            continue
-        version = state.versions[version_id]
-        known.sets.update(item.field_id for item in version.field_hashes if item.items is not None)
-        for item in state.changes[change_set].changes:
-            known.apply(item, version_id)
-    return known
-
-
-def classify(
-    known: Fields, hashes: tuple[FieldHash, ...], empty_scalars: set[str]
-) -> tuple[FieldChange, ...]:
-    stated = {item.field_id: item for item in hashes}
+def classify(known: Fields, version: Version, before: str | None = None) -> tuple[FieldChange, ...]:
+    """The changes of one version, which stands right before an observation when it arrives late."""
+    stated = {item.field_id: item for item in version.field_hashes}
     result: list[FieldChange] = []
     for field_id in sorted(known.slots.keys() | stated.keys()):
-        before = known.slots.get(field_id, {})
         item = stated.get(field_id)
-        if field_id in known.sets or (item is not None and item.items is not None):
-            result.extend(_set_changes(field_id, before, item))
+        if item is None:
+            result.extend(_not_stated(known, field_id))
+        elif item.items is None:
+            result.append(_scalar_change(known, item, version, before))
         else:
-            result.append(
-                _scalar_change(field_id, before.get(None), item, field_id in empty_scalars)
-            )
+            result.extend(_set_changes(known, item, version, before))
     return tuple(result)
 
 
+def confirmed(known: Fields, version: Version, event_id: str) -> tuple[FieldChange, ...]:
+    """The claims that an observation repeats: those that hold at its place."""
+    result: list[FieldChange] = []
+    for item in version.field_hashes:
+        keys = [None] if item.items is None else [member.item_key for member in item.items]
+        for key in keys:
+            stated = reading(version, (item.field_id, key))
+            claim = known.at((item.field_id, key), event_id)
+            if stated is not None and claim is not None and claim.digest == stated:
+                result.append(_change((item.field_id, key), "unchanged", stated, stated))
+    return tuple(result)
+
+
+def outdated(item: FieldHash) -> FieldChange:
+    return FieldChange(field_id=item.field_id, change="outdated", current_hash=item.digest)
+
+
+def _not_stated(known: Fields, field_id: str) -> Iterator[FieldChange]:
+    """The claims that a version leaves alone, because it says nothing about the field."""
+    for key, claim in sorted(known.latest(field_id).items(), key=lambda entry: entry[0] or ""):
+        if claim.digest != REMOVED:
+            yield _change((field_id, key), "not_stated", claim.digest)
+
+
 def _scalar_change(
-    field_id: str, known: Baseline | None, item: FieldHash | None, empty: bool
+    known: Fields, item: FieldHash, version: Version, before: str | None
 ) -> FieldChange:
-    previous = known.digest if known is not None else None
-    if item is None or (empty and known is None):
-        return FieldChange(field_id=field_id, change="not_stated", previous_hash=previous)
-    return _stated(field_id, None, previous, item.digest, empty)
+    if item.field_id in known.sets and (
+        before is None
+        or any(_states_set(known, entry, item.field_id) for entry in known.split(before)[0])
+    ):
+        raise ValueError(f"the record already tracks {item.field_id} as a set")
+    slot = (item.field_id, None)
+    place = known.place(slot, before)
+    empty = not version.holds(*slot)
+    if empty and place.previous is None:
+        return _change(slot, "not_stated")
+    return _stated(slot, place, item.digest, empty=empty)
 
 
 def _set_changes(
-    field_id: str, known: dict[str | None, Baseline], item: FieldHash | None
+    known: Fields, item: FieldHash, version: Version, before: str | None
 ) -> list[FieldChange]:
-    if item is not None and item.items is None:
-        raise ValueError(f"the record already tracks {field_id} as a set")
-    stated = {} if item is None else {member.item_key: member.digest for member in item.items or ()}
+    """The members that a set states or leaves out, and the single value that it replaces."""
+    _, later = known.split(before)
+    if any(
+        known.states(entry, item.field_id) and not _states_set(known, entry, item.field_id)
+        for entry in later
+    ):
+        # The newer version states one value, which does not say which members left the set.
+        return [outdated(item)]
+    keys = known.slots.get(item.field_id, {}).keys() | {
+        entry.item_key for entry in item.items or ()
+    }
     result: list[FieldChange] = []
-    for item_key in sorted(known.keys() | stated.keys(), key=lambda key: key or ""):
-        current = stated.get(item_key) if item_key is not None else None
-        before = known.get(item_key)
-        previous = before.digest if before is not None else None
-        if current is not None:
-            result.append(_stated(field_id, item_key, previous, current))
-        elif previous is not None and previous != _REMOVED:
-            result.append(
-                FieldChange(
-                    field_id=field_id,
-                    item_key=item_key,
-                    change="not_stated" if item is None else "removed",
-                    previous_hash=previous,
-                )
-            )
+    for key in sorted(keys, key=lambda entry: entry or ""):
+        slot = (item.field_id, key)
+        place = known.place(slot, before)
+        stated = reading(version, slot)
+        if stated is not None and stated != REMOVED:
+            result.append(_stated(slot, place, stated))
+        elif _leaves(place):
+            assert place.previous is not None
+            result.append(_change(slot, "removed", place.previous.digest, place=place))
     return result
 
 
-def _stated(
-    field_id: str, item_key: str | None, previous: str | None, current: str, empty: bool = False
+def _states_set(known: Fields, entry: Observation, field_id: str) -> bool:
+    stated = entry.version.stated(field_id)
+    return stated is not None and stated.items is not None and known.states(entry, field_id)
+
+
+def _leaves(place: Place) -> bool:
+    """Whether a member that a set leaves out had a value there that no claim beside it removes."""
+    held = place.previous is not None and place.previous.digest != REMOVED
+    return held and place.repeated(REMOVED) is None
+
+
+def _stated(slot: SlotKey, place: Place, current: str, *, empty: bool = False) -> FieldChange:
+    if place.repeated(current) is not None:
+        return _change(slot, "unchanged", current, current)
+    before: Baseline | None = place.previous
+    if before is None:
+        return _change(slot, "added", None, current, place)
+    return _change(slot, "emptied" if empty else "changed", before.digest, current, place)
+
+
+def _change(
+    slot: SlotKey,
+    change: Change,
+    previous: str | None = None,
+    current: str | None = None,
+    place: Place | None = None,
 ) -> FieldChange:
-    change: Change
-    if previous is None:
-        change = "added"
-    elif previous == current:
-        change = "unchanged"
-    else:
-        change = "emptied" if empty else "changed"
+    repeats = () if place is None else place.repeats
     return FieldChange(
-        field_id=field_id,
-        item_key=item_key,
+        field_id=slot[0],
+        item_key=slot[1],
         change=change,
         previous_hash=previous,
         current_hash=current,
+        restated_by=tuple(item.first.event_id for item in repeats),
     )

@@ -42,6 +42,10 @@
             "role": "version_digest"
           },
           {
+            "path": "/*/restated_by/*",
+            "role": "event_identity"
+          },
+          {
             "path": "/*/field_id",
             "role": "logical_id"
           }

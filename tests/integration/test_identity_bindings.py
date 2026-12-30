@@ -11,11 +11,16 @@ import sqlalchemy as sa
 from kn.engine.profile import deployed_contracts
 from kn.identity import lifecycle, store
 from kn.identity.journal import Journal
-from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
-from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
+from kn.identity.lifecycle_reviews import Change, ReviewDetails
+from kn.identity.model import Assignment, Merge, Reclassify, Restore, Retire, Split
 from kn.interchange.inventree import moves
 from kn.interchange.inventree.moves import open_moves, waiting
+from kn.interchange.load import load
+from kn.interchange.sync.compare import snapshot
 from kn.interchange.sync.journal import Journal as Ledger
+from kn.interchange.sync.model import Write
+from kn.interchange.sync.session import Session
+from kn.quality.project_root import discover_project_root
 from kn.review.queue import items
 from kn.review.queue_store import submit as queue_submit
 from kn.review.targets import ContractResolver
@@ -32,7 +37,7 @@ from tests.interchange.inventree.import_support import (
 from tests.interchange.inventree.instance_site import InstanceSite
 
 COMPANY, PART = "company", "manufacturer_part"
-FAMILY = "core.product_family"
+FAMILY, PART_CLASS = "core.product_family", "core.manufacturer_part"
 
 type Submit = Callable[[Change], None]
 type Imported = Callable[[], dict[str, Any]]
@@ -197,7 +202,7 @@ def _accept_match(engine: sa.Engine, profile: ProfileFile, kn_id: str) -> None:
         )
 
 
-def test_a_reclassified_part_gives_up_its_bindings(
+def test_the_bindings_of_an_ended_class_open_again_with_the_next_import(
     import_engine: sa.Engine,
     instance_profile: ProfileFile,
     imported: Imported,
@@ -205,12 +210,20 @@ def test_a_reclassified_part_gives_up_its_bindings(
 ) -> None:
     imported()
     part = _bound(instance_profile)[PART, "1"]
-    anchor = SourceKey(source="fixture:family", key="1")
-    submit(Reclassification(kn_id=part, entity_class=FAMILY, anchor=anchor))
+    _bind_parameter(instance_profile, part)
+    bound = _bound(instance_profile)
+    submit(Reclassify(kn_id=part, added=FAMILY))
+    assert (_bound(instance_profile), _open(instance_profile)) == (bound, [])
+    submit(Reclassify(kn_id=part, ended=PART_CLASS))
     assert _open(instance_profile) == [("review", PART, "1"), ("review", "part", "1")]
     assert part not in _bound(instance_profile).values()
     _rebuild_gives_the_same(import_engine, instance_profile)
-    assert imported()["status"] == "partial"
+
+    # Nothing changed in InvenTree. The closed binding alone makes the import load the part again.
+    assert imported()["status"] == "success"
+    assert (_bound(instance_profile), _open(instance_profile)) == (bound, [])
+    state = Journal(instance_profile.data_dir).state()
+    assert state.classes.of(part) == (PART_CLASS, FAMILY)
     _rebuild_gives_the_same(import_engine, instance_profile)
 
 
@@ -262,3 +275,56 @@ def test_a_change_that_stops_before_the_ledger_is_finished_later(
 
 def _stop(*_args: object) -> int:
     raise RuntimeError("stopped")
+
+
+@pytest.mark.parametrize("landed", [True, False])
+def test_an_import_takes_no_stopped_write_of_kn_for_an_owner_claim(
+    import_engine: sa.Engine,
+    instance_profile: ProfileFile,
+    instance_site: InstanceSite,
+    imported: Imported,
+    landed: bool,
+) -> None:
+    """An apply stops between its call and its receipt, and an import comes first."""
+    imported()
+    binding = next(
+        row
+        for row in current_ledger(instance_profile).bindings
+        if (row.resource, row.counterpart_key) == (COMPANY, "4")
+    )
+    row, website = instance_site.one(COMPANY, 4), "https://kn.example"
+    write = Write(
+        binding,
+        "organization.website",
+        "kn",
+        snapshot("0", None),
+        snapshot("2", website),
+        datetime.now(UTC),
+        binding.rights,
+    )
+    contract = load(discover_project_root())
+    session = Session(instance_profile.data_dir, INSTANCE, contract, binding.provenance)
+
+    class Stopping:
+        def write(self, *_: object) -> None:
+            if landed:
+                row["website"] = website
+            raise ConnectionError("stopped")
+
+        def read(self, *_: object) -> str:
+            raise AssertionError("the apply has stopped")
+
+    with pytest.raises(ConnectionError):
+        session.perform(Stopping(), write)
+    assert imported()["exchange"]["echoes"] == int(landed)
+    assert _websites(import_engine) == []
+    _rebuild_gives_the_same(import_engine, instance_profile)
+    row["website"] = "https://owner.example"
+    imported()
+    assert _websites(import_engine) == ["https://owner.example"]
+
+
+def _websites(engine: sa.Engine) -> list[str]:
+    query = "SELECT value_text FROM evidence.claims WHERE field_id = 'organization.website'"
+    with engine.connect() as connection:
+        return list(connection.exec_driver_sql(query).scalars())

@@ -135,7 +135,7 @@ def test_a_lookup_by_a_retired_key_names_the_form(
         ("split", RETIRED, KN),
         ("split", KN, RETIRED),
         ("split", KN, KN, "--assign", f"{RETIRED}={RETIRED}"),
-        ("reclassify", RETIRED, "part", "--anchor-source", "s", "--anchor-key", "k"),
+        ("reclassify", RETIRED, "--add", "core.product_model"),
     ],
 )
 def test_an_identity_change_with_a_retired_key_names_the_form(

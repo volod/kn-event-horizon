@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.sqlalchemy import metadata
+from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.read import claim
@@ -31,6 +32,7 @@ from kn.interchange.export.observations import (
     linked_fields,
 )
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
+from kn.interchange.field_values import wire_form
 from kn.interchange.model import FieldSpec, InterchangeContract
 
 _LOG = logging.getLogger(__name__)
@@ -39,7 +41,7 @@ _LOG = logging.getLogger(__name__)
 def read_linked(
     connection: Connection,
     contract: InterchangeContract,
-    classes: Mapping[str, str],
+    classes: Mapping[str, tuple[str, ...]],
     owner: ClaimOwner | None = None,
 ) -> tuple[tuple[ObservationSnapshot, ...], tuple[RelationSnapshot, ...], tuple[ExportLoss, ...]]:
     """Current claims of known objects, grouped into observation and relation records."""
@@ -80,7 +82,11 @@ def read_linked(
 def _claims(
     connection: Connection, field_ids: frozenset[str], kn_ids: frozenset[str]
 ) -> list[Claim]:
-    """Current claims in the journal order of their versions, the order that settles equal ones."""
+    """Current claims in the journal order of their versions, the order that settles equal ones.
+
+    A withdrawn claim is not read. It still supersedes its predecessor, as in fact selection. A late
+    claim is replaced by the newer one that it precedes.
+    """
     tables = evidence_tables()
     claims = tables["claims"]
     events = metadata(identity_contract()).tables["identity.lifecycle_events"]
@@ -91,8 +97,16 @@ def _claims(
         .where(claims.c.field_id.in_(sorted(field_ids)))
         .where(claims.c.kn_id.in_(sorted(kn_ids)))
         .where(
-            ~sa.exists(sa.select(newer.c.claim_key).where(newer.c.supersedes == claims.c.claim_key))
+            ~sa.exists(
+                sa.select(newer.c.claim_key).where(
+                    sa.or_(
+                        newer.c.supersedes == claims.c.claim_key,
+                        newer.c.claim_key == claims.c.precedes,
+                    )
+                )
+            )
         )
+        .where(_available(claims))
         .order_by(events.c.sequence, claims.c.claim_key)
     )
     rows = [dict(row) for row in connection.execute(query).mappings()]
@@ -118,6 +132,16 @@ def _claims(
     return loaded
 
 
+def _available(claims: sa.Table) -> sa.ColumnElement[bool]:
+    """The evidence of the claim was not withdrawn."""
+    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    return ~sa.exists(
+        sa.select(status.c.claim_key).where(
+            status.c.claim_key == claims.c.claim_key, status.c.status == TOMBSTONED
+        )
+    )
+
+
 def _records(connection: Connection, claims: Sequence[Claim]) -> dict[str, SourceKey]:
     """The tracked source record of each claim, by record ID."""
     records = metadata(identity_contract()).tables["identity.source_records"]
@@ -135,34 +159,52 @@ def _stated_conditions(
 ) -> dict[str, dict[str, Any] | None]:
     """The conditions of emptied claims that name none, by claim key.
 
-    A set that loses a member leaves them out. Such a claim empties the reading of the claim it
-    supersedes, as in fact selection. None means that this claim was withdrawn, so nothing
-    tells which reading is empty.
+    A set that loses a member leaves them out. Such a claim empties the reading of the claim before
+    it, as in fact selection. None means that this claim was withdrawn, so nothing tells which
+    reading is empty.
     """
     table = evidence_tables()["claims"]
-    waiting: dict[str, list[str]] = defaultdict(list)
-    for item in claims:
-        if item.change_kind == "emptied" and not item.conditions and item.supersedes is not None:
-            waiting[item.supersedes].append(item.key)
-    found: dict[str, dict[str, Any] | None] = {
-        key: None for keys in waiting.values() for key in keys
+    waiting = {
+        item.key: (item.supersedes, [item.key])
+        for item in claims
+        if item.change_kind == "emptied" and not item.conditions and item.supersedes is not None
     }
+    found: dict[str, dict[str, Any] | None] = dict.fromkeys(waiting)
     while waiting:
+        earlier: dict[str, tuple[str, list[str]]] = {}
+        before: dict[str, list[str]] = defaultdict(list)
+        for key, predecessor in _predecessors(connection, table, waiting).items():
+            before[predecessor] += waiting[key][1]
         rows = connection.execute(
             sa.select(
                 table.c.claim_key, table.c.change_kind, table.c.conditions_json, table.c.supersedes
-            ).where(table.c.claim_key.in_(sorted(waiting)))
+            ).where(table.c.claim_key.in_(sorted(before)), _available(table))
         ).all()
-        earlier: dict[str, list[str]] = defaultdict(list)
         for row in rows:
-            keys = waiting[str(row.claim_key)]
+            keys = before[str(row.claim_key)]
             stated = json.loads(row.conditions_json)
             if row.change_kind == "emptied" and not stated and row.supersedes is not None:
-                earlier[str(row.supersedes)].extend(keys)
+                earlier[str(row.claim_key)] = (str(row.supersedes), keys)
             else:
                 found.update(dict.fromkeys(keys, stated))
         waiting = earlier
     return found
+
+
+def _predecessors(
+    connection: Connection, table: sa.Table, claims: Mapping[str, tuple[str, list[str]]]
+) -> dict[str, str]:
+    """The claim right before each of these: a late one that stands before it, if there is any."""
+    query = sa.select(table.c.claim_key, table.c.supersedes, table.c.precedes)
+    late = connection.execute(query.where(table.c.precedes.in_(sorted(claims)))).all()
+    older = {(row.supersedes, row.precedes) for row in late}
+    result = {key: predecessor for key, (predecessor, _) in claims.items()}
+    result.update(
+        (str(row.precedes), str(row.claim_key))
+        for row in late
+        if (row.claim_key, row.precedes) not in older
+    )
+    return result
 
 
 def _statement(
@@ -202,13 +244,11 @@ def _reading(
     if change == "not_stated":
         return Reading(field_id=item.field_id, change=change, changed_at=changed_at, **validity)
     has_value, value, missing = _claim_value(row)
-    if has_value:
-        value = _json_value(spec, value)
     unit = row.get("normalized_unit")
     return Reading(
         field_id=item.field_id,
         change=change,
-        value=value,
+        value=wire_form(value, spec),
         has_value=has_value,
         missing_reason=missing,
         unit=None if unit is None else str(unit),
@@ -216,6 +256,7 @@ def _reading(
         rights=str(item.evidence.rights),
         source_id=str(item.source_id),
         changed_at=changed_at,
+        claim_key=item.key,
         **validity,
     )
 
@@ -228,13 +269,3 @@ def _evidence(item: Claim) -> dict[str, object]:
         "origin_uri": evidence.origin_uri,
         "rights": evidence.rights,
     }
-
-
-def _json_value(spec: FieldSpec, value: object) -> object:
-    if spec.value_kind != "json" or not isinstance(value, str):
-        return value
-    try:
-        parsed = json.loads(value)
-    except json.JSONDecodeError:
-        return value
-    return parsed if isinstance(parsed, dict) else value

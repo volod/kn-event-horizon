@@ -1,11 +1,17 @@
 """Synthetic interchange documents. Committed fixtures are their canonical JSON."""
 
 import hashlib
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
+from kn.interchange.export.classes import object_classes
+from kn.interchange.export.model import Reading, Snapshot
+from kn.interchange.export.query import assemble
+from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, InterchangeContract
+from kn.quality.project_root import discover_project_root
 from tests.sample_keys import sample_key
 
 ORG = "kn:019b76da-a800-7000-8000-0000000000a1"
@@ -25,6 +31,31 @@ DIGEST = "a" * 64
 CLAIM = sample_key("claim", "fixture")
 FETCHED = "2026-01-15T12:00:00Z"
 _MISSING = object()
+
+
+def held(class_id: str, valid_to: str | None = None) -> dict[str, str | None]:
+    """A class of an object with its validity."""
+    return {"class": class_id, "valid_from": "2026-01-01T00:00:00Z", "valid_to": valid_to}
+
+
+def assemble_rows(
+    tables: Mapping[str, Any], readings: Sequence[tuple[str, Reading]] = (), *, as_of: str
+) -> Snapshot:
+    """The snapshot of the rows that the identity journal projects."""
+    events = tables["lifecycle_events"]
+    return assemble(
+        load(discover_project_root()),
+        tables["objects"],
+        object_classes(
+            tables["object_classes"], {str(row["event_id"]): str(row["kind"]) for row in events}
+        ),
+        tables["redirects"],
+        tables["identifiers"],
+        tables["attributes"],
+        events,
+        readings,
+        as_of=as_of,
+    )
 
 
 def examples(contract: InterchangeContract) -> dict[str, tuple[str, dict[str, Any]]]:
@@ -314,6 +345,7 @@ def _object(
     del contract
     document: dict[str, Any] = {
         "class": class_id,
+        "classes": [held(class_id)],
         "contract_version": CONTRACT_VERSION,
         "fields": fields,
         "identifiers": identifiers or [],

@@ -5,12 +5,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from kn.identity.attribute_index import AttributeIndex
+from kn.identity.classes import ClassIndex, ClassStatement, StatementKey
 from kn.identity.events import QUEUE_REF, REVIEW_REF, Event
 from kn.identity.issuers import same_issuer
 from kn.identity.match_records import check_match, check_match_link
 from kn.identity.model import (
     Attribute,
     ChangeSet,
+    ClassStated,
     Identifier,
     Link,
     Match,
@@ -32,12 +34,13 @@ def record_key(record: SourceKey) -> RecordKey:
 @dataclass
 class Object:
     kn_id: str
-    entity_class: str
     anchor: SourceKey
     mint_event: str
     revision_event: str
     state: str = "active"
     successors: tuple[str, ...] = ()
+    # Journal sequence of the merge or split that gave the object its successors.
+    succeeded_at: int = 0
 
 
 @dataclass
@@ -65,6 +68,7 @@ class ChangedRows:
     records: set[str] = field(default_factory=set)
     holdings: set[str] = field(default_factory=set)
     redirects: set[str] = field(default_factory=set)
+    classes: set[StatementKey] = field(default_factory=set)
 
 
 @dataclass
@@ -88,6 +92,11 @@ class State:
     # Journal sequence of each sighting, version and change set, for as-of comparisons.
     sightings: dict[tuple[str, str], int] = field(default_factory=dict)
     positions: dict[str, int] = field(default_factory=dict)
+    seen: dict[str, Seen] = field(default_factory=dict)
+    # The change sets and sightings of each record in journal order, and the records with a late claim
+    # after which newer observations state their reading again.
+    tracked: dict[str, list[str]] = field(default_factory=dict)
+    restated: set[str] = field(default_factory=set)
     # The latest match of each request. A request is matched again only when its match no longer holds.
     requests: dict[str, Event] = field(default_factory=dict)
     last_match: Event | None = None
@@ -100,6 +109,7 @@ class State:
     owner_keys: dict[str, dict[str, None]] = field(default_factory=dict)
     redirect_sources: dict[str, set[str]] = field(default_factory=dict)
     attributes: AttributeIndex = field(default_factory=AttributeIndex)
+    classes: ClassIndex = field(default_factory=ClassIndex)
     dirty: ChangedRows | None = None
 
     def active(self, kn_id: str) -> Object:
@@ -122,11 +132,26 @@ class State:
             raise ValueError("anchoring source record already minted an identity")
         self.record(payload.anchor)
         self.anchors[record_key(payload.anchor)] = payload.kn_id
-        item = Object(
-            payload.kn_id, payload.entity_class, payload.anchor, event.event_id, event.event_id
-        )
+        item = Object(payload.kn_id, payload.anchor, event.event_id, event.event_id)
         self.objects[item.kn_id] = item
         self.revise(item, event.event_id)
+        self.state_class(payload.kn_id, payload.entity_class, payload.anchor, event)
+
+    def state_class(
+        self, kn_id: str, entity_class: str, record: SourceKey | None, event: Event
+    ) -> None:
+        """Give an object a class with the evidence of one record or review."""
+        statement = ClassStatement(event, kn_id, entity_class, record, event.sequence)
+        self.classes.open(statement)
+        self.changed_classes((statement.key,))
+
+    def end_class(self, statement: ClassStatement, event: Event) -> None:
+        self.classes.close(statement, event)
+        self.changed_classes((statement.key,))
+
+    def changed_classes(self, keys: Iterable[StatementKey]) -> None:
+        if self.dirty is not None:
+            self.dirty.classes.update(keys)
 
     def resolve(self, kn_id: str) -> tuple[str, ...]:
         if kn_id not in self.objects:
@@ -142,12 +167,12 @@ class State:
         if self.dirty is not None:
             self.dirty.objects.add(item.kn_id)
 
-    def redirect(self, item: Object, successors: tuple[str, ...], event_id: str) -> None:
-        item.successors = successors
+    def redirect(self, item: Object, successors: tuple[str, ...], event: Event) -> None:
+        item.successors, item.succeeded_at = successors, event.sequence
         for ancestor in tuple(self.redirect_sources.get(item.kn_id, ())):
             targets = (set(self.redirects[ancestor]) - {item.kn_id}).union(successors)
-            self._set_redirect(ancestor, targets, event_id)
-        self._set_redirect(item.kn_id, set(successors), event_id)
+            self._set_redirect(ancestor, targets, event.event_id)
+        self._set_redirect(item.kn_id, set(successors), event.event_id)
 
     def _set_redirect(self, key: str, targets: set[str], event_id: str) -> None:
         for previous in self.redirects.get(key, ()):
@@ -228,6 +253,8 @@ class State:
             self.mint(payload, event)
         elif isinstance(payload, Link):
             self._link(payload, event)
+        elif isinstance(payload, ClassStated):
+            self._class_stated(payload, event)
         elif isinstance(payload, Identifier):
             self._identifier(payload, event)
         elif isinstance(payload, Attribute):
@@ -289,6 +316,13 @@ class State:
         self.record(payload.record)
         self._hold(event, payload.kn_id)
         self.record_links.setdefault(record_key(payload.record), []).append(event.event_id)
+
+    def _class_stated(self, payload: ClassStated, event: Event) -> None:
+        if self.link_owner(payload.record) != self.active(payload.kn_id).kn_id:
+            raise ValueError("a class statement requires the active link of its record")
+        if self.classes.states(payload.record, payload.kn_id, payload.entity_class):
+            raise ValueError("the record already states this class of the object")
+        self.state_class(payload.kn_id, payload.entity_class, payload.record, event)
 
     def _identifier(self, payload: Identifier, event: Event) -> None:
         self.active(payload.kn_id)

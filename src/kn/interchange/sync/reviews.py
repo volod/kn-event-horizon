@@ -56,19 +56,27 @@ def review_item(item: OpenedConflict) -> ReviewItem:
 
 
 def open_conflicts(journal: Journal, found: Sequence[OpenedConflict]) -> tuple[ReviewItem, ...]:
-    """Store the conflicts that are new, and return every item with its first opening time."""
+    """Store the conflicts that are new, and return every item with its first opening time.
+
+    A candidate names two values of one counterpart object, whichever KN object holds it. So a merge
+    or a split gives no second question about them.
+    """
     if not found:
         return ()
     with journal.locked() as locked:
-        stored = _items(locked.events)
+        stored = {_question(item): item for item in _items(locked.events).values()}
         fresh: list[Event] = []
         wanted = [review_item(item) for item in found]
         for opened, item in zip(found, wanted, strict=True):
-            if item.key not in stored:
-                stored[item.key] = item
+            if _question(item) not in stored:
+                stored[_question(item)] = item
                 fresh.append(("opened", opened))
         locked.append(fresh)
-    return tuple(stored[item.key] for item in wanted)
+    return tuple(stored[_question(item)] for item in wanted)
+
+
+def _question(item: ReviewItem) -> tuple[str, tuple[str, ...]]:
+    return item.kind, item.candidates
 
 
 def shown_conflicts(data_dir: Path) -> dict[str, dict[str, object]]:

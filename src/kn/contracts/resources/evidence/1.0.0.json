@@ -106,7 +106,7 @@
           "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
-          "description": "SHA-256 of authenticated reviewer and client request ID",
+          "description": "Key derived from authenticated reviewer and client request ID",
           "customProperties": [
             {
               "property": "kn.fieldId",

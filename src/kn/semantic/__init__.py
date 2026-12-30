@@ -1,5 +1,6 @@
 """The semantic meta-model: validate complete snapshots before any reviewed content load."""
 
+from kn.semantic.disjoint import validate_disjoint
 from kn.semantic.policies import ExternalReferences, validate_policies
 from kn.semantic.structure import Snapshot, validate_rows
 from kn.semantic.terms import validate_terms
@@ -16,4 +17,5 @@ def validate_model(data: Snapshot, references: ExternalReferences | None = None)
     """
     validate_rows(data)
     validate_terms(data)
+    validate_disjoint(data)
     validate_policies(data, references or ExternalReferences())

@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
+        "contract_digest": "fcb88b1617156995e902ee2d9aaff974d88c8f574de4a7c9d50eed0a81eca0aa",
         "contract_id": "kn.core.interchange"
       },
       "name": "interchange",
@@ -112,7 +112,7 @@
               "name": "rights"
             },
             {
-              "description": "SHA-256 claim key cited by this row",
+              "description": "Key of the claim or record that this row cites",
               "meta": {
                 "fieldId": "interchange.approvals.claim_key",
                 "key": {
@@ -150,9 +150,12 @@
               "name": "licence"
             },
             {
-              "description": "Record version of the cited record",
+              "description": "Version of the cited record, or the digest of its capture",
               "meta": {
-                "fieldId": "interchange.approvals.record_version"
+                "fieldId": "interchange.approvals.record_version",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "record_version"
             }
@@ -260,9 +263,12 @@
               "name": "kn_id"
             },
             {
-              "description": "Observation series or template field; empty for an object",
+              "description": "Digest of the conditions or template field; empty for an object",
               "meta": {
-                "fieldId": "interchange.bindings.series"
+                "fieldId": "interchange.bindings.series",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "series"
             },
@@ -337,7 +343,7 @@
               "name": "rights"
             },
             {
-              "description": "SHA-256 claim key cited by this row",
+              "description": "Key of the claim or record that this row cites",
               "meta": {
                 "fieldId": "interchange.bindings.claim_key",
                 "key": {
@@ -375,9 +381,12 @@
               "name": "licence"
             },
             {
-              "description": "Record version of the cited record",
+              "description": "Version of the cited record, or the digest of its capture",
               "meta": {
-                "fieldId": "interchange.bindings.record_version"
+                "fieldId": "interchange.bindings.record_version",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "record_version"
             }
@@ -633,7 +642,7 @@
               "name": "rights"
             },
             {
-              "description": "SHA-256 claim key cited by this row",
+              "description": "Key of the claim or record that this row cites",
               "meta": {
                 "fieldId": "interchange.conflicts.claim_key",
                 "key": {
@@ -671,9 +680,12 @@
               "name": "licence"
             },
             {
-              "description": "Record version of the cited record",
+              "description": "Version of the cited record, or the digest of its capture",
               "meta": {
-                "fieldId": "interchange.conflicts.record_version"
+                "fieldId": "interchange.conflicts.record_version",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "record_version"
             }
@@ -1270,7 +1282,7 @@
               "name": "rights"
             },
             {
-              "description": "SHA-256 claim key cited by this row",
+              "description": "Key of the claim or record that this row cites",
               "meta": {
                 "fieldId": "interchange.plans.claim_key",
                 "key": {
@@ -1308,9 +1320,12 @@
               "name": "licence"
             },
             {
-              "description": "Record version of the cited record",
+              "description": "Version of the cited record, or the digest of its capture",
               "meta": {
-                "fieldId": "interchange.plans.record_version"
+                "fieldId": "interchange.plans.record_version",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "record_version"
             }
@@ -1783,7 +1798,7 @@
               "name": "contract_digest"
             },
             {
-              "description": "SHA-256 claim key cited by this row",
+              "description": "Key of the claim or record that this row cites",
               "meta": {
                 "fieldId": "interchange.receipts.claim_key",
                 "key": {
@@ -1821,9 +1836,12 @@
               "name": "licence"
             },
             {
-              "description": "Record version of the cited record",
+              "description": "Version of the cited record, or the digest of its capture",
               "meta": {
-                "fieldId": "interchange.receipts.record_version"
+                "fieldId": "interchange.receipts.record_version",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "record_version"
             },

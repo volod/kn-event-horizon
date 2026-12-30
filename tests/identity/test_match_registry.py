@@ -14,12 +14,9 @@ from kn.identity.matching.resolve import resolve
 from kn.identity.matching.scoring import verify_match
 from kn.identity.model import Assignment, Attribute, Link, Merge, SourceKey, Split
 from kn.identity.profiles import Profile
-from kn.identity.state import replay
-from tests.identity.fixtures import NOW, A, B
-from tests.identity.test_matching import ROOT, calibrated, observation, profile, registry
+from tests.identity.fixtures import LEI, NOW
+from tests.identity.test_matching import ROOT, calibrated, profile
 from tests.identity.test_state import append
-
-LEI = "00000000000000000042"
 
 
 def _org(
@@ -113,23 +110,6 @@ def test_split_successors_keep_the_readings_assigned_to_them(tmp_path: Path) -> 
     assert (later.match.decision, _candidates(later)) == ("review", [gamma])
     again = _ingest(journal, config, _org("src:alpha", 10, version="2"))
     assert (again.match.trace.route, again.kn_id) == ("existing_link", gamma)
-
-
-def test_aliases_follow_merge_and_split_redirects() -> None:
-    config = calibrated(profile())
-    state = registry(
-        config,
-        [
-            {"attributes": {"organization.name": "Fixture Alpha"}},
-            {"attributes": {"organization.name": "Fixture Beta"}},
-        ],
-    )
-    merged = replay(append(tuple(state.events), Merge(kn_id=A, survivor=B)))
-    result = resolve(merged, config, observation({}, aliases=(A,)))
-    assert (result.trace.route, result.decision) == ("alias", "review")
-    assert [item.kn_id for item in result.candidates] == [B]
-    unknown = "kn:019b76da-a800-7000-8000-000000009999"
-    assert resolve(merged, config, observation({}, aliases=(unknown,))).decision == "mint"
 
 
 def test_blocking_checks_the_latest_reading_at_the_observation_instant(tmp_path: Path) -> None:

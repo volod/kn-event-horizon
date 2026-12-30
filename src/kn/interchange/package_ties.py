@@ -27,7 +27,7 @@ def refuse_ties(records: Iterable[dict[str, Any]], contract: InterchangeContract
     stated: dict[tuple[str, str, datetime], list[dict[str, Any]]] = defaultdict(list)
     for record in records:
         if "lifecycle" in record:
-            continue  # An object is listed once, and states each field once.
+            continue  # An object is listed once for each class, and states each field once.
         key = record_key("", record)
         for field in record["fields"]:
             if field["change"] != "not_stated":

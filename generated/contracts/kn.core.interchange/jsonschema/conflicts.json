@@ -240,7 +240,10 @@
     "record_version": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.record_version"
+        "fieldId": "interchange.conflicts.record_version",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "resolved_at": {

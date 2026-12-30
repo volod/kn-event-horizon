@@ -1,6 +1,6 @@
 """A dry-run export plan. Its ID is the digest of its canonical document."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from kn.interchange.ledger.keys import digest
@@ -121,12 +121,18 @@ class ExportPlan:
     excluded_rights: int
     estimate: dict[str, int]
     undecided: tuple[Undecided, ...] = ()
+    # The entity classes of each named object. A plan ends when one of them changes.
+    classes: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # The claims behind the values of the planned objects. A plan ends when one is withdrawn.
+    claims: tuple[str, ...] = ()
 
     def document(self) -> dict[str, Any]:
         """The canonical body. The plan ID is its digest, so the body does not carry the ID."""
         return {
             "adapter_profile": self.adapter_profile,
             "blocked": [_blocked(item) for item in self.blocked],
+            "claims": list(self.claims),
+            "classes": {kn_id: list(found) for kn_id, found in self.classes.items()},
             "conflicts": [_conflict(item) for item in self.conflicts],
             "contract_digest": self.contract_digest,
             "contract_version": self.contract_version,
@@ -168,6 +174,8 @@ def plan_from_document(document: dict[str, Any]) -> ExportPlan:
         int(document["excluded_rights"]),
         {str(key): int(value) for key, value in document["estimate"].items()},
         tuple(Undecided(**item) for item in document["undecided"]),
+        {str(kn_id): tuple(found) for kn_id, found in document["classes"].items()},
+        tuple(map(str, document["claims"])),
     )
 
 

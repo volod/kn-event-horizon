@@ -8,6 +8,7 @@ review stays unresolved, and an owner-entered value that beats a differing first
 flagged.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -16,6 +17,7 @@ from kn.evidence.model import Claim
 from kn.evidence.modes import Opened, Plan, accumulate, fixed, ranked
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Assessed, Context, assess
+from kn.evidence.supersession import predecessors
 from kn.evidence.vocabulary import Criterion
 
 
@@ -73,8 +75,9 @@ def _empties(
     """Effects in claim order, so the strongest empty claim explains a cleared or held field."""
     result = _Empties()
     empties = [item for item in visible if item.empty]
+    before = predecessors(known.values()) if empties else {}
     for empty in sorted(empties, key=lambda item: order(item, policy)):
-        retracted = _predecessor(empty, known, policy, context)
+        retracted = _predecessor(empty, known, before, policy, context)
         effect, criterion = _effect(empty, leader, retracted, policy)
         if effect in {"restore", "hold"}:
             result.restored += retracted
@@ -133,10 +136,19 @@ def _leader(candidates: list[Candidate], policy: UpdatePolicy) -> Assessed | Non
 
 
 def _predecessor(
-    empty: Assessed, known: dict[str, Claim], policy: UpdatePolicy, context: Context
+    empty: Assessed,
+    known: dict[str, Claim],
+    before: Mapping[str, str],
+    policy: UpdatePolicy,
+    context: Context,
 ) -> list[Assessed]:
-    """The value an empty claim may not clear without review stays a candidate."""
-    claim = known.get(empty.claim.supersedes or "")
+    """The value an empty claim may not clear without review stays a candidate.
+
+    A source that states the field empty again, in another context, still empties the same value.
+    """
+    claim = known.get(before.get(empty.key, ""))
+    while claim is not None and claim.change_kind == "emptied":
+        claim = known.get(before.get(claim.key, ""))
     if claim is None:
         return []
     items = assess([claim], policy, context)

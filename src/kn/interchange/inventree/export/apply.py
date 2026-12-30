@@ -79,7 +79,8 @@ def apply_plan(
 ) -> ApplyResult:
     """Run the plan once. A later call with the same plan does not send it again.
 
-    `require_current` stops the apply before the next object when an identity change overtook it.
+    `require_current` stops the apply before the next object when an identity change overtook the
+    plan or its evidence was withdrawn.
     """
     _own(session, owners, plan)
     owned = {(row.resource, row.field_id) for row in owners if row.owner == "kn"}

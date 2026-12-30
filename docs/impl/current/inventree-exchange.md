@@ -260,10 +260,8 @@ import until the review links it.
 
 The record of a retired object without a binding, such as a product page, is left out as
 `object_retired`, and that of a bound one as `binding_conflict`. Both load again after the restoration.
-A part that was reclassified in KN is left out as `object_reclassified`. The review queue then shows
-one `identity_drift` item that names the manufacturer part to remove in InvenTree. When it is gone, or
-the object is reclassified back, the next import closes the conflicts of its bindings
-(`tests/integration/test_inventree_former_objects.py`).
+A part whose class ended in KN loads with the next import that reads a change of it. The object gets
+the class again, and its bindings open.
 
 An object whose metadata names a KN ID under the `kn` key, without an active binding of that object,
 is a copy, such as one that a data import made with its metadata; an internal part is one also when
@@ -286,8 +284,9 @@ ID gives `parameter.field_id` when its unit is admitted, and `unit_mismatch` oth
 availability without `availability_updated` is not a reading. A value that does not fit its field
 is reported as `value_invalid` and left out; the other fields of the object stay.
 
-A value that reads back as KN's last write for that field, from the ledger receipts recorded by the
-time of the import, is an echo and gives no claim. A value that the owner set back to KN's value
+A value that reads back as KN's last write for that field, from the ledger writes recorded by the time
+of the import, is an echo and gives no claim. The last write of an apply that stopped may be in place
+or not, so the value of the write before it is an echo too. A value that the owner set back to KN's value
 after a claim of their own is a claim.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
@@ -408,6 +407,9 @@ offers use `company`, `manufacturer_part` and `supplier_part` respectively. The 
 supplies the InvenTree model type. The owner must be bound or created in the plan. An offer can
 supply its supplier part from its identity as for a price break. A missing owner or missing
 `parameter.raw_value` blocks the create. Only parameters that can be created need a new template.
+InvenTree keeps the value of a parameter as text and refuses a JSON boolean. A number or a flag of an
+object, such as `offer.authorized`, is therefore sent as its JSON text, which the import reads back as
+the same value.
 
 A unit on a new or bound parameter template applies to every value that uses it. The planner expects
 a decimal number, optionally in scientific notation, with no suffix, the stated unit, or a unit that
@@ -446,7 +448,9 @@ reads back equal. A counterpart edit of a KN-owned field becomes an owner claim 
 that the plan shows in `before`. A field with another value keeps it. The command prints
 `kept, changed since the plan: <resource> <key> <field>`, the JSON output lists it under `changed`, and
 apply continues with the other fields and objects. The next plan lists the edit as a conflict. When
-InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. An object that
+InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. A write that
+stopped, or whose read-back was still the old value, is no owner edit: each next plan offers the KN
+value again. An object that
 a stopped create left behind is checked in the same way on resume. The estimate counts one more request
 for each planned update. InvenTree has no conditional write, so an edit between the check and the
 write that follows it is still replaced.
@@ -529,7 +533,8 @@ make test-inventree
 
 ### Identity changes
 
-A reviewed merge, split or reclassification moves the bindings of the object in the same transaction
+A reviewed merge or split moves the bindings of the object, and a reclassification closes those of an
+ended class, in the same transaction
 (`src/kn/interchange/inventree/moves.py`). A retirement or restoration keeps them.
 
 | Case | Ledger | Until it is resolved |
@@ -537,7 +542,12 @@ A reviewed merge, split or reclassification moves the bindings of the object in 
 | The survivor of a merge has no binding of that resource | The binding ends as `redirected`, and the survivor gets the next version of it | Nothing waits |
 | Both merged objects are bound | The binding of the merged object ends as `redirected`, with one `duplicate_binding` conflict that names both counterpart objects. Its price breaks and parameters end with it. Two attachments of one document are normal and give no conflict | A plan blocks the survivor and every new reference to it |
 | A successor of a split holds the imported record | The successor gets the next version of the binding | Nothing waits |
-| No successor holds the record, or the class changed | The binding closes, with one `review` conflict | A plan blocks every successor |
+| No successor holds the record, or the successor does not have the class | The binding closes, with one `review` conflict | A plan blocks every successor |
+| A class of the object ended | Only the bindings of the resources of that class close, with one `review` conflict each | A plan blocks the object |
+| A class was added | The bindings stay | Nothing waits |
+
+Parameters and prices that KN wrote go with the binding of the object that they belong to, and one
+conflict stands for them all. They open again with it.
 
 The next import resolves the conflict. Delete one of two merged objects in InvenTree: the import then
 keeps the other one, and gives the survivor its binding when the deleted object had it. An object of
@@ -545,14 +555,22 @@ a split is bound again when its record is linked, by a match or by a
 [review decision](evidence-model.md#operator-review-queue). An import with such an object runs also
 when nothing in InvenTree changed.
 
-A plan reads only active objects, and reads a value that names a merged object as its survivor. It
-lists an object that waits under `blocked`, with the reason that an identity change waits for the owner
-or the next import. Apply first checks that
-the plan names only active objects without an open conflict, and checks again before each object when
+A plan records the classes of the objects that it names, because they select the resources. Apply
+refuses it when one of them has changed. A plan reads only active objects, and reads a value that
+names a merged object as its survivor. It lists an object that waits under `blocked`, with the
+reason that an identity change waits for the owner or the next import. Apply first checks that the
+plan names only active objects without an open conflict, and checks again before each object when
 the identity journal has grown. It stops with the error `reference` and a request for a new plan;
-what it already wrote has its receipts and bindings. `test_binding_moves.py` covers the moves and the
-refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild and
-with the next import.
+what it already wrote has its receipts and bindings.
+
+A plan holds each value in its interchange form, so a stored number is exact text or an integer. It
+also names the claims behind the values of its objects. Apply refuses it in the same way, before
+the first request and before each object, when one of them was withdrawn by a
+[retention sweep](ingestion-engine.md#capture-retention) (`tests/integration/test_stored_plan.py`).
+
+`test_binding_moves.py` covers the moves and
+the refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild
+and with the next import.
 
 ### Conflict decisions
 
@@ -570,15 +588,18 @@ kn review decide --domain microelectronics --item ITEM_ID --select XCANDIDATE_KE
   --reason "Typing error in InvenTree" --evidence review:42
 ```
 
-A decision writes nothing to InvenTree. A rejected edit is replaced only when the next plan is applied.
-`kn inventree plan` reads the decisions that the database has applied. A revoked decision, or two
-decisions that compete, leave the conflict open. An accepted item does not change the KN value. An
-import still reads the InvenTree value as an owner claim, and that claim has its own review.
+A decision writes nothing to InvenTree. A rejected edit is replaced only when the next plan is
+applied. `kn inventree plan` reads the decisions that the database has applied. A revoked decision,
+or two decisions that compete, leave the conflict open. When an acceptance and a rejection were
+recorded at the same time, the value of KN stays, whatever their keys are. An accepted item does not
+change the KN value. An import still reads the InvenTree value as an owner claim, and that claim has
+its own review.
 
 A decision is about two values since the last KN write of the field. The candidate key covers both
-values and the receipt of that write, so a changed value opens a new item, and so does the same edit
-made again after KN restored its value. A write names the same receipt, so an equal change planned
-later is sent and is not taken for the earlier one.
+values and the receipt of that write. A write whose read-back was still the old value is not
+counted, so its rejection stays in force. A changed value opens a new item, and so does the same
+edit made again after KN restored its value. A write names the same receipt, so an equal change
+planned later is sent and is not taken for the earlier one.
 
 Apply stores each item as an `opened` line of the exchange journal before the database. A rebuild opens
 the same items again from there, with their first opening time, and then restores the decisions. A
@@ -722,6 +743,9 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
+- InvenTree refuses a part whose company is not flagged as its manufacturer or supplier. KN flags a
+  company only from `organization.role`, so a company without that role ends the apply at its first part.
+  The planned task `inventree-company-roles` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
 - An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A

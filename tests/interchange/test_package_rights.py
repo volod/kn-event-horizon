@@ -3,11 +3,11 @@
 from kn.evidence.ranking import Audience
 from kn.interchange.export import build_package
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
-from kn.interchange.export.package import source_counts
+from kn.interchange.export.select import select
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
 from tests.books.export_rights import BookCase, Exported, check_export
-from tests.interchange.builders import ORG, provenance
+from tests.interchange.builders import ORG, held, provenance
 
 _AS_OF = "2026-06-15T00:00:00Z"
 
@@ -20,7 +20,8 @@ def _export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase]) ->
     snapshot = _books(cases)
     contract = load(discover_project_root())
     payload = build_package(snapshot, contract, audience, producer_instance_id="books")
-    written, excluded = source_counts(snapshot, contract, audience)
+    chosen = select(snapshot, contract, audience)
+    written, excluded = chosen.written_sources, chosen.excluded_sources
     for case in cases:
         present = case.source_id.encode("ascii") in payload
         assert present is bool(written.get(case.source_id, 0))
@@ -34,6 +35,7 @@ def _books(cases: tuple[BookCase, ...] | list[BookCase]) -> Snapshot:
             ObjectSnapshot(
                 kn_id=f"kn:019b76da-a800-7000-8000-0000000000c{index}",
                 class_id="core.manufacturer_part",
+                classes=(held("core.manufacturer_part"),),
                 state="active",
                 attributes=(
                     {

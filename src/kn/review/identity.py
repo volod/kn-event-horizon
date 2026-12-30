@@ -1,11 +1,12 @@
 """Validated identity effects of an accepted queue choice, recoverable after interruption."""
 
+from kn.identity.disjoint import excluded
 from kn.identity.events import QUEUE_REF, Event, event
 from kn.identity.journal import LockedJournal
-from kn.identity.matching.ingest import observations
+from kn.identity.matching.ingest import class_statement, observations
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import holder
-from kn.identity.model import Attribute, Identifier, Link, Payload, Unlink
+from kn.identity.model import Attribute, ClassStated, Identifier, Link, Payload, Unlink
 from kn.identity.profiles import Profile
 from kn.identity.state import State, record_key, replay
 from kn.review.model import Decision
@@ -62,6 +63,10 @@ def _payloads(
 ) -> list[Payload]:
     state.active(selected)
     _require_authority(state, incoming, selected)
+    if excluded(state, selected, profile.entity_class):
+        raise ValueError(
+            f"the selected object has a class that is disjoint with {profile.entity_class}"
+        )
     payloads: list[Payload] = []
     linked = False
     for holding in state.links(incoming.record):
@@ -72,6 +77,8 @@ def _payloads(
                 payloads.append(Unlink(record=incoming.record, kn_id=holding.kn_id))
     if not linked:
         payloads.append(Link(record=incoming.record, kn_id=selected, method="review_decision"))
+    if (stated := class_statement(state, profile, incoming, selected, before=None)) is not None:
+        payloads.append(stated)
     payloads.extend(observations(state, profile, incoming, selected, before=None))
     return payloads
 
@@ -117,7 +124,7 @@ def validate_reference(value: Event, decision: Decision) -> None:
         choice is None
         or not choice.kind.startswith("identity_")
         or decision.outcome not in ACCEPTED
-        or not isinstance(payload, Link | Unlink | Identifier | Attribute)
+        or not isinstance(payload, Link | Unlink | ClassStated | Identifier | Attribute)
         or (not isinstance(payload, Unlink) and payload.kn_id != choice.selected)
         or value.actor != decision.reviewer
         or value.reason != decision.reason

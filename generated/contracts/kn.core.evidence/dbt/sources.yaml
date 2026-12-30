@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
+        "contract_digest": "eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -11,7 +11,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the object, text, language and claim",
+              "description": "Key derived from the object, text, language and claim",
               "meta": {
                 "fieldId": "evidence.aliases.alias_id",
                 "key": {
@@ -132,7 +132,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the fact key, selection content and knowledge start",
+              "description": "Key derived from the fact key, selection content and knowledge start",
               "meta": {
                 "fieldId": "evidence.canonical_facts.fact_version_id",
                 "key": {
@@ -145,7 +145,7 @@
               "name": "fact_version_id"
             },
             {
-              "description": "SHA-256 of object, field, conditions and audience",
+              "description": "Key derived from object, field, conditions and audience",
               "meta": {
                 "fieldId": "evidence.canonical_facts.fact_key",
                 "key": {
@@ -506,7 +506,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the claim key, source version and fetch",
+              "description": "Key derived from the claim key, source version and fetch",
               "meta": {
                 "fieldId": "evidence.claim_confirmations.confirmation_id",
                 "key": {
@@ -680,6 +680,17 @@
               "name": "source_version_id"
             },
             {
+              "description": "Identity change set that produced the claim, when tracked",
+              "meta": {
+                "fieldId": "evidence.claim_evidence_status.change_set_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
+              },
+              "name": "change_set_id"
+            },
+            {
               "description": "Stable field identifier",
               "meta": {
                 "fieldId": "evidence.claim_evidence_status.field_id",
@@ -742,6 +753,7 @@
                 "evidence.claim_evidence_status.claim_key",
                 "evidence.claim_evidence_status.record_id",
                 "evidence.claim_evidence_status.source_version_id",
+                "evidence.claim_evidence_status.change_set_id",
                 "evidence.claim_evidence_status.field_id",
                 "evidence.claim_evidence_status.source_item_key",
                 "evidence.claim_evidence_status.archive_record_id",
@@ -779,7 +791,7 @@
         {
           "columns": [
             {
-              "description": "Deterministic SHA-256 of the claim content and its evidence",
+              "description": "Key derived from the claim content and its evidence",
               "meta": {
                 "fieldId": "evidence.claims.claim_key",
                 "key": {
@@ -813,7 +825,7 @@
               "name": "field_id"
             },
             {
-              "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
+              "description": "Stable key of a tracked set member, null for scalar claims",
               "meta": {
                 "fieldId": "evidence.claims.source_item_key",
                 "key": {
@@ -914,6 +926,28 @@
                 }
               },
               "name": "supersedes"
+            },
+            {
+              "description": "Newer claim that this claim comes before, because it arrived after it",
+              "meta": {
+                "fieldId": "evidence.claims.precedes",
+                "foreignKey": {
+                  "fields": [
+                    "precedes"
+                  ],
+                  "table": "claim_evidence_status",
+                  "targetFields": [
+                    "claim_key"
+                  ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
+                }
+              },
+              "name": "precedes"
             },
             {
               "description": "Whether a successor corrects its predecessor or schedules a later change; null means correction",
@@ -1262,6 +1296,7 @@
                 "evidence.claims.change_set_id",
                 "evidence.claims.change_kind",
                 "evidence.claims.supersedes",
+                "evidence.claims.precedes",
                 "evidence.claims.revision_kind",
                 "evidence.claims.decision_ref",
                 "evidence.claims.evidence_id",
@@ -1324,6 +1359,14 @@
                 ],
                 "method": "btree",
                 "name": "claims_supersedes_idx",
+                "unique": false
+              },
+              {
+                "fields": [
+                  "precedes"
+                ],
+                "method": "btree",
+                "name": "claims_precedes_idx",
                 "unique": false
               },
               {
@@ -1422,7 +1465,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the canonical provenance content",
+              "description": "Key derived from the canonical provenance content",
               "meta": {
                 "fieldId": "evidence.evidence_records.evidence_id",
                 "key": {
@@ -1629,7 +1672,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the relation key and the claim that opened it",
+              "description": "Key derived from the relation key and the claim that opened it",
               "meta": {
                 "fieldId": "evidence.relation_assertions.assertion_id",
                 "key": {
@@ -1642,7 +1685,7 @@
               "name": "assertion_id"
             },
             {
-              "description": "SHA-256 of subject, type, object, qualifiers and validity",
+              "description": "Key derived from subject, type, object, qualifiers and validity",
               "meta": {
                 "fieldId": "evidence.relation_assertions.relation_key",
                 "key": {
@@ -2167,7 +2210,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the kind, subject and sorted candidates",
+              "description": "Key derived from the kind, subject and sorted candidates",
               "meta": {
                 "fieldId": "evidence.review_items.item_id",
                 "key": {
@@ -2311,7 +2354,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the fact version and evaluated claim",
+              "description": "Key derived from the fact version and evaluated claim",
               "meta": {
                 "fieldId": "evidence.selection_outcomes.outcome_id",
                 "key": {
@@ -2469,7 +2512,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the claim, language, text and provenance",
+              "description": "Key derived from the claim, language, text and provenance",
               "meta": {
                 "fieldId": "evidence.text_translations.translation_id",
                 "key": {

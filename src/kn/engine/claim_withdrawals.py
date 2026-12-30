@@ -1,6 +1,6 @@
 """Preserve claim identities before archive deletion and restore their status without payloads."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from itertools import batched
 from pathlib import Path
 
@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
+from kn.archive.catalog import is_withdrawn
 from kn.archive.files import (
     check_directories,
     exclusive_lock,
@@ -30,6 +31,7 @@ from kn.archive.model import (
 )
 from kn.archive.sweep import CaptureIDs
 from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
+from kn.evidence.model import Claim
 from kn.evidence.store import evidence_tables
 from kn.keys.registry import Digest
 from kn.keys.typed import ClaimKey, RecordKey, SetItemKey
@@ -46,6 +48,7 @@ class ClaimWithdrawal(Document):
     archive_record_id: RecordID
     record_id: RecordKey
     source_version_id: Digest
+    change_set_id: Digest | None
     field_id: Text
     source_item_key: SetItemKey | None
 
@@ -90,6 +93,7 @@ def _matching(
             claim.c.claim_key,
             claim.c.record_id,
             claim.c.source_version_id,
+            claim.c.change_set_id,
             claim.c.field_id,
             claim.c.source_item_key,
             evidence.c.archive_record_id,
@@ -115,6 +119,18 @@ def _read(path: Path) -> ClaimWithdrawal:
     if path.name != receipt.claim_key + ".json":
         raise ArchiveError("claim_withdrawal_path")
     return receipt
+
+
+def withdraw_cited(connection: Connection, archive: Archive, claims: Iterable[Claim]) -> None:
+    """Withdraw new claims that cite a capture which an earlier sweep has already withdrawn.
+
+    A newer version empties a value that arrives late, and its own page can be gone by then.
+    """
+    cited = {(claim.evidence.archive_record_id, claim.evidence.fetch_id) for claim in claims}
+    gone = [(key, fetch) for key, fetch in cited if key and is_withdrawn(archive.root, key, None)]
+    if gone:
+        preserve(connection, archive, tuple(sorted(gone)))
+        project(connection, archive)
 
 
 def _statuses(archive: Archive) -> Iterator[ClaimEvidenceStatus]:

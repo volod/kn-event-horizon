@@ -14,14 +14,19 @@ from kn.interchange.export.package import verify_bytes
 from kn.interchange.load import load
 from kn.interchange.package_files import LOSS_NAME, MANIFEST_NAME, read_members, zip_members
 from kn.quality.project_root import discover_project_root
-from tests.interchange.builders import ORG
+from tests.interchange.builders import ORG, held
 from tests.interchange.test_package_records import _part, _sealed
 
 CONTRACT = load(discover_project_root())
 MINOR = "0.2.0"
 FUTURE_FIELD = {"change": "added", "field_id": "part.future_code", "value": "later"}
 FUTURE_CLASS = "core.future_class"
-FUTURE_OBJECT = {"class": FUTURE_CLASS, "kn_id": ORG, "lifecycle": {"state": "active"}}
+FUTURE_OBJECT = {
+    "class": FUTURE_CLASS,
+    "classes": [held(FUTURE_CLASS)],
+    "kn_id": ORG,
+    "lifecycle": {"state": "active"},
+}
 
 
 def _package(
@@ -115,7 +120,7 @@ def test_a_newer_minor_gets_the_other_checks(
 
 
 def test_an_object_of_an_unknown_class_is_listed_once() -> None:
-    with pytest.raises(InterchangeError, match="list each object once"):
+    with pytest.raises(InterchangeError, match="list each object once for each class"):
         verify_bytes(_package(future=(FUTURE_OBJECT, FUTURE_OBJECT)), CONTRACT)
 
 

@@ -37,6 +37,12 @@ PROSE = {
     },
     "evidence.review_decisions.event_json": {"/reason"},
     "identity.lifecycle_events.event_json": {
+        "/payload/blanks/citation/origin_uri",
+        "/payload/blanks/fields/*/locator",
+        "/payload/blanks/fields/*/original_unit",
+        "/payload/blanks/fields/*/original_value",
+        "/payload/blanks/origin_uri",
+        "/payload/blanks/rights",
         "/payload/candidates/*/features/*/comparator",
         "/payload/candidates/*/features/*/outcome",
         "/payload/normalizer",

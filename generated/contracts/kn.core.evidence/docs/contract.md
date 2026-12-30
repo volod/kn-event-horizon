@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15`
+Digest: `eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c`
 
 Storage schema: `evidence`
 
@@ -12,7 +12,7 @@ Weak, non-unique alias identifiers of objects.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| alias_id | evidence.aliases.alias_id | string | True | True | SHA-256 of the object, text, language and claim |
+| alias_id | evidence.aliases.alias_id | string | True | True | Key derived from the object, text, language and claim |
 | kn_id | evidence.aliases.kn_id | string | True | False | Object the alias weakly identifies |
 | alias | evidence.aliases.alias | string | True | False | Alias text exactly as stated |
 | language | evidence.aliases.language | string | True | False | BCP-47 tag of the alias; und when unknown |
@@ -27,8 +27,8 @@ Bitemporal projection of selected claims and unresolved fields.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| fact_version_id | evidence.canonical_facts.fact_version_id | string | True | True | SHA-256 of the fact key, selection content and knowledge start |
-| fact_key | evidence.canonical_facts.fact_key | string | True | False | SHA-256 of object, field, conditions and audience |
+| fact_version_id | evidence.canonical_facts.fact_version_id | string | True | True | Key derived from the fact key, selection content and knowledge start |
+| fact_key | evidence.canonical_facts.fact_key | string | True | False | Key derived from object, field, conditions and audience |
 | kn_id | evidence.canonical_facts.kn_id | string | True | False | Object of the fact; a survivor after merges |
 | field_id | evidence.canonical_facts.field_id | string | True | False | Stable contract field ID |
 | conditions_json | evidence.canonical_facts.conditions_json | string | True | False | Canonical JSON condition set; {} when unconditioned |
@@ -57,7 +57,7 @@ Re-observations of unchanged claim values.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| confirmation_id | evidence.claim_confirmations.confirmation_id | string | True | True | SHA-256 of the claim key, source version and fetch |
+| confirmation_id | evidence.claim_confirmations.confirmation_id | string | True | True | Key derived from the claim key, source version and fetch |
 | claim_key | evidence.claim_confirmations.claim_key | string | True | False | Unchanged claim that was observed again |
 | source_version_id | evidence.claim_confirmations.source_version_id | string | True | False | Source record version that repeated the value |
 | evidence_id | evidence.claim_confirmations.evidence_id | string | True | False | Evidence of the re-observation |
@@ -74,6 +74,7 @@ Claim identities and durable evidence withdrawal status, even after raw replay o
 | claim_key | evidence.claim_evidence_status.claim_key | string | True | True | Stable claim key, including claims whose payload cannot be rebuilt |
 | record_id | evidence.claim_evidence_status.record_id | string | True | False | Source record identity |
 | source_version_id | evidence.claim_evidence_status.source_version_id | string | True | False | Source record version that made the claim |
+| change_set_id | evidence.claim_evidence_status.change_set_id | string | False | False | Identity change set that produced the claim, when tracked |
 | field_id | evidence.claim_evidence_status.field_id | string | True | False | Stable field identifier |
 | source_item_key | evidence.claim_evidence_status.source_item_key | string | False | False | Set member identity when the claim describes a set item |
 | archive_record_id | evidence.claim_evidence_status.archive_record_id | string | False | False | Withdrawn archive record ID when evidence is tombstoned |
@@ -86,10 +87,10 @@ Immutable claims about KN objects with claim-level provenance.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| claim_key | evidence.claims.claim_key | string | True | True | Deterministic SHA-256 of the claim content and its evidence |
+| claim_key | evidence.claims.claim_key | string | True | True | Key derived from the claim content and its evidence |
 | kn_id | evidence.claims.kn_id | string | True | False | KN ID of the object the claim is about |
 | field_id | evidence.claims.field_id | string | True | False | Stable contract field ID the claim states |
-| source_item_key | evidence.claims.source_item_key | string | False | False | Stable SHA-256 key of a tracked set member, null for scalar claims |
+| source_item_key | evidence.claims.source_item_key | string | False | False | Stable key of a tracked set member, null for scalar claims |
 | conditions_json | evidence.claims.conditions_json | string | True | False | Canonical JSON object of conditions; {} when unconditioned |
 | source_id | evidence.claims.source_id | string | True | False | Qualified source catalogue ID |
 | record_id | evidence.claims.record_id | string | True | False | Identity source record that stated the value |
@@ -97,6 +98,7 @@ Immutable claims about KN objects with claim-level provenance.
 | change_set_id | evidence.claims.change_set_id | string | False | False | Identity change set that produced the claim, when tracked |
 | change_kind | evidence.claims.change_kind | string | True | False | Change that produced the claim |
 | supersedes | evidence.claims.supersedes | string | False | False | Earlier claim of the same record and field |
+| precedes | evidence.claims.precedes | string | False | False | Newer claim that this claim comes before, because it arrived after it |
 | revision_kind | evidence.claims.revision_kind | string | False | False | Whether a successor corrects its predecessor or schedules a later change; null means correction |
 | decision_ref | evidence.claims.decision_ref | string | False | False | Review decision that produced an owner-entered claim |
 | evidence_id | evidence.claims.evidence_id | string | True | False | Evidence that carries the full provenance |
@@ -136,7 +138,7 @@ Fetch-level provenance of claims: origin, locator, rights and digests.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| evidence_id | evidence.evidence_records.evidence_id | string | True | True | SHA-256 of the canonical provenance content |
+| evidence_id | evidence.evidence_records.evidence_id | string | True | True | Key derived from the canonical provenance content |
 | source_id | evidence.evidence_records.source_id | string | True | False | Qualified source catalogue ID |
 | fetch_id | evidence.evidence_records.fetch_id | string | True | False | Fetch run that retrieved the bytes |
 | archive_record_id | evidence.evidence_records.archive_record_id | string | False | False | Raw archive record; null only for review decisions and curated entries |
@@ -159,8 +161,8 @@ Typed relations between objects with no active duplicates.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| assertion_id | evidence.relation_assertions.assertion_id | string | True | True | SHA-256 of the relation key and the claim that opened it |
-| relation_key | evidence.relation_assertions.relation_key | string | True | False | SHA-256 of subject, type, object, qualifiers and validity |
+| assertion_id | evidence.relation_assertions.assertion_id | string | True | True | Key derived from the relation key and the claim that opened it |
+| relation_key | evidence.relation_assertions.relation_key | string | True | False | Key derived from subject, type, object, qualifiers and validity |
 | subject_kn_id | evidence.relation_assertions.subject_kn_id | string | True | False | Subject object |
 | relation_type | evidence.relation_assertions.relation_type | string | True | False | Ontology relation type ID |
 | object_kn_id | evidence.relation_assertions.object_kn_id | string | True | False | Object at the other endpoint |
@@ -210,7 +212,7 @@ Candidates, conflicts and quarantine awaiting human review.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| item_id | evidence.review_items.item_id | string | True | True | SHA-256 of the kind, subject and sorted candidates |
+| item_id | evidence.review_items.item_id | string | True | True | Key derived from the kind, subject and sorted candidates |
 | kind | evidence.review_items.kind | string | True | False | Registered review item kind |
 | kn_id | evidence.review_items.kn_id | string | False | False | Object under review, when the item has one |
 | field_id | evidence.review_items.field_id | string | False | False | Field under review, when the item has one |
@@ -226,7 +228,7 @@ Explained outcome of each claim evaluated by selection.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| outcome_id | evidence.selection_outcomes.outcome_id | string | True | True | SHA-256 of the fact version and evaluated claim |
+| outcome_id | evidence.selection_outcomes.outcome_id | string | True | True | Key derived from the fact version and evaluated claim |
 | fact_key | evidence.selection_outcomes.fact_key | string | True | False | Fact whose selection evaluated the claim |
 | claim_key | evidence.selection_outcomes.claim_key | string | True | False | Evaluated claim |
 | fact_version_id | evidence.selection_outcomes.fact_version_id | string | True | False | Fact version current after the evaluation |
@@ -241,7 +243,7 @@ Derived translations of text claims; originals stay unchanged.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| translation_id | evidence.text_translations.translation_id | string | True | True | SHA-256 of the claim, language, text and provenance |
+| translation_id | evidence.text_translations.translation_id | string | True | True | Key derived from the claim, language, text and provenance |
 | claim_key | evidence.text_translations.claim_key | string | True | False | Text claim whose original stays unchanged |
 | language | evidence.text_translations.language | string | True | False | BCP-47 tag of the translation |
 | text | evidence.text_translations.text | string | True | False | Derived translated text |

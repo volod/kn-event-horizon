@@ -23,15 +23,16 @@ from kn.engine.outcomes import Metrics, RunFailure, Status
 from kn.engine.profile import MappingProfile
 from kn.engine.quality.report import BatchStop, QualityReport
 from kn.engine.snapshot_state import (
-    archive_time,
     batch_applied,
     batch_key,
     checkpoint_batch,
     left_records_out,
     register_batch,
+    replays_older,
 )
 from kn.identity.journal import Journal
 from kn.identity.matching.former import reopened
+from kn.identity.state import State
 from kn.identity.store import lock as identity_lock
 
 
@@ -43,6 +44,8 @@ class SnapshotRun:
     profile: MappingProfile
     adapter: Adapter
     attempt: Attempt
+    # Whether the identity journal cites the batch, so that a rebuild loads it again.
+    journaled: bool = False
 
 
 class ReplayProfile(MappingProfile, AttemptProfile, Protocol):
@@ -60,6 +63,8 @@ def restore_snapshot(
     profile: ReplayProfile,
     contracts: Sequence[Contract],
     read: Callable[[Adapter], ArchivedPages],
+    *,
+    journaled: bool,
 ) -> None:
     adapter = load_adapter(profile.entry_point)
     key = capture.batch
@@ -67,7 +72,7 @@ def restore_snapshot(
         connection, profile, capture.code_sha256, key.run_id, restored_at=capture.fetched_at
     )
     checkpoint = latest_checkpoint(connection, attempt.stream)
-    run = SnapshotRun(connection, data_dir, archive, profile, adapter, attempt)
+    run = SnapshotRun(connection, data_dir, archive, profile, adapter, attempt, journaled)
     run_snapshot(run, key, checkpoint, contracts, lambda _: read(adapter))
 
 
@@ -100,7 +105,9 @@ def run_snapshot(
                 raise
             report = batch.report
             journal = Journal(run.data_dir)
-            loaded = load_records(connection, journal, batch.groups, contracts, restoring=restoring)
+            loaded = load_records(
+                connection, journal, run.archive, batch.groups, contracts, restoring=restoring
+            )
             _report_left_out(report, loaded.left_out)
             metrics.record_count = batch.records - len(loaded.left_out)
             metrics.quarantine_count = len(report.quarantined)
@@ -197,9 +204,8 @@ def _skip_status(
         and not _completes(run, archived, checkpoint)
     ):
         return "not_modified"
-    if attempt.mode == "replay" and archived.fetched_at < archive_time(run.archive, key, previous):
-        return "skipped"
-    return None
+    older = replays_older(run.archive, attempt, key, archived.fetched_at, previous)
+    return "skipped" if older else None
 
 
 def _repeats_last(
@@ -213,16 +219,30 @@ def _repeats_last(
     return last == key and _completes(run, archived, checkpoint)
 
 
+def holds_reopened(run: SnapshotRun, archived: ArchivedPages, state: State) -> bool:
+    """Whether the pages state a record that its restored object takes again.
+
+    A record that the source has dropped waits for its return, and the pages need no second load.
+    """
+    waiting = reopened(state, run.attempt.stream.source_id)
+    if not waiting:
+        return False
+    batch = map_pages(run.profile, run.adapter.parse, archived.pages, archived.failure)
+    return any(item.observation.record in waiting for _, items in batch.groups for item in items)
+
+
 def _completes(run: SnapshotRun, archived: ArchivedPages, checkpoint: RowMapping) -> bool:
     """Whether an unchanged page still has a record to load, which the last batch left out.
 
     Its object was restored since. The journal names the captures of such a load, so a rebuild
     repeats it, and a load that stopped is completed.
     """
+    if run.attempt.restoring:
+        return run.journaled
     if not left_records_out(run.connection, run.attempt, checkpoint):
         return False
     state = Journal(run.data_dir).state()
-    if not run.attempt.restoring and reopened(state, run.attempt.stream.source_id):
+    if holds_reopened(run, archived, state):
         return True
     captures = {page.capture.record_id for page in archived.pages}
     return not batch_applied(run.connection, run.attempt.stream, archived.first.batch) and any(

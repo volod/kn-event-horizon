@@ -64,7 +64,7 @@ def curated_operation(
 
 
 def replay_curated(
-    connection: Connection, data_dir: Path, archive: Archive, recipe: Metadata
+    connection: Connection, data_dir: Path, archive: Archive, recipe: Metadata, *, journaled: bool
 ) -> None:
     """Restore one curated batch using its recipe and retained observation files."""
     contracts = deployed_contracts()
@@ -84,4 +84,5 @@ def replay_curated(
         lambda _: read_snapshot(
             archive, recipe.batch, profile, code_digest=recipe.code_sha256, restoring=True
         ),
+        journaled=journaled,
     )

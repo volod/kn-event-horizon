@@ -60,10 +60,19 @@ def batch_key(source: str, row: RowMapping) -> BatchKey:
     )
 
 
-def archive_time(archive: Archive, key: BatchKey, previous: RowMapping) -> datetime:
+def replays_older(
+    archive: Archive, attempt: Attempt, key: BatchKey, fetched_at: datetime, previous: RowMapping
+) -> bool:
+    """Whether an operator replays a batch that is older than the last loaded one.
+
+    It would replace newer records. A rebuild replays the batches in the order of their loads, and
+    a clock that was set back makes the later load look older.
+    """
+    if attempt.mode != "replay" or attempt.restoring:
+        return False
     prior = batch_key(key.source_id, previous)
     try:
-        return archive.batch(prior).last_capture_at
+        return fetched_at < archive.batch(prior).last_capture_at
     except (ArchiveError, OSError):
         raise RunFailure("integrity_lost") from None
 

@@ -64,7 +64,7 @@ def test_cli_after_database_drop_preserves_complete_identity_projection(
             finally:
                 engine.dispose()
     assert snapshots[0] == snapshots[1] == snapshots[2]
-    assert len(journal.read()) == 20
+    assert len(journal.read()) == 21
 
 
 def test_concurrent_sql_writers_mint_once_and_reject_unsupported_isolation(

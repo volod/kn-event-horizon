@@ -1,6 +1,6 @@
 """Read-only lineage of an object or field: identity history, records, claims and the fact.
 
-A lookup by a merged, split or reclassified ID shows the lineage of its terminal successors. The
+A lookup by a merged or split ID shows the lineage of its terminal successors. The
 view covers those successors and every object that redirects to them, so a merged ID shows its
 survivor's lineage with the merge event. A claim about a split object belongs to the successor
 that now holds its source record. Identity rows carry no rights statement, so an audience that
@@ -15,9 +15,10 @@ from kn.evidence.lineage import EvidenceRows, Row, View, evidence_view, gap
 from kn.evidence.ranking import Audience
 from kn.identity.claim_placement import claim_successor
 from kn.identity.events import Event
+from kn.identity.issuers import identifier_key
 from kn.identity.lineage_records import records
 from kn.identity.model import Attribute, Identifier, Link, Match, uuid7
-from kn.identity.queries import participants
+from kn.identity.queries import class_rows, participants
 from kn.identity.state import Holding, State
 from kn.keys.forms import KeyFormError
 from kn.keys.typed import KN_ID_FORM
@@ -39,7 +40,8 @@ def target(state: State, reference: str) -> str:
         holding.kn_id
         for index, character in enumerate(reference)
         if character == QUALIFIER
-        for holding in state.identifiers(reference[:index], reference[index + 1 :])
+        if (key := identifier_key(reference[:index], reference[index + 1 :])) is not None
+        for holding in state.identifiers(*key)
     }
     if len(owners) != 1:
         problem = "names several objects; use a KN ID" if owners else "is unknown"
@@ -176,7 +178,7 @@ def _object(state: State, kn_id: str) -> dict[str, Any]:
     item = state.objects[kn_id]
     return {
         "kn_id": kn_id,
-        "entity_class": item.entity_class,
+        "entity_classes": class_rows(state, kn_id),
         "state": item.state,
         "anchor": {**item.anchor.model_dump(mode="json"), "record_id": item.anchor.record_id},
         "mint_event": item.mint_event,
@@ -262,8 +264,15 @@ def _claim_gaps(state: State, claims: list[dict[str, Any]]) -> Iterator[dict[str
         if version is None or version.record.record_id != row["record_id"]:
             yield gap("claim_version_missing", key)
         change_set = row["change_set_id"]
-        if change_set is not None and (
-            state.changes.get(change_set) is None
-            or state.changes[change_set].version_id != row["source_version_id"]
-        ):
+        if change_set is not None and not _made_by(state, change_set, row["source_version_id"]):
             yield gap("claim_change_set_missing", key)
+
+
+def _made_by(state: State, change_set_id: str, version_id: str) -> bool:
+    """Whether a change set claims for a version: its own, or one that states its reading again."""
+    made = state.changes.get(change_set_id)
+    if made is None:
+        return False
+    again = {key for item in made.changes for key in item.restated_by}
+    stating = {state.seen[key].version_id if key in state.seen else key for key in again}
+    return version_id in {made.version_id, *stating}

@@ -60,24 +60,6 @@ def started(
     return _intent_for(journal, intent_row(catalog, provenance, write).operation) is not None
 
 
-def recover(
-    journal: Journal, catalog: InterchangeContract, counterpart: Counterpart
-) -> tuple[Receipt, ...]:
-    """Finish every intent that has no receipt. Each one is read, not sent again."""
-    finished = []
-    for intent in _intents(journal):
-        if _receipt_for(journal, intent.operation) is not None:
-            continue
-        finished.append(_finish(journal, catalog, counterpart, intent))
-    if finished:
-        logger.info(
-            "recovered exchange ledger counterpart=%s receipts=%s",
-            journal.counterpart_id,
-            len(finished),
-        )
-    return tuple(finished)
-
-
 def _begin(journal: Journal, intent: Intent) -> int:
     """Store the plan and intent. Zero means another session stored them first."""
     plan = plan_row(intent)

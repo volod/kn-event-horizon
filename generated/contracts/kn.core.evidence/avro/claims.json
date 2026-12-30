@@ -188,6 +188,33 @@
     {
       "default": null,
       "kn.extensions": {
+        "fieldId": "evidence.claims.precedes",
+        "foreignKey": {
+          "fields": [
+            "precedes"
+          ],
+          "table": "claim_evidence_status",
+          "targetFields": [
+            "claim_key"
+          ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
+        }
+      },
+      "kn.fieldId": "evidence.claims.precedes",
+      "name": "precedes",
+      "type": [
+        "null",
+        "kn.key.claim"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
         "enum": [
           "correction",
           "scheduled"
@@ -682,7 +709,7 @@
       }
     }
   ],
-  "kn.contractDigest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
+  "kn.contractDigest": "eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {
@@ -710,6 +737,7 @@
         "evidence.claims.change_set_id",
         "evidence.claims.change_kind",
         "evidence.claims.supersedes",
+        "evidence.claims.precedes",
         "evidence.claims.revision_kind",
         "evidence.claims.decision_ref",
         "evidence.claims.evidence_id",
@@ -772,6 +800,14 @@
         ],
         "method": "btree",
         "name": "claims_supersedes_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "precedes"
+        ],
+        "method": "btree",
+        "name": "claims_precedes_idx",
         "unique": false
       },
       {

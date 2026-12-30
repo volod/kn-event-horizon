@@ -34,16 +34,19 @@ keeps one view of evidence per record. Tests compare both schemas with their Pyt
 Partial-update tracking appends a version and its change set, or a `record_seen` sighting of an
 already recorded version in a later fetch. Each field change's hashes must agree with its class:
 `added` has only a current hash, `changed` and `emptied` have two different hashes, `unchanged`
-has two equal hashes, `removed` has only a previous hash, and `not_stated` has no current hash.
+has two equal hashes, `removed` has only a previous hash, `not_stated` has no current hash, and
+`outdated` has only the current hash of its field. The change set of a late version and a late sighting
+name in `before` the version or sighting that follows them in the declared order. A late change names
+in `restated_by` the newer observations that get a claim of their own after it, because they repeat the
+reading before it or had nothing to empty. A version records its empty scalars and all its sets in
+`blanks`, with the evidence that a claim about them cites.
 A set field hash includes a sorted `items` list of member keys and their reading hashes. An
 explicit empty list records a stated empty set. Changes for individual members carry `item_key`.
 Replay matches current hashes to the version's field or member hashes and requires every stated
 member to be accounted for. Earlier v1 versions and changes omit both set properties and keep
 their hashes.
 
-A forced merge can carry a second authoritative identifier observation in its payload. The
-existing matching identifier must belong to the other active participant and be valid at the
-merge time. Reviewed merge payloads preserve the original v1 representation.
+Every merge, split, reclassification and restoration cites a review decision.
 
 The storage contract declares `kn.identity` on objects and source records and the shared
 `kn.humanVerification` trait on every dataset. Decision references and imported verification text

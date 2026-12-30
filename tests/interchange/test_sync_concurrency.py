@@ -102,10 +102,8 @@ def test_a_second_reader_keeps_the_first_receipt(
     lines = journal.path.read_bytes().splitlines(keepends=True)
     journal.path.write_bytes(b"".join(lines[:-2]))
     later = Shared(('"new"', '"other"'))
-    _interleave(
-        monkeypatch, calls, "receipt_row", lambda: calls.recover(journal, load(ROOT), later)
-    )
-    (receipt,) = second.recover(later)
+    _interleave(monkeypatch, calls, "receipt_row", lambda: first.perform(later, write))
+    receipt = second.perform(later, write)
     stored = [body for kind, body in journal.read() if kind == "receipt"]
     assert len(stored) == 1
     assert stored[0] == receipt

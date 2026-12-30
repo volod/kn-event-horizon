@@ -1,5 +1,6 @@
 """Semantic checks for object, observation and relation records."""
 
+from datetime import datetime
 from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
@@ -12,6 +13,7 @@ from kn.interchange.model import (
     document_name,
 )
 from kn.interchange.values import (
+    instant_problems,
     provenance_problems,
     validity_problems,
     value_problems,
@@ -64,7 +66,8 @@ def _object(
     document: dict[str, Any], spec: ClassSpec, contract: InterchangeContract
 ) -> list[ContractError]:
     found = _lifecycle(document)
-    found.extend(_identifiers(document.get("identifiers", ())))
+    found.extend(_classes(document.get("classes"), spec.id))
+    found.extend(identifier_problems(document.get("identifiers", ())))
     found.extend(_attributes(document.get("identity_attributes", ()), spec, contract))
     return found
 
@@ -92,6 +95,27 @@ def _relation(document: dict[str, Any], spec: ClassSpec) -> list[ContractError]:
     if document.get("source_kn_id") == document.get("target_kn_id"):
         found.append(problem(("target_kn_id",), "reference", "relate two distinct objects"))
     return found
+
+
+def _classes(items: object, class_id: str) -> list[ContractError]:
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        return [problem(("classes",), "reference", "list the classes of the object")]
+    found: list[ContractError] = []
+    if class_id not in {item.get("class") for item in items}:
+        found.append(problem(("classes",), "reference", "include the class of the record"))
+    for index, item in enumerate(items):
+        start, end = item.get("valid_from"), item.get("valid_to")
+        path: Location = ("classes", index)
+        for name, value in (("valid_from", start), ("valid_to", end)):
+            if value is not None:
+                found.extend(instant_problems(value, (*path, name)))
+        if isinstance(start, str) and isinstance(end, str) and not found and _after(start, end):
+            found.append(problem(path, "validity", "end a class after its start"))
+    return found
+
+
+def _after(start: str, end: str) -> bool:
+    return datetime.fromisoformat(start) > datetime.fromisoformat(end)
 
 
 def _lifecycle(document: dict[str, Any]) -> list[ContractError]:
@@ -122,7 +146,7 @@ def _lifecycle(document: dict[str, Any]) -> list[ContractError]:
     return [problem(path, "lifecycle", hint)]
 
 
-def _identifiers(items: object) -> list[ContractError]:
+def identifier_problems(items: object) -> list[ContractError]:
     if not isinstance(items, list):
         return [problem(("identifiers",), "reference", "list identifiers")]
     found: list[ContractError] = []

@@ -21,7 +21,7 @@ from kn.evidence.model import Claim
 from kn.evidence.modes import Plan
 from kn.evidence.planning import planned
 from kn.evidence.policy import Criteria, UpdatePolicy
-from kn.evidence.ranking import EXCLUSION_CRITERIA, Assessed, Context, assess
+from kn.evidence.ranking import EXCLUSION_CRITERIA, Assessed, Context, assess, data_time
 from kn.evidence.records import Record, json_object
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.supersession import eligible, retired
@@ -61,6 +61,8 @@ class Selection:
     explained: tuple[Explained, ...]
     chosen: tuple[Assessed, ...]
     held: Assessed | None
+    # The criteria of the winner without the repeats of its value.
+    stated: Criteria
 
     @property
     def members(self) -> tuple[str, ...]:
@@ -68,15 +70,14 @@ class Selection:
         return tuple(item.key for item in self.chosen)
 
     @property
-    def value_claim(self) -> Claim | None:
-        """The selected claim, or the value a pending review holds back."""
-        return None if self.held is None else self.held.claim
-
-    @property
     def state(self) -> tuple[object, ...]:
-        """What makes a new version; an ignored claim or a new runner-up does not."""
+        """What makes a new version.
+
+        An ignored claim, a new runner-up or a repeat of the selected value does not.
+        """
         changes = {"outcome", "deciding_criterion", "runner_up_criteria_json"}
-        columns = self.fact.columns()
+        stated = self.fact.model_copy(update={"winner_criteria": self.stated})
+        columns = stated.columns()
         kept = sorted((k, str(v)) for k, v in columns.items() if not k.startswith("knowledge"))
         return (
             tuple(item for item in kept if item[0] not in changes),
@@ -198,7 +199,9 @@ def _build(
         Explained(claim_key, _claim_change(result, outcome, policy), criterion, criteria)
         for claim_key, (result, criterion, criteria) in sorted(plan.outcomes.items())
     )
-    return Selection(fact, items, explained, plan.members, held)
+    own_time = data_time(plan.shown.claim, policy, plan.shown.claim.observed_at)
+    stated = plan.shown.criteria.model_copy(update={"data_time": own_time})
+    return Selection(fact, items, explained, plan.members, held, stated)
 
 
 def _precedence(kind: str) -> int:

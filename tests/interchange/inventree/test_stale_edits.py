@@ -16,7 +16,6 @@ from kn.interchange.inventree.export.choose import collect
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import PROBE_REQUESTS, ExportPlan
-from kn.interchange.inventree.export.prepare import _last_values
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.remote import (
     changed_metadata,
@@ -25,6 +24,7 @@ from kn.interchange.inventree.export.remote import (
 )
 from kn.interchange.inventree.export.review import FieldHistory, Verdict
 from kn.interchange.inventree.session import Connection
+from kn.interchange.sync.sent import sent_values
 from tests.interchange.inventree.test_write_export import (
     INSTANCE,
     NAME,
@@ -57,7 +57,9 @@ class Owner:
         rows = _session(self.data).rows()
         owners = _adapter().field_owners(INSTANCE, "owner_private")
         chosen, _ = collect(snapshot, _adapter(), owners, Audience(name="internal"))
-        wanted = changed_metadata(chosen, rows.bindings, _last_values(rows))
+        wanted = changed_metadata(
+            chosen, rows.bindings, sent_values(_session(self.data).journal.read())
+        )
         with Connection(instance(self.data)) as connection:
             listed = counterpart_objects(connection, _adapter())
             remotes = with_metadata(connection, _adapter(), listed, wanted)
@@ -66,7 +68,7 @@ class Owner:
             PROFILE,
             remotes=remotes,
             bindings=rows.bindings,
-            last_writes=_last_values(rows),
+            last_writes=sent_values(_session(self.data).journal.read()),
             history=replace(FieldHistory.of(rows, ()), verdicts=self.verdicts),
         )
 

@@ -263,8 +263,8 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "",
-      "stdout": "usage: kn identity [-h] [--data-dir DATA_DIR]\n                   {show,resolve,history,merge,split,retire,restore,reclassify,calibrate}\n                   ...\n\noptions:\n  -h, --help            show this help message and exit\n  --data-dir DATA_DIR   runtime data directory\n\ncommands:\n  {show,resolve,history,merge,split,retire,restore,reclassify,calibrate}\n    show                show an object's state and current holdings\n    resolve             resolve a KN ID to its terminal IDs\n    history             show identity events and successor history\n    merge               merge into another active object of the same class\n    split               assign current holdings to two or more successors\n    retire              retire an active object and close its links\n    restore             restore a retired object without a successor\n    reclassify          retire the object and mint a successor of a different\n                        class\n    calibrate           measure match profiles on held-out authorized samples\n"
+      "stdout": "usage: kn identity [-h] [--data-dir DATA_DIR]\n                   {show,resolve,history,merge,split,retire,restore,reclassify,calibrate}\n                   ...\n\noptions:\n  -h, --help            show this help message and exit\n  --data-dir DATA_DIR   runtime data directory\n\ncommands:\n  {show,resolve,history,merge,split,retire,restore,reclassify,calibrate}\n    show                show an object's state and current holdings\n    resolve             resolve a KN ID to its terminal IDs\n    history             show identity events and successor history\n    merge               merge into another active object without a disjoint\n                        class\n    split               assign current holdings to two or more successors\n    retire              retire an active object and close its links\n    restore             restore a retired object without a successor\n    reclassify          add an entity class to an object, end one, or both\n    calibrate           measure match profiles on held-out authorized samples\n",
+      "stderr": ""
     },
     "id": "identity-help"
   },
@@ -315,8 +315,8 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "",
-      "stdout": "usage: kn identity merge [-h] --request-id REQUEST_ID --performed-at\n                         PERFORMED_AT --reason REASON --evidence EVIDENCE\n                         KN_ID survivor\n\nmerge into another active object of the same class\n\narguments:\n  KN_ID                 canonical kn: UUIDv7\n  survivor              KN ID of the surviving object\n\noptions:\n  -h, --help            show this help message and exit\n  --request-id REQUEST_ID\n                        unique review request ID, reused on retry\n  --performed-at PERFORMED_AT\n                        review time in ISO 8601 with an explicit UTC offset\n  --reason REASON       reason for the identity change\n  --evidence EVIDENCE   reference to supporting evidence\n"
+      "stdout": "usage: kn identity merge [-h] --request-id REQUEST_ID --performed-at\n                         PERFORMED_AT --reason REASON --evidence EVIDENCE\n                         KN_ID survivor\n\nmerge into another active object without a disjoint class\n\narguments:\n  KN_ID                 canonical kn: UUIDv7\n  survivor              KN ID of the surviving object\n\noptions:\n  -h, --help            show this help message and exit\n  --request-id REQUEST_ID\n                        unique review request ID, reused on retry\n  --performed-at PERFORMED_AT\n                        review time in ISO 8601 with an explicit UTC offset\n  --reason REASON       reason for the identity change\n  --evidence EVIDENCE   reference to supporting evidence\n",
+      "stderr": ""
     },
     "id": "identity-merge-help"
   },
@@ -367,8 +367,8 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "",
-      "stdout": "usage: kn identity reclassify [-h] --request-id REQUEST_ID --performed-at\n                              PERFORMED_AT --reason REASON --evidence EVIDENCE\n                              --anchor-source ANCHOR_SOURCE --anchor-key\n                              ANCHOR_KEY\n                              KN_ID entity_class\n\nretire the object and mint a successor of a different class\n\narguments:\n  KN_ID                 canonical kn: UUIDv7\n  entity_class          entity class of the new successor\n\noptions:\n  -h, --help            show this help message and exit\n  --request-id REQUEST_ID\n                        unique review request ID, reused on retry\n  --performed-at PERFORMED_AT\n                        review time in ISO 8601 with an explicit UTC offset\n  --reason REASON       reason for the identity change\n  --evidence EVIDENCE   reference to supporting evidence\n  --anchor-source ANCHOR_SOURCE\n                        source of the new anchoring record\n  --anchor-key ANCHOR_KEY\n                        native key of the new anchoring record\n"
+      "stdout": "usage: kn identity reclassify [-h] --request-id REQUEST_ID --performed-at\n                              PERFORMED_AT --reason REASON --evidence EVIDENCE\n                              [--add CLASS] [--end CLASS]\n                              KN_ID\n\nadd an entity class to an object, end one, or both\n\narguments:\n  KN_ID                 canonical kn: UUIDv7\n\noptions:\n  -h, --help            show this help message and exit\n  --request-id REQUEST_ID\n                        unique review request ID, reused on retry\n  --performed-at PERFORMED_AT\n                        review time in ISO 8601 with an explicit UTC offset\n  --reason REASON       reason for the identity change\n  --evidence EVIDENCE   reference to supporting evidence\n  --add CLASS           entity class that the object gets\n  --end CLASS           entity class that ends for the object; it cannot be\n                        its last one\n",
+      "stderr": ""
     },
     "id": "identity-reclassify-help"
   },

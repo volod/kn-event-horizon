@@ -9,11 +9,10 @@ acceptance evidence.
 - Open work includes [bilingual acceptance](../plan.md#bilingual-acceptance-suite) and the
   [model baseline](../plan.md#development-model-baseline). Their records describe earlier runs. Use
   the plan for current prerequisites.
-- Keep accepted members until their group audit closes. The
-  [compact keys audit](../plan.md#compact-keys-implementation-audit) needs the planned tasks from
-  0129 through 0164, including the documentation checks, and the key study in 0124. The group
-  started after revision `090f003`. Records 0152 and 0159 explain changes to task scope and review
-  requirements.
+- Keep accepted members until their group audit closes. The audit of the compact keys closed with
+  [record 0187](0187-data-contracts-compact-keys-implementation-audit.md). Its members from 0129 through
+  0164 and the key study in 0124 stay until someone prunes them by the rules below. The group started
+  after revision `090f003`. Records 0152 and 0159 explain changes to task scope and review requirements.
 - Older records remain where an approval, source dossier, data file, research decision or future
   acceptance check relies on their evidence.
 
@@ -122,5 +121,13 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0180 | `identity-change-effects` | [Identity change effects](0180-object-identity-identity-change-effects.md) |
 | 0181 | `retired-record-loads` | [Retired record loads](0181-ingestion-engine-retired-record-loads.md) |
 | 0182 | Direct request | [Object classes and classifications](0182-adhoc-object-classes-and-classifications.md) |
+| 0183 | `public-identifier-spellings` | [Public identifier spellings](0183-object-identity-public-identifier-spellings.md) |
+| 0184 | `natural-key-export` | [Natural key export](0184-data-interchange-natural-key-export.md) |
+| 0185 | `object-entity-classes` | [Object entity classes](0185-object-identity-object-entity-classes.md) |
+| 0186 | `identity-effects-implementation-audit` | [Identity effects implementation audit](0186-object-identity-identity-effects-implementation-audit.md) |
+| 0187 | `compact-keys-implementation-audit` | [Compact keys implementation audit](0187-data-contracts-compact-keys-implementation-audit.md) |
+| 0188 | `late-version-claims` | [Late version claims](0188-object-identity-late-version-claims.md) |
+| 0189 | `declared-order-results` | [Declared order results](0189-object-identity-declared-order-results.md) |
+| 0190 | `late-middle-versions` | [Late middle versions](0190-object-identity-late-middle-versions.md) |
 
-Next unused sequence is `0183`.
+Next unused sequence is `0191`.

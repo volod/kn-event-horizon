@@ -84,6 +84,24 @@
         }
       ]
     },
+    "change_set_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.claim_evidence_status.change_set_id",
+            "key": {
+              "role": "event_identity",
+              "unlinked": "other_contract"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "claim_key": {
       "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
@@ -199,6 +217,7 @@
         "evidence.claim_evidence_status.claim_key",
         "evidence.claim_evidence_status.record_id",
         "evidence.claim_evidence_status.source_version_id",
+        "evidence.claim_evidence_status.change_set_id",
         "evidence.claim_evidence_status.field_id",
         "evidence.claim_evidence_status.source_item_key",
         "evidence.claim_evidence_status.archive_record_id",

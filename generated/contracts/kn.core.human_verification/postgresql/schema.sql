@@ -24,7 +24,7 @@ COMMENT ON COLUMN evidence.human_verification_decisions.decision_id IS 'Determin
 
 COMMENT ON COLUMN evidence.human_verification_decisions.target_id IS 'SHA-256 of the exact typed target including scope, version and purpose';
 
-COMMENT ON COLUMN evidence.human_verification_decisions.request_key IS 'SHA-256 of authenticated reviewer and client request ID';
+COMMENT ON COLUMN evidence.human_verification_decisions.request_key IS 'Key derived from authenticated reviewer and client request ID';
 
 COMMENT ON COLUMN evidence.human_verification_decisions.reviewer IS 'Authenticated authorized human principal reference';
 

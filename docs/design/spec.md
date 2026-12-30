@@ -359,7 +359,8 @@ These rules bind every capability and every domain.
    constellation, service, contract, filing, document, manufacturer part, orderable variant, and
    supplier offer are different classes. Identifiers are qualified strings (namespace plus native
    ID). Resolution uses an exact authoritative key first, then an existing source-qualified link,
-   then a scored match over the class's declared identity attributes, then an alias candidate.
+   then a scored match over the class's declared identity attributes. An alias is only one more value
+   to find candidates by.
    Ambiguous matches go to review. Nothing merges by name alone. Split and merge history is kept.
 2. **Relations stay distinct.** Legal ownership, operation, service provision and access,
    registration, launch event versus vehicle versus provider, program membership, partnership
@@ -836,9 +837,9 @@ are claims with evidence, not identity states. The identity states are:
 | `split` | `split` into two or more active objects | Terminal; each link and claim moves to exactly one successor; a lookup by the old ID returns the successors for review |
 | `retired` | `retired` (created in error, or the source asserts non-existence) | Still resolvable; no new links without `restored` |
 
-Merges, splits, and restorations are review decisions, except a merge forced by two objects sharing
-one authoritative identifier. Redirect chains resolve in one step. KN IDs are never reused or derived
-from labels.
+Merges, splits, reclassifications, and restorations are review decisions. Two objects that share one
+authoritative identifier go to review too. Redirect chains resolve in one step. KN IDs are never
+reused or derived from labels.
 
 **Entity classes.** An object has one or more entity classes, without a limit on their number. They
 are a one-to-many relation of the object: each row holds the class, the source record that states it,
@@ -882,15 +883,15 @@ redirect to the same successors, and the objects that name one of them.
 | Dependent | Merge | Split | Reclassification | Retirement and restoration |
 | --- | --- | --- | --- | --- |
 | Entity classes and classifications | The survivor has those of both, each once | Each successor gets those that its links state | The class is added or ended. Classifications are unchanged | Unchanged |
-| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names | Unchanged | Unchanged |
+| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names. Without one, the latest link that names a successor decides, also after it has ended. A link that ended before the split does not count | Unchanged | Unchanged |
 | Facts and selection outcomes | Selected again for the survivor from the claims of both | Selected again for each successor | Unchanged. The facts of an ended class stay readable as history | Unchanged. The facts of a retired object stay readable |
 | Values that name the object | Read as the survivor, and the facts that hold them are selected again | Name the split object, because nothing says which successor is meant | Unchanged | Unchanged |
 | Record links, identifiers and attributes | Move to the survivor | Each moves to its assigned successor | Unchanged | Retirement closes the links. A restoration does not open them again |
-| Later records of a source | Load for the survivor | Load for the successor that got the link of the record. Without a link a person chooses the successor | Load for the object. A class that the object lacks is added | The record of a retired object stays out of the load, which reports it, and the other records load. After the restoration the next load links the record again, also from an unchanged page |
+| Later records of a source | Load for the survivor | Load for the successor that got the link of the record. Without a link a person chooses the successor, which then also gets the earlier claims of the record | Load for the object. A class that the object lacks is added | The record of a retired object stays out of the load, which reports it, and the other records load. After the restoration the next load links the record again, also from an unchanged page |
 | Unanswered review items of a selection | Replaced by those of the survivor | Replaced by those of the successors | Unchanged | Unchanged |
 | Decisions between claims | Stay in force, because they name claims and those do not change. The item that a decision answered stays with it. A name that nobody compared opens a new item | As for a merge | Unchanged | Unchanged |
 | InvenTree bindings | An unbound survivor takes them over. When both objects are bound, the binding of the merged object is `redirected` and one `duplicate_binding` conflict names both counterpart objects | Move to the successor that holds the imported record. Without one, the binding closes with a `review` conflict | Stay with the object. The binding of a resource whose class ended closes with a `review` conflict, and opens again when a record states the class | Unchanged, so a restored object keeps its counterpart |
-| Open conflicts of an exchange | Keep their item. A decision still applies to the counterpart value | As for a merge | Unchanged | Unchanged |
+| Open conflicts of an exchange | Keep their item, and the next plan opens no second one about the same values. A decision still applies to the counterpart value | As for a merge | Unchanged | Unchanged |
 | Export plans | A plan made before the change is refused. A new plan writes nothing about an object with an open conflict of its binding | As for a merge | A plan made before the change is refused, because the class selects the resources | A new plan leaves out a retired object, and a stored plan that names it is refused |
 | Package export | Each object keeps the claims that were recorded about it. The merged object states its state and the survivor | As for a merge, with every successor | The object states each of its classes with its validity | States the current state |
 
@@ -917,8 +918,9 @@ order:
    others by the declared margin, and the profile is `calibrated`. A probability between the
    thresholds, or two close candidates, opens a review item. A lower probability mints a new
    object.
-4. Alias candidates without a discriminating attribute never link automatically. An alias of a retired
-   object keeps the record out and never mints.
+
+An alias or a brand is a value that finds candidates for a score. It never links by itself, and no
+source names a KN ID as an alias.
 
 Profile validation rejects a profile whose link threshold can be reached by name or description
 similarity alone. Until a class's profile passes calibration, every scored match goes to review.
@@ -940,13 +942,23 @@ compares every field with the record's previous version:
 | `unchanged` | Confirmation of the existing claim with the new observed time; no new claim |
 | `emptied` | New claim with missing reason `source_empty`; it changes the object only as its update policy allows |
 | `not_stated` | No effect |
+| `outdated` | No effect: the version arrived late, and its value cannot be placed before a newer one |
 
 Each record has a `last_seen` time. A record that stops appearing keeps its claims. Those claims
 stop being confirmed and age against each field's freshness threshold, and the object is never
-deleted. An older version that arrives after a newer one is stored as history and does not become
-current. It gives a claim only for a field that no newer version of the record states or empties, so
-the values of an object do not depend on the arrival order. A fragment that carries only a weak key,
-such as a price break with a SKU, resolves through its record's existing link or its parent record.
+deleted. An older version that arrives after a newer one gets the claims that it has in an arrival in
+order, at the same place between its neighbors, so the values of an object do not depend on the arrival
+order at any valid time. The older version does not become current for a field that a newer one states.
+A late version that states the same value as a neighbor confirms the claim of that value. When newer
+versions repeated the value before the late one, or left a field or set member empty that had no value
+before, they state their reading again after the late claim, each with its own evidence. The identity
+journal keeps the evidence of each empty statement for this. Only two cases leave a late value without
+a claim: a late set before a newer version that states the field as one value, and a field whose repeated
+value lost its evidence in a withdrawal. Where the source names no version, a page that is seen again
+holds at that later time too, and a late page between the two does not become current.
+
+A fragment that carries only a weak key, such as a price break with a SKU, resolves through its
+record's existing link or its parent record.
 Weak keys alone never drive scored matching. Each change set records its record version, fetch ID,
 archive record ID, and code digest. The change set decides which claims exist. The
 [update policy](#update-policy) decides the object's current value for each field.
@@ -980,7 +992,8 @@ Evaluation:
   ended class loads. Every order of arrival gives the same classes, and a new class or classification
   needs only a vocabulary row.
 - Partial-update fixtures cover a price-only record, an emptied field, a field a record omits, a
-  record that stops appearing, an identical re-delivery, and an out-of-order version.
+  record that stops appearing, an identical re-delivery, and three partial versions in every order of
+  arrival, also with an emptied field and a merged object.
 - A match record reproduces its score and probability from its stored features and profile.
 - Each calibrated class has a report with precision and recall at both thresholds.
 
@@ -1057,6 +1070,11 @@ target becomes unavailable. Keep immutable segments within a common retention an
 Purge a segment or blob only when no retained capture still depends on it. Reindex must distinguish
 a tombstoned removal from lost or corrupt evidence.
 
+A withdrawal covers its own capture, or the source while a source rule is in force. The same content
+in a new permitted capture is new evidence with its own keys. Purged content is the exception: it stays
+out, and each run reports it, until a rule of the reviewed retention policy readmits its purge scope
+from a stated date.
+
 #### Scale and evaluation
 
 The initial archive is local filesystem storage. Parquet is the initial metadata projection.
@@ -1093,8 +1111,11 @@ links come from the [identity registry](#object-identity), and every claim refer
 
 - alias (language and normalized key; not unique), as a weak identifier of an object;
 - claim: immutable, holding the [integrity-rule](#knowledge-integrity-rules) fields plus
-  `supersedes`, the source record version, and the change kind that produced it;
-- claim confirmation: a re-observation of an unchanged value, with its observed time and fetch ID;
+  `supersedes`, the claim that a late value `precedes`, the source record version, and the change
+  kind that produced it;
+- claim confirmation: a re-observation of an unchanged value, with its observed time and fetch ID.
+  Where the newest observation wins, a claim ranks by its newest confirmation. Where the first value
+  holds, it ranks by its first observation, so a repeat changes nothing;
 - evidence: fetch ID, origin URI, fetch time, locator (JSON pointer, row, page, or offset), excerpt
   only when licensed, rights, and code and contract digests;
 - relation assertion: subject, relation type, object, qualifiers, validity interval, evidence, and
@@ -1700,12 +1721,15 @@ archive and the exchange ledger.
 **Interchange contract.** Each object record carries its KN ID, class, identity lifecycle state and
 redirects, identifiers with authority level, and identity attributes. It also carries fields keyed
 by interchange field ID with a value or missing reason, unit, qualifier, condition set, validity,
-provenance reference (claim key, origin URI, fetch time, licence), and record version. Relations
-are records too. Retired and merged objects are exported as state, never as deletions.
-Optional human-verification metadata retains its reviewer, decision, purpose and exact target
-version. Untrusted foreign review metadata remains an attributed external assessment; it never
-creates local human acceptance automatically. A counterpart's inability to carry it is a reported
-loss, governed by the [human verification design](human-verification.md#rebuild-ingestion-and-exchange).
+provenance reference (claim key, origin URI, fetch time, licence), and record version. Relations are
+records too. Retired and merged objects are exported as state, never as deletions. Identity
+attributes and identifiers follow their evidence like field values: the audience must have the right
+to read their source, and their capture must not be withdrawn. An object without a complete key left
+is not exported, and the loss report names it. Optional human-verification metadata retains its
+reviewer, decision, purpose and exact target version. Untrusted foreign review metadata remains an
+attributed external assessment; it never creates local human acceptance automatically. A
+counterpart's inability to carry it is a reported loss, governed by the
+[human verification design](human-verification.md#rebuild-ingestion-and-exchange).
 
 **Package.** `kn interchange export` writes a ZIP with `manifest.json` and one JSON Lines file per
 class in deterministic order. The manifest holds the contract version, producer instance ID, as-of

@@ -14,7 +14,7 @@ from kn.identity.tracking.changes import delivery_position
 
 @dataclass(frozen=True, slots=True)
 class LeftOut:
-    """A record whose object takes no records, or not of the class that the record states."""
+    """A record whose object is retired, so it takes no records."""
 
     item: MappedRecord
     reason: MatchRoute

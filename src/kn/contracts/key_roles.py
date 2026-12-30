@@ -30,6 +30,8 @@ _NAMED = re.compile(
     r"|mpn|sku|gtin|lei|evidence|reference|resource|actor|reviewer|curator|approver|namespace)$"
 )
 _DESCRIBED = re.compile(r"SHA-256|\bdigest\b|\bidentifier\b|\bID\b", re.IGNORECASE)
+# A key is a UUID. Its description reaches the documents and the models of every engine.
+_HASHED = re.compile(r"SHA-?256|64.hex", re.IGNORECASE)
 _JSON = re.compile(r"_json$")
 _JSON_DESCRIBED = re.compile(r"\bcanonical json\b", re.IGNORECASE)
 # These extensions make a string column a value list, a date or a shape, never an identifier.
@@ -204,6 +206,8 @@ def _physical(column: Column, role: str) -> None:
     if column.physical is not None and column.physical != expected:
         hint = f"use physicalType {expected}" if expected else "leave out physicalType for text"
         raise ContractError((*column.path, "physicalType"), "physicalType", hint)
+    if column.physical == UUID and _HASHED.search(column.description):
+        raise _error(column, "role", "describe the key, which is a UUID and not a digest")
 
 
 def _reference(column: Column, value: dict[str, Any], shape: Shape) -> None:

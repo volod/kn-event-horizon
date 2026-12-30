@@ -71,6 +71,12 @@ CREATE TABLE semantic.condition_values (
 	CONSTRAINT pk_condition_values PRIMARY KEY (condition_set_id, attribute_id)
 );
 
+CREATE TABLE semantic.disjoint_classes (
+	class_id TEXT NOT NULL,
+	other_id TEXT NOT NULL,
+	CONSTRAINT pk_disjoint_classes PRIMARY KEY (class_id, other_id)
+);
+
 CREATE TABLE semantic.entity_classes (
 	id TEXT NOT NULL,
 	parent_id TEXT,
@@ -286,6 +292,16 @@ COMMENT ON COLUMN semantic.condition_values.attribute_id IS 'Reference to attrib
 COMMENT ON COLUMN semantic.condition_values.value IS 'Exact original condition value';
 
 COMMENT ON COLUMN semantic.condition_values.unit IS 'Original unit identifier';
+
+ALTER TABLE semantic.disjoint_classes ADD CONSTRAINT fk_disjoint_classes_class_id FOREIGN KEY(class_id) REFERENCES semantic.entity_classes (id) DEFERRABLE INITIALLY DEFERRED;
+
+ALTER TABLE semantic.disjoint_classes ADD CONSTRAINT fk_disjoint_classes_other_id FOREIGN KEY(other_id) REFERENCES semantic.entity_classes (id) DEFERRABLE INITIALLY DEFERRED;
+
+COMMENT ON TABLE semantic.disjoint_classes IS 'Pairs of entity classes that one object cannot have together. Each pair is stated once.';
+
+COMMENT ON COLUMN semantic.disjoint_classes.class_id IS 'The class of the pair that sorts first';
+
+COMMENT ON COLUMN semantic.disjoint_classes.other_id IS 'The class of the pair that sorts last';
 
 ALTER TABLE semantic.entity_classes ADD CONSTRAINT fk_entity_classes_id FOREIGN KEY(id) REFERENCES semantic.terms (id) DEFERRABLE INITIALLY DEFERRED;
 

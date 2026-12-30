@@ -11,7 +11,6 @@ import yaml
 
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.document import read_document
-from kn.evidence.policy import field_policy
 from kn.interchange.errors import InterchangeError
 from kn.interchange.inventree.openapi import RESOURCES
 from kn.interchange.inventree.profile_checks import check_profile
@@ -19,7 +18,7 @@ from kn.interchange.inventree.profiles import PROFILES, InventreeProfile, load_p
 from kn.interchange.ledger.model import FieldOwner
 from kn.interchange.load import load
 from kn.interchange.sync.session import Session
-from kn.supply.contract import supply_contract
+from kn.supply.contract import policies, supply_contract
 from kn.supply.coverage import COVERAGE_PATH
 from kn.supply.coverage import load as load_coverage
 from tests.interchange.inventree.snapshot_edits import ROOT, Json, target, target_profile
@@ -328,10 +327,10 @@ def test_a_parameter_never_holds_a_set_of_values() -> None:
     """InvenTree keeps one parameter for each object and template."""
     contract = supply_contract()
     kept = {field_id for item in target_profile().resources for field_id in item.parameters}
-    policies = {field_id: field_policy(contract, field_id) for field_id in kept}
-    assert policies
-    for field_id, policy in policies.items():
-        assert policy is not None and policy.mode != "accumulate", field_id
+    declared = policies(contract)
+    assert kept
+    for field_id in kept:
+        assert declared[field_id].mode != "accumulate", field_id
 
 
 def test_a_declared_scale_is_the_scale_of_the_api() -> None:

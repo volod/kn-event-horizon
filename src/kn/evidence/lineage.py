@@ -25,6 +25,8 @@ from kn.instants import utc
 JSON_SUFFIX = "_json"
 type Row = Mapping[str, Any]
 type View = dict[str, object]
+# Claim and evidence columns that a row shows only when it has them.
+_HIDDEN_WHEN_EMPTY = {"source_item_key", "cited_source_id", "revision_kind", "precedes"}
 # Evidence tables and the key that orders their rows.
 TABLE_KEYS = {
     "claims": "claim_key",
@@ -67,7 +69,7 @@ def jsonable(row: Row) -> dict[str, Any]:
     """Exact decimals as plain strings, UTC instants, and JSON columns parsed under their names."""
     result: dict[str, Any] = {}
     for name, value in row.items():
-        if name in {"source_item_key", "cited_source_id", "revision_kind"} and value is None:
+        if name in _HIDDEN_WHEN_EMPTY and value is None:
             continue
         if isinstance(value, Decimal):
             value = decimal_text(value)

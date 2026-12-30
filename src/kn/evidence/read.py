@@ -52,6 +52,26 @@ def claims(connection: Connection, tables: Mapping[str, sa.Table]) -> list[Claim
     return _models(connection.execute(sa.select(tables["claims"])).mappings(), evidence)
 
 
+def stored_evidence(
+    connection: Connection, tables: Mapping[str, sa.Table], evidence_id: str
+) -> Evidence:
+    table = tables["evidence_records"]
+    query = sa.select(table).where(table.c.evidence_id == evidence_id)
+    row = connection.execute(query).mappings().one()
+    return Evidence.model_validate({name: row[name] for name in Evidence.model_fields})
+
+
+def stored_claim(
+    connection: Connection, tables: Mapping[str, sa.Table], claim_key: str
+) -> Claim | None:
+    table = tables["claims"]
+    query = sa.select(table).where(table.c.claim_key == claim_key)
+    row = connection.execute(query).mappings().one_or_none()
+    if row is None:
+        return None
+    return claim(dict(row), stored_evidence(connection, tables, row["evidence_id"]))
+
+
 def related_claims(
     connection: Connection,
     tables: Mapping[str, sa.Table],
@@ -60,7 +80,7 @@ def related_claims(
 ) -> list[Claim]:
     """Every claim that can shape the facts of these objects and fields, and few others.
 
-    These are the claims about the objects, each claim that supersedes one of them, and the
+    These are the claims about the objects, each claim that replaces one of them, and the
     predecessor whose subject an emptied claim joins.
     """
     table = tables["claims"]
@@ -70,12 +90,14 @@ def related_claims(
     while arrived:
         found.update((row["claim_key"], row) for row in arrived)
         keys = {row["claim_key"] for row in arrived}
-        earlier = {row["supersedes"] for row in arrived if row["change_kind"] == "emptied"}
+        emptied = [row for row in arrived if row["change_kind"] == "emptied"]
+        named = {row["supersedes"] for row in emptied} | {row["precedes"] for row in arrived}
         arrived = [
             row
             for row in (
                 *lookup(connection, table, table.c.supersedes, keys),
-                *lookup(connection, table, table.c.claim_key, earlier - {None} - found.keys()),
+                *lookup(connection, table, table.c.precedes, {row["claim_key"] for row in emptied}),
+                *lookup(connection, table, table.c.claim_key, named - {None} - found.keys()),
             )
             if row["claim_key"] not in found
         ]

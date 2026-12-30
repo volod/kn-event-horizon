@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,13 +12,14 @@ import sqlalchemy as sa
 from kn import operations
 from kn.archive import Archive
 from kn.cli import main
-from kn.engine import retention, runner
+from kn.engine import retention, runner, snapshot
 from kn.evidence.store import evidence_tables
 from tests.engine.conftest import ProfileFile
 from tests.engine.test_curated_run import _correct_citation
 from tests.engine.test_curated_run import profile as profile
 from tests.engine.test_mapped_run import MASS, claims_by_field, policy_contract
 from tests.engine.test_snapshot import invoke, rows
+from tests.engine.withdrawal_race import withdraw_before_load
 from tests.sources.lifecycle_support import SOURCE
 
 
@@ -121,4 +122,23 @@ def test_rebuild_recovers_claim_status_after_aborted_database_projection(
     assert tuple(archive.iter_metadata()) == ()
     assert main(["--json", "db", "rebuild"]) == 0
     assert {row["claim_key"] for row in _withdrawn(engine)} == keys
+    assert rows(engine, evidence_tables()["claims"]) == []
+
+
+def test_a_page_copy_withdrawn_before_the_load_refuses_the_whole_batch(
+    engine: sa.Engine,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    retention_command: list[str],
+) -> None:
+    """The load reads only the observation files, but a claim can cite the copy of its page."""
+
+    def withdraw(archive: Archive) -> object:
+        (copy,) = [item for item in archive.iter_metadata() if item.mime_type == "text/html"]
+        return archive.withdraw(copy.record_id, "owner-request", datetime.now(UTC))
+
+    withdraw_before_load(monkeypatch, snapshot, withdraw)
+    refused = invoke(profile, caplog, exit_code=1)
+    assert (refused["status"], refused["error_code"]) == ("failed", "integrity_lost")
     assert rows(engine, evidence_tables()["claims"]) == []

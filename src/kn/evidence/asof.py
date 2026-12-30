@@ -61,7 +61,9 @@ def _retired(
     claims: sa.Table, knowledge_time: datetime | None, valid_time: datetime | None
 ) -> sa.ColumnElement[bool]:
     successor = claims.alias("successor")
-    replaced = sa.select(successor.c.claim_key).where(successor.c.supersedes == claims.c.claim_key)
+    replaced = sa.select(successor.c.claim_key).where(
+        _follows(claims, claims.c.claim_key, claims.c.precedes, successor, knowledge_time)
+    )
     if knowledge_time is not None:
         replaced = replaced.where(successor.c.recorded_at <= utc(knowledge_time))
     if valid_time is None:
@@ -77,6 +79,28 @@ def _retired(
     return sa.or_(correction.exists(), scheduled.exists())
 
 
+def _follows(
+    claims: sa.Table,
+    key: sa.ColumnElement[str],
+    precedes: sa.ColumnElement[str | None],
+    successor: sa.FromClause,
+    knowledge_time: datetime | None,
+) -> sa.ColumnElement[bool]:
+    """Whether a claim comes right after the one with this key, as `supersession.followers` reads.
+
+    A claim that arrived late stands between that claim and the one that followed it before.
+    """
+    late = claims.alias("late")
+    between = sa.select(late.c.claim_key).where(
+        late.c.supersedes == key, late.c.precedes == successor.c.claim_key
+    )
+    if knowledge_time is not None:
+        between = between.where(late.c.recorded_at <= utc(knowledge_time))
+    beside = sa.or_(successor.c.supersedes == key, successor.c.claim_key == precedes)
+    # A nested query is correlated only with the one around it unless it leaves the others out.
+    return sa.and_(beside, ~between.correlate_except(late).exists())
+
+
 def _schedule_starts(claims: sa.Table, knowledge_time: datetime | None) -> sa.Subquery:
     """Correction-chain heads of scheduled claims, with the valid-from that starts the cut."""
     known = [] if knowledge_time is None else [claims.c.recorded_at <= utc(knowledge_time)]
@@ -85,21 +109,30 @@ def _schedule_starts(claims: sa.Table, knowledge_time: datetime | None) -> sa.Su
             claims.c.claim_key.label("root"),
             claims.c.claim_key.label("head"),
             claims.c.valid_from.label("valid_from"),
+            claims.c.precedes.label("precedes"),
         )
         .where(claims.c.revision_kind == SCHEDULED, *known)
         .cte("schedule_heads", recursive=True)
     )
     successor = claims.alias("correction")
     walk_known = [] if knowledge_time is None else [successor.c.recorded_at <= utc(knowledge_time)]
-    walk = sa.select(heads.c.root, successor.c.claim_key, successor.c.valid_from).where(
-        successor.c.supersedes == heads.c.head, _correction(successor), *walk_known
+    walk = sa.select(
+        heads.c.root, successor.c.claim_key, successor.c.valid_from, successor.c.precedes
+    ).where(
+        _follows(claims, heads.c.head, heads.c.precedes, successor, knowledge_time),
+        _correction(successor),
+        *walk_known,
     )
     chain = heads.union_all(walk)
     nxt = claims.alias("next_correction")
     nxt_known = [] if knowledge_time is None else [nxt.c.recorded_at <= utc(knowledge_time)]
     continued = (
         sa.select(nxt.c.claim_key)
-        .where(nxt.c.supersedes == chain.c.head, _correction(nxt), *nxt_known)
+        .where(
+            _follows(claims, chain.c.head, chain.c.precedes, nxt, knowledge_time),
+            _correction(nxt),
+            *nxt_known,
+        )
         .exists()
     )
     return sa.select(chain.c.root, chain.c.valid_from).where(~continued).subquery()

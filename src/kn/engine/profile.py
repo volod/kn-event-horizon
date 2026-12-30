@@ -3,7 +3,6 @@
 from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import cache
-from pathlib import Path
 from typing import Any, Never, Protocol
 
 from kn.contracts.model import Contract
@@ -16,7 +15,6 @@ from kn.engine.outcomes import RunFailure
 from kn.engine.quality.rules import QualityRules
 from kn.engine.sampling import SamplingDecision
 from kn.review.model import digest
-from kn.sources.config import load_runtime_config
 from kn.sources.config.schema import CrawlerConfigError
 
 
@@ -55,10 +53,6 @@ class SnapshotProfile:
     @property
     def request_budget(self) -> int:
         return self.http.max_requests
-
-
-def snapshot_profile(path: Path, *, allow_sampling: bool = False) -> SnapshotProfile:
-    return http_profile(load_runtime_config(path, allow_sampling=allow_sampling))
 
 
 def http_profile(

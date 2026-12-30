@@ -2,13 +2,13 @@
 
 A retirement closes the links of an object and a restoration does not open them again, so the last
 link still names the object. An object that no record is linked to keeps its anchoring record. Both
-follow the redirects of a merge, a split and a reclassification.
+follow the redirects of a merge and a split.
 """
 
 from collections.abc import Iterable
 
 from kn.identity.matching.registry import anchor, is_active, source_links
-from kn.identity.model import MatchRoute, Retire, SourceKey
+from kn.identity.model import Retire, SourceKey
 from kn.identity.state import Holding, State
 
 
@@ -30,30 +30,24 @@ def record_owners(state: State, record: SourceKey) -> tuple[str, ...]:
     return () if kn_id is None else state.resolve(kn_id)
 
 
-def takers(state: State, record: SourceKey, entity_class: str) -> tuple[str, ...]:
-    """The objects of a record that accept it as a record of this class."""
-    owners = record_owners(state, record)
-    return tuple(key for key in owners if is_active(state, entity_class, key))
+def takers(state: State, record: SourceKey) -> tuple[str, ...]:
+    """The objects that accept a record, whatever classes they have."""
+    return tuple(key for key in record_owners(state, record) if is_active(state, key))
 
 
-def left_out(state: State, owners: Iterable[str], entity_class: str) -> MatchRoute | None:
-    """Why the objects of a record keep it out, when an identity change and not the source did it."""
-    found = [state.objects[key] for key in owners]
-    if not found or any(is_active(state, entity_class, item.kn_id) for item in found):
-        return None
-    if all(item.state == "retired" for item in found):
-        return "retired"
-    earlier = {key for item in found for key in state.redirect_sources.get(item.kn_id, ())}
-    if any(state.objects[key].entity_class == entity_class for key in earlier):
-        return "reclassified"
-    return None
+def all_retired(state: State, owners: Iterable[str]) -> bool:
+    """Whether a record has objects and every one is retired, so that they keep it out."""
+    states = {state.objects[key].state for key in owners}
+    return states == {"retired"}
 
 
-def reopened(state: State, source: str) -> bool:
-    """Whether an object takes a record of this source again that its latest match left out."""
+def reopened(state: State, source: str) -> frozenset[SourceKey]:
+    """The records that an object takes again and that their latest match left out."""
     latest = (state.matches[key] for key in state.record_matches.values())
-    return any(
-        match.record.source == source and bool(takers(state, match.record, match.stated_class))
+    return frozenset(
+        match.record
         for match in latest
-        if match.stated_class is not None
+        if match.record.source == source
+        and match.decision == "left_out"
+        and takers(state, match.record)
     )

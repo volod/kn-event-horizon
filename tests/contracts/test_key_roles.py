@@ -33,6 +33,14 @@ def test_a_contract_with_every_role_declared_loads(tmp_path: Path) -> None:
     assert [table.name for table in contract.tables] == ["evidence_records", "claims"]
 
 
+@pytest.mark.parametrize("described", ["SHA-256 of the claim and its source", "A 64-hex claim key"])
+def test_a_native_key_is_not_described_as_a_digest(tmp_path: Path, described: str) -> None:
+    """The description reaches the documents and models of every engine."""
+    declared = content("claim", unlinked="other_producer")
+    key = column("cited", description=described, key=declared, physical="uuid")
+    assert "cited: describe the key" in refusal(tmp_path, key)
+
+
 @pytest.mark.parametrize(
     "undeclared",
     [

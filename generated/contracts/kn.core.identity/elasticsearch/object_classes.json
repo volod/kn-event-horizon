@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "contract_digest": "244ba3b79231af88ae0f3d257ee756a419d7b0d61d96b2f8c72b84968438e6da",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "ended_event": {
+      "type": "keyword"
+    },
+    "entity_class": {
+      "type": "keyword"
+    },
+    "evidence": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "record_id": {
+      "type": "keyword"
+    },
+    "statement_id": {
+      "type": "keyword"
+    },
+    "valid_from": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "valid_to": {
+      "format": "strict_date_time",
+      "type": "date"
+    }
+  }
+}

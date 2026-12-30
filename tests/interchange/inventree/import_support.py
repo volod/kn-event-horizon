@@ -211,10 +211,15 @@ def facts(engine: sa.Engine, kn_id: str, field_id: str) -> list[dict[str, Any]]:
 
 
 def objects(engine: sa.Engine) -> dict[str, str]:
-    """The class of every active KN object."""
-    table = metadata(identity_contract()).tables["identity.objects"]
-    found = rows(engine, sa.select(table).filter_by(state="active"))
-    return {row["kn_id"]: row["entity_class"] for row in found}
+    """The class of every active KN object, or its classes with a comma between them."""
+    tables = metadata(identity_contract()).tables
+    table, classes = tables["identity.objects"], tables["identity.object_classes"]
+    query = sa.select(classes).join(table, table.c.kn_id == classes.c.kn_id)
+    query = query.where(table.c.state == "active", classes.c.ended_event.is_(None))
+    found: dict[str, set[str]] = {}
+    for row in rows(engine, query):
+        found.setdefault(row["kn_id"], set()).add(row["entity_class"])
+    return {kn_id: ",".join(sorted(classes)) for kn_id, classes in found.items()}
 
 
 def signature(engine: sa.Engine) -> dict[str, Any]:

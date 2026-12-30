@@ -158,11 +158,16 @@ def _table(
 
 def _provenance(table: str) -> list[dict[str, Any]]:
     return [
-        _field(table, "claim_key", "string", "SHA-256 claim key cited by this row"),
+        _field(table, "claim_key", "string", "Key of the claim or record that this row cites"),
         _field(table, "origin_uri", "string", "Redacted origin URI with no userinfo"),
         _field(table, "fetched_at", "timestamp", "UTC instant the cited record was fetched"),
         _field(table, "licence", "string", "Licence token of the cited record"),
-        _field(table, "record_version", "string", "Record version of the cited record"),
+        _field(
+            table,
+            "record_version",
+            "string",
+            "Version of the cited record, or the digest of its capture",
+        ),
     ]
 
 
@@ -188,7 +193,7 @@ def _bindings() -> dict[str, Any]:
                 table,
                 "series",
                 "string",
-                "Observation series or template field; empty for an object",
+                "Digest of the conditions or template field; empty for an object",
             ),
             _field(table, "binding_version", "string", "Binding generation"),
             _field(table, "bound_at", "timestamp", "UTC instant the binding was recorded"),

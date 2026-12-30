@@ -20,6 +20,7 @@ from kn.interchange.inventree.profiles import InventreeProfile
 
 TOKEN = "inv-write-token"
 _METADATA = "/api/metadata/"
+_PARAMETERS = "/api/parameter/"
 
 type Json = dict[str, Any]
 
@@ -86,10 +87,13 @@ class WriteSite:
             return self._metadata(method, path, request)
         endpoint, key = self._split(path)
         rows = self.objects[endpoint]
+        writes = method in {"POST", "PATCH"}
+        if writes and endpoint == _PARAMETERS and isinstance(_body(request).get("data"), bool):
+            return _json({"data": ["Not a valid string."]}, 400)
         if key is None and method == "GET":
             return self._list(rows, dict(parse_qsl(request.url.query.decode("ascii"))))
         if key is None and method == "POST":
-            body = {**self.defaults.get(endpoint, {}), **self._stored(_body(request))}
+            body = {**self.defaults.get(endpoint, {}), **self._stored(_body(request), endpoint)}
             row = {**body, "pk": self._next}
             rows[self._next] = row
             self._next += 1
@@ -97,10 +101,13 @@ class WriteSite:
         if key not in rows:
             return _json({"detail": "Not found."}, 404)
         if method == "PATCH":
-            rows[key].update(self._stored(_body(request)))
+            rows[key].update(self._stored(_body(request), endpoint))
         return _json(rows[key])
 
-    def _stored(self, body: Json) -> Json:
+    def _stored(self, body: Json, endpoint: str) -> Json:
+        if endpoint == _PARAMETERS and "data" in body:
+            # A text field, so a number comes back as its text.
+            body = {**body, "data": _text(body["data"])}
         if not self.trimmed:
             return body
         return {

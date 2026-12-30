@@ -17,7 +17,7 @@ from kn.engine.mapping.model import NativeRecord, Problem
 from kn.engine.mapping.rules import MappingRules, compile_mapping
 from kn.engine.outcomes import RunFailure
 from kn.engine.quality.rules import QualityRules
-from kn.identity.tracking.delivery import Citation
+from kn.identity.tracking.blanks import Citation
 from kn.instants import utc
 from kn.keys.registry import in_key_range
 from kn.review.model import digest

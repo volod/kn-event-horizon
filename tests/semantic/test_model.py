@@ -25,7 +25,7 @@ def test_semantic_contract_compiles_every_dataset_and_reference() -> None:
     output = artifacts(contract)
     assert contract.contract_id == "kn.core.semantic"
     assert contract.schema == "semantic"
-    assert len(contract.tables) == 18
+    assert len(contract.tables) == 19
     assert len(output) == 7 + 3 * len(contract.tables)
     assert "DEFERRABLE INITIALLY DEFERRED" in output["postgresql/schema.sql"]
     assert "Literal['draft', 'active', 'deprecated', 'replaced']" in output["pydantic/models.py"]
@@ -68,6 +68,7 @@ def test_identifier_collisions_are_rejected(model: Snapshot, collision: str) -> 
         model["terms"][0]["id"] = model["namespaces"][0]["id"]
         # Keep the foreign keys valid so the global namespace collision is exercised.
         model["entity_classes"][0]["id"] = model["terms"][0]["id"]
+        model["disjoint_classes"][0]["class_id"] = model["terms"][0]["id"]
         model["relation_types"][0]["source_class_id"] = model["terms"][0]["id"]
         for row in model["labels"]:
             if row["term_id"] == "space.demo.Organization":
