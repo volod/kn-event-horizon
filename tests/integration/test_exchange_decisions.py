@@ -125,7 +125,7 @@ def test_the_review_command_decides_a_conflict_and_the_next_plan_reads_it(
 ) -> None:
     connection = rebuild_connection
     for module in (operator, export):
-        monkeypatch.setattr(module, "engine_from_env", lambda: Engine(connection))
+        monkeypatch.setattr(module, "engine_from_env", lambda role="reader": Engine(connection))
     monkeypatch.setattr(operator, "read_transaction", Engine.begin)
     _applied(connection, tmp_path, _edited_company())
     with caplog.at_level(logging.INFO):

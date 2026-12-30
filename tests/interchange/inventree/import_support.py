@@ -157,7 +157,7 @@ def import_engine(
     monkeypatch: pytest.MonkeyPatch,
 ) -> sa.Engine:
     """The database with the catalogue entry of the scripted instance."""
-    monkeypatch.setattr(runner, "engine_from_env", lambda: committed_engine)
+    monkeypatch.setattr(runner, "engine_from_env", lambda role="reader": committed_engine)
     rebuild_all(committed_engine, instance_profile.data_dir)
     return committed_engine
 

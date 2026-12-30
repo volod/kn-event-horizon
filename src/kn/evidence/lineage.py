@@ -10,7 +10,7 @@ import json
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Protocol
 
@@ -75,6 +75,8 @@ def jsonable(row: Row) -> dict[str, Any]:
             value = decimal_text(value)
         elif isinstance(value, datetime):
             value = instant(value)
+        elif isinstance(value, date):
+            value = value.isoformat()
         elif name.endswith(JSON_SUFFIX) and isinstance(value, str):
             name, value = name.removesuffix(JSON_SUFFIX), json.loads(value)
         result[name] = value

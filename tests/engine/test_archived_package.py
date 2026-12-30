@@ -68,7 +68,7 @@ def test_a_rebuild_with_an_archived_package_stops_and_changes_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     invoke(profile, caplog)
     claims = evidence_tables()["claims"]
     stored = rows(engine, claims, "claim_key")

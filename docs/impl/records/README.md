@@ -129,5 +129,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0188 | `late-version-claims` | [Late version claims](0188-object-identity-late-version-claims.md) |
 | 0189 | `declared-order-results` | [Declared order results](0189-object-identity-declared-order-results.md) |
 | 0190 | `late-middle-versions` | [Late middle versions](0190-object-identity-late-middle-versions.md) |
+| 0191 | `database-role-separation` | [Database role separation](0191-runtime-platform-database-role-separation.md) |
 
-Next unused sequence is `0191`.
+Next unused sequence is `0192`.

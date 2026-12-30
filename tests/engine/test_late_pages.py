@@ -50,7 +50,7 @@ def load(
 ) -> Load:
     """Loads, sweeps and rebuilds select the mass by one policy."""
     replay = rebuild.replay_archive
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
     monkeypatch.setattr(retention, "deployed_contracts", policy_contract)
     monkeypatch.setattr(

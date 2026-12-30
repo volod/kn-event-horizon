@@ -4,12 +4,10 @@ from datetime import datetime
 
 import pytest
 import sqlalchemy as sa
-from psycopg.conninfo import conninfo_to_dict
 
 from kn.db.connection import engine_from_env
 from kn.instants import utc
 from tests.instants import LIMITS
-from tests.integration.harness import IntegrationDatabase
 
 INSTANTS = tuple(utc(datetime.fromisoformat(value)) for value in LIMITS)
 
@@ -23,19 +21,8 @@ def _read(connection: sa.Connection) -> tuple[datetime, ...]:
 # also overrides the zone of the server, the database and the role.
 @pytest.mark.parametrize("zone", ["Europe/Kyiv", "America/New_York"])
 def test_every_kn_session_reads_both_ends_of_the_calendar(
-    integration_database: IntegrationDatabase, monkeypatch: pytest.MonkeyPatch, zone: str
+    command_database: sa.URL, monkeypatch: pytest.MonkeyPatch, zone: str
 ) -> None:
-    params = conninfo_to_dict(integration_database.conninfo)
-    url = sa.URL.create(
-        "postgresql",
-        username=params["user"],
-        password=integration_database.password or params.get("password"),
-        host=params["host"],
-        port=int(params["port"]),
-        database=params["dbname"],
-    )
-    monkeypatch.setenv("KN_DATABASE_URL", url.render_as_string(hide_password=False))
-    monkeypatch.delenv("KN_DATABASE_PASSWORD_FILE", raising=False)
     monkeypatch.setenv("PGTZ", zone)
     engine = engine_from_env()
     try:

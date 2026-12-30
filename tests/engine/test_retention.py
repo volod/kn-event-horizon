@@ -30,7 +30,7 @@ def retention_command(
     monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
     monkeypatch.setattr("kn.engine.curated.runner.deployed_contracts", policy_contract)
     monkeypatch.setattr(retention, "deployed_contracts", policy_contract)
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     policy = tmp_path / "retention.json"
     policy.write_text(json.dumps({"purge_scopes": [SOURCE.replace(":", ".")]}), encoding="ascii")
     return ["--json", "raw", "enforce-retention", "--policy", str(policy)]

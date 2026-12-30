@@ -63,7 +63,7 @@ def test_a_rebuild_keeps_the_order_of_two_sources(
     other_first: bool,
 ) -> None:
     """The capture times give the opposite order."""
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     loads = [other, profile] if other_first else [profile, other]
     for item, instant in zip(loads, (MARCH, JANUARY), strict=True):
         run_at(monkeypatch, instant, item, caplog)
@@ -91,7 +91,7 @@ def test_a_page_fetched_with_the_clock_set_back_is_restored(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     loaded = [run_at(monkeypatch, MARCH, profile, caplog)]
     payload = json.loads(site.body)
     payload["records"].append({**payload["records"][0], "id": "sat-late", "name": "Late"})
@@ -130,7 +130,7 @@ def test_a_source_that_numbers_its_versions_is_restored_after_the_clock_was_set_
     second: datetime,
 ) -> None:
     """The second version supersedes the claims of the first one, whatever the capture times say."""
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     configure(profile)
     profile.config["mapping"]["version_field"] = "revision"
     profile.save()
@@ -164,7 +164,7 @@ def test_a_page_that_returns_after_an_empty_one_is_loaded_again_in_a_rebuild(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The journal names the page that returns, although its content is that of the first one."""
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     configure(profile)
     profile.save()
     page = body([{"_class": "satellite", "id": "sat-1", "name": "Sich", "code": "S1"}])

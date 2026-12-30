@@ -56,7 +56,9 @@ def test_cli_after_database_drop_preserves_complete_identity_projection(
                                 lambda locked, batch=batch: locked.append_batch(batch),
                             )
                 else:
-                    monkeypatch.setattr(operations, "engine_from_env", lambda engine=engine: engine)
+                    monkeypatch.setattr(
+                        operations, "engine_from_env", lambda role, engine=engine: engine
+                    )
                     command = ["db", "rebuild"] if run == 1 else ["--json", "db", "rebuild"]
                     assert cli.main(command) == 0
                 with engine.connect() as connection:

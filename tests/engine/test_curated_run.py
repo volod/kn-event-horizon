@@ -15,6 +15,7 @@ from kn import operations
 from kn.archive import Archive
 from kn.cli import main
 from kn.contracts.document import read_document
+from kn.db.connection import engine_from_env
 from kn.engine import runner, snapshot
 from kn.engine.state import ATTEMPTS, BATCHES, state_table
 from kn.evidence.ranking import RankTable
@@ -79,6 +80,8 @@ def _fact_state(engine: sa.Engine) -> dict[str, list[dict[str, Any]]]:
 
 def test_citations_capture_conflict_and_rebuild(
     engine: sa.Engine,
+    command_database: sa.URL,
+    committed_database: str,
     profile: ProfileFile,
     caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
@@ -86,8 +89,9 @@ def test_citations_capture_conflict_and_rebuild(
 ) -> None:
     monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
     monkeypatch.setattr("kn.engine.curated.runner.deployed_contracts", policy_contract)
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
-    monkeypatch.setattr("kn.review.operator.engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
+    monkeypatch.setenv("KN_DATABASE_URL", str(command_database.set(database=committed_database)))
+    monkeypatch.setattr(runner, "engine_from_env", engine_from_env)
     ranks = RankTable(
         (
             Override(source_id=SOURCE, rank="owner_entered"),
@@ -130,7 +134,7 @@ def test_a_capture_time_without_a_key_quarantines_its_row_only(
 ) -> None:
     monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
     monkeypatch.setattr("kn.engine.curated.runner.deployed_contracts", policy_contract)
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     filename = tmp_path / "domains/space/curation/observations.json"
     payload = json.loads(filename.read_text(encoding="ascii"))
     payload["records"][0]["captured_at"] = captured

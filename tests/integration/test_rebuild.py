@@ -83,7 +83,10 @@ def test_seed_failure_restores_all_schemas_even_if_caller_catches_it(
     before = catalog(connection)
 
     def fail(conn: Connection) -> None:
-        conn.exec_driver_sql("UPDATE space.satcom_imports SET adapter_version = 'bad'")
+        conn.exec_driver_sql(
+            "INSERT INTO space.satcom_imports"
+            " VALUES (sha256('import'), '1.0.0', sha256('contract'), 'seed')"
+        )
         raise ValueError("seed failed")
 
     monkeypatch.setattr(seeds, "REVIEWED_SEED_LOADERS", (("space", fail),))

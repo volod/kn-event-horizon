@@ -165,6 +165,6 @@ def engine(
 ) -> sa.Engine:
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(runner, "engine_from_env", lambda: committed_engine)
+    monkeypatch.setattr(runner, "engine_from_env", lambda role="reader": committed_engine)
     build_database(committed_engine, tmp_path)
     return committed_engine

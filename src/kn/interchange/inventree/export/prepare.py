@@ -122,7 +122,7 @@ def _planned(
     instance = resolve_instance(root, data_dir, instance_id)
     live = probe(instance).snapshot()
     require_readable(compare(root, live, str(load_release(root).api_version)))
-    known = read_known(engine_from_env(), data_dir, instance_id, audience.name)
+    known = read_known(engine_from_env("loader"), data_dir, instance_id, audience.name)
     snapshot, rows = known.snapshot, known.rows
     owners = _owners(instance_id, adapter, config)
     chosen, _ = collect(snapshot, adapter, owners, audience)
@@ -155,7 +155,7 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
     config = load_config(root, plan.instance)
     approval_reference(config)
     require_plan_profile(config, plan.export_profile)
-    engine, identities = engine_from_env(), CurrentPlan(plan, data_dir)
+    engine, identities = engine_from_env("loader"), CurrentPlan(plan, data_dir)
     identities.settle(engine)
 
     def require_current() -> None:
@@ -218,7 +218,7 @@ def _session(
 def _record(items: tuple[ReviewItem, ...]) -> None:
     if not items:
         return
-    engine = engine_from_env()
+    engine = engine_from_env("loader")
     with engine.begin() as connection:
         record(connection, items)
 

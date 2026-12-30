@@ -61,6 +61,7 @@ kn_load_env() {
   export DATA_DIR
   kn_export_tool_caches
   kn_export_uv_link_mode
+  kn_db_env
 }
 
 # Local database service (deploy/compose.yaml). Call kn_load_env first.
@@ -123,12 +124,23 @@ kn_db_password_file() {
   fi
 }
 
-# Create a random superuser password at the default location. A configured file must exist.
+# The command chooses its login. The address and the files never contain each other.
+kn_db_env() {
+  local port
+  port="$(kn_db_host_port)" || return 1
+  export KN_DATABASE_URL="postgresql://$KN_DB_HOST_ADDRESS:$port/$KN_DB_NAME"
+  KN_POSTGRES_PASSWORD_FILE="$(kn_db_password_file)"
+  KN_LOADER_PASSWORD_FILE="$(kn_resolve_path "${KN_LOADER_PASSWORD_FILE:-$DATA_DIR/secrets/loader-password}")"
+  KN_READER_PASSWORD_FILE="$(kn_resolve_path "${KN_READER_PASSWORD_FILE:-$DATA_DIR/secrets/reader-password}")"
+  export KN_POSTGRES_PASSWORD_FILE KN_LOADER_PASSWORD_FILE KN_READER_PASSWORD_FILE
+}
+
+# Generate only at the default locations. A configured file must exist.
 kn_db_ensure_password() {
-  local file
-  file="$(kn_db_password_file)"
+  local role="${1:-postgres}"
+  local file="${2:-$(kn_db_password_file)}"
   [ -s "$file" ] && return 0
-  if [ -e "$file" ] || [ -n "${KN_POSTGRES_PASSWORD_FILE:-}" ]; then
+  if [ -e "$file" ] || [ "$file" != "$DATA_DIR/secrets/$role-password" ]; then
     echo "ERROR: database password file $file is missing or empty" >&2
     return 1
   fi
@@ -137,7 +149,7 @@ kn_db_ensure_password() {
     mkdir -p "$(dirname "$file")"
     od -An -tx1 -N"$KN_DB_PASSWORD_BYTES" /dev/urandom | tr -d ' \n' >"$file"
   ) || return 1
-  echo "Created database superuser password file $file"
+  echo "Created database $role password file $file"
 }
 
 # Run docker compose on the KN stack as the invoking non-root user.
@@ -172,7 +184,10 @@ kn_db_up() {
   local port
   volume="$(kn_db_volume_dir)"
   port="$(kn_db_host_port)" || return 1
+  kn_db_env || return 1
   kn_db_ensure_password || return 1
+  kn_db_ensure_password loader "$KN_LOADER_PASSWORD_FILE" || return 1
+  kn_db_ensure_password reader "$KN_READER_PASSWORD_FILE" || return 1
   mkdir -p "$volume" || return 1
   chmod 0700 "$volume" || return 1
   if ! kn_compose up --detach --wait --wait-timeout "$KN_DB_WAIT_TIMEOUT_SECONDS" \
@@ -193,11 +208,8 @@ kn_db_down() {
 }
 
 kn_db_govern() {
-  local port
-  port="$(kn_db_host_port)" || return 1
-  KN_DATABASE_URL="postgresql://$KN_DB_SUPERUSER@$KN_DB_HOST_ADDRESS:$port/$KN_DB_NAME" \
-    KN_DATABASE_PASSWORD_FILE="$(kn_db_password_file)" \
-    "$PROJECT_ROOT/.venv/bin/kn" db "$1"
+  kn_db_env || return 1
+  "$PROJECT_ROOT/.venv/bin/kn" db "$1"
 }
 
 kn_db_verify() {

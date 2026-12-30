@@ -30,7 +30,7 @@ def apply_change(
         raise ValueError(PENDING_MATCH)
     head = snapshot.events[-1].event_id
     reviewer = local_reviewer(translator, journal, change, details, head)
-    engine = engine_from_env()
+    engine = engine_from_env("loader")
     try:
         with engine.begin() as connection:
             value = submit(

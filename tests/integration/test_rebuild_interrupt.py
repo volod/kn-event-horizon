@@ -42,7 +42,7 @@ engine = sa.create_engine(
 seeds.REVIEWED_SEED_LOADERS = (
     ("space", lambda connection: connection.exec_driver_sql("SELECT pg_sleep({WAIT_SECONDS}) AS {PROBE}")),
 )
-operations.engine_from_env = lambda: engine
+operations.engine_from_env = lambda role="reader": engine
 raise SystemExit(cli.main(["--json", "db", "rebuild"]))
 """
 
@@ -85,7 +85,7 @@ def test_a_killed_rebuild_leaves_the_previous_schemas_in_use(
     )
     with scratch_database(integration_database, "rebuild_kill") as name:
         try:
-            monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+            monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
             monkeypatch.setenv("KN_ENVIRONMENT", "development")
             assert cli.main(["--json", "db", "rebuild"]) == 0
             with engine.begin() as connection:

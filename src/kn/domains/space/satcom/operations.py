@@ -63,7 +63,7 @@ def _fetch(root: Path, location: Path) -> dict[str, object]:
 def _load(package: Package, contract: Contract, data_dir: Path) -> dict[str, object]:
     destination = archive(package, data_dir)
     contracts = registered_contracts()
-    engine = engine_from_env()
+    engine = engine_from_env("loader")
     try:
         with engine.begin() as connection:
             review_store.lock(connection)

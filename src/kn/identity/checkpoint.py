@@ -11,7 +11,7 @@ from sqlalchemy.schema import ExecutableDDLElement
 from sqlalchemy.sql.compiler import DDLCompiler
 
 from kn.contracts.model import canonical
-from kn.db.statements import LockTableForWrite
+from kn.db.event_lock import lock_events
 from kn.identity.events import Event
 
 CHECKPOINT = sa.Table(
@@ -32,7 +32,7 @@ def prefix(
 ) -> int:
     # The advisory lock serializes KN writers. This also excludes direct SQL writes between
     # prefix validation and checkpoint advancement. It is compatible with normal readers.
-    connection.execute(LockTableForWrite(table))
+    lock_events(connection)
     count, complete = (0, False) if full else _checkpoint(connection, table, history)
     if complete:
         return count

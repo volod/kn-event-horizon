@@ -1,6 +1,5 @@
 """Runtime privilege and structural checks generated from policy and contract models."""
 
-import secrets
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -14,8 +13,8 @@ from kn.contracts import Contract
 from kn.contracts.registry import registered_contracts
 from kn.contracts.sqlalchemy import Geometry, deployment_metadata
 from kn.db.catalog import PG_ATTRIBUTE, PG_CLASS, PG_NAMESPACE, TABLE_KINDS
-from kn.db.platform import MIGRATION_SCHEMA, ROLE_KINDS, SCHEMAS, VERSION_TABLE, role_name
-from kn.db.statements import ResetRole, SetRole
+from kn.db.platform import MIGRATION_SCHEMA, SCHEMAS, VERSION_TABLE
+from kn.db.privileges import verify_privileges as verify_privileges
 from kn.identity.checkpoint import CHECKPOINT
 
 
@@ -109,74 +108,6 @@ def verify_registered_tables(connection: Connection, contracts: Sequence[Contrac
             expected.add(CHECKPOINT.name)
         if actual != expected:
             raise ValueError(f"tables in schema {schema} differ from the registered contracts")
-
-
-def verify_privileges(connection: Connection) -> None:
-    """Probe default grants inside a savepoint and always remove every probe."""
-    savepoint = connection.begin_nested()
-    try:
-        for schema in SCHEMAS:
-            _schema_privileges(connection, schema)
-            _table_privileges(connection, schema)
-    finally:
-        savepoint.rollback()
-
-
-def _expect(actual: object, expected: object, context: str) -> None:
-    if actual != expected:
-        raise ValueError(f"privilege mismatch: {context}")
-
-
-def _schema_privileges(connection: Connection, schema: str) -> None:
-    for kind in ROLE_KINDS:
-        role = role_name(schema, kind)
-        for other in SCHEMAS:
-            for privilege in ("USAGE", "CREATE"):
-                allowed = other == schema and (privilege == "USAGE" or kind == "owner")
-                value = connection.scalar(
-                    sa.select(sa.func.has_schema_privilege(role, other, privilege))
-                )
-                _expect(value, allowed, f"{role} {privilege} {other}")
-        for privilege, allowed in (("CONNECT", True), ("TEMPORARY", False)):
-            value = connection.scalar(
-                sa.select(
-                    sa.func.has_database_privilege(role, sa.func.current_database(), privilege)
-                )
-            )
-            _expect(value, allowed, f"{role} {privilege} database")
-        value = connection.scalar(sa.select(sa.func.has_schema_privilege(role, "public", "CREATE")))
-        _expect(value, False, f"{role} CREATE public")
-
-
-def _table_privileges(connection: Connection, schema: str) -> None:
-    name = f"kn_role_probe_{secrets.token_hex(4)}"
-    connection.execute(SetRole(role_name(schema, "owner")))
-    table = sa.Table(
-        name,
-        sa.MetaData(schema=schema),
-        sa.Column("id", sa.BigInteger(), sa.Identity(), primary_key=True),
-    )
-    table.create(connection)
-    connection.execute(ResetRole())
-    for kind in ROLE_KINDS:
-        role = role_name(schema, kind)
-        for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"):
-            allowed = (
-                kind == "owner"
-                or privilege == "SELECT"
-                or (kind == "loader" and privilege != "TRUNCATE")
-            )
-            value = connection.scalar(
-                sa.select(sa.func.has_table_privilege(role, f"{schema}.{name}", privilege))
-            )
-            _expect(value, allowed, f"{role} {privilege} table")
-        for privilege in ("USAGE", "SELECT"):
-            value = connection.scalar(
-                sa.select(
-                    sa.func.has_sequence_privilege(role, f"{schema}.{name}_id_seq", privilege)
-                )
-            )
-            _expect(value, kind != "reader", f"{role} {privilege} sequence")
 
 
 def verify_compiled_catalog(

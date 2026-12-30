@@ -8,6 +8,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts import Contract
+from kn.db.event_lock import EventLockDDL
 from kn.db.governance import deployment, upgrade, verify, verify_key_registry
 from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
@@ -149,6 +150,7 @@ def _drop_schemas(connection: Connection) -> None:
         old.reflect(connection, schema=schema, resolve_fks=False)
     old.drop_all(connection)
     connection.execute(DropCheckpointInvalidator())
+    connection.execute(EventLockDDL("drop"))
     for schema in reversed(SCHEMAS):
         # Without CASCADE, PostgreSQL drops only an empty schema (RESTRICT).
         connection.execute(sa.schema.DropSchema(schema))

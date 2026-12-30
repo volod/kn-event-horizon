@@ -7,7 +7,7 @@ kn --json source run PROFILE.yaml
 kn --json source replay PROFILE.yaml --archive-run-id FETCH_RUN_ID
 ```
 
-Set `KN_DATABASE_URL` and `KN_DATABASE_PASSWORD_FILE` for the governed PostgreSQL database.
+Use the [loader login](runtime-platform.md#schemas-and-roles) for source runs and replay.
 Configure the [raw archive root](raw-archive.md#configure-and-verify) separately. Load the
 checkout's `.env` with `source scripts/shared/common.sh && kn_load_env` when using its local
 settings. Both commands accept `--data-dir` and use the identity journal under `DATA_DIR` by

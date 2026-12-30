@@ -365,7 +365,8 @@ environment.
 - `make test-integration`: exact real-mixture PostgreSQL round trips, deferred-constraint rollback,
   additive release-style evolution, concurrent platform bootstrap and existing role isolation.
 - `make db-verify`: Alembic head, installed contract digest, structural drift, role attributes,
-  schema isolation, table/sequence default privileges and PostGIS. Probe tables are rolled back.
+  schema isolation, grants, memberships and PostGIS. The
+  [catalog checks](runtime-platform.md#schemas-and-roles) run as the reader.
 - `tests/engine/test_package_staging.py` covers local staging, snapshot identity and failed refreshes.
   A PostGIS acceptance run with the owner-supplied enriched ZIP reproduced the original
   `7ec6001f...` snapshot and returned `already_imported` after the directory import.

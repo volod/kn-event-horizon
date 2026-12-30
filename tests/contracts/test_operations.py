@@ -31,7 +31,7 @@ def test_import_command_archives_and_is_idempotent(
     engine = sa.create_engine("sqlite://")
     contract = load_contract(SATCOM_CONTRACT)
     metadata(contract, "").create_all(engine)
-    monkeypatch.setattr(satcom_operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(satcom_operations, "engine_from_env", lambda role="reader": engine)
     monkeypatch.setattr(satcom_operations, "verify_contracts", lambda *a: None)
     # PostgreSQL review coordination is exercised by the committed CLI integration test.
     monkeypatch.setattr(satcom_operations.review_store, "lock", lambda _connection: None)
@@ -59,8 +59,9 @@ def test_database_commands_dispatch_and_dispose_even_on_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     engine = MagicMock()
+    engine.url.username = "postgres"
     resolve_directory = MagicMock(return_value=tmp_path)
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     monkeypatch.setattr(operations, "rebuild_data_dir", resolve_directory)
     upgrade, rebuild, verify = (
         MagicMock(),
@@ -68,6 +69,8 @@ def test_database_commands_dispatch_and_dispose_even_on_failure(
         MagicMock(return_value="verified"),
     )
     monkeypatch.setattr(operations, "upgrade", upgrade)
+    provision = MagicMock()
+    monkeypatch.setattr(operations, "provision_logins", provision)
     monkeypatch.setattr(operations, "rebuild", rebuild)
     monkeypatch.setattr(operations, "verify", verify)
     apply_catalogue = MagicMock()
@@ -75,7 +78,11 @@ def test_database_commands_dispatch_and_dispose_even_on_failure(
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     for action in ("upgrade", "rebuild", "verify"):
         assert cli.main(["db", action]) == 0
+    with pytest.raises(ValueError, match="unknown database action"):
+        operations.database_operation("other")
     assert upgrade.call_count == rebuild.call_count == 1
+    assert provision.call_count == 2
+    provision.assert_called_with(rebuild.call_args.args[0])
     apply_catalogue.assert_called_once_with(upgrade.call_args.args[0])
     resolve_directory.assert_called_once_with()
     assert verify.call_count == engine.dispose.call_count == 3

@@ -50,7 +50,7 @@ def source_operation(
         profile = CuratedProfile.compile(config, contracts)
     else:
         profile = None if method == BULK_FILE else http_profile(config)
-    engine = engine_from_env()
+    engine = engine_from_env("loader")
     try:
         with engine.connect() as connection:
             if profile is None:
@@ -68,7 +68,7 @@ def _adapter_operation(
     """A counterpart instance. The crawler schema admits only the reviewed `inventree` adapter."""
     from kn.interchange.inventree.imports.runner import instance_operation
 
-    engine = engine_from_env()
+    engine = engine_from_env("loader")
     try:
         with engine.connect() as connection:
             return instance_operation(connection, config, data_dir, archive_run_id)

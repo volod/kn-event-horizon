@@ -15,7 +15,7 @@ from kn.contracts.lint import lint_contract
 from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
-from kn.db.connection import engine_from_env, read_transaction
+from kn.db.connection import engine_from_env, provision_logins, read_transaction
 from kn.db.governance import upgrade, verify
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
 from kn.db.seeds import apply_source_catalogue
@@ -72,7 +72,12 @@ def database_operation(action: str, engine: Engine | None = None) -> dict[str, o
     # An invalid registry, such as a contract outside the KN schemas, fails before any connection.
     contracts = registered_contracts()
     directory = rebuild_data_dir() if action == "rebuild" else None
-    engine = engine or engine_from_env()
+    if action not in {"upgrade", "rebuild", "verify"}:
+        raise ValueError("unknown database action")
+    # Only the configured administrator manages cluster secrets. Injected engines and
+    # database clones share their server's logins and must leave the passwords alone.
+    bootstrap = engine is None and action != "verify"
+    engine = engine or engine_from_env("reader" if action == "verify" else "postgres")
     report: ReplayReport = ()
     try:
         # `upgrade` and `rebuild` take the platform lock themselves, before their first read.
@@ -84,6 +89,8 @@ def database_operation(action: str, engine: Engine | None = None) -> dict[str, o
             verify(connection, contracts)
             if action == "upgrade":
                 apply_source_catalogue(connection)
+            if bootstrap and engine.url.username == "postgres":
+                provision_logins(connection)
         result: dict[str, object] = {"status": "verified"}
         if directory is not None and report:
             result["verification_replay"] = str(write_report(directory, report))
@@ -112,7 +119,7 @@ def raw_retention_operation(path: Path | None, cutoff: str | None) -> dict[str, 
     try:
         archive = Archive.configured(use_index=False)
         at, policy = read_policy(path, cutoff)
-        engine = engine_from_env()
+        engine = engine_from_env("loader")
         try:
             with engine.begin() as connection:
                 return enforce_retention(

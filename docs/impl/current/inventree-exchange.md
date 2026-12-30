@@ -380,7 +380,7 @@ reads every write back. Nothing is deleted.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
-# Plan and apply also need KN_DATABASE_URL and KN_DATABASE_PASSWORD_FILE.
+# Plan and apply use the loader login to recover pending identity changes.
 uv run kn inventree plan --instance <id>
 uv run kn inventree apply --plan <plan-id>
 ```

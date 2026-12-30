@@ -31,9 +31,9 @@ Each mutation requires `--request-id`, `--performed-at` (an ISO 8601 instant wit
 controlling terminal and enter `yes` to approve. The local Unix account supplies the reviewer
 identity as `local:<account>`. The account must own `DATA_DIR` and the existing journal directories
 and files, with group and other write permissions disabled. Give unattended workers separate
-accounts that lack those permissions. The local protocol trusts the journal owner and processes
-with equivalent access. Writes also require `KN_DATABASE_URL`, its configured password or password
-file, and the identity and evidence loader privileges on an upgraded database.
+accounts that lack those permissions. The local protocol trusts the journal owner and processes with
+equivalent access. Writes use the [loader login](runtime-platform.md#schemas-and-roles) on an
+upgraded database.
 
 `kn identity --data-dir PATH ACTION ...` overrides `DATA_DIR`; relative paths resolve from the
 project root. When using a project's `.env`, load it with `scripts/shared/common.sh` and
@@ -69,14 +69,13 @@ reads no more rows beside 60 unrelated objects than beside 10.
 or one field to every record and decision behind it. `REFERENCE` is a KN ID or a qualified
 identifier `NAMESPACE:VALUE`, such as `inventree:vl-itree:part:42`; every colon is tried as the
 separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. A
-reference without a colon can only be a malformed KN ID, so it reports `E_KEY_FORM`. The
-command reads the identity journal, resolves the reference before it opens the database, and then
-reads the evidence schema in a PostgreSQL read-only transaction. It also reads
-`$DATA_DIR/exchange/` for outbound receipts. A missing exchange directory leaves that count at
-zero. It needs `KN_DATABASE_URL` and
-its password or password file; an unavailable database reports `E_DATABASE`. `--data-dir`,
-and `--json` behave as for `kn identity`. The text output gives English section headings with
-counts followed by canonical JSON rows.
+reference without a colon can only be a malformed KN ID, so it reports `E_KEY_FORM`. The command
+reads the identity journal, resolves the reference before it opens the database, and then reads the
+evidence schema in a PostgreSQL read-only transaction. It also reads `$DATA_DIR/exchange/` for
+outbound receipts. A missing exchange directory leaves that count at zero. It uses the
+[reader login](runtime-platform.md#schemas-and-roles). An unavailable database reports `E_DATABASE`.
+`--data-dir`, and `--json` behave as for `kn identity`. The text output gives English section
+headings with counts followed by canonical JSON rows.
 
 A lookup covers the reference's terminal successors and every object that redirects to them, so a
 merged ID shows its survivor's lineage with the merge event, and a split ID shows both

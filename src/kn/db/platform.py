@@ -7,13 +7,23 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.schemas import platform_policy
-from kn.db.catalog import PG_CLASS, PG_NAMESPACE, PG_ROLES, TABLE_KINDS, UNSAFE_ROLE_ATTRIBUTES
+from kn.db.access import APPEND, READ, SEQUENCE, table_rights
+from kn.db.catalog import (
+    PG_CLASS,
+    PG_MEMBERS,
+    PG_NAMESPACE,
+    PG_ROLES,
+    TABLE_KINDS,
+    UNSAFE_ROLE_ATTRIBUTES,
+)
+from kn.db.event_lock import install_event_lock
 from kn.db.statements import (
     PUBLIC,
     AlterRole,
     AlterSchemaOwner,
     CreateExtension,
     CreateRole,
+    GrantMembership,
     LockTables,
     ObjectKind,
     Privileges,
@@ -30,7 +40,6 @@ VERSION_TABLE = "alembic_version"
 EXTENSION = "postgis"
 EXTENSION_SCHEMA = "public"
 ROLE_ATTRIBUTES = (
-    "NOLOGIN",
     "NOSUPERUSER",
     "NOCREATEDB",
     "NOCREATEROLE",
@@ -38,9 +47,7 @@ ROLE_ATTRIBUTES = (
     "NOBYPASSRLS",
     "INHERIT",
 )
-LOADER_TABLE = ("SELECT", "INSERT", "UPDATE", "DELETE")
-LOADER_SEQUENCE = ("USAGE", "SELECT")
-READER_TABLE = ("SELECT",)
+LOGINS = {"kn_loader": "loader", "kn_reader": "reader"}
 
 
 def role_name(schema: str, kind: str) -> str:
@@ -98,46 +105,89 @@ def apply_platform(connection: Connection) -> None:
     connection.execute(Privileges("REVOKE", ("ALL",), "DATABASE", database, (PUBLIC,)))
     connection.execute(Privileges("REVOKE", ("CREATE",), "SCHEMA", EXTENSION_SCHEMA, (PUBLIC,)))
     for schema in SCHEMAS:
-        _roles(connection, schema, database)
+        for kind in ROLE_KINDS:
+            role = role_name(schema, kind)
+            _role(connection, role, login=False)
+            connection.execute(Privileges("GRANT", ("CONNECT",), "DATABASE", database, (role,)))
+        connection.execute(sa.schema.CreateSchema(schema, if_not_exists=True))
+        connection.execute(AlterSchemaOwner(schema, role_name(schema, "owner")))
+    for login in LOGINS:
+        _role(connection, login, login=True)
+    actual = {(group, member) for group, member, *_ in memberships(connection)}
+    for group, member in sorted(expected_memberships() - actual):
+        connection.execute(GrantMembership(group, member))
+    for schema in SCHEMAS:
         _grants(connection, schema)
+    install_event_lock(connection)
 
 
-def _roles(connection: Connection, schema: str, database: str) -> None:
-    for kind in ROLE_KINDS:
-        role = role_name(schema, kind)
-        # Roles are cluster-wide. A role that already has its attributes is left untouched, so
-        # converging one database never writes a catalog row that other databases share: such a
-        # write blocks or fails concurrent deployments until its transaction ends.
-        converged = connection.scalar(
-            sa.select(
-                sa.and_(PG_ROLES.c.rolinherit, *(~column for column in UNSAFE_ROLE_ATTRIBUTES))
+def _role(connection: Connection, name: str, *, login: bool) -> None:
+    # Avoid writes to converged cluster-wide roles shared with other databases.
+    converged = connection.scalar(
+        sa.select(
+            sa.and_(
+                PG_ROLES.c.rolinherit,
+                PG_ROLES.c.rolcanlogin == login,
+                *(~column for column in UNSAFE_ROLE_ATTRIBUTES),
             )
-            .select_from(PG_ROLES)
-            .where(PG_ROLES.c.rolname == role)
-        )
-        if converged is None:
-            connection.execute(CreateRole(role))
-        if not converged:
-            connection.execute(AlterRole(role, ROLE_ATTRIBUTES))
-        connection.execute(Privileges("GRANT", ("CONNECT",), "DATABASE", database, (role,)))
-    connection.execute(sa.schema.CreateSchema(schema, if_not_exists=True))
-    connection.execute(AlterSchemaOwner(schema, role_name(schema, "owner")))
+        ).where(PG_ROLES.c.rolname == name)
+    )
+    if converged is None:
+        connection.execute(CreateRole(name))
+    if not converged:
+        connection.execute(AlterRole(name, ("LOGIN" if login else "NOLOGIN", *ROLE_ATTRIBUTES)))
+
+
+def expected_memberships() -> set[tuple[str, str]]:
+    return {
+        (role_name(schema, kind), login) for login, kind in LOGINS.items() for schema in SCHEMAS
+    }
+
+
+def memberships(connection: Connection) -> set[tuple[str, str, bool, bool, bool]]:
+    edges = PG_MEMBERS.c
+    group = sa.func.pg_get_userbyid(edges.roleid)
+    member = sa.func.pg_get_userbyid(edges.member)
+    managed = [role_name(schema, kind) for schema in SCHEMAS for kind in ROLE_KINDS] + list(LOGINS)
+    query = sa.select(
+        group, member, edges.admin_option, edges.inherit_option, edges.set_option
+    ).where(group.in_(managed) | member.in_(managed))
+    return {
+        (str(g), str(m), bool(a), bool(i), bool(s)) for g, m, a, i, s in connection.execute(query)
+    }
 
 
 def _grants(connection: Connection, schema: str) -> None:
     owner, loader, reader = (role_name(schema, kind) for kind in ROLE_KINDS)
-    revoked = (PUBLIC, loader, reader)
+    revoked = (PUBLIC, loader, reader, *LOGINS)
     connection.execute(Privileges("REVOKE", ("ALL",), "SCHEMA", schema, revoked))
     connection.execute(Privileges("GRANT", ("USAGE",), "SCHEMA", schema, (loader, reader)))
-    grants: tuple[tuple[tuple[str, ...], ObjectKind, ObjectKind, str], ...] = (
-        (LOADER_TABLE, "ALL TABLES IN SCHEMA", "TABLES", loader),
-        (LOADER_SEQUENCE, "ALL SEQUENCES IN SCHEMA", "SEQUENCES", loader),
-        (READER_TABLE, "ALL TABLES IN SCHEMA", "TABLES", reader),
+    objects: tuple[tuple[ObjectKind, ObjectKind], ...] = (
+        ("ALL TABLES IN SCHEMA", "TABLES"),
+        ("ALL SEQUENCES IN SCHEMA", "SEQUENCES"),
     )
-    # Existing objects first, then the owner's defaults for objects created later.
-    for privileges, existing, _, grantee in grants:
-        connection.execute(Privileges("GRANT", privileges, existing, schema, (grantee,)))
-    for privileges, _, future, grantee in grants:
+    for existing, future in objects:
+        connection.execute(Privileges("REVOKE", ("ALL",), existing, schema, revoked))
         connection.execute(
-            Privileges("GRANT", privileges, future, None, (grantee,), defaults=(owner, schema))
+            Privileges("REVOKE", ("ALL",), future, None, revoked, defaults=(owner, schema))
+        )
+    connection.execute(Privileges("GRANT", READ, "ALL TABLES IN SCHEMA", schema, (reader,)))
+    connection.execute(Privileges("GRANT", SEQUENCE, "ALL SEQUENCES IN SCHEMA", schema, (loader,)))
+    names: sa.ScalarResult[str] = connection.scalars(
+        sa.select(PG_CLASS.c.relname)
+        .join(PG_NAMESPACE, PG_NAMESPACE.c.oid == PG_CLASS.c.relnamespace)
+        .where(PG_NAMESPACE.c.nspname == schema, PG_CLASS.c.relkind.in_(TABLE_KINDS))
+    )
+    for name in names:
+        connection.execute(
+            Privileges("GRANT", table_rights(schema, name), "TABLE", name, (loader,), schema=schema)
+        )
+    defaults: tuple[tuple[tuple[str, ...], ObjectKind, str], ...] = (
+        (APPEND, "TABLES", loader),
+        (READ, "TABLES", reader),
+        (SEQUENCE, "SEQUENCES", loader),
+    )
+    for rights, kind, role in defaults:
+        connection.execute(
+            Privileges("GRANT", rights, kind, None, (role,), defaults=(owner, schema))
         )

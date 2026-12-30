@@ -105,7 +105,7 @@ def operation(
         _check_forms(item_id, selected)
     contracts = registered_contracts()
     resolver = ContractResolver.registered(contracts)
-    engine = engine_from_env()
+    engine = engine_from_env("reader" if action == "list" else "loader")
     try:
         if action == "decide":
             with read_transaction(engine) as connection:

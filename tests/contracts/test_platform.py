@@ -21,16 +21,16 @@ def connection() -> MagicMock:
 def test_python_platform_generates_safe_policy_and_owns_default_grants() -> None:
     conn = connection()
     # None: no such role yet.
-    conn.scalar.side_effect = ["kn", *([None] * 36)]
+    conn.scalar.side_effect = ["kn", *([None] * 38)]
     platform.apply_platform(conn)
     statements = [str(call.args[0]) for call in conn.execute.call_args_list]
-    assert sum(statement.startswith("ALTER ROLE ") for statement in statements) == 36
+    assert sum(statement.startswith("ALTER ROLE ") for statement in statements) == 38
     assert "pg_advisory_xact_lock" in statements[0]
     assert statements.count("CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public") == 1
     assert "REVOKE ALL ON DATABASE kn FROM PUBLIC" in statements
     assert "REVOKE CREATE ON SCHEMA public FROM PUBLIC" in statements
     assert "ALTER EXTENSION postgis UPDATE" in statements
-    assert sum(statement.startswith("CREATE ROLE ") for statement in statements) == 36
+    assert sum(statement.startswith("CREATE ROLE ") for statement in statements) == 38
     assert sum(statement.startswith("CREATE SCHEMA ") for statement in statements) == 12
     assert not any("PASSWORD" in statement for statement in statements)
     assert (
@@ -38,7 +38,7 @@ def test_python_platform_generates_safe_policy_and_owns_default_grants() -> None
         in statements
     )
     assert (
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA space TO kn_space_loader"
+        "ALTER DEFAULT PRIVILEGES FOR ROLE kn_space_owner IN SCHEMA space GRANT SELECT, INSERT ON TABLES TO kn_space_loader"
         in statements
     )
 
@@ -47,7 +47,7 @@ def test_converged_roles_are_not_written_and_drifted_roles_are_altered() -> None
     # Roles are shared by every database of the cluster; rewriting an unchanged one would block
     # or fail a concurrent deployment in another database.
     conn = connection()
-    conn.scalar.side_effect = ["kn", False, *([True] * 35)]
+    conn.scalar.side_effect = ["kn", False, *([True] * 37)]
     platform.apply_platform(conn)
     statements = [str(call.args[0]) for call in conn.execute.call_args_list]
     roles = [item for item in statements if item.startswith(("CREATE ROLE ", "ALTER ROLE "))]
@@ -88,7 +88,7 @@ def test_every_alembic_run_converges_the_platform_around_its_revisions(
     ]
 
 
-def test_verification_refuses_wrong_revision_unsafe_roles_and_owners(
+def test_verification_refuses_wrong_revision_and_unsafe_roles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     conn = connection()
@@ -98,11 +98,7 @@ def test_verification_refuses_wrong_revision_unsafe_roles_and_owners(
     with pytest.raises(ValueError, match="revision"):
         governance.verify(conn)
     context.get_current_revision.return_value = "0002_identity_checkpoint"
-    conn.scalar.return_value = "intruder"
-    with pytest.raises(ValueError, match="owner"):
-        governance.verify(conn)
-    conn.scalar.side_effect = [f"kn_{schema}_owner" for schema in platform.SCHEMAS]
-    conn.execute.return_value.one_or_none.return_value = (True, False, False, False, False, False)
+    monkeypatch.setattr(governance, "verify_contracts", MagicMock())
     with pytest.raises(ValueError, match="unsafe"):
         governance.verify(conn)
 
@@ -183,15 +179,13 @@ def test_structural_drift_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
         verification.verify_structure(drifted)
 
 
-def test_privilege_refusal_always_rolls_back_probe_tables(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_verification_refuses_missing_grants_without_creating_probes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from kn.db import privileges
+
     conn = connection()
-    conn.scalar.return_value = False
+    monkeypatch.setattr(privileges, "_roles", lambda _: None)
     with pytest.raises(ValueError, match="privilege mismatch"):
         verification.verify_privileges(conn)
-    conn.begin_nested.return_value.rollback.assert_called_once()
-    monkeypatch.setattr(verification, "_schema_privileges", lambda *a: None)
-    conn.begin_nested.reset_mock()
-    # Deliberately incomplete privileges also fail at the table probe.
-    with pytest.raises(ValueError, match="privilege mismatch"):
-        verification.verify_privileges(conn)
-    conn.begin_nested.return_value.rollback.assert_called_once()
+    assert all(isinstance(call.args[0], sa.Select) for call in conn.execute.call_args_list)

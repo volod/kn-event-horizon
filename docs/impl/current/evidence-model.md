@@ -476,10 +476,11 @@ another replay; the raw engine and external exchange paths have their own planne
 ## Operator review queue
 
 `kn review list`, `kn review decide` and `kn review replay` operate on the configured PostgreSQL
-connection (`KN_DATABASE_URL` and its password file) and `DATA_DIR`. A relative `--data-dir` resolves
-from the project root. The queue is an internal operator read surface: its claim values, provenance,
-identity features and reviewers are not an audience-filtered export. English output escapes source
-text; `--json` uses stable, ASCII JSON keys.
+connection
+([reader for list, loader for decisions and replay](runtime-platform.md#schemas-and-roles)) and
+`DATA_DIR`. A relative `--data-dir` resolves from the project root. The queue is an internal
+operator read surface: its claim values, provenance, identity features and reviewers are not an
+audience-filtered export. English output escapes source text; `--json` uses stable, ASCII JSON keys.
 
 ```bash
 kn review list --json
@@ -607,8 +608,6 @@ Each entry names the open task that owns it.
 
 - Queue listing scans all stored items, matches and decisions, without pages. The planned task
   `performance-gate` measures it against a budget.
-- The loader role can still update claim rows. The writer never does, and a repeated insert detects
-  changed content under a stored key. The planned task `database-role-separation` owns this.
 - Fact refresh supplies no origin-group decisions, so two outlets with different source IDs
   corroborate each other although one copied the other. Selection applies `Context.origins` when a
   caller provides reviewed assignments. The planned task `investigation-evidence-review` stores

@@ -11,9 +11,10 @@ from sqlalchemy.engine import Connection
 from kn.contracts import Contract
 from kn.contracts.model import canonical
 from kn.contracts.registry import marker_table, registered_contracts, validate_registry
-from kn.db.catalog import PG_EXTENSION, PG_NAMESPACE, PG_ROLES, UNSAFE_ROLE_ATTRIBUTES
+from kn.db.catalog import PG_EXTENSION
 from kn.db.platform import (
     EXTENSION,
+    LOGINS,
     MIGRATION_SCHEMA,
     ROLE_KINDS,
     SCHEMAS,
@@ -83,27 +84,12 @@ def verify(connection: Connection, contracts: Sequence[Contract] | None = None) 
     )
     if current.get_current_revision() != head:
         raise ValueError("database schema revision differs from the governed head")
-    for schema in SCHEMAS:
-        owner = connection.scalar(
-            sa.select(sa.func.pg_get_userbyid(PG_NAMESPACE.c.nspowner)).where(
-                PG_NAMESPACE.c.nspname == schema
-            )
-        )
-        if owner != role_name(schema, "owner"):
-            raise ValueError(f"schema owner mismatch: {schema}")
-        for kind in ROLE_KINDS:
-            role = role_name(schema, kind)
-            attributes = connection.execute(
-                sa.select(*UNSAFE_ROLE_ATTRIBUTES).where(PG_ROLES.c.rolname == role)
-            ).one_or_none()
-            if attributes != (False,) * len(UNSAFE_ROLE_ATTRIBUTES):
-                raise ValueError(f"unsafe or missing role: {role}")
     verify_contracts(connection, config.attributes[CONTRACTS_ATTRIBUTE])
     verify_privileges(connection)
     postgis = connection.scalar(
         sa.select(PG_EXTENSION.c.extversion).where(PG_EXTENSION.c.extname == EXTENSION)
     )
-    return f"kn roles verified: {len(SCHEMAS)} schemas, {len(SCHEMAS) * len(ROLE_KINDS)} roles, postgis {postgis}"
+    return f"kn roles verified: {len(SCHEMAS)} schemas, {len(SCHEMAS) * len(ROLE_KINDS) + len(LOGINS)} roles, postgis {postgis}"
 
 
 def verify_contracts(connection: Connection, contracts: Sequence[Contract] | None = None) -> None:

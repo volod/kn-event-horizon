@@ -44,7 +44,7 @@ from tests.sources.lifecycle_support import SOURCE, stage_project_root
 
 @pytest.fixture
 def rebuild_command(engine: sa.Engine, monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     return ["--json", "db", "rebuild"]
 
 

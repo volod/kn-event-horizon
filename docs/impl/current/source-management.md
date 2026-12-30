@@ -13,7 +13,7 @@ or bounded sampling.
 
 ## List sources
 
-Set `KN_DATABASE_URL` and `KN_DATABASE_PASSWORD_FILE` for the deployed database.
+Run `source scripts/shared/common.sh && kn_load_env` for the [reader login](runtime-platform.md#schemas-and-roles).
 
 ```bash
 kn source list

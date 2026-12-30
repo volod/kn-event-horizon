@@ -38,35 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### database-role-separation
-
-Every `kn` command connects as the database superuser, so the loader and reader roles protect
-nothing outside the tests.
-
-- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
-- Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-35, L-120
-  and L-124
-- Dependencies: Observed: `kn_load_env` in `scripts/shared/common.sh` puts the superuser into
-  `KN_DATABASE_URL`, and no role can log in. The loader role holds `UPDATE` and `DELETE` on
-  `evidence.claims`, which no writer changes. The bootstrap grants what it declares and leaves an extra
-  table grant or role membership in place, and `make db-verify` does not report the membership.
-- User-visible outcome: A command can do in the database only what its work needs, and extra rights are
-  removed or reported.
-- Scope boundary: Login roles for administration, loading and reading, their secrets, the grants of
-  append-only tables, and the convergence and check of grants and memberships. Dashboard and proxy users
-  belong to `reverse-proxy-auth`. No row-level security.
-- Data and artifact paths: `src/kn/db/platform.py`, `src/kn/db/verification.py`,
-  `src/kn/db/connection.py`, `scripts/shared/`, `tests/integration/test_roles.py`.
-- Execution path: Start with failing tests: a load that tries DDL, a loader that updates a claim, and
-  a planted grant and membership. Declare for each table whether rows can change. Then connect each
-  command with the role of its work, and keep the superuser for bootstrap and rebuild.
-- Acceptance gates: An ordinary load, a review and a read run without the superuser. The loader
-  cannot run DDL or change a stored claim, and the reader cannot write. A planted grant and a
-  planted membership are removed or fail `make db-verify`. No secret appears in a log or a URL.
-  `make ci` and `make ci-local` pass.
-- Documentation target: [Runtime platform](current/runtime-platform.md).
-
 #### stored-value-guards
 
 PostgreSQL and the generated models accept some values that the typed writers refuse, so a second
@@ -325,7 +296,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `database-role-separation`, `stored-value-guards`,
+- Requires: `stored-value-guards`,
   `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
   `unchanged-page-replay`, `identity-attribute-suppression`, `inventree-company-roles`
 - Dependencies: The accepted task records of the group and the [implementation

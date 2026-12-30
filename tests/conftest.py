@@ -143,6 +143,19 @@ def integration_database() -> Iterator[IntegrationDatabase]:
     pytest.exit(f"ERROR: {problem}", returncode=pytest.ExitCode.TESTS_FAILED)
 
 
+@pytest.fixture
+def command_database(integration_database, monkeypatch):
+    """Point unmocked commands at this worker's database using the actual application files."""
+    from psycopg.conninfo import conninfo_to_dict
+
+    params = conninfo_to_dict(integration_database.conninfo)
+    url = sa.URL.create(
+        "postgresql", host=params["host"], port=int(params["port"]), database=params["dbname"]
+    )
+    monkeypatch.setenv("KN_DATABASE_URL", str(url))
+    return url
+
+
 @pytest.fixture(scope="session")
 def committed_database(integration_database: IntegrationDatabase) -> Iterator[str]:
     """The one database of this process for tests that commit, created on first use."""
