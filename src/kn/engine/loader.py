@@ -3,12 +3,13 @@
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.contracts.model import Contract
-from kn.engine.claim_withdrawals import withdraw_cited
+from kn.engine.claim_withdrawals import leave_out
 from kn.engine.decisions import LeftOut, Recorded
 from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
 from kn.engine.mapping.model import MappedRecord, RelationRef
@@ -81,10 +82,16 @@ def load_records(
             continue
         delivery, missing = _with_relations(state, item)
         unresolved += missing
-        receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
+        receipt = track(
+            connection,
+            journal,
+            delivery,
+            actor=ACTOR,
+            clock=_at(delivery.fetched_at),
+            leave_out=partial(leave_out, archive),
+        )
         claims += (row for row in receipt.rows if isinstance(row, Claim))
         confirmed |= receipt.confirmed
-    withdraw_cited(connection, archive, claims)
     arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)

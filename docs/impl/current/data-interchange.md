@@ -274,13 +274,14 @@ observation that has only emptied fields still names its own reading.
 An emptied claim can name no conditions, because a set that lost a member leaves them out. The
 export gives it the conditions of the claim that it supersedes, as fact selection does. An emptied
 member of a set that still has another member is not exported, because the field is not empty. The
-InvenTree import states each parameter as such a set. When the superseded claim was withdrawn,
-nothing tells which reading is empty. The claim is left out and is `unrepresentable`, reason
-`conditions of an emptied field were withdrawn with its value`.
+InvenTree import states each parameter as such a set. When the superseded claim stated conditions
+and was withdrawn, nothing tells which reading is empty. The claim is left out and is
+`unrepresentable`, reason `conditions of an emptied field were withdrawn with its value`.
 
-A withdrawn claim leaves the export as soon as the
-[retention sweep](ingestion-engine.md#capture-retention) marks it, without a rebuild. It still
-supersedes the claim that it replaced, so an earlier value does not return.
+A withdrawn claim leaves the export with the
+[retention sweep](ingestion-engine.md#capture-retention), without a rebuild. Its
+[place](evidence-model.md#withdrawn-claims) still supersedes the claim that it replaced, so an
+earlier value does not return.
 
 Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored

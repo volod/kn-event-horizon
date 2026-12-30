@@ -1,9 +1,8 @@
 """Refresh canonical histories using applied queue decisions and declared field policies."""
 
 import json
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
 from functools import partial
 from itertools import batched
 
@@ -22,10 +21,12 @@ from kn.evidence.ranking import Context, RankTable
 from kn.evidence.read import LOOKUP_BATCH, claims, related_claims
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables
+from kn.evidence.supersession import Placed
+from kn.evidence.withdrawn import Beside, WithdrawnClaim, withdrawals
 from kn.identity.claim_placement import claim_successor
 from kn.identity.journal import Journal
 from kn.identity.state import State
-from kn.review.fact_scope import applied, decisions_about, family, withdrawn
+from kn.review.fact_scope import applied, decisions_about, family
 from kn.review.model import Decision
 from kn.review.repeats import moved, stored_repeats
 from kn.review.selection import accepted_reviews
@@ -90,25 +91,39 @@ def refresh_from(
     related = None if scope is None else family(state, {kn_id for kn_id, _ in scope})
     if replace_history:
         _clear_histories(connection, tables, policies, state, scope)
-    stored, decisions, removed = _read(connection, tables, state, related, policies)
-    grouped, _ = subjects(stored, state.resolve, split_owner=partial(claim_successor, state))
+    stored, decisions, gone = _read(connection, tables, state, related, policies)
+    owner = partial(claim_successor, state)
+    grouped, _ = subjects(stored, state.resolve, split_owner=owner, withdrawn=gone)
     keys = None if scope is None else {claim.key for claim in stored}
     known = stored_repeats(connection, tables, _ranked(policies), keys)
     context, context_before = _contexts(state, decisions, known, arrived)
-    superseded = successors(stored)
-    before = successors(_without(stored, arrived.claims))
+    superseded = successors([*stored, *gone])
+    gone_before = _without(gone, arrived.claims)
+    before = successors([*_without(stored, arrived.claims), *gone_before])
+    beside, beside_before = Beside(gone), Beside(gone_before)
     for subject, values in grouped.items():
         policy = policies.get(subject.field_id)
         if policy is None or not _in_scope(subject, scope):
             continue
-        replay = partial(history, subject, policy=policy, withdrawn=removed)
+        replay = partial(history, subject, policy=policy)
         stated = _without(values, arrived.claims)
         write(
             connection,
-            replay(values, context=context, superseded=superseded),
+            replay(
+                values,
+                context=context,
+                superseded=superseded,
+                withdrawn=beside.of(values),
+            ),
             tables,
             fact=_fact_key(subject, context),
-            earlier=partial(replay, stated, context=context_before, superseded=before),
+            earlier=partial(
+                replay,
+                stated,
+                context=context_before,
+                superseded=before,
+                withdrawn=beside_before.of(stated),
+            ),
         )
 
 
@@ -118,18 +133,18 @@ def _read(
     state: State,
     related: frozenset[str] | None,
     policies: Mapping[str, UpdatePolicy],
-) -> tuple[Sequence[Claim], tuple[Decision, ...], dict[str, datetime]]:
-    """The claims, decisions and withdrawals of the related objects, or of all."""
+) -> tuple[Sequence[Claim], tuple[Decision, ...], tuple[WithdrawnClaim, ...]]:
+    """The claims, decisions and withdrawn claims of the related objects, or of all."""
     if related is None:
         return (
             claims(connection, tables),
             applied(connection),
-            withdrawn(connection, tables),
+            withdrawals(connection, tables),
         )
     stored = related_claims(connection, tables, related, policies)
     refs = {claim.decision_ref for claim in stored if claim.decision_ref is not None}
     decisions = decisions_about(connection, tables, state, related, refs)
-    return stored, decisions, withdrawn(connection, tables, stored)
+    return stored, decisions, withdrawals(connection, tables, stored)
 
 
 def _with_repeated(
@@ -175,8 +190,8 @@ def _scope(
     return {(kn_id, field) for item, field in touched for kn_id in state.resolve(item)}
 
 
-def _without(values: Sequence[Claim], arrived: Collection[str]) -> list[Claim]:
-    return [claim for claim in values if claim.key not in arrived]
+def _without[T: Placed](values: Iterable[T], arrived: Collection[str]) -> list[T]:
+    return [item for item in values if item.key not in arrived]
 
 
 def _fact_key(subject: Subject, context: Context) -> str:

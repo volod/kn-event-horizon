@@ -7,21 +7,29 @@ At an explicit valid time a scheduled successor retires its predecessor only fro
 its correction chain; a query without a valid time keeps latest-recorded supersession.
 """
 
+from collections.abc import Mapping
 from datetime import datetime
 
 import sqlalchemy as sa
 
 from kn.evidence.supersession import SCHEDULED
+from kn.evidence.withdrawn import places
 from kn.instants import utc
 
 
 def claims_as_of(
-    claims: sa.Table, knowledge_time: datetime | None = None, valid_time: datetime | None = None
+    tables: Mapping[str, sa.Table],
+    knowledge_time: datetime | None = None,
+    valid_time: datetime | None = None,
 ) -> sa.Select[tuple[object, ...]]:
-    """Recorded claims in force at the valid time, or the latest-recorded current claims."""
+    """Recorded claims in force at the valid time, or the latest-recorded current claims.
+
+    What a withdrawn claim replaced stays replaced.
+    """
+    claims = tables["claims"]
     clauses: list[sa.ColumnElement[bool]] = [
         _valid(claims, valid_time),
-        ~_retired(claims, knowledge_time, valid_time),
+        ~_retired(tables, knowledge_time, valid_time),
     ]
     if knowledge_time is not None:
         clauses.append(claims.c.recorded_at <= utc(knowledge_time))
@@ -58,11 +66,11 @@ def relations_as_of(
 
 
 def _retired(
-    claims: sa.Table, knowledge_time: datetime | None, valid_time: datetime | None
+    tables: Mapping[str, sa.Table], knowledge_time: datetime | None, valid_time: datetime | None
 ) -> sa.ColumnElement[bool]:
-    successor = claims.alias("successor")
+    claims, successor = tables["claims"], places(tables, "successor")
     replaced = sa.select(successor.c.claim_key).where(
-        _follows(claims, claims.c.claim_key, claims.c.precedes, successor, knowledge_time)
+        _follows(tables, claims.c.claim_key, claims.c.precedes, successor, knowledge_time)
     )
     if knowledge_time is not None:
         replaced = replaced.where(successor.c.recorded_at <= utc(knowledge_time))
@@ -70,7 +78,7 @@ def _retired(
         return replaced.exists()
     instant = utc(valid_time)
     correction = replaced.where(_correction(successor))
-    starts = _schedule_starts(claims, knowledge_time)
+    starts = _schedule_starts(tables, knowledge_time)
     scheduled = (
         replaced.where(successor.c.revision_kind == SCHEDULED)
         .where(starts.c.root == successor.c.claim_key)
@@ -80,7 +88,7 @@ def _retired(
 
 
 def _follows(
-    claims: sa.Table,
+    tables: Mapping[str, sa.Table],
     key: sa.ColumnElement[str],
     precedes: sa.ColumnElement[str | None],
     successor: sa.FromClause,
@@ -90,7 +98,7 @@ def _follows(
 
     A claim that arrived late stands between that claim and the one that followed it before.
     """
-    late = claims.alias("late")
+    late = places(tables, "late")
     between = sa.select(late.c.claim_key).where(
         late.c.supersedes == key, late.c.precedes == successor.c.claim_key
     )
@@ -101,8 +109,11 @@ def _follows(
     return sa.and_(beside, ~between.correlate_except(late).exists())
 
 
-def _schedule_starts(claims: sa.Table, knowledge_time: datetime | None) -> sa.Subquery:
+def _schedule_starts(
+    tables: Mapping[str, sa.Table], knowledge_time: datetime | None
+) -> sa.Subquery:
     """Correction-chain heads of scheduled claims, with the valid-from that starts the cut."""
+    claims = places(tables, "scheduled")
     known = [] if knowledge_time is None else [claims.c.recorded_at <= utc(knowledge_time)]
     heads = (
         sa.select(
@@ -114,22 +125,22 @@ def _schedule_starts(claims: sa.Table, knowledge_time: datetime | None) -> sa.Su
         .where(claims.c.revision_kind == SCHEDULED, *known)
         .cte("schedule_heads", recursive=True)
     )
-    successor = claims.alias("correction")
+    successor = places(tables, "correction")
     walk_known = [] if knowledge_time is None else [successor.c.recorded_at <= utc(knowledge_time)]
     walk = sa.select(
         heads.c.root, successor.c.claim_key, successor.c.valid_from, successor.c.precedes
     ).where(
-        _follows(claims, heads.c.head, heads.c.precedes, successor, knowledge_time),
+        _follows(tables, heads.c.head, heads.c.precedes, successor, knowledge_time),
         _correction(successor),
         *walk_known,
     )
     chain = heads.union_all(walk)
-    nxt = claims.alias("next_correction")
+    nxt = places(tables, "next_correction")
     nxt_known = [] if knowledge_time is None else [nxt.c.recorded_at <= utc(knowledge_time)]
     continued = (
         sa.select(nxt.c.claim_key)
         .where(
-            _follows(claims, chain.c.head, chain.c.precedes, nxt, knowledge_time),
+            _follows(tables, chain.c.head, chain.c.precedes, nxt, knowledge_time),
             _correction(nxt),
             *nxt_known,
         )

@@ -611,6 +611,14 @@
         "method": "btree",
         "name": "facts_review_idx",
         "unique": false
+      },
+      {
+        "fields": [
+          "claim_key"
+        ],
+        "method": "btree",
+        "name": "facts_claim_idx",
+        "unique": false
       }
     ],
     "presence": [

@@ -115,15 +115,15 @@ development needs an explicit guarded rebuild and source backfill, described und
 | `kn_<schema>_loader` | Schema usage, table reads and inserts, sequence usage and reads. Only declared projections can be updated or deleted. No DDL, truncation or temporary tables |
 | `kn_<schema>_reader` | Schema usage and table reads |
 
-The two application logins inherit their matching groups across all schemas. Only the deployment and
-rebuild commands use the database administrator. Give each worker access only to the password file
-it needs.
+The two application logins inherit their matching groups across all schemas. Only the deployment,
+rebuild and retention commands use the database administrator. Give each worker access only to the
+password file it needs.
 
 | Login | Work |
 | --- | --- |
 | `kn_reader` | Source list and status, review list and target inspection, lineage, package export and database verification |
-| `kn_loader` | Source runs and replays, SATCOM import, retention, identity changes, review decisions and replay, InvenTree plan and apply. Both InvenTree commands can finish interrupted identity changes |
-| `postgres` | Bootstrap, upgrade, development rebuild and the administrative test harness |
+| `kn_loader` | Source runs and replays, SATCOM import, identity changes, review decisions and replay, InvenTree plan and apply. Both InvenTree commands can finish interrupted identity changes |
+| `postgres` | Bootstrap, upgrade, development rebuild, the retention sweep, which deletes withdrawn claims, and the administrative test harness |
 
 Owners create tables under `SET ROLE kn_<schema>_owner`. Default grants allow the loader to append.
 The policy in `src/kn/db/access.py` keeps migration and contract markers read-only and lists update

@@ -6,6 +6,7 @@ evidence ID and claim key.
 """
 
 import re
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, ClassVar, Self
 
@@ -130,6 +131,8 @@ class Claim(Record):
             raise ValueError("an emptied field, and only it, gives a source_empty claim")
         if (self.change_kind == "decided") != (self.decision_ref is not None):
             raise ValueError("a decided claim, and only it, names its review decision")
+        if self.evidence.archive_record_id is None:
+            raise ValueError("a claim cites an archived capture, which can be withdrawn")
         if self.change_kind in {"changed", "emptied"} and self.supersedes is None:
             raise ValueError("a changed or emptied claim names its predecessor")
         if self.change_kind == "added" and self.supersedes is not None:
@@ -142,6 +145,11 @@ class Claim(Record):
             raise ValueError("a claim cannot be recorded before its evidence was fetched")
         validity(self.valid_from, self.valid_to)
         return self
+
+    @property
+    def starts_at(self) -> datetime | None:
+        """The start of validity, from which a scheduled change retires its predecessor."""
+        return None if self.valid_from is None else self.valid_from.at
 
     def columns(self) -> dict[str, Any]:
         return {

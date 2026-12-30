@@ -31,6 +31,7 @@ STORED = {
     "claims": "claim_key",
     "claim_confirmations": "confirmation_id",
     "claim_evidence_status": "claim_key",
+    "withdrawn_claims": "claim_key",
     "canonical_facts": "fact_version_id",
     "review_items": "item_id",
 }
@@ -153,15 +154,10 @@ def test_a_rebuild_keeps_the_empty_statement_when_the_late_page_is_withdrawn(
     """The change set of the late page made that claim, and the page cannot replay."""
     load(MARCH)
     withdraw(load(JANUARY))
-    (value,) = (key for key, row in _masses(engine).items() if row["change_kind"] == "added")
-    (empty,) = (row for row in _masses(engine).values() if row["change_kind"] == "emptied")
-    status = _stored(engine)["claim_evidence_status"]
+    (empty,) = _masses(engine).values()
+    assert (empty["change_kind"], [empty["supersedes"]]) == ("emptied", _withdrawn_masses(engine))
     assert _current(engine) == []
-    for _ in range(2):
-        assert main(["--json", "db", "rebuild"]) == 0
-        assert _masses(engine) == {empty["claim_key"]: empty} and empty["supersedes"] == value
-        assert _stored(engine)["claim_evidence_status"] == status
-        assert _current(engine) == []
+    _rebuilds_give(engine, _stored(engine))
 
 
 def test_an_empty_statement_of_a_withdrawn_page_is_withdrawn_when_a_late_value_needs_it(
@@ -170,14 +166,13 @@ def test_an_empty_statement_of_a_withdrawn_page_is_withdrawn_when_a_late_value_n
     """The claim cites the page of March, which is gone when the page of January arrives."""
     withdraw(load(MARCH))
     load(JANUARY)
-    (empty,) = (key for key, row in _masses(engine).items() if row["change_kind"] == "emptied")
+    (empty,) = _withdrawn_masses(engine)
+    (value,) = _masses(engine).values()
+    assert value["change_kind"] == "added", "the empty statement has a place and no content"
     status = {row["claim_key"]: row for row in _stored(engine)["claim_evidence_status"]}
     assert status[empty]["status"] == "evidence_tombstoned"
     assert _current(engine) == [], "the source left the field empty after this value"
-    for _ in range(2):
-        assert main(["--json", "db", "rebuild"]) == 0
-        assert empty not in _masses(engine), "a rebuild restores no content of a withdrawn page"
-        assert _stored(engine)["claim_evidence_status"] == list(status.values())
+    _rebuilds_give(engine, _stored(engine))
 
 
 @pytest.mark.parametrize("gone", tuple(REPEATED))
@@ -187,12 +182,21 @@ def test_a_rebuild_without_the_pages_up_to_an_instant_keeps_the_result(
     """The page of February arrives last. The pages expire in the order of their captures."""
     runs = {instant: load(instant, REPEATED[instant]) for instant in (JANUARY, MARCH, FEBRUARY)}
     withdraw(runs[gone])
-    held, masses = _current(engine), _masses(engine)
-    kept = {key: row for key, row in masses.items() if row["observed_at"] > gone}
-    assert held == ([] if gone == MARCH else [_stated_at(masses, MARCH)])
+    masses = _masses(engine)
+    assert all(row["observed_at"] > gone for row in masses.values())
+    assert _current(engine) == ([] if gone == MARCH else [_stated_at(masses, MARCH)])
+    _rebuilds_give(engine, _stored(engine))
+
+
+def _withdrawn_masses(engine: sa.Engine) -> list[str]:
+    rows = _stored(engine)["withdrawn_claims"]
+    return [row["claim_key"] for row in rows if row["field_id"] == MASS]
+
+
+def _rebuilds_give(engine: sa.Engine, stored: dict[str, list[dict[str, Any]]]) -> None:
     for _ in range(2):
         assert main(["--json", "db", "rebuild"]) == 0
-        assert (_current(engine), _masses(engine)) == (held, kept)
+        assert _stored(engine) == stored
 
 
 def _stated_at(masses: dict[str, dict[str, Any]], instant: datetime) -> str:
@@ -203,11 +207,9 @@ def _stated_at(masses: dict[str, dict[str, Any]], instant: datetime) -> str:
 def test_a_late_value_before_a_withdrawn_repeat_does_not_become_current(
     engine: sa.Engine, load: Load, withdraw: Callable[[str], None]
 ) -> None:
+    """Both pages with the mass of March are gone, so no claim can state it after that of February."""
     load(JANUARY, REPEATED[JANUARY])
     withdraw(load(MARCH, REPEATED[MARCH]))
     load(FEBRUARY, REPEATED[FEBRUARY])
-    assert _stated_at(_masses(engine), FEBRUARY) not in _current(engine)
-    status = _stored(engine)["claim_evidence_status"]
-    for _ in range(2):
-        assert main(["--json", "db", "rebuild"]) == 0
-        assert _stored(engine)["claim_evidence_status"] == status
+    assert (_masses(engine), _current(engine)) == ({}, [])
+    _rebuilds_give(engine, _stored(engine))

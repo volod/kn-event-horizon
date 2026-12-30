@@ -428,24 +428,31 @@ to a capture and its revisits. The default policy withdraws expired captures log
 The command consumes reviewed decisions supplied by source management. Operators or their
 orchestrator determine when to run it.
 
-The command reports new capture withdrawals and the number of newly marked claims. It matches
-claims by their evidence's archive record ID, or by fetch ID for a stored capture whose evidence
-omits the record ID. It writes version 1 identifier receipts to `claim-withdrawals/` before
-publishing tombstones. Those receipts hold claim and source-version identifiers and bind to the
+The command connects as the database administrator, because the loader cannot delete claims. It
+reports new capture withdrawals and the number of newly marked claims. It matches claims by the
+archive record ID of their evidence. It writes version 1 receipts to `claim-withdrawals/` before
+publishing tombstones. A receipt holds the identity and the
+[place](evidence-model.md#withdrawn-claims) of a claim and none of its content, and binds to the
 archive record ID. A tombstone activates its receipts. The SQL projection records
-`evidence_tombstoned` in `evidence.claim_evidence_status` and refreshes affected canonical facts.
+`evidence_tombstoned` in `evidence.claim_evidence_status`, stores the places, deletes the claims,
+confirmations and evidence of the capture, and selects the affected canonical facts again.
 The sweep also reconciles tombstones written earlier through the archive API.
+
+A load can make a claim that cites an earlier page of its record, when a late value arrives before
+an empty statement. When that page is already withdrawn, the load writes the receipt and the place
+and not the claim (`kn.engine.claim_withdrawals.leave_out`). It deletes nothing.
 
 A run that waits for a sweep checks its captures again before it loads them. When one was withdrawn
 after the run read it, the run ends `failed` with `integrity_lost` and stores nothing
 (`tests/engine/test_concurrent_withdrawal.py`). The next run fetches the source again.
 
-Development rebuild reapplies the status receipts before replaying retained inputs. A retained
+Development rebuild reapplies the receipts before replaying retained inputs. A retained
 successor or confirmation can still reference a withdrawn claim key. In curated rebuild, batches
 with a retained recipe replay their remaining observation files, and batches without a retained
 recipe or observations are skipped. Retained captures still replay by ID through the archive.
 
-Rerun the command at the same cutoff to repair interrupted SQL projection. It adds no durable
+Rerun the command at the same cutoff to repair interrupted SQL projection. The evidence that still
+cites a withdrawn capture tells what is left to delete. It adds no durable
 records when all work is complete. [Archive backup and restore](raw-archive.md#back-up-and-restore)
 covers reapplying purges to restored bytes. `tests/engine/test_retention.py` checks a retained
 successor and recovery after an interrupted database projection.

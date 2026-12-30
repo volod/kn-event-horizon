@@ -38,57 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### withdrawn-evidence-rebuild
-
-The live database and a rebuilt one disagree after a withdrawal, so a value can appear or disappear
-without a new statement of its source.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-5
-  and D-6; [record 0188](records/0188-object-identity-late-version-claims.md), D-10;
-  [record 0190](records/0190-object-identity-late-middle-versions.md), D-7
-- Dependencies: The withdrawal receipts of `src/kn/engine/claim_withdrawals.py` and the rule
-  that a [correction supersedes its predecessor](../design/spec.md#selection-at-a-valid-time) at every
-  valid time, so a replaced value does not return.
-  Observed:
-  - A source stated 176.5 kg and then 177.5 kg, and the second capture was withdrawn. The live
-    database has no current mass. After `kn db rebuild` the replaced 176.5 kg is current. A receipt
-    keeps the withdrawn claim and not the claim that it superseded.
-  - A page that left the mass empty was withdrawn, and then an older page with 1000 g arrived. The live
-    database has no current mass, and after `kn db rebuild` the 1000 g is current.
-  - A page that only repeated a value was withdrawn
-    ([record 0189](records/0189-object-identity-declared-order-results.md), D-7). The live database
-    keeps its confirmation, which now moves the time by which the value ranks. A rebuild loses the
-    confirmation, so another source can win.
-  - Pages of January and March stated 1000 g and were withdrawn, and then a page of February with
-    2000 g arrived. The live database has no current mass, and after `kn db rebuild` the 2000 g is
-    current. When the rebuild comes before the page of February, the late value gets no claim
-    instead.
-  - `kn lineage` shows the value and the evidence of a withdrawn claim like those of any other until
-    the next rebuild, and it never says that the claim was withdrawn. `kn review list` reads the
-    claims of an item in the same way.
-- User-visible outcome: A withdrawal has the same effect at once and after every rebuild, and an operator
-  sees that a claim was withdrawn.
-- Scope boundary: What a withdrawal does to facts, exports, lineage and review items, and its replay.
-  Content that arrives again belongs to `withdrawn-content-recapture`.
-- Data and artifact paths: `src/kn/engine/claim_withdrawals.py`, `src/kn/evidence/`,
-  `src/kn/identity/lineage.py`, `src/kn/review/`, `src/kn/contracts/resources/evidence/`, `generated/`,
-  `tests/engine/test_retention.py`, `tests/integration/test_withdrawn_export.py`, whose test of a
-  withdrawn correction does not rebuild yet.
-- Execution path: List each reader of a claim with the promised result before, at and after a
-  withdrawal and after a rebuild. Add the failing cases: a withdrawn first, middle and last version
-  of a value, an empty statement withdrawn before and after its late value arrives, a scheduled
-  change with a late value before it, a set member, a page that only repeated a value, also with a
-  different value that arrives late before it, and an item whose
-  candidate is withdrawn. Then keep the superseded claim and
-  the time of recording in the receipt, and let one rule serve every reader.
-- Acceptance gates: For each case the facts, exports, lineage and review items of the live database equal
-  those after two rebuilds. A replaced value never returns. Lineage names a withdrawn claim, its record
-  and the withdrawal time, and shows none of its content. A planted reader without the rule fails a test.
-  `make ci` and `make ci-local` pass.
-- Documentation target: [Evidence model](current/evidence-model.md).
-
 #### withdrawn-content-recapture
 
 Content that was withdrawn never comes back when its source delivers the same content again, and the
@@ -96,7 +45,6 @@ run reports success.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `withdrawn-evidence-rebuild`
 - Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-7;
   [record 0190](records/0190-object-identity-late-middle-versions.md), D-8
 - Dependencies: The [identifier design](../design/identifiers.md#corner-cases): a new capture
@@ -162,6 +110,34 @@ since.
   reports `skipped`, adds no claim and leaves the checkpoint. Without the page of March it is loaded.
   Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
   `make test-inventree` pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### complete-response-failure
+
+A source run can fail although the whole page arrived, so a gate fails without a change and a source
+waits for its next run.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0196](records/0196-evidence-model-withdrawn-evidence-rebuild.md), D-6
+- Dependencies: The fetch path of `src/kn/engine/http/`. Observed once in a full run of the database
+  tests: `test_every_order_of_the_pages_is_restored_with_one_value[order1]` got `transient_network` from
+  the loopback server. The run reported `bytes_received` 167, which is the whole page, and two of two
+  requests used. 3,840 fetches of such a page by 28 processes did not repeat it. The cause is
+  not proven. `kn.engine.http.network.exchange` turns an error while the connection closes into a
+  failed fetch, also after a complete body, and no log names the error behind `transient_network`.
+- User-visible outcome: A fetch whose body arrived in full succeeds, and a failed one names the kind
+  of network error.
+- Scope boundary: Errors of one HTTPS exchange after its headers arrived, and the report of a network
+  failure. No change of retries, budgets or limits.
+- Data and artifact paths: `src/kn/engine/http/network.py`, `src/kn/engine/http/client.py`,
+  `src/kn/engine/http/session.py`, `tests/engine/conftest.py`, `tests/engine/test_http_usage.py`.
+- Execution path: Add failing cases with a connection that is reset after a complete body, and with one
+  that is reset inside the body. Name the class of the network error in the log without the address.
+  Then keep a response whose declared length was read.
+- Acceptance gates: A reset after a complete body gives a successful run with the claims of the
+  page. A reset inside a body, and a body without a declared length, still fail. The log names the
+  error class and no address or header. `make ci` and `make ci-local` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### identity-attribute-suppression
@@ -266,7 +242,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`, `unchanged-page-replay`,
+- Requires: `withdrawn-content-recapture`, `unchanged-page-replay`, `complete-response-failure`,
   `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

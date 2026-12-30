@@ -21,6 +21,7 @@ from tests.books.export_rights import BookCase, Exported, audience_for, check_ex
 from tests.evidence.fixtures import claim
 from tests.evidence.selection_fixtures import RANKS, choose, policy
 from tests.identity.lineage_fixtures import MemoryRows
+from tests.sample_keys import archive_id
 
 SUBJECT = "kn:0190a5f0-0000-7000-8000-0000000000b1"
 EXPORT_KINDS = {"documents", "evidence", "concept", "relation"}
@@ -29,6 +30,7 @@ EXPORT_KINDS = {"documents", "evidence", "concept", "relation"}
 def book_claim(case: BookCase, kn_id: str = SUBJECT) -> Claim:
     """A claim citing the book's first page span, as a future book extraction would write."""
     row = {key: value for key, value in case.evidence[0].items() if key != "evidence_id"}
+    row["archive_record_id"] = archive_id(case.source_id)
     return claim(
         kn_id=kn_id,
         source_id=case.source_id,

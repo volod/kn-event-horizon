@@ -119,7 +119,8 @@ def raw_retention_operation(path: Path | None, cutoff: str | None) -> dict[str, 
     try:
         archive = Archive.configured(use_index=False)
         at, policy = read_policy(path, cutoff)
-        engine = engine_from_env("loader")
+        # The sweep deletes claims, which no login of an ordinary session can.
+        engine = engine_from_env("postgres")
         try:
             with engine.begin() as connection:
                 return enforce_retention(

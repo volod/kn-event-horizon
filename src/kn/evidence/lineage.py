@@ -36,7 +36,21 @@ TABLE_KEYS = {
     "selection_outcomes": "outcome_id",
     "review_items": "item_id",
     "review_decisions": "decision_id",
+    "withdrawn_claims": "claim_key",
 }
+
+
+# What a reader learns about a withdrawn claim. Its order among the others is no part of that.
+WITHDRAWN_COLUMNS = (
+    "claim_key",
+    "kn_id",
+    "field_id",
+    "record_id",
+    "source_version_id",
+    "archive_record_id",
+    "recorded_at",
+    "withdrawn_at",
+)
 
 
 class EvidenceRows(Protocol):
@@ -88,6 +102,11 @@ def instant(value: datetime) -> str:
     return utc(value).isoformat().replace("+00:00", "Z")
 
 
+def withdrawn_view(row: Row) -> dict[str, Any]:
+    """A withdrawn claim by its identity, record and times, without content."""
+    return jsonable({name: row[name] for name in WITHDRAWN_COLUMNS})
+
+
 def gap(kind: str, reference: str) -> dict[str, str]:
     return {"kind": kind, "reference": reference}
 
@@ -120,7 +139,10 @@ def evidence_view(
     audience: Audience,
     belongs: Callable[[Row], bool],
 ) -> EvidenceView:
-    """Claims about the objects, their evidence, the current facts and their explanations."""
+    """Claims about the objects, their evidence, the current facts and their explanations.
+
+    The rights of a withdrawn claim went with its evidence, so only an open audience sees it.
+    """
     view = EvidenceView()
     fields = {} if field_id is None else {"field_id": field_id}
     claims = [row for row in rows.rows("claims", "kn_id", kn_ids, **fields) if belongs(row)]
@@ -155,6 +177,8 @@ def evidence_view(
         "canonical_facts", "kn_id", kn_ids, audience=audience.name, knowledge_to=None, **fields
     )
     _facts(view, rows, facts, allowed, keys, terminals)
+    gone = [row for row in rows.rows("withdrawn_claims", "kn_id", kn_ids, **fields) if belongs(row)]
+    view.keep("withdrawn", map(withdrawn_view, gone), lambda _: audience.unrestricted)
     return view
 
 

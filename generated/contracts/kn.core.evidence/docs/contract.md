@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c`
+Digest: `e069e48df8c55eb9d105a48a2bdc8fd72ce281cea8f1625ca0784541d34f5903`
 
 Storage schema: `evidence`
 
@@ -250,6 +250,26 @@ Derived translations of text claims; originals stay unchanged.
 | method | evidence.text_translations.method | string | True | False | Who produced the translation |
 | provenance | evidence.text_translations.provenance | string | True | False | Source record, review or model and prompt reference |
 | recorded_at | evidence.text_translations.recorded_at | timestamp | True | False | UTC time KN recorded the translation |
+
+## withdrawn_claims
+
+Place of each withdrawn claim among the claims of its record, without content.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| claim_key | evidence.withdrawn_claims.claim_key | string | True | True | Withdrawn claim, whose identity its status keeps |
+| kn_id | evidence.withdrawn_claims.kn_id | string | True | False | KN ID of the object the claim was about |
+| field_id | evidence.withdrawn_claims.field_id | string | True | False | Stable contract field ID the claim stated |
+| record_id | evidence.withdrawn_claims.record_id | string | True | False | Identity source record that stated the claim |
+| source_version_id | evidence.withdrawn_claims.source_version_id | string | True | False | Identity source record version that stated the claim |
+| supersedes | evidence.withdrawn_claims.supersedes | string | False | False | Earlier claim that this one replaced, which does not return |
+| precedes | evidence.withdrawn_claims.precedes | string | False | False | Newer claim that this claim comes before, because it arrived after it |
+| revision_kind | evidence.withdrawn_claims.revision_kind | string | False | False | Whether the claim corrected its predecessor or scheduled a later change; null means correction |
+| valid_from | evidence.withdrawn_claims.valid_from | timestamp | False | False | Start of validity (UTC), from which a scheduled change retires its predecessor |
+| conditional | evidence.withdrawn_claims.conditional | boolean | True | False | Whether an empty statement after the claim that names no conditions can mean others than none |
+| recorded_at | evidence.withdrawn_claims.recorded_at | timestamp | True | False | UTC knowledge time KN recorded the claim, from which its predecessor is replaced |
+| archive_record_id | evidence.withdrawn_claims.archive_record_id | string | True | False | Archive record of the withdrawn capture |
+| withdrawn_at | evidence.withdrawn_claims.withdrawn_at | timestamp | True | False | UTC time the archive withdrew the capture |
 
 ## Contract metadata
 

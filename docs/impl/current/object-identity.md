@@ -89,6 +89,7 @@ successors. The view lists, in this order:
 | `matches` | Match records for linked records or naming a covered object, with candidates, features, decision and trace |
 | `records` | Linked and claimed source records with `last_seen` and every version: fetch ID, archive record ID, code digest, field hashes, change set and later sightings |
 | `claims`, `confirmations`, `evidence` | Claims about covered objects in field and recording order, their confirmations, and the evidence rows both cite |
+| `withdrawn` | Withdrawn claims about covered objects: claim key, KN ID, field, record, source version, archive record, recording and withdrawal time, and no content. Their rights went with the evidence, so a restricted audience gets only their number in `withheld` |
 | `facts`, `outcomes`, `review_items`, `review_decisions` | Current fact versions of the audience, the selection outcome of each evaluated claim, and the review items and decisions the facts name |
 | `receipts` | Outbound exchange receipts for covered objects, in time order: counterpart resource, interchange class, action, outcome, sync state, written value and read-back value |
 | `withheld`, `gaps` | Counts of rows withheld by rights, and broken references in the chain |
@@ -424,7 +425,8 @@ The pages can be withdrawn apart. When the page of the late value is gone, a reb
 identity of its claim, and the replay of the observations around it writes the claims that state
 their reading again (`kn.identity.tracking.late`). When the page of
 the newer version was withdrawn before the late one arrives, its emptied claim gets a withdrawal
-receipt in the same load (`kn.engine.claim_withdrawals.withdraw_cited`), and the field has no value.
+receipt and no row in the same load (`kn.engine.claim_withdrawals.leave_out`), and the field has no
+value.
 
 For a record that formerly tracked an `accumulate` field as a scalar, its first set statement
 supersedes the scalar claim and establishes set tracking for future current versions. Replay those

@@ -2,26 +2,21 @@
 
 from datetime import UTC, datetime
 from functools import partial
-from itertools import batched
 from pathlib import Path
 
-import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.archive.files import read_small
 from kn.archive.model import MAX_MANIFEST, ArchiveError, decode
 from kn.archive.sweep import RetentionPolicy
-from kn.engine.claim_withdrawals import preserve, project
+from kn.engine.claim_withdrawals import preserve, project, withdraw
 from kn.engine.profile import deployed_contracts
-from kn.evidence.store import evidence_tables
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
 from kn.instants import read, utc
 from kn.review.facts import refresh
 from kn.review.store import lock as review_lock
-
-_LOOKUP_BATCH = 500
 
 
 def enforce_retention(
@@ -40,19 +35,11 @@ def enforce_retention(
         before_withdrawal=partial(preserve, connection, archive),
         withdrawn_at=datetime.now(UTC),
     )
-    changed = project(connection, archive)
-    if changed:
-        refresh(connection, journal, deployed_contracts(), touched=_subjects(connection, changed))
-    return {"status": "retention_enforced", "withdrawn": withdrawn, "claims_updated": len(changed)}
-
-
-def _subjects(connection: Connection, keys: set[str]) -> set[tuple[str, str]]:
-    claims = evidence_tables()["claims"]
-    result: set[tuple[str, str]] = set()
-    for group in batched(sorted(keys), _LOOKUP_BATCH):
-        query = sa.select(claims.c.kn_id, claims.c.field_id).where(claims.c.claim_key.in_(group))
-        result.update((row.kn_id, row.field_id) for row in connection.execute(query))
-    return result
+    changed, touched = withdraw(connection, archive)
+    if touched:
+        contracts = deployed_contracts()
+        refresh(connection, journal, contracts, touched=touched, replace_history=True)
+    return {"status": "retention_enforced", "withdrawn": withdrawn, "claims_updated": changed}
 
 
 def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, RetentionPolicy]:
@@ -69,7 +56,7 @@ def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, Retent
 
 
 def restore_claim_status(connection: Connection) -> None:
-    """Replay durable claim statuses before any retained input needs its predecessors."""
+    """Replay the identities and places of withdrawn claims before any retained input needs its predecessors."""
     try:
         archive = Archive.configured(use_index=False)
     except ArchiveError as error:

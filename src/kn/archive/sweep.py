@@ -30,9 +30,8 @@ class RetentionPolicy(Document):
     purge_scopes: tuple[Segment, ...] = ()
 
 
-# Archive record ID and, when the manifest is present, fetch ID.
-type CaptureIDs = tuple[str, str | None]
-type BeforeWithdrawal = Callable[[tuple[CaptureIDs, ...]], None]
+# Takes the archive record IDs of the captures that a sweep withdraws or finds withdrawn.
+type BeforeWithdrawal = Callable[[tuple[str, ...]], None]
 type Decision = tuple[str, datetime, bool]
 
 
@@ -70,18 +69,14 @@ def _sweep(
     before_withdrawal: BeforeWithdrawal | None,
 ) -> set[str]:
     if before_withdrawal is not None:
-        affected: dict[str, str | None] = {
-            identifier: None
-            for identifier in catalog.tombstones
-            if identifier not in catalog.records
-        }
-        affected.update(
-            (located.entry.record_id, located.entry.fetch_id)
+        affected = catalog.tombstones.keys() - catalog.records.keys()
+        affected |= {
+            located.entry.record_id
             for located in catalog.records.values()
             if located.entry.record_id in decisions or catalog.withdrawn(located.entry)
-        )
+        }
         if affected:
-            before_withdrawal(tuple(sorted(affected.items())))
+            before_withdrawal(tuple(sorted(affected)))
     changed = decisions.keys() - catalog.tombstones.keys()
     plans = tuple(
         Withdrawal(catalog.records[identifier], reason, when, purge)

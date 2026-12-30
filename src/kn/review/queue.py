@@ -9,9 +9,10 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from kn.evidence.lineage import jsonable
+from kn.evidence.lineage import jsonable, withdrawn_view
 from kn.evidence.store import evidence_tables
 from kn.evidence.vocabulary import FACT_REVIEW_KINDS
+from kn.evidence.withdrawn import shown_withdrawals
 from kn.identity.events import Event
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.model import Match
@@ -26,6 +27,8 @@ from kn.review.targets import ContractResolver
 
 EVIDENCE = "kn.core.evidence"
 IDENTITY = "kn.core.identity"
+# The detail that names the withdrawn candidates of an item.
+WITHDRAWN = "withdrawn"
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,8 @@ def _evidence_items(
             "reason": row["reason_code"],
             "claims": _reviewed_claims(connection, tables["claims"], candidates) if facts else [],
         }
+        if facts and (gone := _withdrawn_candidates(connection, tables, candidates)):
+            details[WITHDRAWN] = gone
         if shown := [conflicts[item] for item in candidates if item in conflicts]:
             details["exchange"] = shown
         result[key] = Item(
@@ -151,6 +156,14 @@ def _reviewed_claims(
     return [jsonable(dict(claim)) for claim in connection.execute(query).mappings()]
 
 
+def _withdrawn_candidates(
+    connection: Connection, tables: Mapping[str, sa.Table], candidates: tuple[str, ...]
+) -> list[dict[str, Any]]:
+    """The candidates whose capture was withdrawn after a person answered the item."""
+    rows = shown_withdrawals(connection, tables, _claim_keys(candidates))
+    return [withdrawn_view(row) for row in rows]
+
+
 def identity_item(event: Event) -> Item:
     match = event.payload
     assert isinstance(match, Match)
@@ -201,5 +214,6 @@ def validate_item(connection: Connection, resolver: ContractResolver, item: Item
             )
         )
         found |= {conflict["candidate"] for conflict in item.details.get("exchange", ())}
+        found |= {row["claim_key"] for row in item.details.get(WITHDRAWN, ())}
         if found != set(item.candidates):
             raise ValueError("review item has orphaned claim candidates")

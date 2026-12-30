@@ -177,6 +177,14 @@
         "method": "btree",
         "name": "outcomes_version_idx",
         "unique": false
+      },
+      {
+        "fields": [
+          "claim_key"
+        ],
+        "method": "btree",
+        "name": "outcomes_claim_idx",
+        "unique": false
       }
     ]
   }

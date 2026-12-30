@@ -305,6 +305,14 @@
         "method": "btree",
         "name": "evidence_fetch_idx",
         "unique": false
+      },
+      {
+        "fields": [
+          "archive_record_id"
+        ],
+        "method": "btree",
+        "name": "evidence_archive_idx",
+        "unique": false
       }
     ],
     "presence": [

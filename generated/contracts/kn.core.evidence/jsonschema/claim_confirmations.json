@@ -143,6 +143,14 @@
         "method": "btree",
         "name": "confirmations_claim_idx",
         "unique": false
+      },
+      {
+        "fields": [
+          "evidence_id"
+        ],
+        "method": "btree",
+        "name": "confirmations_evidence_idx",
+        "unique": false
       }
     ],
     "temporalProfile": {

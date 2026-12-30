@@ -216,6 +216,7 @@
   "cli.lineage_receipts": "Outbound receipts: {count}",
   "cli.lineage_records": "Source records: {count}",
   "cli.lineage_claims": "Claims: {count}",
+  "cli.lineage_withdrawn": "Withdrawn claims: {count}",
   "cli.lineage_confirmations": "Confirmations: {count}",
   "cli.lineage_evidence": "Evidence: {count}",
   "cli.lineage_facts": "Canonical facts: {count}",

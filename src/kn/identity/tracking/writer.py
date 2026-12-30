@@ -20,6 +20,8 @@ from kn.identity.tracking.delivery import Delivery
 from kn.identity.tracking.stored import Stored
 from kn.instants import utc
 
+type LeaveOut = Callable[[Connection, Sequence[Record]], Sequence[Record]]
+
 
 @dataclass(frozen=True)
 class Receipt:
@@ -106,12 +108,16 @@ def track(
     actor: str,
     clock: Callable[[], datetime],
     tables: Mapping[str, sa.Table] | None = None,
+    leave_out: LeaveOut | None = None,
 ) -> Receipt:
     """Track one mapped record delivery in a caller-owned READ COMMITTED transaction.
 
     The record or its parent must already be linked. Claims are validated before the journal
     append, so a refused delivery leaves no history. A rolled-back transaction can leave the
     journaled version pending; the same delivery retried completes its claims.
+
+    `leave_out` records the rows whose page was withdrawn, and returns those to write. The receipt
+    names all of them, because the claims before them end.
     """
     recorded_at = utc(clock())
     if recorded_at < delivery.fetched_at:
@@ -127,8 +133,9 @@ def track(
         return tracked, rows
 
     tracked, rows = store.apply(connection, journal, write)
-    confirmed = _new_confirmations(connection, tables[Confirmation.TABLE], rows)
-    written = evidence_store.record(connection, rows, tables)
+    kept = rows if leave_out is None else leave_out(connection, rows)
+    confirmed = _new_confirmations(connection, tables[Confirmation.TABLE], kept)
+    written = evidence_store.record(connection, kept, tables)
     return Receipt(tracked, rows, written, confirmed)
 
 

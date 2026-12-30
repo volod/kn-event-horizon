@@ -18,7 +18,7 @@ labels retain their meanings and grant no human timestamp.
 
 The registered `kn.core.evidence` ODCS contract,
 [`resources/evidence/claims/1.0.0.json`](../../../src/kn/contracts/resources/evidence/claims/1.0.0.json),
-shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 160
+shares the `evidence` schema with `kn.core.human_verification`. It defines 13 tables and 174
 fields at development version `1.0.0`.
 `make contract-compile` writes its reviewed artifacts under
 [`generated/contracts/kn.core.evidence/`](../../../generated/contracts/kn.core.evidence/docs/contract.md).
@@ -28,6 +28,7 @@ fields at development version `1.0.0`.
 | `evidence_records` | `evidence_id` | Source, fetch and archive record IDs, redacted origin URI, fetch time, locator kind and locator, rights, licensed excerpt, code and contract digests, curator |
 | `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, optional `revision_kind` (`correction` or `scheduled`), decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
 | `claim_evidence_status` | `claim_key` | Claim identity, source record and version, change set, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
+| `withdrawn_claims` | `claim_key` | Place of a withdrawn claim without its content: object, field, record, source version, the claims before and after it, revision kind and start of validity, whether it stated conditions, recording time, archive record ID and withdrawal time |
 | `claim_confirmations` | `confirmation_id` | Re-observation of an unchanged claim: source version, evidence, fetch, observed time |
 | `aliases` | `alias_id` | Weak alias with language, normalized key and normalizer, citing its claim; not unique |
 | `text_translations` | `translation_id` | Derived translation of a text claim with method and provenance; one per language |
@@ -98,8 +99,39 @@ explicit `correction` or `scheduled` value is part of the key. The item key is a
 review target. A confirmation is keyed by claim, source version and fetch. Claim writes register the
 claim identity in `claim_evidence_status`. Its status defaults to `available`. A
 [retention sweep](ingestion-engine.md#capture-retention) marks the identity `evidence_tombstoned`.
-Predecessors and confirmations reference that identity, which survives even when a rebuild has no
-payload for the withdrawn claim.
+Predecessors, confirmations and review decisions reference that identity, which survives the
+[withdrawal](#withdrawn-claims) of the claim. A claim cites an archived capture, and one without an
+archive record ID is refused, because nothing could withdraw it.
+
+## Withdrawn claims
+
+A withdrawal deletes the claims, confirmations and evidence records that cite the capture. A rebuild
+cannot replay the capture, so both give the same rows and no reader needs a filter. The table
+`withdrawn_claims` keeps the place of each claim, restored from its receipt. The claim that it
+replaced ends when the withdrawn one was recorded and does not return.
+
+A reader that asks which claim comes after or before another one counts these places too:
+
+- `kn.evidence.withdrawn.withdrawals` gives them to fact refresh, which passes them to `subjects`,
+  `successors`, `history` and `select`.
+- `kn.evidence.withdrawn.places` is the SQL relation of all claims and places. `claims_as_of` and the
+  [export](data-interchange.md) read it.
+
+`tests/evidence/test_place_readers.py` fails when another module reads `supersedes` or `precedes`.
+
+| Case | Result, at once and after a rebuild |
+| --- | --- |
+| A corrected value is withdrawn | No value. An older one does not return, also when it arrives late |
+| A scheduled change is withdrawn | The value before it holds until the start of the change, and none after it |
+| A page that repeated a value is withdrawn | The repeat no longer counts for the rank of the value |
+| An empty statement names no conditions, and the claim before it stated some and was withdrawn | It changes no fact, because nothing tells which reading is empty |
+| Both pages around a late value are withdrawn | The late value gets no claim, because no claim can state the newer reading again |
+
+`valid_from`, `revision_kind` and the mark for conditions are kept because the order of claims
+depends on them. The value and the conditions are not. Dispute rates count only claims with content.
+Aliases, translations and relations have foreign keys to `claims`. Nothing in production writes them
+yet, and the foreign key fails the database step of a sweep that would leave
+one without its claim.
 
 ## Idempotent writes
 
@@ -113,7 +145,7 @@ inserts and then reads back each row.
 
 `kn.evidence.asof` returns deterministic SQLAlchemy selects:
 
-- `claims_as_of(claims, knowledge_time, valid_time)`: claims recorded by the knowledge time that
+- `claims_as_of(tables, knowledge_time, valid_time)`: claims recorded by the knowledge time that
   are in force at the valid time, ordered by KN ID, field ID and key;
 - `facts_as_of(facts, knowledge_time, valid_time)`: the fact version whose half-open knowledge
   interval holds the time;
@@ -305,8 +337,8 @@ objects that redirect to the same successors.
 whatever that successor's subject.
 `history(subject, claims, policy, context, superseded, withdrawn=...)` replays selection at every claim
 recording time of the subject, every time a decision about its claims changes and every time
-`superseded` retires one of them, using only decisions recorded by then. The withdrawal time
-ends a claim's eligibility for selection. It returns `Version`s with
+`superseded` retires one of them, using only decisions recorded by then. `withdrawn` holds the
+[places](#withdrawn-claims) beside the claims. It returns `Version`s with
 half-open knowledge intervals. Decisions about other claims add no replay, so the cost of a
 subject does not grow with the size of the review log. Pass `successors` of every stored claim,
 as the review CLI's refresh does. A claim that changes nothing a version states, such as an
@@ -492,7 +524,8 @@ kn review replay --json
 ```
 
 `list` includes deterministic item IDs, registered kinds, candidates, exact target scope/version,
-state, current causal heads and verification metadata. Fact items include the reviewed claim rows;
+state, current causal heads and verification metadata. Fact items include the reviewed claim rows,
+and name a [withdrawn](#withdrawn-claims) candidate under `withdrawn` without its content;
 identity items include scored features and profile versions. Historical settled items remain
 visible. `--overrides` limits queue items to owner overrides and also returns every current
 canonical fact flagged `owner_override`, including one whose item is already settled. Source dispute
@@ -511,14 +544,14 @@ side effects through this registered seam.
 
 `decide` takes an exact item or a verification target, an outcome (`accept`, `reject`, `revoke`, or
 `supersede`), reason, evidence reference, exact performed time and request ID. A fact decision also
-requires `--select`, including when rejecting a candidate. `--predecessor DECISION_ID` is repeatable;
-use it to replace or revoke a decision, or consume all conflicting heads with `supersede`. A decision
-that reverses an earlier one about the same claim in another item is refused with
-`E_REVIEW_OPPOSED`. The answer shows the earlier decision, its reviewer, time and reason, and the
-effect. Repeat the command with `--override DECISION_ID` to record the reversal; the latest decision
-about the claim then holds (`kn.review.reversal`). Subsequent
-decisions on a target stay in its original domain log. Same-reviewer/request-ID retries preserve
-the original event; cross-domain request-ID reuse fails.
+requires `--select`, including when rejecting a candidate. A withdrawn candidate cannot be accepted.
+`--predecessor DECISION_ID` is repeatable; use it to replace or revoke a decision, or consume all
+conflicting heads with `supersede`. A decision that reverses an earlier one about the same claim in
+another item is refused with `E_REVIEW_OPPOSED`. The answer shows the earlier decision, its
+reviewer, time and reason, and the effect. Repeat the command with `--override DECISION_ID` to
+record the reversal; the latest decision about the claim then holds (`kn.review.reversal`).
+Subsequent decisions on a target stay in its original domain log. Same-reviewer/request-ID retries
+preserve the original event; cross-domain request-ID reuse fails.
 
 The CLI obtains the principal from the local OS account. It requires private operator-owned storage
 and explicit `yes` on `/dev/tty`, displaying the escaped reviewed values and the exact request,
@@ -620,11 +653,6 @@ Each entry names the open task that owns it.
   for each turn, and each load replays them all: 1,000 turns take about 5 s and 10,000 about 66 s.
   Repeats of the selected value cost almost nothing. The planned task `performance-gate` measures it
   against a budget.
-- When a corrected value is withdrawn, the live facts have no value, as the
-  [specification](../../design/spec.md#selection-at-a-valid-time) states, but a rebuild makes the
-  replaced value current again. `kn lineage` and `kn review list` still show the content of a withdrawn
-  claim until the next rebuild and do not say that it was withdrawn. The planned task
-  `withdrawn-evidence-rebuild` owns this.
 
 ## Boundaries
 

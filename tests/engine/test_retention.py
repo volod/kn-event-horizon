@@ -114,7 +114,7 @@ def test_rebuild_recovers_claim_status_after_aborted_database_projection(
         raise KeyboardInterrupt
 
     with monkeypatch.context() as patch:
-        patch.setattr(retention, "project", interrupt)
+        patch.setattr(retention, "withdraw", interrupt)
         with pytest.raises(KeyboardInterrupt):
             main(command)
 

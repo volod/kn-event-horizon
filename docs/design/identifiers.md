@@ -202,8 +202,8 @@ KN has no release and no data to keep, so it changes its identifiers in place:
   new package and every proposal is classified again.
 - book-ocr registers no kind for a source, so the scheme namespace of a scan holds the key of the KN
   kind `booksource`, never a shortened checksum.
-- A withdrawn claim kept by `src/kn/engine/claim_withdrawals.py` without its full content keeps its
-  stored key. Suppression works on that key, and no other key is derived from it.
+- A withdrawn claim, whose receipt `src/kn/engine/withdrawal_receipts.py` keeps without its content,
+  keeps its stored key. Suppression works on that key, and no other key is derived from it.
 - The registry snapshot digest is recorded with the installed contracts. KN's registry extends the
   core registry and book-ocr's kinds, so it is a verified superset of a book package's snapshot. A
   package carries only that snapshot's digest. KN therefore keeps the reviewed manifest, which

@@ -100,7 +100,7 @@ def lineage(
     if open_view:
         found.gaps.extend(gap("claim_successor_missing", key) for key in sorted(unplaced))
     identity = _identity(state, scope, held, linked, field_id, open_view, found.withheld)
-    cited = linked | {row["record_id"] for row in claims}
+    cited = linked | {row["record_id"] for row in (*claims, *found.sections["withdrawn"])}
     withheld = {name: count for name, count in sorted(found.withheld.items()) if count}
     if receipt_withheld:
         withheld["receipts"] = receipt_withheld

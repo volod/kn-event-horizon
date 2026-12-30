@@ -146,7 +146,7 @@ def test_an_emptied_claim_whose_value_was_withdrawn_is_a_reported_loss(
     source.load(reading("stock.quantity", 40, A, FIRST), capture=capture)
     withdrawn = source.deliveries[-1]
     source.load(_emptied_without_conditions())
-    preserve(connection, archive, ((capture, withdrawn.fetch_id),))
+    preserve(connection, archive, (capture,))
     archive.withdraw(capture, "rights", fetched_at(THIRD))
     # The source no longer has the value to deliver.
     source.deliveries.remove(withdrawn)
