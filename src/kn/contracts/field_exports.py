@@ -10,15 +10,11 @@ from typing import Any
 from kn.contracts.key_profile import json_schema_key, native_key
 from kn.contracts.model import Field
 from kn.contracts.physical import extensions
-from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
+from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
+from kn.instants import TIMESTAMP_PATTERN
+from kn.partial_dates import PARTIAL_DATE
 
 DATE_PATTERN = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-# PostgreSQL, Avro timestamp-micros, and Pydantic keep microseconds; finer digits are refused.
-TIMESTAMP_FRACTION_DIGITS = 6
-TIMESTAMP_PATTERN = (
-    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
-    rf"(?:\.[0-9]{{1,{TIMESTAMP_FRACTION_DIGITS}}})?(?:[Zz]|[+-][0-9]{{2}}:[0-9]{{2}})$"
-)
 
 
 def decimal_pattern(precision: int, scale: int) -> str:

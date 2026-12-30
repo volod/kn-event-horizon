@@ -1,0 +1,275 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "08_Space_Environment",
+    "sheet_position": 9
+  },
+  "title": "Natural, induced and launch environments and their effects",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "SOLAR",
+        "label": "Solar activity",
+        "parent": null,
+        "definition": "Changes in solar radiation and particles that drive space weather",
+        "reference": "SME 2011, section 7.1.1, printed page 128"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "SOLAR.CYCLE",
+        "label": "Solar cycle",
+        "parent": "SOLAR",
+        "definition": "The variation of solar activity over about 11 years",
+        "reference": "SME 2011, section 7.1.1, printed page 128"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "SOLAR.PARTICLE",
+        "label": "Solar particle event",
+        "parent": "SOLAR",
+        "definition": "A burst of energetic particles from the Sun",
+        "reference": "SME 2011, section 7.3, printed page 134"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "ATMOSPHERE",
+        "label": "Upper atmosphere",
+        "parent": null,
+        "definition": "The thin gas and plasma that affect low orbits and radio links",
+        "reference": "SME 2011, section 7.1.2, printed page 129"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "ATMOSPHERE.DRAG",
+        "label": "Atmospheric drag",
+        "parent": "ATMOSPHERE",
+        "definition": "Lowers an orbit and grows with solar activity",
+        "reference": "SME 2011, section 9.4.4, printed page 214"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "ATMOSPHERE.ATOX",
+        "label": "Atomic oxygen",
+        "parent": "ATMOSPHERE",
+        "definition": "Erodes exposed surfaces in low orbits",
+        "reference": "SME 2011, section 7.1.2, printed page 129"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "ATMOSPHERE.IONOSPHERE",
+        "label": "Ionospheric effects",
+        "parent": "ATMOSPHERE",
+        "definition": "Delay, bend or scatter radio signals",
+        "reference": "SME 2011, section 7.1.2, printed page 129"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "MAGNETIC",
+        "label": "Geomagnetic field",
+        "parent": null,
+        "definition": "The field that shapes the radiation belts and supports magnetic control",
+        "reference": "SME 2011, section 7.2, printed page 131"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "MAGNETIC.STORM",
+        "label": "Geomagnetic storm",
+        "parent": "MAGNETIC",
+        "definition": "A disturbance of the field after changes in the solar wind",
+        "reference": "SME 2011, section 7.2, printed page 131"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "MAGNETIC.CHARGING",
+        "label": "Spacecraft charging",
+        "parent": "MAGNETIC",
+        "definition": "Buildup of charge that can discharge and damage electronics",
+        "reference": "SME 2011, section 7.2, printed page 131"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "RADIATION",
+        "label": "Ionizing radiation",
+        "parent": null,
+        "definition": "Trapped, solar and cosmic particles that degrade or upset electronics",
+        "reference": "SME 2011, section 7.3, printed page 134"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "RADIATION.TID",
+        "label": "Total ionizing dose",
+        "parent": "RADIATION",
+        "definition": "Energy absorbed over time that degrades parts",
+        "reference": "SME 2011, section 7.3, printed page 134"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "RADIATION.SEE",
+        "label": "Single event effect",
+        "parent": "RADIATION",
+        "definition": "An upset or failure caused by one particle",
+        "reference": "SME 2011, section 7.3, printed page 134"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "RADIATION.DD",
+        "label": "Displacement damage",
+        "parent": "RADIATION",
+        "definition": "Lattice damage that degrades solar cells and detectors",
+        "reference": "SME 2011, section 7.3, printed page 134"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "MICROGRAVITY",
+        "label": "Microgravity",
+        "parent": null,
+        "definition": "The very small residual acceleration in free fall",
+        "reference": "SME 2011, section 7.4, printed page 137"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "DEBRIS",
+        "label": "Orbital debris and meteoroids",
+        "parent": null,
+        "definition": "Objects that can strike a spacecraft",
+        "reference": "SME 2011, section 7.5, printed page 139"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "DEBRIS.COLLISION",
+        "label": "Collision risk",
+        "parent": "DEBRIS",
+        "definition": "The chance of contact with a tracked or untracked object",
+        "reference": "SME 2011, section 7.5.1, printed page 140"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "VACUUM",
+        "label": "Vacuum and outgassing",
+        "parent": null,
+        "definition": "Loss of volatile material that can contaminate surfaces",
+        "reference": "SME 2011, section 14.4.9, printed page 418"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "THERMAL",
+        "label": "Thermal environment",
+        "parent": null,
+        "definition": "Sunlight, reflected light, planetary heat and deep space",
+        "reference": "SME 2011, section 22.2.3, printed page 687"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "LAUNCH",
+        "label": "Launch environment",
+        "parent": null,
+        "definition": "Loads on a spacecraft during ascent",
+        "reference": "SME 2011, section 26.4, printed page 847"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "LAUNCH.VIBRATION",
+        "label": "Vibration and acoustics",
+        "parent": "LAUNCH",
+        "definition": "Mechanical and sound loads during ascent",
+        "reference": "SME 2011, section 26.4.3, printed page 852"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "LAUNCH.SHOCK",
+        "label": "Shock",
+        "parent": "LAUNCH",
+        "definition": "Short high-frequency loads from separations",
+        "reference": "SME 2011, section 26.4.2, printed page 850"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "LAUNCH.EMC",
+        "label": "Electromagnetic compatibility",
+        "parent": "LAUNCH",
+        "definition": "Freedom from harmful interference between systems",
+        "reference": "SME 2011, section 26.4.4, printed page 854"
+      }
+    }
+  ]
+}

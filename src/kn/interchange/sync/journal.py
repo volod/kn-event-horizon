@@ -10,7 +10,7 @@ from typing import BinaryIO
 
 from kn.interchange.ledger.checks import counterpart
 from kn.interchange.sync.codec import decode, encode
-from kn.interchange.sync.model import JOURNAL_NAME
+from kn.interchange.sync.model import EXCHANGE, JOURNAL_NAME
 from kn.keys.forms import KeyFormError
 from kn.review.journal import _sync_directory
 
@@ -30,7 +30,7 @@ class Journal:
             raise ValueError("use a synthetic counterpart id")
         self.data_dir = data_dir
         self.counterpart_id = counterpart_id
-        self.path = data_dir / "exchange" / counterpart_id / JOURNAL_NAME
+        self.path = data_dir / EXCHANGE / counterpart_id / JOURNAL_NAME
 
     def read(self) -> tuple[Event, ...]:
         """The durable events. A missing file is an empty ledger and is not created."""
@@ -102,7 +102,7 @@ class LockedJournal:
 
 def exchange_journals(data_dir: Path) -> tuple[Journal, ...]:
     """Every counterpart ledger under `data_dir`. A missing directory is empty."""
-    root = data_dir / "exchange"
+    root = data_dir / EXCHANGE
     if not root.exists():
         return ()
     if root.is_symlink() or not root.is_dir():

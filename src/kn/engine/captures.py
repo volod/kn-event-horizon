@@ -18,6 +18,7 @@ from kn.archive.model import (
     Capture,
     Redaction,
     Retention,
+    deletion_scope,
 )
 from kn.engine.archived import (
     CAPTURE_KEY,
@@ -136,7 +137,7 @@ def _capture(acquisition: _Acquisition, response: Response, key: str) -> Capture
         code_sha256=acquisition.code_digest,
         retention=Retention(
             access=_INTERNAL,
-            deletion_scope=profile.stream.source_id.replace(":", "."),
+            deletion_scope=deletion_scope(profile.stream.source_id),
             expires_at=fetched_at + timedelta(days=profile.retention_days),
         ),
         http=response.exchange,

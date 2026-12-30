@@ -83,7 +83,7 @@ def test_cli_merge_split_rebuild_and_reclassify(
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setattr(operator, "local_reviewer", lambda *args: REVIEWER)
     engine = committed_engine
-    monkeypatch.setattr(operator, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operator, "engine_from_env", lambda role="reader": engine)
     with engine.begin() as connection:
         rebuild(connection, data_dir=tmp_path)
     receipts = (*_merge_and_split(journal, caplog), *_retire_and_restore(journal, caplog))

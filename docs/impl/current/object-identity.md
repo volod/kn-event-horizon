@@ -31,9 +31,9 @@ Each mutation requires `--request-id`, `--performed-at` (an ISO 8601 instant wit
 controlling terminal and enter `yes` to approve. The local Unix account supplies the reviewer
 identity as `local:<account>`. The account must own `DATA_DIR` and the existing journal directories
 and files, with group and other write permissions disabled. Give unattended workers separate
-accounts that lack those permissions. The local protocol trusts the journal owner and processes
-with equivalent access. Writes also require `KN_DATABASE_URL`, its configured password or password
-file, and the identity and evidence loader privileges on an upgraded database.
+accounts that lack those permissions. The local protocol trusts the journal owner and processes with
+equivalent access. Writes use the [loader login](runtime-platform.md#schemas-and-roles) on an
+upgraded database.
 
 `kn identity --data-dir PATH ACTION ...` overrides `DATA_DIR`; relative paths resolve from the
 project root. When using a project's `.env`, load it with `scripts/shared/common.sh` and
@@ -69,14 +69,13 @@ reads no more rows beside 60 unrelated objects than beside 10.
 or one field to every record and decision behind it. `REFERENCE` is a KN ID or a qualified
 identifier `NAMESPACE:VALUE`, such as `inventree:vl-itree:part:42`; every colon is tried as the
 separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. A
-reference without a colon can only be a malformed KN ID, so it reports `E_KEY_FORM`. The
-command reads the identity journal, resolves the reference before it opens the database, and then
-reads the evidence schema in a PostgreSQL read-only transaction. It also reads
-`$DATA_DIR/exchange/` for outbound receipts. A missing exchange directory leaves that count at
-zero. It needs `KN_DATABASE_URL` and
-its password or password file; an unavailable database reports `E_DATABASE`. `--data-dir`,
-and `--json` behave as for `kn identity`. The text output gives English section headings with
-counts followed by canonical JSON rows.
+reference without a colon can only be a malformed KN ID, so it reports `E_KEY_FORM`. The command
+reads the identity journal, resolves the reference before it opens the database, and then reads the
+evidence schema in a PostgreSQL read-only transaction. It also reads `$DATA_DIR/exchange/` for
+outbound receipts. A missing exchange directory leaves that count at zero. It uses the
+[reader login](runtime-platform.md#schemas-and-roles). An unavailable database reports `E_DATABASE`.
+`--data-dir`, and `--json` behave as for `kn identity`. The text output gives English section
+headings with counts followed by canonical JSON rows.
 
 A lookup covers the reference's terminal successors and every object that redirects to them, so a
 merged ID shows its survivor's lineage with the merge event, and a split ID shows both
@@ -90,6 +89,7 @@ successors. The view lists, in this order:
 | `matches` | Match records for linked records or naming a covered object, with candidates, features, decision and trace |
 | `records` | Linked and claimed source records with `last_seen` and every version: fetch ID, archive record ID, code digest, field hashes, change set and later sightings |
 | `claims`, `confirmations`, `evidence` | Claims about covered objects in field and recording order, their confirmations, and the evidence rows both cite |
+| `withdrawn` | Withdrawn claims about covered objects: claim key, KN ID, field, record, source version, archive record, recording and withdrawal time, and no content. Their rights went with the evidence, so a restricted audience gets only their number in `withheld` |
 | `facts`, `outcomes`, `review_items`, `review_decisions` | Current fact versions of the audience, the selection outcome of each evaluated claim, and the review items and decisions the facts name |
 | `receipts` | Outbound exchange receipts for covered objects, in time order: counterpart resource, interchange class, action, outcome, sync state, written value and read-back value |
 | `withheld`, `gaps` | Counts of rows withheld by rights, and broken references in the chain |
@@ -425,7 +425,8 @@ The pages can be withdrawn apart. When the page of the late value is gone, a reb
 identity of its claim, and the replay of the observations around it writes the claims that state
 their reading again (`kn.identity.tracking.late`). When the page of
 the newer version was withdrawn before the late one arrives, its emptied claim gets a withdrawal
-receipt in the same load (`kn.engine.claim_withdrawals.withdraw_cited`), and the field has no value.
+receipt and no row in the same load (`kn.engine.claim_withdrawals.leave_out`), and the field has no
+value.
 
 For a record that formerly tracked an `accumulate` field as a scalar, its first set statement
 supersedes the scalar claim and establishes set tracking for future current versions. Replay those

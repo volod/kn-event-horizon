@@ -23,22 +23,31 @@ from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Context, Resolve, Reviews, ReviewSnapshot
 from kn.evidence.records import Record
 from kn.evidence.selection import Selection, Subject, select
-from kn.evidence.supersession import predecessors, replacements
+from kn.evidence.supersession import Placed, predecessors, replacements
+from kn.evidence.withdrawn import WithdrawnClaim
 
 type SplitOwner = Callable[[str, str, tuple[str, ...]], str | None]
 
 
 def subjects(
-    claims: Iterable[Claim], resolve: Resolve, *, split_owner: SplitOwner | None = None
+    claims: Iterable[Claim],
+    resolve: Resolve,
+    *,
+    split_owner: SplitOwner | None = None,
+    withdrawn: Iterable[WithdrawnClaim] = (),
 ) -> tuple[dict[Subject, list[Claim]], list[Claim]]:
     """Claims by terminal subject, and any claims that cannot be placed."""
-    known = list(claims)
-    by_key = {claim.key: claim for claim in known}
-    before = predecessors(known)
+    known, gone = list(claims), {item.key: item for item in withdrawn}
+    by_place = {claim.place: claim for claim in known}
+    before = predecessors([*known, *gone.values()])
     grouped: dict[Subject, list[Claim]] = {}
     unattributed: list[Claim] = []
     for claim in known:
-        home = _home(claim, by_key, before)
+        home = _home(claim, by_place, before)
+        previous = before.get(home.place, "")
+        if previous not in by_place and lost_conditions(home, gone.get(previous)):
+            unattributed.append(claim)
+            continue
         targets = resolve(home.kn_id)
         owner = targets[0] if len(targets) == 1 else None
         if owner is None and split_owner is not None:
@@ -50,30 +59,42 @@ def subjects(
     return grouped, unattributed
 
 
-def _home(claim: Claim, by_key: Mapping[str, Claim], before: Mapping[str, str]) -> Claim:
+def _home(claim: Claim, by_place: Mapping[str, Claim], before: Mapping[str, str]) -> Claim:
     """The claim whose subject this claim belongs to: an emptied claim follows its predecessor."""
-    seen = {claim.key}
+    seen = {claim.place}
     while claim.change_kind == "emptied":
-        predecessor = by_key.get(before.get(claim.key, ""))
-        if predecessor is None or predecessor.key in seen:
+        predecessor = by_place.get(before.get(claim.place, ""))
+        if predecessor is None or predecessor.place in seen:
             break
         claim = predecessor
-        seen.add(claim.key)
+        seen.add(claim.place)
     return claim
 
 
-def successors(claims: Iterable[Claim]) -> dict[str, datetime]:
+def lost_conditions(claim: Claim, before: WithdrawnClaim | None) -> bool:
+    """Whether nothing tells which value an empty statement empties.
+
+    It names no conditions, and those of the value went with the withdrawn claim before it.
+    """
+    unnamed = claim.change_kind == "emptied" and not claim.conditions
+    return unnamed and before is not None and before.conditional
+
+
+def successors(claims: Iterable[Placed]) -> dict[str, datetime]:
     """When each superseded claim's first successor was recorded, whatever its subject.
 
     A late claim between two others does not change when the older one was replaced.
     """
-    known = {claim.key: claim for claim in claims}
+    known = list(claims)
+    recorded: dict[str, datetime] = {}
+    for claim in known:
+        at = claim.recorded_at
+        recorded[claim.place] = min(at, recorded.get(claim.place, at))
     first: dict[str, datetime] = {}
-    for key, successor in replacements(known.values()):
-        if successor in known:
-            at = known[successor].recorded_at
-            first[key] = min(at, first.get(key, at))
-    return first
+    for place, successor in replacements(known):
+        if (time := recorded.get(successor)) is not None:
+            first[place] = min(time, first.get(place, time))
+    return {claim.key: first[claim.place] for claim in known if claim.place in first}
 
 
 @dataclass(frozen=True)
@@ -100,7 +121,7 @@ def history(
     context: Context,
     superseded: Mapping[str, datetime] | None = None,
     *,
-    withdrawn: Mapping[str, datetime] | None = None,
+    withdrawn: Collection[WithdrawnClaim] = (),
 ) -> list[Version]:
     """Fact versions in knowledge order; a version ends when the next starts or nothing applies.
 
@@ -108,18 +129,15 @@ def history(
     assignment about these claims changes, every time a repeat moves the observation by which one of
     them ranks and every time a claim of another subject supersedes one of them (`successors`). A
     claim that changes nothing a version states (an ignored claim, a new runner-up) adds its outcome
-    to that version. A repeat of the selected value adds nothing.
+    to that version. A repeat of the selected value adds nothing. A `withdrawn` claim is in no version,
+    and the claim that it replaced ends when it was recorded.
     """
     known = list(claims)
     keys = {claim.key for claim in known}
     retiring = {key: at for key, at in (superseded or {}).items() if key in keys}
     recorded = {claim.recorded_at for claim in known} | set(retiring.values())
-    removed = {key: at for key, at in (withdrawn or {}).items() if key in keys}
     changed = (
-        recorded
-        | set(removed.values())
-        | _review_times(context.reviews, known)
-        | origin_times(context.origins, known)
+        recorded | _review_times(context.reviews, known) | origin_times(context.origins, known)
     )
     repeated = context.observations.times(known, policy)
     versions: list[Version] = []
@@ -127,13 +145,17 @@ def history(
     for instant in sorted(changed | repeated.keys()):
         if instant not in changed and _stays(current, repeated[instant], policy):
             continue
-        visible = _visible_claims(known, instant, removed)
+        visible, gone = _recorded(known, instant), _recorded(withdrawn, instant)
         at = context.at(instant)
         retired = frozenset(key for key, time in retiring.items() if time <= instant)
-        result = select(subject, visible, policy, at, instant, current, retired)
+        result = select(subject, visible, policy, at, instant, current, retired, withdrawn=gone)
         arrived = {claim.key for claim in visible if claim.recorded_at == instant}
         current = _record(versions, current, result, instant, arrived)
     return versions
+
+
+def _recorded[T: Placed](items: Iterable[T], instant: datetime) -> list[T]:
+    return [item for item in items if item.recorded_at <= instant]
 
 
 def _stays(current: Selection | None, repeated: Collection[str], policy: UpdatePolicy) -> bool:
@@ -141,17 +163,6 @@ def _stays(current: Selection | None, repeated: Collection[str], policy: UpdateP
     if current is None or current.items or current.fact.claim_key is None:
         return False
     return newest_counts(policy) and set(repeated) == {current.fact.claim_key}
-
-
-def _visible_claims(
-    claims: list[Claim], instant: datetime, withdrawn: Mapping[str, datetime]
-) -> list[Claim]:
-    return [
-        claim
-        for claim in claims
-        if claim.recorded_at <= instant
-        and (claim.key not in withdrawn or instant < withdrawn[claim.key])
-    ]
 
 
 def _record(

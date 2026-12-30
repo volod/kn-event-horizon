@@ -49,6 +49,7 @@ def _headings(tr: Translator, result: dict[str, object]) -> dict[str, str]:
         "matches": tr.text("cli.lineage_matches", count=count("matches")),
         "records": tr.text("cli.lineage_records", count=count("records")),
         "claims": tr.text("cli.lineage_claims", count=count("claims")),
+        "withdrawn": tr.text("cli.lineage_withdrawn", count=count("withdrawn")),
         "confirmations": tr.text("cli.lineage_confirmations", count=count("confirmations")),
         "evidence": tr.text("cli.lineage_evidence", count=count("evidence")),
         "facts": tr.text("cli.lineage_facts", count=count("facts")),

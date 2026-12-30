@@ -90,7 +90,7 @@ def _keys(
         record(connection, rows, tables)
         found = [
             row["claim_key"]
-            for row in connection.execute(claims_as_of(tables["claims"], known, valid)).mappings()
+            for row in connection.execute(claims_as_of(tables, known, valid)).mappings()
         ]
         transaction.rollback()
     return found

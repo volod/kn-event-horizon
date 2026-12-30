@@ -1,12 +1,12 @@
 # Official Publication Verification
 
-All 16 reviewed schemes have a publication comparison or an explicit local-vocabulary decision.
+All 30 reviewed schemes have a publication comparison or an explicit local-vocabulary decision.
 The reviewed metadata is in `domains/<domain>/seeds/verification.json`, linked to packaged
 `src/kn/semantic/resources/<domain>-verification.json`. Source installations and wheels use the
-same review bytes. These reviews were performed on 2026-11-22; they are evidence for the pinned
+same review bytes. The publication reviews were performed on 2026-11-22; they are evidence for the pinned
 publication bytes and selected seed content, not a claim that a mutable URL never changes.
 
-Four schemes or scoped subsets are verified. Twelve schemes remain unverified.
+Four schemes or scoped subsets are verified. Twenty-six schemes remain unverified.
 A verified subset does not
 claim a complete dictionary, reviewed Ukrainian terminology, or official publisher-assigned KN
 identifiers. The original concept terms retain their codes, labels, hierarchy and `draft` status. The
@@ -27,6 +27,8 @@ existing product references.
 | `microelectronics.oecd_2024` | verified | All 29 Figure 9 categories and 25 parent edges match the supplied PDF. KN identifiers and display disambiguation of the two Others labels are explicit; verbatim source labels are retained. |
 | `microelectronics.product_v1` | unverified | Figure 9 is uncoded; the normalized seed adds engineering specializations. The user-supplied August 2024 PDF was inspected and checksum-pinned after the initial HTTP 403. The mixed scheme remains normalized. |
 | `microelectronics.applications` | unverified | Six ECS areas are mixed with six local application extensions and local APP codes; the scheme stays `kb_normalized`. |
+| Six current space technology schemes | unverified | Local vocabulary authored on 2026-12-30. The reference of a row shows where the concept was met and verifies nothing. |
+| Eight space mission engineering schemes | unverified | Local vocabulary authored on 2026-12-30. Section locators of the [reference book](../../../design/domains/space-engineering.md#basis-and-rights) show the basis and verify nothing. |
 | Other six schemes | unverified | Space, GDELT and microelectronics services, GDELT technology and applications, and microelectronics technology are local vocabularies with no official edition claimed. |
 
 Mismatches are findings, not silent corrections. Every concept in a mismatched scheme remains

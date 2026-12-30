@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from kn.evidence.model import Claim, Confirmation
+from kn.evidence.model import Claim
 from kn.evidence.records import Record
 from kn.identity.tracking.delivery import Delivery, Statement
 from tests.identity.tracking_fixtures import (
@@ -24,18 +24,9 @@ class Purged(MemoryClaims):
 
     def __init__(self, claims: Collection[Claim], fetches: Collection[str]) -> None:
         super().__init__()
-        self.gone = {item.key: item for item in claims if item.evidence.fetch_id in fetches}
-
-    def stored_claims(self, *slot: str | None) -> list[str]:
-        known = MemoryClaims()
-        known.claims = {**self.gone, **self.claims}
-        return known.stored_claims(*slot)
-
-    def observed(self, *slot: str | None) -> Claim | Confirmation | None:
-        known = MemoryClaims()
-        known.claims, known.confirmations = {**self.gone, **self.claims}, self.confirmations
-        found = known.observed(*slot)
-        return None if isinstance(found, Claim) and found.key in self.gone else found
+        left = [item for item in claims if item.evidence.fetch_id in fetches]
+        self.gone = {item.key: item for item in left}
+        self.pages = {str(item.evidence.archive_record_id) for item in left}
 
     def store(self, rows: tuple[Record, ...]) -> int:
         return super().store(tuple(row for row in rows if row.key not in self.gone))
@@ -64,17 +55,35 @@ def test_a_rebuild_without_one_page_keeps_the_other_claims(
     for page in order:
         track(journal, claims, page)
     events, withdrawn = journal.read(), {pages[gone].fetch_id}
-    kept = {key for key, row in claims.claims.items() if row.evidence.fetch_id not in withdrawn}
+    remaining = [page for page in order if page is not pages[gone]]
+    kept = {
+        key: row.precedes
+        for key, row in claims.claims.items()
+        if row.evidence.fetch_id not in withdrawn
+    }
     for _ in range(2):
         restored = Purged(claims.claims.values(), withdrawn)
-        for page in order:
-            if page is not pages[gone]:
-                track(journal, restored, page)
+        for page in remaining:
+            track(journal, restored, page)
         assert journal.read() == events
-        assert set(restored.claims) == kept
-        assert {key: row.precedes for key, row in restored.claims.items()} == {
-            key: claims.claims[key].precedes for key in kept
-        }
+        own = {key: row.precedes for key, row in restored.claims.items() if row.renews is None}
+        assert own == kept
+        _stand_in_for_what_a_kept_page_states(claims, restored)
+
+
+def _stand_in_for_what_a_kept_page_states(claims: MemoryClaims, restored: MemoryClaims) -> None:
+    """A claim that renews a withdrawn one has its value and place, and the evidence of a kept page."""
+    renewed = [row for row in restored.claims.values() if row.renews is not None]
+    assert len({row.renews for row in renewed}) == len(renewed)
+    for row in renewed:
+        ended = claims.claims[str(row.renews)]
+        assert ended.key in restored.gone and row.evidence.archive_record_id not in restored.pages
+        assert (row.field_id, row.source_item_key, row.value) == (
+            ended.field_id,
+            ended.source_item_key,
+            ended.value,
+        )
+        assert (row.supersedes, row.precedes) == (ended.supersedes, ended.precedes)
 
 
 def test_a_rebuild_waits_for_the_page_whose_claim_another_one_follows(tmp_path: Path) -> None:

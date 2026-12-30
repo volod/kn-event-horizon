@@ -13,10 +13,18 @@ from kn.interchange.inventree.imports.acquire import Acquired, Request, acquire
 from kn.interchange.inventree.imports.batch import IMPORT_BATCH, Collected, commit, committed, read
 from kn.interchange.inventree.imports.fingerprint import content_token
 from kn.interchange.inventree.imports.ledger import LedgerView
+from kn.interchange.inventree.imports.rotation import (
+    Rotation,
+    Turn,
+    keep_position,
+    last_read,
+    share,
+)
 from kn.interchange.inventree.imports.source import InstanceSource, admit
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.model import LedgerRows
+from tests.archive.withdrawals import withdraw
 from tests.interchange.inventree.import_support import SITE, SOURCE, enabled_config
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
 from tests.interchange.inventree.snapshot_edits import target_profile
@@ -50,7 +58,8 @@ def instance(tmp_path: Path, source: InstanceSource) -> Instance:
 
 
 def _request(source: InstanceSource, size: int = 100, **changes: object) -> Request:
-    values = {"bound": {}, "since": {}, **changes}
+    everything = Rotation(after=None, limit=100, remaining=lambda: 100)
+    values = {"bound": {}, "since": {}, "zone": source.zone, "rotation": everything, **changes}
     return Request(source.adapter, source.resources, size, **values)  # type: ignore[arg-type]
 
 
@@ -136,6 +145,48 @@ def test_only_unbound_objects_are_asked_for_metadata(
     }, "prices, parameters and templates have no binding to check"
     ((lost, reply),) = acquired.lookups.items()
     assert (lost, reply.exchange.status) == (("company", "77"), 404)
+
+
+def test_bound_objects_take_turns_within_the_budget(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    """Only the resources whose metadata can hold a field take part, in one fixed order."""
+    keys = {"manufacturer_part": 4, "attachment": 3, "company": 4, "part": 4}
+    bound = {name: frozenset(map(str, range(1, count + 1))) for name, count in keys.items()}
+    turns = [("manufacturer_part", str(key)) for key in range(1, 5)]
+    turns += [("attachment", str(key)) for key in range(1, 4)]
+
+    def read(after: tuple[str, str] | None, limit: int, *left: int) -> tuple[list[object], Turn]:
+        budget = iter(left)
+        rotation = Rotation(after, limit, lambda: next(budget, 1))
+        acquired = _acquire(instance, _request(source, bound=bound, rotation=rotation))
+        return list(acquired.turned), acquired.turn
+
+    assert read(None, 3) == (turns[:3], Turn(7, 3))
+    assert read(turns[2], 3) == (turns[3:6], Turn(7, 3))
+    assert read(turns[5], 3) == ([turns[6], *turns[:2]], Turn(7, 3))
+    assert read(turns[6], 100) == (turns, Turn(7, 7)), "nobody has two turns in one run"
+    assert read(None, 5, 1, 0) == (turns[:2], Turn(7, 2)), "the budget ends the turn"
+    assert read(None, 5, 0) == (turns[:1], Turn(7, 1)), "but one object is always read"
+    assert Turn(7, 3).summary() == {"objects": 7, "read": 3, "runs": 3}
+    # The object that was read last is gone, and one was added behind the next run.
+    instance_site.delete("manufacturer_part", 2)
+    assert read(("manufacturer_part", "2"), 2)[0] == turns[2:4]
+    bound["manufacturer_part"] = frozenset()
+    bound["attachment"] = frozenset({"1", "2", "3"})
+    assert read(("manufacturer_part", "4"), 2)[0] == turns[4:6]
+
+
+def test_the_position_of_the_turn_survives_or_starts_again(tmp_path: Path) -> None:
+    assert (share(500), share(40), share(3)) == (50, 4, 1)
+    assert last_read(tmp_path, "one") is None
+    keep_position(tmp_path, "one", ("attachment", "12"))
+    assert last_read(tmp_path, "one") == ("attachment", "12")
+    assert last_read(tmp_path, "two") is None
+    path = tmp_path / "exchange" / "one" / "metadata-position.json"
+    for damaged in ("", "[]", '["attachment", "x"]', "{}", "[1", '["a", "1", "2"]', "null"):
+        path.write_text(damaged, encoding="ascii")
+        assert last_read(tmp_path, "one") is None
 
 
 def test_part_and_offer_reads_ask_for_tags(
@@ -273,15 +324,15 @@ def test_a_withdrawn_page_leaves_its_objects_out(
 ) -> None:
     archive, collected = _archived(tmp_path, source, instance, _request(source))
     capture = collected.items["company"]["1"].capture
-    archive.withdraw(capture.record_id, "owner-request", capture.fetched_at)
+    withdraw(archive, capture.record_id)
     again = read(archive, _key())
     assert "company" not in again.items and len(again.items["part"]) == 4
-    archive.withdraw(collected.manifest.record_id, "owner-request", capture.fetched_at)
+    withdraw(archive, collected.manifest.record_id)
     with pytest.raises(ArchiveError, match="capture_tombstoned"):
         read(archive, _key())
 
 
-@pytest.mark.parametrize("kind", ["page", "metadata", "lookup"])
+@pytest.mark.parametrize("kind", ["page", "metadata", "lookup", "turn"])
 def test_a_response_withdrawn_after_the_read_is_noticed(
     kind: str,
     tmp_path: Path,
@@ -289,11 +340,11 @@ def test_a_response_withdrawn_after_the_read_is_noticed(
     instance: Instance,
     instance_site: InstanceSite,
 ) -> None:
-    request = _request(source, bound={"company": frozenset({"77"})})
-    archive, collected = _archived(tmp_path, source, instance, request)
+    bound = {"company": frozenset({"77"}), "attachment": frozenset({"1"})}
+    archive, collected = _archived(tmp_path, source, instance, _request(source, bound=bound))
     assert not collected.withdrawn_since(archive)
     capture = next(item for item in collected.responses if item.key.startswith(f"{kind}."))
-    archive.withdraw(capture.record_id, "owner-request", capture.fetched_at)
+    withdraw(archive, capture.record_id)
     assert collected.withdrawn_since(archive)
     assert not read(archive, _key()).withdrawn_since(archive)
 

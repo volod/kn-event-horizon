@@ -126,7 +126,7 @@
     },
     "recorded_at": {
       "format": "date-time",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.selection_outcomes.recorded_at"
@@ -176,6 +176,14 @@
         ],
         "method": "btree",
         "name": "outcomes_version_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "claim_key"
+        ],
+        "method": "btree",
+        "name": "outcomes_claim_idx",
         "unique": false
       }
     ]

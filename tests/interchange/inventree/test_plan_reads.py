@@ -157,7 +157,7 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
     monkeypatch.setattr(prepare, "resolve_instance", lambda *_args: instance(owner.data))
     monkeypatch.setattr(prepare, "probe", lambda *_args, **_options: Probed())
     monkeypatch.setattr(prepare, "pacing", lambda _config: Pacing(500, 1000, 1.0))
-    monkeypatch.setattr(prepare, "engine_from_env", lambda: None)
+    monkeypatch.setattr(prepare, "engine_from_env", lambda role="reader": None)
     monkeypatch.setattr(prepare, "read_known", known)
     monkeypatch.setattr(prepare, "CurrentPlan", Unchanged)
     monkeypatch.setattr(prepare, "require_evidence", lambda _engine, plan: checked.append(plan))

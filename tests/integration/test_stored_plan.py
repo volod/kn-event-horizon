@@ -15,7 +15,6 @@ from kn.engine.retention import enforce_retention
 from kn.evidence.availability import ClaimEvidenceStatus
 from kn.evidence.store import evidence_tables, record
 from kn.identity import store
-from kn.identity.journal import Journal
 from kn.interchange.claim_reference import locator
 from kn.interchange.export.model import Snapshot
 from kn.interchange.field_values import fetched_at
@@ -57,8 +56,8 @@ def _names(plan: ExportPlan) -> list[object]:
 
 
 def _sweep(source: StatedSource) -> None:
-    journal, at = Journal(source.data), fetched_at(THIRD)
-    enforce_retention(source.connection, Archive.configured(), journal, at, ENDED)
+    at = fetched_at(THIRD)
+    enforce_retention(source.connection, Archive.configured(), source.data, at, ENDED)
 
 
 def test_a_plan_with_a_stored_price_is_saved_and_loaded(source: StatedSource) -> None:

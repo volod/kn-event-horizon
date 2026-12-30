@@ -44,6 +44,11 @@ def _path(root: Path, record_id: str) -> Path:
     return root / _DIRECTORY / (record_directory(record_id) + ".json")
 
 
+def is_purged(root: Path, record_id: str) -> bool:
+    """Whether the bytes of a capture were removed, or are being removed."""
+    return _path(root, record_id).is_file()
+
+
 def _receipt(stone: Tombstone) -> Purge:
     return Purge(
         version=1, record_id=stone.record_id, tombstone_sha256=sha256(encode(stone)).hexdigest()

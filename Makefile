@@ -402,8 +402,6 @@ endif
 
 satcom-import: ## Archive and import SATCOM into the governed database
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_load_env && cd "$(PROJECT_ROOT)" && \
-		KN_DATABASE_URL="postgresql://postgres@127.0.0.1:$$(kn_db_host_port)/kn" \
-		KN_DATABASE_PASSWORD_FILE="$$(kn_db_password_file)" \
 		"$(VENV)/bin/kn" space satcom import --data-dir "$(DATA_ROOT)" $(SATCOM_STAGE_OPTION)
 
 db-upgrade: ## Apply Python platform policy and versioned Alembic migrations

@@ -5,6 +5,16 @@
   "reviewed_on": "2026-11-22",
   "schemes": [
     {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "d87a26a2ca22f395c4fd602877924deefc3653797a15e4db51b0273358cb061a",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.engineering_measures.scheme",
+      "scope": "Budgets, performance measures, cost and risk. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
       "comparison": "Four segment labels agree. Mixed categories include local codes and expanded or shortened official labels, so no official-scheme promotion is allowed. II.E and II.L are representative label differences; III aliases are local codes.",
       "content_sha256": "9ae638bc779bf4cf74568c3e682ed26f2277c90731efde253fe30bd9d64adfe7",
       "edition": "Issue 1 Revision 1, July 2011",
@@ -97,6 +107,66 @@
       "verification_state": "verified"
     },
     {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "f5c89c3396482b57aa04a110824e6169b4d1b174384decd8e74833c9ffdd6576",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.knowledge_roles.scheme",
+      "scope": "Role of a source in the knowledge base. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "9c708dee0df3c9528efa66c682857d351008bd60e6756a59819fe0ac0206c203",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.launch_vehicle_design.scheme",
+      "scope": "Launch vehicle architecture, reuse and recovery. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "d53c10f504a66e4102918657b300a87e12e3baa86b3900cac66a9f78a2c7c3d6",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.milestone_kinds.scheme",
+      "scope": "Kinds of dated technology milestones. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "35f94fe410c945a6b0706b0329fb71225bb8cc32d325fd58ea886298d1324799",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.mission_architecture.scheme",
+      "scope": "Mission architecture elements and mission communities. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "255e8e3602afe8dccbe9dea719f907dd036f4352a78524f4dd8341d1a347723f",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.mission_lifecycle.scheme",
+      "scope": "Program phases, reviews, operations functions and end of mission. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "fb3a080bd66907ca2575056b07b2164aa1229413a88e517256a4519b40034a6e",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.mission_models.scheme",
+      "scope": "How missions and services are organized today. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
       "comparison": "Compared all 17 root codes and labels with contents (PDF page 3) and root chapter headings: 16 labels agree; TX17 differs. No codes or labels were changed.",
       "content_sha256": "b5ded044ffcfc8a14d2a4430f94f461c3544a7086e937db95f82e984a85b3bf2",
       "edition": "2024",
@@ -128,6 +198,46 @@
       "verification_state": "unverified"
     },
     {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "4b7bee3587005c4dc037fb601db4dada17847d7d2b09dad487ebef3d602b3885",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.orbit_types.scheme",
+      "scope": "Orbit regimes, specialized orbits and orbit functions. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "c4c29e81f35b4979899a4901fbda950c6aac5c18fa62fd2356c2965eb1c72055",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.organization_roles.scheme",
+      "scope": "Roles of organizations in the space sector. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "a9ed505b1df5b88290516bd35868cbb4d7bc15b61ffa6187ce77fc2f35e174aa",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.payload_types.scheme",
+      "scope": "Payload types by function. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "a2f5ab997e78989c534aabd5b6b42403076d9b94e27505bbb6600a9c52bb689e",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.production_methods.scheme",
+      "scope": "Development and production methods for space systems. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
       "comparison": "Reviewed proposal origin and intended use. These local terms have no official taxonomy to verify against.",
       "content_sha256": "81f5c4f6b06a19cd22efcf24a165bf861bd633f9868f036183cef54d2ee6557d",
       "findings": [],
@@ -141,6 +251,36 @@
         "record": "docs/impl/records/0027-ontology-taxonomy-vocabulary-text-integrity.md"
       },
       "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. Origin remains service_extension.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "b7a4ac9c43dfb6b756bcc47c786b6c7142ae05015eaa4df16996ecf618b0d316",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.space_environment.scheme",
+      "scope": "Natural, induced and launch environments and their effects. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "a32674e02e600577a1dcdcb54fded88ee7434d33fe3a64d5c365b68837129665",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.spacecraft_subsystems.scheme",
+      "scope": "Spacecraft subsystems and their principal components. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
+      "verification_state": "unverified"
+    },
+    {
+      "comparison": "Authored on 2026-12-30 with original definitions. No official taxonomy exists to verify against.",
+      "content_sha256": "2909c1ae0f7b16f77f3b25ea34b4a68d86e914c67adb8ae8d08c7e07ba9bb02b",
+      "findings": [],
+      "origin": "kb_extension",
+      "scheme_id": "space.technology_tags.scheme",
+      "scope": "Current space technology tags. Local analyst vocabulary, not a complete dictionary.",
+      "verification_reason": "Unverified local vocabulary; no official edition or publication is claimed. References show the basis, not a verification.",
       "verification_state": "unverified"
     }
   ]

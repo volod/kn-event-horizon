@@ -1108,10 +1108,7 @@
             {
               "property": "kn.enum",
               "value": [
-                "declared",
-                "observed",
-                "derived",
-                "reported"
+                "declared"
               ]
             },
             {
@@ -5114,8 +5111,6 @@
               "property": "kn.enum",
               "value": [
                 "declared",
-                "observed",
-                "derived",
                 "reported"
               ]
             },
@@ -5579,9 +5574,7 @@
               "property": "kn.enum",
               "value": [
                 "declared",
-                "observed",
-                "derived",
-                "reported"
+                "observed"
               ]
             },
             {
@@ -5949,10 +5942,7 @@
             {
               "property": "kn.enum",
               "value": [
-                "declared",
-                "observed",
-                "derived",
-                "reported"
+                "declared"
               ]
             },
             {

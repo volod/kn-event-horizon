@@ -728,11 +728,22 @@ How seed content moves:
   reviewed seeds, so a removed row never drops an ID unnoticed. A changed proposal always stages
   for review; a scheme whose content changed after its publication review stages `unverified`,
   with its new content digest, until a new comparison.
-- Agent-authored proposal sets are inputs on the same terms. The `roboai` and `distedge`
+- Agent-authored proposal sets are inputs on the same terms. The space
+  [mission engineering vocabulary](domains/space-engineering.md) and the `roboai` and `distedge`
   proposals have no owner workbook. Their manifests (format `kn.seed-proposal.authored`) record the
   authoring request and task record in place of a workbook digest, and every row keeps its file,
   SHA-256, sheet, and row locator. An authored proposal is never more authoritative than a
   converted one.
+- A rights-limited reference work can guide authored vocabulary. The repository then holds only common
+  terms, original definitions and section locators, never its text, tables or values. Values that
+  change with time come from current sources.
+- Owner-provided works and datasets guide the structure of a domain. They are not its final data.
+  Each domain separates lasting structure from dated facts, as in the
+  [knowledge layers](domains/space-technology.md#knowledge-layers) of the space domain. An older
+  value is a lead until a current source confirms it, and it never replaces a newer one.
+- A crosswalk between schemes or domains is a reviewed file with a reason per link. It is always an
+  analyst crosswalk, never an equivalence. A link to a domain that is not loaded stays pending and
+  is not stored as a mapping.
 - Every rebuild loads the reviewed seed files with deterministic identifiers.
 - Tagging examples and templates become fixtures. Unknown tags proposed by sources become pending
   suggestions, never automatic additions.
@@ -780,7 +791,7 @@ Validation) are enforced in code, not by SKOS.
 
 Evaluation:
 
-- Importing all ten proposal sets, five converted and five authored, classifies every row, and a
+- Importing every converted and authored proposal set classifies every row, and a
   changed proposal reports its added, changed, and removed term IDs.
 - Identifiers are identical across runs.
 - A deprecated or replaced concept in use is reported with each use and its successor.
@@ -1071,9 +1082,11 @@ Purge a segment or blob only when no retained capture still depends on it. Reind
 a tombstoned removal from lost or corrupt evidence.
 
 A withdrawal covers its own capture, or the source while a source rule is in force. The same content
-in a new permitted capture is new evidence with its own keys. Purged content is the exception: it stays
-out, and each run reports it, until a rule of the reviewed retention policy readmits its purge scope
-from a stated date.
+in a new permitted capture is new evidence with its own keys. Purged content is the exception: it
+stays out, and each run reports it, until a rule of the reviewed retention policy readmits its purge
+scope from a stated date. The retention sweep is the only way to withdraw a capture. It keeps the
+identity and place of each claim that cites it, and is refused while the database does not know
+those claims.
 
 #### Scale and evaluation
 
@@ -2055,6 +2068,9 @@ content, the HSN open ecosystem summary supplied by the owner. The
 - **Open product list.** The list of products is never closed. Any new product that relates to a
   portfolio domain joins it as data, from a known source, a new source or a curated row. A product
   that fits no category yet is listed directly under its domain, and a category can follow later.
+- **Current technology.** Versions, physical units, tests, milestones and production rates are dated
+  records beside the products and programs. A program that depends on an unproved technology shows it.
+  The [current technology design](domains/space-technology.md) defines them.
 - **Programs with a common end result.** A program states its end result, components, participants
   with roles, budget, dependencies and measurable outcomes. A component names a product category and,
   once known, the product that fills it. Outcomes keep the target apart from the achieved result.
@@ -2088,6 +2104,8 @@ Evaluation:
 - A specification keeps its original and normalized unit, conditions and version. An expected
   attribute without a value shows its missing reason.
 - A proposed entry never shows as confirmed, and a rejected one does not return after a rebuild.
+- A recovery, a reflight, a design goal and an achieved rate never show as one another. A value of one
+  design version never shows for another version.
 - Every portfolio category lists named products with manufacturer, cited specifications and source, or
   shows as an open need with the sources that were searched. One product from two sources is one object.
 - A product that appears in a later source edition, and one that fits a domain but none of its

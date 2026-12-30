@@ -1,0 +1,63 @@
+{
+  "_meta": {
+    "contract_digest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "archive_record_id": {
+      "type": "keyword"
+    },
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "claim_key": {
+      "type": "keyword"
+    },
+    "conditional": {
+      "type": "boolean"
+    },
+    "evidence_class": {
+      "type": "keyword"
+    },
+    "field_id": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "precedes": {
+      "type": "keyword"
+    },
+    "record_id": {
+      "type": "keyword"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "renews": {
+      "type": "keyword"
+    },
+    "revision_kind": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "supersedes": {
+      "type": "keyword"
+    },
+    "valid_from": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "withdrawn_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    }
+  }
+}

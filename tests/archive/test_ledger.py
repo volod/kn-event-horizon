@@ -2,7 +2,7 @@ import shutil
 from datetime import timedelta, timezone
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
@@ -18,6 +18,7 @@ from tests.archive.fixtures import (
     capture,
     committed_path,
 )
+from tests.archive.withdrawals import withdraw
 
 if TYPE_CHECKING:
     from kn.archive.ledger import FetchLedger
@@ -143,7 +144,7 @@ def test_tombstones_hide_stale_rows_and_purged_revisits(
         limits=LIMITS,
     ).captures[0]
     ledger.reindex()
-    archive.withdraw(original.record_id, "expired", AT, purge=True)
+    withdraw(archive, original.record_id, purge=True)
     indexed = Archive(archive.root, index_root=ledger.root)
     assert ledger.coverage().published_retained == 2
     assert list(ledger.query()) == []
@@ -169,7 +170,7 @@ def test_missing_live_blob_blocks_reindex_but_recorded_purge_is_covered(
     with pytest.raises(ArchiveError, match="archive_file_missing"):
         ledger.reindex()
     assert ledger.coverage() == before
-    archive.withdraw(entry.fetch_id, "expired", AT, purge=True)
+    withdraw(archive, entry.record_id, purge=True)
     assert ledger.reindex().published_retained == 0
     assert {row.withdrawn_by for row in ledger.covered()} == {entry.record_id}
 
@@ -187,9 +188,18 @@ def test_target_tombstone_suppresses_revisit_before_its_own_tombstone(
         limits=LIMITS,
     ).captures[0]
     ledger.reindex()
-    affected = retention._affected
-    with patch.object(retention, "_affected", side_effect=lambda *args: affected(*args)[:1]):
-        archive.withdraw(original.record_id, "expired", AT)
+    persist = retention._persist
+
+    def stop_before_dependent(*args: Any) -> object:
+        if args[2].entry.record_id == revisit.record_id:
+            raise RuntimeError("interrupted")
+        return persist(*args)
+
+    with (
+        patch.object(retention, "_persist", side_effect=stop_before_dependent),
+        pytest.raises(RuntimeError, match="interrupted"),
+    ):
+        withdraw(archive, original.record_id)
     assert list(ledger.query()) == []
     indexed = Archive(archive.root, index_root=ledger.root)
     with pytest.raises(ArchiveError, match="capture_tombstoned"):

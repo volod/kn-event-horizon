@@ -1,0 +1,112 @@
+{
+  "format": "kn.seed-proposal.authored",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "proposal_set": "mission_engineering_v1",
+  "authoring": {
+    "method": "Authored directly as JSON by a coding agent at the project owner's request; no source workbook exists",
+    "authored_on": "2026-12-30",
+    "basis": "Section structure of the owner's private reference book, cited by section and printed page, and general domain knowledge. No book text or value is copied",
+    "record": "docs/impl/records/0192-adhoc-space-mission-engineering-vocabulary.md",
+    "layout": "Same sheet formats as converted workbooks. Row locators are stable authored rows; header row 1, records from row 2",
+    "encoding": "ASCII JSON"
+  },
+  "sheets": [
+    {
+      "sheet_name": "00_README",
+      "sheet_position": 1,
+      "file": "00_readme.json",
+      "format": "kn.seed-proposal.notes",
+      "sha256": "ea5add0df2ab7b255fbc348c18b2dff335374b81415304f57fe97fad9dad6a48",
+      "row_count": 7
+    },
+    {
+      "sheet_name": "01_Entity_Classes",
+      "sheet_position": 2,
+      "file": "01_entity_classes.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "e988917d5a42b3fbce6d01e5ac2fa4bdaec0df276d54a4abd608f811f25272d8",
+      "record_count": 3
+    },
+    {
+      "sheet_name": "02_Relations",
+      "sheet_position": 3,
+      "file": "02_relations.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "e971c3b193c75be670b5c67c7c2f3375f9b798c58062ae729ef781a7ff209c8d",
+      "record_count": 14
+    },
+    {
+      "sheet_name": "03_Mission_Architecture",
+      "sheet_position": 4,
+      "file": "03_mission_architecture.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "f1c785b85928305dbf9ed90416f63ca7d79cc793acfd8130827bada760f73e87",
+      "record_count": 31
+    },
+    {
+      "sheet_name": "04_Spacecraft_Subsystems",
+      "sheet_position": 5,
+      "file": "04_spacecraft_subsystems.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "60e021d67b03b2970f23809ebcd1156d43268f63e2b3d037debcd96084e44f47",
+      "record_count": 37
+    },
+    {
+      "sheet_name": "05_Orbit_Types",
+      "sheet_position": 6,
+      "file": "05_orbit_types.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "967ad23611907706081415d863ff19692b5af9b438448891a6965e7bcfbf6645",
+      "record_count": 29
+    },
+    {
+      "sheet_name": "06_Mission_Lifecycle",
+      "sheet_position": 7,
+      "file": "06_mission_lifecycle.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "9dc7cada868df72b710280844af2f42487962acc5b549b6103ac9a8c83a12462",
+      "record_count": 26
+    },
+    {
+      "sheet_name": "07_Payload_Types",
+      "sheet_position": 8,
+      "file": "07_payload_types.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "0fd88e1473a5cf7805e646f22bcb5c0009cc205ba37e2c97de3867b39d554758",
+      "record_count": 16
+    },
+    {
+      "sheet_name": "08_Space_Environment",
+      "sheet_position": 9,
+      "file": "08_space_environment.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "6d624f899567dea2ec1a1b22ffc6c4798e9ab9d96ec7f24d2b0896a37974fd20",
+      "record_count": 23
+    },
+    {
+      "sheet_name": "09_Engineering_Measures",
+      "sheet_position": 10,
+      "file": "09_engineering_measures.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "81f9dd768485defcebb743f43ede54ff7ba07778bf410a800d34d31c7324ae06",
+      "record_count": 29
+    },
+    {
+      "sheet_name": "10_Organization_Roles",
+      "sheet_position": 11,
+      "file": "10_organization_roles.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "a11f1c6a28336d2dca4c252606e5d3e722ae879b95683368be19a1d32e7f6283",
+      "record_count": 22
+    },
+    {
+      "sheet_name": "11_Reference_Organizations",
+      "sheet_position": 12,
+      "file": "11_reference_organizations.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "d784d1ea8525835520fe7e5c5ef8d07386a1efd50b913fe8fa199e670e7f5a57",
+      "record_count": 30
+    }
+  ]
+}

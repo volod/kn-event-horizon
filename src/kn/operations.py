@@ -1,7 +1,6 @@
 """CLI operations return stable data; presentation belongs at the interface boundary."""
 
 import hashlib
-from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy.engine import Engine
@@ -15,7 +14,7 @@ from kn.contracts.lint import lint_contract
 from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
-from kn.db.connection import engine_from_env, read_transaction
+from kn.db.connection import engine_from_env, provision_logins, read_transaction
 from kn.db.governance import upgrade, verify
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
 from kn.db.seeds import apply_source_catalogue
@@ -24,6 +23,7 @@ from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.ranking import Audience
 from kn.identity.journal import Journal
 from kn.identity.lineage import lineage, members, target
+from kn.instants import read
 from kn.interchange.sync.receipts import select_receipts, visible_receipts
 from kn.review.reports import ReplayReport, write_report
 from kn.sources.catalogue import list_sources
@@ -72,7 +72,12 @@ def database_operation(action: str, engine: Engine | None = None) -> dict[str, o
     # An invalid registry, such as a contract outside the KN schemas, fails before any connection.
     contracts = registered_contracts()
     directory = rebuild_data_dir() if action == "rebuild" else None
-    engine = engine or engine_from_env()
+    if action not in {"upgrade", "rebuild", "verify"}:
+        raise ValueError("unknown database action")
+    # Only the configured administrator manages cluster secrets. Injected engines and
+    # database clones share their server's logins and must leave the passwords alone.
+    bootstrap = engine is None and action != "verify"
+    engine = engine or engine_from_env("reader" if action == "verify" else "postgres")
     report: ReplayReport = ()
     try:
         # `upgrade` and `rebuild` take the platform lock themselves, before their first read.
@@ -84,6 +89,8 @@ def database_operation(action: str, engine: Engine | None = None) -> dict[str, o
             verify(connection, contracts)
             if action == "upgrade":
                 apply_source_catalogue(connection)
+            if bootstrap and engine.url.username == "postgres":
+                provision_logins(connection)
         result: dict[str, object] = {"status": "verified"}
         if directory is not None and report:
             result["verification_replay"] = str(write_report(directory, report))
@@ -112,12 +119,11 @@ def raw_retention_operation(path: Path | None, cutoff: str | None) -> dict[str, 
     try:
         archive = Archive.configured(use_index=False)
         at, policy = read_policy(path, cutoff)
-        engine = engine_from_env()
+        # The sweep deletes claims, which no login of an ordinary session can.
+        engine = engine_from_env("postgres")
         try:
             with engine.begin() as connection:
-                return enforce_retention(
-                    connection, archive, Journal(rebuild_data_dir()), at, policy
-                )
+                return enforce_retention(connection, archive, rebuild_data_dir(), at, policy)
         finally:
             engine.dispose()
     except OSError:
@@ -143,8 +149,8 @@ def raw_reindex_operation(
         scope = CaptureScope(
             domain=domain,
             source_id=source_id,
-            since=None if since is None else datetime.fromisoformat(since),
-            before=None if before is None else datetime.fromisoformat(before),
+            since=None if since is None else read(since),
+            before=None if before is None else read(before),
         )
     except ValueError:
         raise ArchiveError("index_scope") from None

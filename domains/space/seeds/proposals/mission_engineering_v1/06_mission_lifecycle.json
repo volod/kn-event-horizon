@@ -1,0 +1,305 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "06_Mission_Lifecycle",
+    "sheet_position": 7
+  },
+  "title": "Program phases, reviews, operations functions and end of mission",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "PHASE",
+        "label": "Life cycle phase",
+        "parent": null,
+        "definition": "A stage of a space program between decisions",
+        "reference": "SME 2011, section 3.4.2, printed page 54"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "PHASE.CONCEPT",
+        "label": "Concept exploration",
+        "parent": "PHASE",
+        "definition": "Defines the need and compares ways to meet it",
+        "reference": "SME 2011, section 3.4.2, printed page 54"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "PHASE.DEVELOPMENT",
+        "label": "Detailed development",
+        "parent": "PHASE",
+        "definition": "Designs the system and proves its technology",
+        "reference": "SME 2011, section 3.4.2, printed page 54"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "PHASE.PRODUCTION",
+        "label": "Production and deployment",
+        "parent": "PHASE",
+        "definition": "Builds, tests and launches the system",
+        "reference": "SME 2011, section 3.4.2, printed page 54"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "PHASE.OPERATIONS",
+        "label": "Operations and support",
+        "parent": "PHASE",
+        "definition": "Uses, maintains and replenishes the system until its end",
+        "reference": "SME 2011, section 3.4.2, printed page 54"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "REVIEW",
+        "label": "Program review",
+        "parent": null,
+        "definition": "A formal check before work continues",
+        "reference": "SME 2011, section 27.3, printed page 870"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "REVIEW.REQUIREMENTS",
+        "label": "Requirements review",
+        "parent": "REVIEW",
+        "definition": "Checks that the requirements are complete and agreed",
+        "reference": "SME 2011, section 6.1, printed page 106"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "REVIEW.DESIGN",
+        "label": "Design review",
+        "parent": "REVIEW",
+        "definition": "Checks a preliminary or critical design against the requirements",
+        "reference": "SME 2011, section 6.1, printed page 106"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "REVIEW.READINESS",
+        "label": "Readiness review",
+        "parent": "REVIEW",
+        "definition": "Checks that hardware, people and procedures are ready for launch or operations",
+        "reference": "SME 2011, section 27.3, printed page 870"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "AIT",
+        "label": "Assembly, integration and test",
+        "parent": null,
+        "definition": "Builds the spacecraft from its units and proves that it works",
+        "reference": "SME 2011, section 23.3.4, printed page 716"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "AIT.QUALIFICATION",
+        "label": "Qualification",
+        "parent": "AIT",
+        "definition": "Shows with margin that a design meets its requirements",
+        "reference": "SME 2011, section 23.3.1, printed page 711"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "AIT.ACCEPTANCE",
+        "label": "Acceptance",
+        "parent": "AIT",
+        "definition": "Shows that a flight unit is free of workmanship defects",
+        "reference": "SME 2011, section 23.3.1, printed page 711"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "AIT.VERIFICATION",
+        "label": "Verification",
+        "parent": "AIT",
+        "definition": "Shows by test, analysis, inspection or demonstration that requirements are met",
+        "reference": "SME 2011, section 23.4.2, printed page 720"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "AIT.VALIDATION",
+        "label": "Validation",
+        "parent": "AIT",
+        "definition": "Shows that the system does what its users need",
+        "reference": "SME 2011, section 23.4.6, printed page 725"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "LAUNCH_OPS",
+        "label": "Launch operations",
+        "parent": null,
+        "definition": "Work at the launch site up to separation",
+        "reference": "SME 2011, section 27.7, printed page 872"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "LAUNCH_OPS.CAMPAIGN",
+        "label": "Launch campaign",
+        "parent": "LAUNCH_OPS",
+        "definition": "Transport, checkout, fueling and integration with the launcher",
+        "reference": "SME 2011, section 27.7.2, printed page 873"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "LAUNCH_OPS.LEOP",
+        "label": "Launch and early orbit phase",
+        "parent": "LAUNCH_OPS",
+        "definition": "First contact, deployments and checkout after separation",
+        "reference": "SME 2011, section 27.9, printed page 876"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "OPS",
+        "label": "Mission operations function",
+        "parent": null,
+        "definition": "A continuing task of running a mission",
+        "reference": "SME 2011, section 29.2.1, printed page 924"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "OPS.SPACECRAFT",
+        "label": "Spacecraft operations",
+        "parent": "OPS",
+        "definition": "Monitoring and commanding of the spacecraft",
+        "reference": "SME 2011, section 29.2.1, printed page 924"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "OPS.PAYLOAD",
+        "label": "Payload operations",
+        "parent": "OPS",
+        "definition": "Planning and control of the payload and its data",
+        "reference": "SME 2011, section 29.2.1, printed page 924"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "OPS.GROUND",
+        "label": "Ground operations",
+        "parent": "OPS",
+        "definition": "Running of stations, networks and control center systems",
+        "reference": "SME 2011, section 29.2.1, printed page 924"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "OPS.MANAGEMENT",
+        "label": "Mission management",
+        "parent": "OPS",
+        "definition": "Direction and planning of the operations as a whole",
+        "reference": "SME 2011, section 29.1, printed page 909"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "END",
+        "label": "End of mission",
+        "parent": null,
+        "definition": "Steps that end a mission safely",
+        "reference": "SME 2011, section 29.3, printed page 931"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "END.DEORBIT",
+        "label": "Deorbit and reentry",
+        "parent": "END",
+        "definition": "Lowers the orbit so that the spacecraft enters the atmosphere",
+        "reference": "SME 2011, section 30.2, printed page 939"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "code": "END.GRAVEYARD",
+        "label": "Transfer to a disposal orbit",
+        "parent": "END",
+        "definition": "Moves the spacecraft out of a protected region",
+        "reference": "SME 2011, section 30.3, printed page 941"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "code": "END.PASSIVATION",
+        "label": "Passivation",
+        "parent": "END",
+        "definition": "Removes stored energy so that the spacecraft cannot break up",
+        "reference": "SME 2011, section 30.4, printed page 942"
+      }
+    }
+  ]
+}

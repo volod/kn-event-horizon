@@ -1,6 +1,7 @@
 """Acquire, apply, and replay local package snapshots through shared ingestion state."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +10,9 @@ from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.exc import DataError, IntegrityError
 
 from kn.archive import Archive
-from kn.archive.model import ArchiveError, BatchKey, Metadata
+from kn.archive.model import ArchiveError, BatchKey, Metadata, deletion_scope
+from kn.archive.purges import is_purged
+from kn.archive.rules import read_rules
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
 from kn.engine.outcomes import ErrorCode, Metrics, RunFailure
@@ -20,16 +23,17 @@ from kn.engine.packages.adapter import (
     resolve_adapter,
 )
 from kn.engine.packages.bundle import (
-    CAPTURE_KEY,
     PACKAGE_BATCH,
     Recipe,
     commit_package,
+    package_key,
     package_record_id,
     read_package,
 )
 from kn.engine.packages.files import PackageError, snapshot_identity
 from kn.engine.packages.profile import PackageProfile, PackageStream
 from kn.engine.packages.storage import snapshot_record
+from kn.engine.retained import check_retained_source, purged_report, require_retained_source
 from kn.engine.snapshot_state import (
     batch_applied,
     batch_key,
@@ -66,6 +70,7 @@ def package_operation(
             options = adapter.configure(config)
             code = package_code_digest(profile.entry_point, adapter)
             archive = Archive.configured()
+            require_retained_source(archive, source_id)
             attempt = register(connection, profile.registration, code, archive_run_id)
             checkpoint = latest_checkpoint(connection, stream)
         key = BatchKey(
@@ -89,6 +94,8 @@ def package_operation(
                         return finish(
                             connection, attempt, Metrics(), "not_modified", _revision(checkpoint)
                         )
+                    if _stays_out(archive, source_id, snapshot):
+                        return _left_out(connection, data_dir, attempt, checkpoint)
                 package = _commit(archive, key, profile, adapter, options, code, files, snapshot)
         except (PackageError, ArchiveError, OSError) as error:
             with connection.begin():
@@ -188,6 +195,26 @@ def _unchanged(
     return True
 
 
+def _stays_out(archive: Archive, source_id: str, snapshot: str) -> bool:
+    """Whether this package was purged, no kept capture holds it and no rule admits it again."""
+    captures = archive.captures_named(source_id, package_key(snapshot))
+    if not any(is_purged(archive.root, item.record_id) for item in captures):
+        return False
+    scope = deletion_scope(source_id)
+    return all(map(archive.is_tombstoned, captures)) and not read_rules(archive.root).readmits(
+        scope, datetime.now(UTC)
+    )
+
+
+def _left_out(
+    connection: Connection, data_dir: Path, attempt: Attempt, checkpoint: RowMapping | None
+) -> dict[str, object]:
+    report = purged_report()
+    result = finish(connection, attempt, Metrics(), "partial", _revision(checkpoint))
+    report.write(data_dir, attempt.run_id, attempt.number)
+    return {**result, "quality": report.summary()}
+
+
 def _committed_record(archive: Archive, key: BatchKey) -> str | None:
     try:
         return package_record_id(archive, key)
@@ -199,7 +226,7 @@ def _committed_record(archive: Archive, key: BatchKey) -> str | None:
 
 def _read_archived(archive: Archive, record_id: str, *, key: BatchKey) -> ArchivedPackage:
     capture, recipe, files = read_package(archive, record_id)
-    if capture.batch != key or capture.key != CAPTURE_KEY:
+    if capture.batch != key or capture.key != package_key(recipe.snapshot):
         raise ArchiveError("package_capture")
     try:
         if recipe.layout is not None:
@@ -223,6 +250,8 @@ def _apply(
 ) -> dict[str, object]:
     identity_lock(connection)
     capture = package.capture
+    if not attempt.restoring:
+        check_retained_source(archive, attempt.stream.source_id)
     if archive.is_tombstoned(capture):
         raise RunFailure("integrity_lost")
     key = capture.batch

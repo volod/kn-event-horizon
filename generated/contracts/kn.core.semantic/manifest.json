@@ -51,7 +51,7 @@
     "jsonschema/condition_values.json": "cbfdb2a4b2a5f0f76dc068305347ed1ea10e5e5ccc56e3fa0d809cef6264c192",
     "jsonschema/disjoint_classes.json": "f3d9ca1c9c472886b9af677373ba4ab5eab81d7f6dbd4520f6125c3075775886",
     "jsonschema/entity_classes.json": "0f781585dd45b4fd5cdd859fdf462dab42e824a35612240cede96502cb5f8204",
-    "jsonschema/entity_tags.json": "4ff4edd0de049d4402ae133a40f03ad8a271e68808e12ba7fab40f49abbc120a",
+    "jsonschema/entity_tags.json": "3bbbebf0b42a4afbca8bfbb38edadbb5ca25198b44bcd36fa639f4c9e780d3a5",
     "jsonschema/labels.json": "8b20b9dff0053038c275206a410f6652d7bd8b1d1eecbd2826edc80ff0b0f51e",
     "jsonschema/namespace_labels.json": "7ecd5db5f26d4fac89ff68e5ec537d67054f81e4273cdc558446f5ef43b9992a",
     "jsonschema/namespaces.json": "0eaacec9b14d352bda5acb623c866fbf2cb07a474fe24ccb3f1974a2a1632108",
@@ -62,7 +62,7 @@
     "jsonschema/terms.json": "e5f713644544e5cc3ac38c79fb0eb0ba79ba281db02e32370fa6e9136f6da689",
     "postgresql/metadata.json": "c017a45771c8e21bbaa6c74a3315335334c0701c08d52d8cab2730e06a35267e",
     "postgresql/schema.sql": "6f173888c27164dc886fd375bb6a7c52734de989dee200cd6d3f9855100c13e4",
-    "pydantic/models.py": "5fc9380ca20c1aeca6bbc04f4a494ff76931a0f2b0a314a5ef103e4c7d797856",
+    "pydantic/models.py": "93cd850f808b512b6c1d1139faea8e3ee19703f1c9e65c4aedb18d0c24174fed",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
   "contract_digest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46"

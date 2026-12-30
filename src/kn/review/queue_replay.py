@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 from kn.evidence.read import lookup
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import evidence_tables, record
+from kn.evidence.withdrawn import shown_withdrawals
 from kn.identity import store as identity_store
 from kn.identity.events import QUEUE_REF, Event
 from kn.identity.journal import Journal as IdentityJournal
@@ -91,10 +92,10 @@ def _reattach(
 def _restore_items(
     connection: Connection, events: list[Decision], tables: Mapping[str, sa.Table] | None
 ) -> None:
-    """Open an answered item again when all its claims exist and no current fact opens it.
+    """Open an answered item again when all its claims are known and no current fact opens it.
 
     A merge, a split or a later claim can change the fact that opened the item. The decision is about
-    the claims, so it stays in force.
+    the claims, so it stays in force, also when the evidence of a candidate was withdrawn.
     """
     tables = tables or evidence_tables()
     claims = tables["claims"]
@@ -103,6 +104,7 @@ def _restore_items(
         key for choice in choices.values() for key in choice.candidates if CLAIM_FORM.accepts(key)
     }
     known = {row["claim_key"] for row in lookup(connection, claims, claims.c.claim_key, offered)}
+    known |= {row["claim_key"] for row in shown_withdrawals(connection, tables, offered)}
     for choice in choices.values():
         if choice.record is None or not known.issuperset(choice.candidates):
             continue

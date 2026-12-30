@@ -104,7 +104,7 @@ def test_the_live_catalogue_imports_repeats_and_rebuilds(
     }
     expected = signature(import_engine)
     second = run(instance_profile, caplog)
-    assert (second["status"], second["requests_used"]) == ("not_modified", 12)
+    assert (second["status"], second["requests_used"]) == ("not_modified", 12 + 7)
 
     with monkeypatch.context() as offline:
         offline.delattr(session.httpx, "HTTPTransport")

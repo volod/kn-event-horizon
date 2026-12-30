@@ -398,6 +398,16 @@ def _report_storage_error(
         _report_archive_error(translator, error, json_output)
 
 
+def _capture_error(translator: Translator, reason: str, capture: str) -> str:
+    if reason == "claims_not_loaded":
+        return translator.text("cli.raw_claims_not_loaded", capture=capture)
+    if reason == "claim_withdrawal_missing":
+        return translator.text("cli.raw_receipt_missing", capture=capture)
+    if reason == "earlier_claims_missing":
+        return translator.text("cli.raw_earlier_missing", capture=capture)
+    return translator.text("cli.raw_package_error", capture=capture)
+
+
 def _report_archive_error(translator: Translator, error: ArchiveError, json_output: bool) -> None:
     details = {"reason": error.code}
     roots = {"archive_root_required": ROOT_VARIABLE, "index_root_required": INDEX_VARIABLE}
@@ -406,7 +416,7 @@ def _report_archive_error(translator: Translator, error: ArchiveError, json_outp
         message = translator.text("cli.raw_root_required", variable=details["variable"])
     elif error.capture is not None:
         details["capture"] = error.capture
-        message = translator.text("cli.raw_package_error", capture=error.capture)
+        message = _capture_error(translator, error.code, error.capture)
     else:
         message = translator.text("cli.raw_error", reason=error.code)
     _report_error(message, "E_RAW_ARCHIVE", json_output, details)

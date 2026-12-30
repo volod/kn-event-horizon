@@ -1,9 +1,9 @@
 """Semantic checks for object, observation and relation records."""
 
-from datetime import datetime
 from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
+from kn.instants import rfc3339
 from kn.interchange.errors import problem
 from kn.interchange.model import (
     MISSING_REASONS,
@@ -115,7 +115,7 @@ def _classes(items: object, class_id: str) -> list[ContractError]:
 
 
 def _after(start: str, end: str) -> bool:
-    return datetime.fromisoformat(start) > datetime.fromisoformat(end)
+    return rfc3339(start) > rfc3339(end)
 
 
 def _lifecycle(document: dict[str, Any]) -> list[ContractError]:

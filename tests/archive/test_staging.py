@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from kn.archive import Archive
-from tests.archive.fixtures import AT, LIMITS, batch, capture
+from tests.archive.fixtures import LIMITS, batch, capture
+from tests.archive.withdrawals import withdraw
 
 
 def _leftover(root: Path, *scope: str) -> Path:
@@ -24,7 +25,7 @@ def test_writers_reclaim_only_what_their_own_lock_left(tmp_path: Path) -> None:
     assert other.exists() and package.exists()
 
     _leftover(archive.root, "_sources", "space", "space:example")
-    archive.withdraw(entry.record_id, "expired", AT)
+    withdraw(archive, entry.record_id)
     assert not own.exists()
 
     ledger = FetchLedger(archive.root, tmp_path / "index")

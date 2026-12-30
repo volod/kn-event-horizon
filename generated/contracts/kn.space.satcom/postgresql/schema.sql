@@ -10,8 +10,8 @@ CREATE TABLE space.aliases_crosswalk (
 	notes TEXT,
 	CONSTRAINT pk_aliases_crosswalk PRIMARY KEY (import_id, alias_id),
 	CONSTRAINT ck_aliases_crosswalk_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
-	CONSTRAINT ck_aliases_crosswalk_valid_from_precision CHECK (valid_from ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_aliases_crosswalk_valid_to_precision CHECK (valid_to ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
+	CONSTRAINT ck_aliases_crosswalk_valid_from_precision CHECK (valid_from ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_aliases_crosswalk_valid_to_precision CHECK (valid_to ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')
 );
 
 CREATE TABLE space.classifications (
@@ -69,10 +69,10 @@ CREATE TABLE space.constellations_programs (
 	CONSTRAINT ck_constellations_programs_orbit_class_enum CHECK (orbit_class IN ('LEO', 'MEO', 'GEO', 'HEO', 'LEO+MEO', 'LEO+GEO', 'MEO+GEO', 'LEO+MEO+GEO', 'GEO+HEO', 'multi', 'suborbital', 'n/a')),
 	CONSTRAINT ck_constellations_programs_primary_segment_enum CHECK (primary_segment IN ('broadband', 'telecom_fss', 'broadcast', 'mss', 'iot_m2m', 'd2d', 'govmil', 'data_relay', 'multi', 'adjacent_eo_isr')),
 	CONSTRAINT ck_constellations_programs_lifecycle_status_enum CHECK (lifecycle_status IN ('operational', 'partial_service', 'deploying', 'trial', 'experimental', 'planned', 'announced', 'suspended', 'retired', 'cancelled', 'unknown')),
-	CONSTRAINT ck_constellations_programs_status_as_of_precision CHECK (status_as_of ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_constellations_programs_status_as_of_precision CHECK (status_as_of ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_constellations_programs_user_class_enum CHECK (user_class IN ('commercial', 'state_owned_commercial', 'government', 'military', 'mixed', 'unknown')),
-	CONSTRAINT ck_constellations_programs_first_launch_date_precision CHECK (first_launch_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_constellations_programs_service_start_date_precision CHECK (service_start_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_constellations_programs_first_launch_date_precision CHECK (first_launch_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_constellations_programs_service_start_date_precision CHECK (service_start_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_constellations_programs_ukraine_service_status_enum CHECK (ukraine_service_status IN ('available_documented', 'trial_or_limited', 'announced', 'not_available', 'unknown'))
 );
 
@@ -102,7 +102,7 @@ CREATE TABLE space.deployment_observations (
 	CONSTRAINT pk_deployment_observations PRIMARY KEY (import_id, observation_id),
 	CONSTRAINT ck_deployment_observations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_deployment_observations_status_metric_enum CHECK (status_metric IN ('planned', 'authorized', 'ordered', 'launched', 'on_orbit', 'working', 'operational_orbit', 'operational', 'spare', 'retired', 'deorbited', 'failed', 'ascent_or_relocating')),
-	CONSTRAINT ck_deployment_observations_observation_date_precision CHECK (observation_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_deployment_observations_observation_date_precision CHECK (observation_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_deployment_observations_information_character_enum CHECK (information_character IN ('independent_measurement', 'orbital_catalog', 'regulatory_filing', 'financial_report', 'manufacturer_operator_statement', 'dealer_reseller', 'secondary_source', 'plan_forecast', 'calculation', 'user_document', 'standard_specification'))
 );
 
@@ -177,9 +177,9 @@ CREATE TABLE space.evidence_claims (
 	CONSTRAINT pk_evidence_claims PRIMARY KEY (import_id, claim_id),
 	CONSTRAINT ck_evidence_claims_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_evidence_claims_qualifier_enum CHECK (qualifier IN ('exact', 'approx', 'min', 'max', 'range', 'upper_bound', 'lower_bound', 'nominal', 'typical')),
-	CONSTRAINT ck_evidence_claims_fact_date_precision CHECK (fact_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_evidence_claims_valid_from_precision CHECK (valid_from ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_evidence_claims_valid_to_precision CHECK (valid_to ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_evidence_claims_fact_date_precision CHECK (fact_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_evidence_claims_valid_from_precision CHECK (valid_from ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_evidence_claims_valid_to_precision CHECK (valid_to ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_evidence_claims_information_character_enum CHECK (information_character IN ('independent_measurement', 'orbital_catalog', 'regulatory_filing', 'financial_report', 'manufacturer_operator_statement', 'dealer_reseller', 'secondary_source', 'plan_forecast', 'calculation', 'user_document', 'standard_specification'))
 );
 
@@ -216,9 +216,9 @@ CREATE TABLE space.financial_observations (
 	CONSTRAINT pk_financial_observations PRIMARY KEY (import_id, fin_id),
 	CONSTRAINT ck_financial_observations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_financial_observations_basis_enum CHECK (basis IN ('capital_raised', 'committed_funding', 'program_budget', 'enterprise_spend', 'credit_facility', 'grant_subsidy', 'contract_value', 'equipment_price', 'service_price_recurring', 'service_price_one_time', 'launch_price', 'revenue', 'valuation', 'backlog', 'capex', 'opex')),
-	CONSTRAINT ck_financial_observations_fact_date_precision CHECK (fact_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_financial_observations_period_start_precision CHECK (period_start ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_financial_observations_period_end_precision CHECK (period_end ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
+	CONSTRAINT ck_financial_observations_fact_date_precision CHECK (fact_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_financial_observations_period_start_precision CHECK (period_start ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_financial_observations_period_end_precision CHECK (period_end ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')
 );
 
 CREATE TABLE space.fx_rates (
@@ -291,10 +291,10 @@ CREATE TABLE space.launch_events_contracts (
 	CONSTRAINT pk_launch_events_contracts PRIMARY KEY (import_id, event_id),
 	CONSTRAINT ck_launch_events_contracts_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_launch_events_contracts_event_type_enum CHECK (event_type IN ('contract', 'launch', 'option', 'rideshare_booking', 'milestone')),
-	CONSTRAINT ck_launch_events_contracts_announced_date_precision CHECK (announced_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_launch_events_contracts_event_date_precision CHECK (event_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_launch_events_contracts_window_start_precision CHECK (window_start ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_launch_events_contracts_window_end_precision CHECK (window_end ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
+	CONSTRAINT ck_launch_events_contracts_announced_date_precision CHECK (announced_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_launch_events_contracts_event_date_precision CHECK (event_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_launch_events_contracts_window_start_precision CHECK (window_start ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_launch_events_contracts_window_end_precision CHECK (window_end ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')
 );
 
 CREATE TABLE space.launch_vehicles (
@@ -321,7 +321,7 @@ CREATE TABLE space.launch_vehicles (
 	CONSTRAINT pk_launch_vehicles PRIMARY KEY (import_id, lv_id),
 	CONSTRAINT ck_launch_vehicles_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_launch_vehicles_status_enum CHECK (status IN ('operational', 'development', 'retired', 'grounded', 'unknown')),
-	CONSTRAINT ck_launch_vehicles_first_flight_date_precision CHECK (first_flight_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
+	CONSTRAINT ck_launch_vehicles_first_flight_date_precision CHECK (first_flight_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')
 );
 
 CREATE TABLE space.opportunity_evidence (
@@ -347,8 +347,8 @@ CREATE TABLE space.organization_relationships (
 	CONSTRAINT pk_organization_relationships PRIMARY KEY (import_id, relationship_id),
 	CONSTRAINT ck_organization_relationships_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_organization_relationships_relationship_type_enum CHECK (relationship_type IN ('subsidiary_of', 'acquired_by', 'merged_into', 'shareholder_of', 'joint_venture_with', 'manufacturer_for', 'launch_provider_for', 'distributor_reseller_of', 'gateway_partner_of', 'investor_in', 'customer_of', 'technology_partner_of', 'renamed_to', 'consortium_member_of')),
-	CONSTRAINT ck_organization_relationships_start_date_precision CHECK (start_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_organization_relationships_end_date_precision CHECK (end_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
+	CONSTRAINT ck_organization_relationships_start_date_precision CHECK (start_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_organization_relationships_end_date_precision CHECK (end_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')
 );
 
 CREATE TABLE space.organizations (
@@ -500,7 +500,7 @@ CREATE TABLE space.sources (
 	notes TEXT,
 	CONSTRAINT pk_sources PRIMARY KEY (import_id, source_id),
 	CONSTRAINT ck_sources_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
-	CONSTRAINT ck_sources_document_date_precision CHECK (document_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_sources_document_date_precision CHECK (document_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_sources_document_type_enum CHECK (document_type IN ('orbital_catalog', 'datasheet', 'user_guide', 'regulatory_filing', 'financial_report', 'press_release', 'official_web_page', 'news_media', 'standard', 'research_paper', 'dealer_page', 'secondary_reference', 'user_document', 'government_document', 'contract_award')),
 	CONSTRAINT ck_sources_content_sha256_key CHECK (content_sha256 IS NULL OR (octet_length(content_sha256) = 32) IS true),
 	CONSTRAINT ck_sources_verification_status_enum CHECK (verification_status IN ('quote_verified', 'value_found', 'partially_verified', 'fetch_blocked', 'unreachable', 'local_document', 'not_rechecked'))
@@ -528,7 +528,7 @@ CREATE TABLE space.spacecraft_models (
 	notes TEXT,
 	CONSTRAINT pk_spacecraft_models PRIMARY KEY (import_id, spacecraft_model_id),
 	CONSTRAINT ck_spacecraft_models_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
-	CONSTRAINT ck_spacecraft_models_first_launch_date_precision CHECK (first_launch_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
+	CONSTRAINT ck_spacecraft_models_first_launch_date_precision CHECK (first_launch_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')
 );
 
 CREATE TABLE space.terminal_models (

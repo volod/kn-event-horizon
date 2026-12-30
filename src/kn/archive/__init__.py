@@ -1,7 +1,10 @@
-"""Capture, metadata lookup, replay, verification and withdrawal."""
+"""Capture, metadata lookup, replay and verification.
+
+Only the retention sweep withdraws captures (`kn.engine.retention`), because the claims that cite them
+keep their places.
+"""
 
 from collections.abc import Callable, Iterable, Iterator
-from datetime import datetime
 from functools import cache
 from io import BytesIO
 from pathlib import Path
@@ -37,8 +40,6 @@ from kn.archive.reader import (
     verify_directory,
     verify_remaining_objects,
 )
-from kn.archive.retention import withdraw
-from kn.archive.sweep import BeforeWithdrawal, RetentionPolicy, enforce
 from kn.archive.writer import commit
 
 _DEFAULT_REDACTION = Redaction()
@@ -74,6 +75,12 @@ class Archive:
         directory = batch_directory(self.root, key)
         check_directories(self.root, directory)
         return read_manifest(directory, self.root)
+
+    def captures_named(self, source_id: str, key: str) -> list[Entry]:
+        """The captures of a source with this capture key, also withdrawn ones, oldest first."""
+        catalog = Catalog.load(self.root, domain=source_id.partition(":")[0], source_id=source_id)
+        found = (located for located in catalog.records.values() if located.entry.key == key)
+        return [located.entry for located in sorted(found, key=Located.order)]
 
     def read_batch(self, key: BatchKey) -> Iterator[tuple[Metadata, bytes]]:
         """Verify and read the retained captures of one committed batch, in commit order.
@@ -141,25 +148,6 @@ class Archive:
             "status": "purge_required" if restored else "verified",
             **({"restored_purges": sorted(restored)} if restored else {}),
         }
-
-    def withdraw(
-        self, identifier: str, reason: str, withdrawn_at: datetime, *, purge: bool = False
-    ) -> tuple[Tombstone, ...]:
-        hint = self._index_hint(identifier)
-        batch = None if hint is None else hint.batch
-        return withdraw(self.root, identifier, reason, withdrawn_at, purge=purge, batch=batch)
-
-    def enforce_retention(
-        self,
-        at: datetime,
-        policy: RetentionPolicy,
-        *,
-        before_withdrawal: BeforeWithdrawal | None = None,
-        withdrawn_at: datetime | None = None,
-    ) -> list[str]:
-        return enforce(
-            self.root, self._catalog(), at, policy, before_withdrawal, withdrawn_at or at
-        )
 
     def tombstones(self) -> tuple[Tombstone, ...]:
         return tuple(self._catalog().tombstones.values())

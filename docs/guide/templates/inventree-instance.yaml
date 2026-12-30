@@ -43,6 +43,9 @@ access:
     name: inventree
     # The task record that holds the owner's access decision.
     review_reference: example-access-decision
+    # The IANA time zone of the server (INVENTREE_TIMEZONE, UTC by default). InvenTree states its
+    # times in this zone and does not name it, so a wrong one shifts every time that KN stores.
+    timezone: UTC
     # SHA-256 fingerprint of the CA that issued the server certificate, lowercase without colons.
     # vl-itree's make export-ca prints it. Omit it for a certificate from a public CA.
     ca_sha256: "0000000000000000000000000000000000000000000000000000000000000000"

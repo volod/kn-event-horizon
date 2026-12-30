@@ -24,8 +24,9 @@ from kn.evidence.policy import Criteria, UpdatePolicy
 from kn.evidence.ranking import EXCLUSION_CRITERIA, Assessed, Context, assess, data_time
 from kn.evidence.records import Record, json_object
 from kn.evidence.reviews import ReviewItem
-from kn.evidence.supersession import eligible, retired
+from kn.evidence.supersession import Placed, eligible, predecessors, retired
 from kn.evidence.vocabulary import Criterion, FactOutcome, Outcome
+from kn.evidence.withdrawn import WithdrawnClaim
 
 SELECTOR = "selection:canonical-v1"
 # The fact names the most urgent open item; every opened item is still written.
@@ -115,18 +116,22 @@ def select(
     previous: Selection | None = None,
     retired_keys: Collection[str] = (),
     valid_time: datetime | None = None,
+    withdrawn: Iterable[WithdrawnClaim] = (),
 ) -> Selection | None:
     """The fact version the claims give from `knowledge_from`; None when none is eligible.
 
     Pass every claim KN had recorded by then for the subject, including superseded ones, and in
     `retired_keys` the keys of those that a claim of another subject superseded by then.
     `valid_time` keeps the value in force at that instant; None keeps latest-recorded selection.
+    `withdrawn` holds the withdrawn claims beside them, whose predecessors stay replaced.
     """
     known = _known(subject, claims)
-    superseded = retired(known, valid_time, retired_keys)
+    placed: dict[str, Placed] = {**known, **{item.key: item for item in withdrawn}}
+    superseded = retired(placed, valid_time, retired_keys)
     current = eligible((known[key] for key in sorted(known)), valid_time, superseded)
     visible = [item for item in assess(current, policy, context) if item.exclusion != "rights"]
-    plan = planned(visible, known, policy, context)
+    held = {claim.place: claim for claim in known.values()}
+    plan = planned(visible, held, predecessors(placed.values()), policy, context)
     if plan is None:
         return None
     for item in visible:

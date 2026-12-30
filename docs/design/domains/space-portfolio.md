@@ -113,16 +113,31 @@ attribute outside this list is still accepted. The first content is:
 | Orbital boosters and transfer vehicles | Payload mass, delta-V, thrust, propellant |
 | Payload adapters, separation systems and dispensers | Interface diameter, supported mass, separation speed, supported form factors |
 | Attitude control parts | Angular momentum, torque, accuracy |
+| Attitude and navigation sensors | Sensor type, accuracy per axis, update rate, field of view, bias stability |
+| Launch vehicle versions | Stages, propellant and engine cycle per stage, engines per stage, thrust, propellant mass, payload mass per orbit and recovery method, reuse approach |
+| Launch vehicle units | Flights, recoveries, shortest time between flights |
+| Rocket engines | Cycle, propellant, thrust and specific impulse at sea level and in vacuum, chamber pressure, mass, restart capability |
+| Refueling interfaces and depots | Fluid, capacity, transfer rate, pressure, storage time, compatible interface |
+| Optical link terminals | Data rate, link range, aperture, wavelength, supported standard, pointing accuracy |
+| Computing payloads | Processor type, computing rate with number format, power, memory, radiation test |
+| Propulsion systems | Propellant, thrust, specific impulse, total impulse, propellant mass, restart capability |
+| Solar arrays and cells | Power with illumination and temperature, beginning or end of life, efficiency, area, cell type |
+| Batteries and power units | Chemistry, capacity, energy, depth of discharge, cycle life, regulated outputs |
 | Sensor payloads | Sensor type, wavebands, spatial resolution, swath, accuracy, revisit |
 | PNT receivers and timing | Constellations, signals, correction and authentication services, position accuracy, time accuracy, fix rate |
 | Satellite IoT modules | Chipset, radio standards, bands, transmit power, sleep current, certifications |
 | Software and APIs | Supported standards and versions, interfaces, deployment form, licence |
 
 **Units.** The unit registry gains torque (`N.m`, `mN.m`), angular momentum (`N.m.s`, `mN.m.s`),
-force (`N`, `mN`), speed (`m/s`, `km/s`), absorbed dose (`Gy`, `rad(Si)`, `krad(Si)`, so that a rad
-is not read as a radian), battery capacity (`mAh`, `Ah` as charge), `dBW` as an exact offset of
-`dBm`, antenna gain (`dBi`), figure of merit (`dB/K`) and `arcsec`. An arcsecond has no exact
-decimal value in degrees, so it is a quantity of its own and is not compared with degrees.
+force (`N`, `mN`), specific impulse (`s`), total impulse (`N.s`), speed (`m/s`, `km/s`), absorbed
+dose (`Gy`, `rad(Si)`, `krad(Si)`, so that a rad is not read as a radian), battery capacity (`mAh`,
+`Ah` as charge), `dBW` as an exact offset of `dBm`, antenna gain (`dBi`), figure of merit (`dB/K`)
+and `arcsec`. An arcsecond has no exact decimal value in degrees, so it is a quantity of its own and
+is not compared with degrees.
+
+**Date and version.** A value belongs to a [design version](space-technology.md#versions-units-tests-and-milestones)
+and keeps the date of its source. A value from an older owner-provided dataset is a lead until a current
+source confirms it.
 
 **Rank.** A manufacturer datasheet ranks above a survey or catalogue. Both readings stay, and a
 difference between them is visible. A value that a source repeats from a vendor is `declared`, never

@@ -15,7 +15,10 @@ from kn.engine.curated.archive import CURATED_BATCH, acquire, read_recipe, read_
 from kn.engine.curated.profile import CuratedProfile
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
-from kn.engine.snapshot import SnapshotRun, restore_snapshot, run_snapshot
+from kn.engine.replay_order import Journaled
+from kn.engine.retained import require_retained_source
+from kn.engine.snapshot import restore_snapshot, run_snapshot
+from kn.engine.snapshot_skip import SnapshotRun
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config.schema import validate_schema
 from kn.sources.config.semantics import validate_semantics
@@ -42,6 +45,7 @@ def curated_operation(
             profile.check_sources(connection)
             adapter = load_adapter(profile.entry_point)
             archive = Archive.configured()
+            require_retained_source(archive, stream.source_id)
             attempt = register(connection, profile, adapter.code_digest, archive_run_id)
             checkpoint = latest_checkpoint(connection, stream)
         key = BatchKey(
@@ -64,7 +68,12 @@ def curated_operation(
 
 
 def replay_curated(
-    connection: Connection, data_dir: Path, archive: Archive, recipe: Metadata, *, journaled: bool
+    connection: Connection,
+    data_dir: Path,
+    archive: Archive,
+    recipe: Metadata,
+    *,
+    journaled: Journaled,
 ) -> None:
     """Restore one curated batch using its recipe and retained observation files."""
     contracts = deployed_contracts()

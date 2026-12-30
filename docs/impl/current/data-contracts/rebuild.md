@@ -1,6 +1,6 @@
 # Development Rebuild
 
-`kn db rebuild` and `make db-rebuild` recreate all ten KN schemas declared in
+`kn db rebuild` and `make db-rebuild` recreate all twelve KN schemas declared in
 `src/kn/contracts/resources/platform.json`. Set `KN_ENVIRONMENT=development` explicitly. Every other
 value, including `released` or an unset value, refuses before opening a database connection. The
 Python function checks again before any database work. Normal `kn db upgrade` continues to apply
@@ -44,11 +44,12 @@ fixture contracts in `space` and `semantic`.
 
 The caller owns the transaction. A nested transaction groups all KN schemas, because cross-schema
 references and the migration marker must stay consistent. The shared platform advisory lock
-serializes bootstrap, upgrade and rebuild. Rebuild reflects only KN tables without following
-foreign keys outside them, drops the tables without cascade, then drops the empty schemas with
-SQLAlchemy `DropSchema`, which PostgreSQL applies as `RESTRICT`. The drop also removes the
-migration-owned checkpoint function. Identity replay, reviewed seeds, archive replay, human
-verification replay and catalog verification all run inside the rebuild transaction. The CLI
+serializes bootstrap, upgrade and rebuild. Rebuild reflects only KN tables without following foreign
+keys outside them, drops the tables without cascade, then drops the empty schemas with SQLAlchemy
+`DropSchema`, which PostgreSQL applies as `RESTRICT`. The drop also removes the migration-owned
+checkpoint function and the identity writer lock function. The configured administrator applies both
+application passwords in the same transaction. Identity replay, reviewed seeds, archive replay,
+human verification replay and catalog verification all run inside the rebuild transaction. The CLI
 writes a private report for verification targets after commit.
 
 External dependencies refuse instead of being cascaded away. Non-table schema objects that the

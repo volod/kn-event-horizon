@@ -223,9 +223,9 @@ def database(
         )
     registry.write_text(yaml.safe_dump(config), encoding="ascii")
     engine = committed_engine
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
-    monkeypatch.setattr(runner, "engine_from_env", lambda: engine)
-    monkeypatch.setattr(review_operator, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
+    monkeypatch.setattr(runner, "engine_from_env", lambda role="reader": engine)
+    monkeypatch.setattr(review_operator, "engine_from_env", lambda role="reader": engine)
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))

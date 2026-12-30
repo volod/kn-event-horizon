@@ -35,7 +35,7 @@ def test_cli_prepares_reviews_accepts_and_revokes_a_field(
 ):
     connection = rebuild_connection
     resolver, _ = prepare(connection, tmp_path)
-    monkeypatch.setattr(operator, "engine_from_env", lambda: Engine(connection))
+    monkeypatch.setattr(operator, "engine_from_env", lambda role="reader": Engine(connection))
     monkeypatch.setattr(operator, "read_transaction", Engine.begin)
     dataset = resolver.dataset("kn.core.semantic", "namespace_labels")
     row = dict(
@@ -119,3 +119,81 @@ def test_overrides_lists_flags_even_after_the_review_item_is_settled(rebuild_con
     result = operator.listing(connection, tmp_path, resolver, overrides=True)
     assert len(result["overrides"]) == 1
     assert result["overrides"][0]["owner_override"] is True
+
+
+def test_ordinary_import_review_and_read(
+    command_database, committed_database, committed_engine, source_package, tmp_path, monkeypatch
+):
+    from kn.contracts.registry import registered_contracts
+    from kn.db.rebuild import rebuild
+    from kn.review.targets import ContractResolver
+    from tests.integration.review_fixtures import SATCOM, TERMINAL, first
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("KN_ENVIRONMENT", "development")
+    monkeypatch.setenv("KN_DATABASE_URL", str(command_database.set(database=committed_database)))
+    monkeypatch.delenv("KN_POSTGRES_PASSWORD_FILE", raising=False)
+    with committed_engine.begin() as connection:
+        rebuild(connection, data_dir=tmp_path)
+    logins = []
+
+    def connected(connection):
+        logins.append(connection.exec_driver_sql("SELECT session_user").scalar())
+        connection.rollback()
+
+    def run(login, *args):
+        sa.event.listen(sa.Engine, "engine_connect", connected)
+        try:
+            assert cli.main(list(args)) == 0
+            assert set(logins) == {login}
+        finally:
+            logins.clear()
+            sa.event.remove(sa.Engine, "engine_connect", connected)
+
+    run("kn_loader", "space", "satcom", "import", str(source_package))
+    dataset = ContractResolver.registered(registered_contracts()).dataset(SATCOM, "terminal_models")
+    with committed_engine.connect() as connection:
+        row = first(connection, dataset, terminal_id=TERMINAL)
+    target = tmp_path / "target.json"
+    target.write_text(dataset.target(row, "factual").model_dump_json())
+    monkeypatch.setattr(operator, "TTY", Session("yes"))
+    run(
+        "kn_loader",
+        "review",
+        "decide",
+        "--target",
+        str(target),
+        "--request-id",
+        "role-check",
+        "--outcome",
+        "accept",
+        "--performed-at",
+        "2026-03-01T12:00:00Z",
+        "--reason",
+        "Checked terminal",
+        "--evidence",
+        "review:fixture",
+        "--domain",
+        "fixture",
+    )
+    run("kn_reader", "review", "list")
+    run("kn_reader", "source", "list")
+    run("kn_reader", "db", "verify")
+
+
+def test_review_excludes_deletion_of_a_replaceable_target(seeded_connection):
+    from kn.contracts.registry import registered_contracts
+    from kn.review.targets import ContractResolver
+    from tests.evidence.fixtures import one_of_each
+    from tests.integration.review_fixtures import first
+
+    connection = seeded_connection
+    connection.exec_driver_sql("SET LOCAL ROLE kn_loader")
+    record(connection, one_of_each())
+    resolver = ContractResolver.registered(registered_contracts())
+    dataset = resolver.dataset("kn.core.evidence", "review_items")
+    resolver.resolve(connection, dataset.target(first(connection, dataset), "factual"))
+    assert connection.exec_driver_sql(
+        "SELECT granted FROM pg_locks WHERE pid = pg_backend_pid() "
+        "AND relation = 'evidence.review_items'::regclass AND mode = 'ShareLock'"
+    ).scalar_one_or_none()

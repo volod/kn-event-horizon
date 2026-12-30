@@ -79,7 +79,7 @@ def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
     current = {
         row.field_id: row
         for row in connection.execute(
-            claims_as_of(claims).where(claims.c.record_id == RECORD.record_id)
+            claims_as_of(evidence).where(claims.c.record_id == RECORD.record_id)
         )
     }
     assert current[PRICE].value_number == 1.25 and current[PRICE].supersedes is not None

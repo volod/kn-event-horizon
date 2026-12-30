@@ -10,7 +10,7 @@ import json
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Protocol
 
@@ -26,7 +26,7 @@ JSON_SUFFIX = "_json"
 type Row = Mapping[str, Any]
 type View = dict[str, object]
 # Claim and evidence columns that a row shows only when it has them.
-_HIDDEN_WHEN_EMPTY = {"source_item_key", "cited_source_id", "revision_kind", "precedes"}
+_HIDDEN_WHEN_EMPTY = {"source_item_key", "cited_source_id", "revision_kind", "precedes", "renews"}
 # Evidence tables and the key that orders their rows.
 TABLE_KEYS = {
     "claims": "claim_key",
@@ -36,7 +36,21 @@ TABLE_KEYS = {
     "selection_outcomes": "outcome_id",
     "review_items": "item_id",
     "review_decisions": "decision_id",
+    "withdrawn_claims": "claim_key",
 }
+
+
+# What a reader learns about a withdrawn claim. Its order among the others is no part of that.
+WITHDRAWN_COLUMNS = (
+    "claim_key",
+    "kn_id",
+    "field_id",
+    "record_id",
+    "source_version_id",
+    "archive_record_id",
+    "recorded_at",
+    "withdrawn_at",
+)
 
 
 class EvidenceRows(Protocol):
@@ -75,6 +89,8 @@ def jsonable(row: Row) -> dict[str, Any]:
             value = decimal_text(value)
         elif isinstance(value, datetime):
             value = instant(value)
+        elif isinstance(value, date):
+            value = value.isoformat()
         elif name.endswith(JSON_SUFFIX) and isinstance(value, str):
             name, value = name.removesuffix(JSON_SUFFIX), json.loads(value)
         result[name] = value
@@ -84,6 +100,11 @@ def jsonable(row: Row) -> dict[str, Any]:
 def instant(value: datetime) -> str:
     """The UTC form identity events use, such as `2026-01-01T00:00:00Z`."""
     return utc(value).isoformat().replace("+00:00", "Z")
+
+
+def withdrawn_view(row: Row) -> dict[str, Any]:
+    """A withdrawn claim by its identity, record and times, without content."""
+    return jsonable({name: row[name] for name in WITHDRAWN_COLUMNS})
 
 
 def gap(kind: str, reference: str) -> dict[str, str]:
@@ -118,7 +139,10 @@ def evidence_view(
     audience: Audience,
     belongs: Callable[[Row], bool],
 ) -> EvidenceView:
-    """Claims about the objects, their evidence, the current facts and their explanations."""
+    """Claims about the objects, their evidence, the current facts and their explanations.
+
+    The rights of a withdrawn claim went with its evidence, so only an open audience sees it.
+    """
     view = EvidenceView()
     fields = {} if field_id is None else {"field_id": field_id}
     claims = [row for row in rows.rows("claims", "kn_id", kn_ids, **fields) if belongs(row)]
@@ -153,6 +177,8 @@ def evidence_view(
         "canonical_facts", "kn_id", kn_ids, audience=audience.name, knowledge_to=None, **fields
     )
     _facts(view, rows, facts, allowed, keys, terminals)
+    gone = [row for row in rows.rows("withdrawn_claims", "kn_id", kn_ids, **fields) if belongs(row)]
+    view.keep("withdrawn", map(withdrawn_view, gone), lambda _: audience.unrestricted)
     return view
 
 

@@ -9,7 +9,7 @@ from kn.archive.model import Metadata
 from kn.contracts.model import canonical
 from kn.identity.model import SourceKey
 from kn.interchange.inventree.capture import RIGHTS
-from kn.interchange.inventree.imports.acquire import ObjectKey
+from kn.interchange.inventree.imports.pages import ObjectKey
 from kn.interchange.inventree.moves import moved, open_moves, returned
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.model import (

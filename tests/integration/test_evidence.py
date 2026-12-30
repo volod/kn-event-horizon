@@ -169,7 +169,7 @@ VIEW_TIMES = [
 def _views(connection: Connection, tables: Tables) -> list[list[tuple[str, ...]]]:
     result = []
     for known, valid in VIEW_TIMES:
-        claims = connection.execute(claims_as_of(tables["claims"], known, valid)).mappings()
+        claims = connection.execute(claims_as_of(tables, known, valid)).mappings()
         facts = connection.execute(facts_as_of(tables["canonical_facts"], known, valid)).mappings()
         result.append([row["claim_key"] for row in claims])
         result.append([row["fact_version_id"] for row in facts])

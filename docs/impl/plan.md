@@ -38,189 +38,67 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### database-role-separation
+#### withdrawn-book-proposals
 
-Every `kn` command connects as the database superuser, so the loader and reader roles protect
-nothing outside the tests.
-
-- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
-- Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-35, L-120
-  and L-124
-- Dependencies: Observed: `kn_load_env` in `scripts/shared/common.sh` puts the superuser into
-  `KN_DATABASE_URL`, and no role can log in. The loader role holds `UPDATE` and `DELETE` on
-  `evidence.claims`, which no writer changes. The bootstrap grants what it declares and leaves an extra
-  table grant or role membership in place, and `make db-verify` does not report the membership.
-- User-visible outcome: A command can do in the database only what its work needs, and extra rights are
-  removed or reported.
-- Scope boundary: Login roles for administration, loading and reading, their secrets, the grants of
-  append-only tables, and the convergence and check of grants and memberships. Dashboard and proxy users
-  belong to `reverse-proxy-auth`. No row-level security.
-- Data and artifact paths: `src/kn/db/platform.py`, `src/kn/db/verification.py`,
-  `src/kn/db/connection.py`, `scripts/shared/`, `tests/integration/test_roles.py`.
-- Execution path: Start with failing tests: a load that tries DDL, a loader that updates a claim, and
-  a planted grant and membership. Declare for each table whether rows can change. Then connect each
-  command with the role of its work, and keep the superuser for bootstrap and rebuild.
-- Acceptance gates: An ordinary load, a review and a read run without the superuser. The loader
-  cannot run DDL or change a stored claim, and the reader cannot write. A planted grant and a
-  planted membership are removed or fail `make db-verify`. No secret appears in a log or a URL.
-  `make ci` and `make ci-local` pass.
-- Documentation target: [Runtime platform](current/runtime-platform.md).
-
-#### stored-value-guards
-
-PostgreSQL and the generated models accept some values that the typed writers refuse, so a second
-writer could store them unnoticed.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-109, L-112
-  and L-132
-- Dependencies: Observed: the check of a partial date tests only its shape, so SQL can store
-  `2026-13`, which the typed values refuse. The assertion type of `trade_declarations`,
-  `compliance_declarations`, `lifecycle_declarations` and `organization_control` has no check. A timestamp
-  below a microsecond loses digits in a source package and in a generated row model, while the JSON
-  Schema of the field refuses it.
-- User-visible outcome: One value is accepted or refused in the same way by the typed rows, the
-  generated models and the database.
-- Scope boundary: Partial dates, the assertion types of declarations, and timestamp precision. The checks
-  come from the contracts. No check is written by hand for one table.
-- Data and artifact paths: `src/kn/contracts/`, `contracts/core/`, `generated/`, `src/kn/supply/`,
-  `tests/contracts/`, `tests/integration/`.
-- Execution path: Add one table of values and layers as a failing test. Then derive each check from the
-  contract, with `kn.partial_dates` as the rule for dates, and regenerate the artifacts.
-- Acceptance gates: Every layer gives the same answer for each value of the table, also for 29
-  February, year 0000 and seven fraction digits. No timestamp loses a digit without an error. The generated
-  artifacts match the contracts, and two rebuilds are identical. `make ci` and `make ci-local` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
-#### inventree-read-corrections
-
-Three cases let the InvenTree read import miss an owner's edit, store a wrong time or repeat work
-without end.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-55, L-61
-  and L-66
-- Dependencies: Observed:
-  - A field that KN keeps in the metadata of an object, such as `part.description_long`, is not in a
-    list answer. An owner edit is seen only when KN's own value changes.
-  - `updated_at` in `imports/pages.py` reads the time of the server as UTC. An instance in another zone
-    gets wrong event times, and an hour that a clock change repeats can hide a change.
-  - While one object waits for review, each run ends `partial`, loads every record again and adds
-    sightings and match records to the identity journal.
-- User-visible outcome: The import sees every owner edit within a stated time, stores right times,
-  and a repeated run without a change adds nothing.
-- Scope boundary: The read import. The request budget stays, and list reads stay the main path. An audit
-  cursor belongs to `inventree-change-feed`.
-- Data and artifact paths: `src/kn/interchange/inventree/imports/`,
-  `src/kn/sources/config/crawler.schema.json`, `tests/interchange/inventree/`,
-  `tests/integration/test_inventree_import.py`.
-- Execution path: Add the three failing cases with the scripted instance. Read metadata of bound
-  objects in a rotation within the budget, take the time zone from the reviewed profile and refuse a
-  profile without one, and compare a partial run with the last loaded content.
-- Acceptance gates: An edited metadata field is imported after at most the stated number of runs. An
-  instance in `Europe/Kyiv` gives right UTC times, and a change in the repeated hour is read. A second
-  partial run without a change appends no event, and a decided review still loads. A rebuild gives the
-  same data. `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
-#### withdrawn-evidence-rebuild
-
-The live database and a rebuilt one disagree after a withdrawal, so a value can appear or disappear
-without a new statement of its source.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-5
-  and D-6; [record 0188](records/0188-object-identity-late-version-claims.md), D-10;
-  [record 0190](records/0190-object-identity-late-middle-versions.md), D-7
-- Dependencies: The withdrawal receipts of `src/kn/engine/claim_withdrawals.py` and the rule
-  that a [correction supersedes its predecessor](../design/spec.md#selection-at-a-valid-time) at every
-  valid time, so a replaced value does not return.
-  Observed:
-  - A source stated 176.5 kg and then 177.5 kg, and the second capture was withdrawn. The live
-    database has no current mass. After `kn db rebuild` the replaced 176.5 kg is current. A receipt
-    keeps the withdrawn claim and not the claim that it superseded.
-  - A page that left the mass empty was withdrawn, and then an older page with 1000 g arrived. The live
-    database has no current mass, and after `kn db rebuild` the 1000 g is current.
-  - A page that only repeated a value was withdrawn
-    ([record 0189](records/0189-object-identity-declared-order-results.md), D-7). The live database
-    keeps its confirmation, which now moves the time by which the value ranks. A rebuild loses the
-    confirmation, so another source can win.
-  - Pages of January and March stated 1000 g and were withdrawn, and then a page of February with
-    2000 g arrived. The live database has no current mass, and after `kn db rebuild` the 2000 g is
-    current. When the rebuild comes before the page of February, the late value gets no claim
-    instead.
-  - `kn lineage` shows the value and the evidence of a withdrawn claim like those of any other until
-    the next rebuild, and it never says that the claim was withdrawn. `kn review list` reads the
-    claims of an item in the same way.
-- User-visible outcome: A withdrawal has the same effect at once and after every rebuild, and an operator
-  sees that a claim was withdrawn.
-- Scope boundary: What a withdrawal does to facts, exports, lineage and review items, and its replay.
-  Content that arrives again belongs to `withdrawn-content-recapture`.
-- Data and artifact paths: `src/kn/engine/claim_withdrawals.py`, `src/kn/evidence/`,
-  `src/kn/identity/lineage.py`, `src/kn/review/`, `src/kn/contracts/resources/evidence/`, `generated/`,
-  `tests/engine/test_retention.py`, `tests/integration/test_withdrawn_export.py`, whose test of a
-  withdrawn correction does not rebuild yet.
-- Execution path: List each reader of a claim with the promised result before, at and after a
-  withdrawal and after a rebuild. Add the failing cases: a withdrawn first, middle and last version
-  of a value, an empty statement withdrawn before and after its late value arrives, a scheduled
-  change with a late value before it, a set member, a page that only repeated a value, also with a
-  different value that arrives late before it, and an item whose
-  candidate is withdrawn. Then keep the superseded claim and
-  the time of recording in the receipt, and let one rule serve every reader.
-- Acceptance gates: For each case the facts, exports, lineage and review items of the live database equal
-  those after two rebuilds. A replaced value never returns. Lineage names a withdrawn claim, its record
-  and the withdrawal time, and shows none of its content. A planted reader without the rule fails a test.
-  `make ci` and `make ci-local` pass.
-- Documentation target: [Evidence model](current/evidence-model.md).
-
-#### withdrawn-content-recapture
-
-Content that was withdrawn never comes back when its source delivers the same content again, and the
-run reports success.
+A withdrawn or purged book leaves its review items in the queue and its text in a report file.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `withdrawn-evidence-rebuild`
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-7;
-  [record 0190](records/0190-object-identity-late-middle-versions.md), D-8
-- Dependencies: The [identifier design](../design/identifiers.md#corner-cases): a new capture
-  derives its own keys, a withdrawal covers its own capture or source, and purged content stays out
-  until a rule of the reviewed retention policy readmits it. The owner decided the last part.
-  Observed:
-  - A curated file and an HTTP snapshot whose only capture expired report `not_modified` at the next
-    run, because the checkpoint still names the content. Their claims stay withdrawn, also after a
-    rebuild and a further run.
-  - When the page changed in between and returned, `kn.identity.tracking.changes.prepare` finds the
-    version that it already knows and adds no claim. The package and InvenTree paths use the same
-    function.
-  - Two captures stated the same value, and only the first one expired. The value disappears
-    although the second capture is kept, and a third fetch adds no claim. A value that a source
-    repeats at each fetch is so lost when its first capture expires.
-  - A set member was stated by the first page and repeated by the third, and the first one was
-    withdrawn. A fourth page schedules a change of it, and the second page without the member
-    arrived last. A rebuild drops the claim that states the member again after the second page: 2 of
-    1,052 random histories with withdrawn pages.
-- User-visible outcome: A value stays while one permitted capture of it is kept, a new permitted capture
-  restores it with evidence of its own, and a run says when it leaves out purged content.
-- Scope boundary: Captures of the same content before and after an expiry, an ended source rule and
-  a purge. No change of what a withdrawal hides.
-- Data and artifact paths: `src/kn/engine/snapshot.py`, `src/kn/engine/curated/`,
-  `src/kn/engine/packages/runner.py`, `src/kn/identity/tracking/`, `src/kn/archive/sweep.py`,
-  `src/kn/archive/purges.py`, `tests/engine/test_retention.py`, `tests/identity/test_tracking.py`.
-- Execution path: Add the failing cases for each path: expired, expired with a later capture that
-  confirmed the value, the same with a late version between the two captures and a change after
-  them, source rule in force, source rule ended, purged, and purged with a rule that readmits its
-  scope from a stated date. Then let a checkpoint and a known version count only while a capture
-  behind them is available. Add the rule to the policy document of `kn raw enforce-retention`.
-- Acceptance gates: Each case gives the promised result on the HTTP, curated, package and InvenTree
-  paths. A new claim cites the new capture and has its own key. While a source rule is in force nothing
-  returns. Purged content without a readmitting rule stays out, and the run reports it. A repeated run
-  adds nothing. Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
-  `make test-inventree` pass.
+- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-6
+- Dependencies: The load of an archived book writes evidence, a review item for each proposed relation
+  and `reconciliation.json` under `$DATA_DIR/book-import/`. The sweep deletes the evidence and the rows
+  of the package, and knows neither of the others. Observed with the fixture book and a policy that
+  withdraws its source and names its deletion scope for a purge: 53 evidence records become 0, all 7
+  review items stay open, and a rebuild removes them. The report with the proposed rows stays after the
+  sweep and after the rebuild.
+- User-visible outcome: Nobody reviews a proposal of a withdrawn book, and a purge leaves no text of
+  the book under `DATA_DIR`.
+- Scope boundary: What the load of an archived package writes besides its rows: review items, their
+  recorded decisions and report files. The staged import of `kn.books.importer` reads no archive and
+  stays as it is.
+- Data and artifact paths: `src/kn/books/archive_load.py`, `src/kn/engine/packages/adapter.py`,
+  `src/kn/engine/packages/withdrawals.py`, `src/kn/review/queue_replay.py`,
+  `tests/books/test_archive_load.py`, `tests/engine/test_package_recapture.py`.
+- Execution path: Add the observed case as a failing test, for a withdrawal and for a purge, with an
+  open item and with a decided one. Then let the package adapter name what its load wrote for a
+  capture, and let `withdraw_datasets` remove it, also when an earlier sweep stopped.
+- Acceptance gates: After a sweep the live database holds the same review items as after two rebuilds,
+  for an open and a decided item. No report of a purged capture is left. A new permitted capture gives
+  new items and a new report. A decision of a withdrawn item stays in its journal and does not stop a
+  rebuild. `make ci` and `make ci-local` pass.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### unloaded-instance-imports
+
+KN remembers only the InvenTree imports that it loaded, so a kept import that it did not load counts
+for nothing when an older one is withdrawn.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-7
+- Dependencies: An import that says nothing new is archived and not loaded. The sweep loads such a copy
+  only when it is newer than every loaded import, because the exchange ledger takes imports in the order
+  of their captures. `kn.interchange.inventree.imports.recapture` reads the last capture of each record
+  from the identity journal, which names loaded imports only. Observed with the fixture instance:
+  - Import 1 is loaded and import 2 repeats it. Then an offer is deleted, and import 3 loads another
+    change. Import 1 expires. The values of the deleted offer go away although import 2 is kept and states
+    them, and no later run brings them back.
+  - With an update cursor, an object is deleted and its last loaded capture expires. Each later run lists
+    the resource in full, because no kept capture states the object. Four runs in a row did so.
+- User-visible outcome: A value of an instance stays while any kept import states it, and an update cursor
+  works again after one complete listing.
+- Scope boundary: Imports of one instance that were archived and not loaded, and the listing after a
+  withdrawal. No change of the order of the exchange ledger.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/kept.py`,
+  `src/kn/interchange/inventree/imports/recapture.py`, `src/kn/interchange/inventree/imports/runner.py`,
+  `src/kn/engine/kept_copies.py`, `tests/integration/test_inventree_recapture.py`.
+- Execution path: Add both observed cases as failing tests, the first with a full listing and with a
+  cursor. Then let the claims of a withdrawn import follow an older kept import without an entry in the
+  exchange ledger, and let a complete listing without an object end the search for it.
+- Acceptance gates: The deleted offer keeps its values, with the evidence of import 2, until import
+  2 expires too. The run after one complete listing uses the cursor again, and an object that comes
+  back is loaded. A repeated run adds nothing. Two rebuilds give identical claims, facts, journal
+  and ledger. `make ci`, `make ci-local` and `make test-inventree` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#capture-retention).
 
 #### unchanged-page-replay
@@ -250,6 +128,34 @@ since.
   reports `skipped`, adds no claim and leaves the checkpoint. Without the page of March it is loaded.
   Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
   `make test-inventree` pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### complete-response-failure
+
+A source run can fail although the whole page arrived, so a gate fails without a change and a source
+waits for its next run.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0196](records/0196-evidence-model-withdrawn-evidence-rebuild.md), D-6
+- Dependencies: The fetch path of `src/kn/engine/http/`. Observed once in a full run of the database
+  tests: `test_every_order_of_the_pages_is_restored_with_one_value[order1]` got `transient_network` from
+  the loopback server. The run reported `bytes_received` 167, which is the whole page, and two of two
+  requests used. 3,840 fetches of such a page by 28 processes did not repeat it. The cause is
+  not proven. `kn.engine.http.network.exchange` turns an error while the connection closes into a
+  failed fetch, also after a complete body, and no log names the error behind `transient_network`.
+- User-visible outcome: A fetch whose body arrived in full succeeds, and a failed one names the kind
+  of network error.
+- Scope boundary: Errors of one HTTPS exchange after its headers arrived, and the report of a network
+  failure. No change of retries, budgets or limits.
+- Data and artifact paths: `src/kn/engine/http/network.py`, `src/kn/engine/http/client.py`,
+  `src/kn/engine/http/session.py`, `tests/engine/conftest.py`, `tests/engine/test_http_usage.py`.
+- Execution path: Add failing cases with a connection that is reset after a complete body, and with one
+  that is reset inside the body. Name the class of the network error in the log without the address.
+  Then keep a response whose declared length was read.
+- Acceptance gates: A reset after a complete body gives a successful run with the claims of the
+  page. A reset inside a body, and a body without a declared length, still fail. The log names the
+  error class and no address or header. `make ci` and `make ci-local` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### identity-attribute-suppression
@@ -319,15 +225,44 @@ A company without the right role flag in InvenTree stops an apply, and the plan 
   `make ci` and `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### inventree-parameter-details
+
+A limit such as "at most 5 V" reaches InvenTree as the plain value 5 V, and no report says so.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0195](records/0195-inventree-exchange-inventree-read-corrections.md), D-6
+- Dependencies: Observed:
+  - The [design](../design/integrations/inventree.md) puts the qualifier, conditions and limits of a
+    parameter into its metadata. The adapter profile `api-570.yaml` lists nine `parameter.*` fields
+    there, and `kn inventree profile` reports them as `metadata` and written.
+  - `_observation_fields` in `export/choose.py` sends only the native fields of an observation, and the
+    plan does not list the others as left out. The import does not read the metadata of a parameter
+    either.
+- User-visible outcome: InvenTree holds each parameter detail that the loss report names, or the plan
+  and the loss report both name it as lost.
+- Scope boundary: The nine `parameter.*` metadata fields. No other resource, and no new interchange
+  field. A detail that only KN derives, such as `parameter.conversion_rule`, may become a stated loss.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`,
+  `src/kn/interchange/inventree/imports/carried.py`, `interchange/inventree/profiles/api-570.yaml`,
+  `tests/interchange/inventree/`.
+- Execution path: Add the failing case: an observation with a limit qualifier and conditions in the
+  scripted write site. Write each detail that a reader needs to the metadata of the parameter, read it
+  back in the turns of the import, and move the others to `losses` with a reason. Correct the counts.
+- Acceptance gates: A limit, a condition set and a range survive an export and an import, and KN's own
+  values are echoes. No field is reported as written that an apply does not send. A second plan writes
+  nothing. `make ci` and `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `database-role-separation`, `stored-value-guards`,
-  `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
-  `unchanged-page-replay`, `identity-attribute-suppression`, `inventree-company-roles`
+- Requires: `withdrawn-book-proposals`, `unloaded-instance-imports`,
+  `unchanged-page-replay`, `complete-response-failure`,
+  `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.
@@ -1105,24 +1040,27 @@ places.
   the [distributed edge design](../design/domains/distedge.md), and the
   [authoring record](records/0082-adhoc-roboai-distedge-domains.md).
 - User-visible outcome: Rebuild loads reviewed `roboai` and `distedge` vocabulary, verification,
-  and source catalogue seeds, and the reconciliation classifies all nine proposal sets. One domain
+  and source catalogue seeds, and the reconciliation classifies every proposal set. One domain
   registry replaces the separate domain lists in the proposal reader, seed decisions, source seed
   loader, and the `system.source_catalogue` domain values.
-- Scope boundary: Reader support for the `kn.seed-proposal.authored` manifest, import decisions
-  for every authored sheet, reviewed seeds, publication verification or recorded unverified
-  reasons for the named official schemes, and catalogue rows that stay `candidate`. Facet,
-  standard-reference, maturity-ladder and content-boundary rows may stay `needs_mapping` with a
-  reason for their domain contract task. No source is investigated or enabled.
+- Scope boundary: The
+  [authored manifest reader](current/ontology-taxonomy/seeds.md#review-boundary-and-provenance) is
+  available. Import decisions for every authored sheet, reviewed seeds, publication verification or
+  recorded unverified reasons for the named official schemes, and catalogue rows that stay
+  `candidate`. Facet, standard-reference, maturity-ladder and content-boundary rows may stay
+  `needs_mapping` with a reason for their domain contract task. No source is investigated or
+  enabled.
 - Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
   `domains/distedge/seeds/`, `contracts/core/`, `tests/semantic/`, `tests/sources/`,
   `$DATA_DIR/seed-import/<run-id>/`.
 - Execution path: Add failing reader, reconciliation and catalogue tests for both domains, then
-  generalize the domain registry, write the import decisions, stage with `make seed-import`, review
-  and promote the reviewed files, and rerun `make seed-check` and a rebuild.
-- Acceptance gates: Every authored row has a status and reason. An authored manifest with a changed
-  sheet digest, a missing sheet, or a workbook digest is refused. Identifiers are stable across two
+  generalize the domain registry, write the import decisions, move the `pending` links of
+  `src/kn/semantic/resources/space_crosswalk.json` to its `mappings`, stage with `make seed-import`,
+  review and promote the reviewed files, and rerun `make seed-check` and a rebuild.
+- Acceptance gates: Every authored row has a status and reason. No link of the space crosswalk
+  stays pending. Identifiers are stable across two
   runs and never collide with the converted domains. The catalogue holds the 70 new candidates with
-  native IDs. The three original domains' reviewed seeds are byte-identical. `make ci` passes.
+  native IDs. The reviewed seeds of the other domains are byte-identical. `make ci` passes.
 - Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md) and
   [Source management](current/source-management.md).
 
@@ -1290,6 +1228,35 @@ so a portfolio cannot name what fills a category.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
+#### space-technology-records
+
+The vocabulary has design versions, vehicle units, tests, milestones and production rates, but no
+table stores them. A fact about one block of a vehicle can only be stored for the whole family.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Discovered in: [Record 0193](records/0193-adhoc-current-space-technology-vocabulary.md), T-2 and T-3
+- Requires: `space-portfolio-contracts`
+- Dependencies: The [current technology design](../design/domains/space-technology.md). Observed:
+  `recovery_mode` and `reuse_capability` in `space.odcs.json` are free text.
+- User-visible outcome: A vehicle, engine or product shows its versions, units, tests, milestones
+  and production statements, each with date and evidence, and a program shows the unproved
+  technologies that it depends on.
+- Scope boundary: Tables for the five classes and their relations. The recovery method and reuse approach
+  become concepts of `space.launch_vehicle_design`. No source is added, and no value is taken from an
+  owner-provided reference work.
+- Data and artifact paths: `domains/space/contracts/space.odcs.json`, `src/kn/domains/space/`,
+  `src/kn/keys/kinds/space.py`, `tests/domains/space/`, `tests/integration/`.
+- Execution path: Write failing row, key and read tests with a synthetic reusable vehicle of two versions,
+  then extend the contract and the reads.
+- Acceptance gates: A recovery never shows as a reflight. A target rate never shows as an achieved
+  rate. A value of one version never shows for another. A partial objective keeps the flight result
+  apart. A transfer inside one vehicle does not prove a transfer between two. An unknown recovery
+  method is refused with its value. Two rebuilds are identical. `make ci` passes.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
 #### space-program-contracts
 
 A program record holds only a name, a lifecycle and a native ID, so its end result, parts, parties and
@@ -1443,7 +1410,8 @@ Dashboards and later sources build on these records, so plans and facts must sta
 - Agent status: CLEAR
 - Requires: `owner-document-citations`, `space-portfolio-vocabulary`,
   `parameter-version-and-missing-value`, `space-product-attributes`,
-  `space-portfolio-contracts`, `space-program-contracts`, `space-request-contracts`,
+  `space-portfolio-contracts`, `space-technology-records`, `space-program-contracts`,
+  `space-request-contracts`,
   `space-portfolio-reads`, `space-hsn-document`, `program-dossier-profile`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -4566,6 +4534,11 @@ After release approval, schema change must preserve data instead of rebuilding.
   [Record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-2:
   every Alembic run changes the grants of existing tables before its revisions, so a revision that
   then alters a table can deadlock with an `ANALYZE` of it.
+  [Record 0194](records/0194-data-contracts-stored-value-guards.md), discovered work D-4:
+  `verify_structure` and `verify_compiled_catalog` compare check constraints by name, and the
+  installed marker holds only the contract digest. After the partial-date check of `evidence.claims`
+  was replaced by its old expression under the same name, both still passed. A compiler change that
+  leaves the contract alone therefore never reaches an installed database.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
   rebuild are active. The interchange contract is frozen at `1.0.0`.
@@ -4576,7 +4549,8 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Acceptance gates: An empty-database migration and an additive `1.0.0` -> `1.1.0` change preserve
   records, identifiers, and provenance. A breaking change without a plan is refused. Rebuild is
   refused when released. A migration that alters a table finishes when an `ANALYZE` of that table
-  starts after the grants.
+  starts after the grants. A database with another expression under the name of a compiled check is
+  refused by `kn db verify`, and a compiler change without a contract change needs a migration.
 - Documentation target: A new `current/release.md` page listed in the
   [areas index](current.md#areas).
 
@@ -4739,13 +4713,93 @@ UNOOSA registration and ITU filing evidence would add registration and intent fa
   pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+#### space-reference-source-terms-review (optional)
+
+The catalogue has 43 unreviewed candidates for space objects, debris, standards, environment, parts,
+current vehicles, programs and rules, and nobody knows yet which of them KN may use.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Research: yes
+- Discovered in: [Record 0192](records/0192-adhoc-space-mission-engineering-vocabulary.md), D-1 and D-4,
+  and [record 0193](records/0193-adhoc-current-space-technology-vocabulary.md), T-1
+- Requires: `space-elt-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Public terms of the [engineering](../design/domains/space-engineering.md#sources)
+  and [current technology](../design/domains/space-technology.md#sources-of-current-facts)
+  candidates. Some did not answer, refused an automated request or need a login.
+- User-visible outcome: A terms dossier per source with licence, limits, format, permitted access
+  and a proposed request budget, in the order GCAT, manufacturer pages, NASA program and audit
+  pages, ISAM State of Play, FAA and FCC, then the others. The catalogue state becomes
+  `investigating` or `rejected`.
+- Scope boundary: Documentation pages only; no data endpoint is called. A source without a consumer in
+  KN is rejected with that reason instead of kept.
+- Data and artifact paths: `domains/space/sources/dossiers/`,
+  `src/kn/sources/resources/space-lifecycle.yaml`, and the task record.
+- Execution path: Follow the dossier template. Try the unreachable pages again and record the result.
+- Acceptance gates: Every one of the 43 sources has a dossier or a recorded rejection. A dossier
+  names the KN class that the source fills and confirms or corrects its `knowledge_role`.
+  Prohibitive terms are a valid negative result.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-source-launch-library-units (optional)
+
+Launch Library 2 lists single boosters with their flights and landings, but the first import loads only
+launches, vehicle configurations, agencies and pads.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Discovered in: [Record 0193](records/0193-adhoc-current-space-technology-vocabulary.md), T-4
+- Requires: `space-elt-implementation-audit`, `space-programs-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: The authorized request budget for Launch Library 2. Its `launchers` and `landings` lists
+  exist, and its landing types have no tower or net catch.
+- User-visible outcome: Each booster shows its flights, landing attempts and results, and the count of
+  reflights of a vehicle follows from its units.
+- Scope boundary: The two lists and their links to launches. The budget stays shared with the existing
+  source. A landing type without a match goes to review with its original value.
+- Data and artifact paths: `domains/space/sources/launch_library.yaml`,
+  `src/kn/domains/space/launch_library.py`, `tests/fixtures/space/launch_library/`.
+- Execution path: Follow the onboarding workflow with a bounded sample and sanitized fixtures.
+- Acceptance gates: A planned assignment never counts as a flight. A placeholder unit creates no
+  object. An attempted landing keeps its result. A rerun creates no duplicates, and all earlier
+  suites pass.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-mission-records (optional)
+
+The vocabulary has classes for cataloged objects, reference orbits and on-orbit events, but no table
+stores them, and 30 reference organizations wait for an identity decision.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Discovered in: [Record 0192](records/0192-adhoc-space-mission-engineering-vocabulary.md), D-2 and D-3
+- Requires: `space-reference-source-terms-review`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: The [mission engineering vocabulary](../design/domains/space-engineering.md) and one
+  reviewed source that fills each new table.
+- User-visible outcome: A mission shows its spacecraft, reference orbit, launch, stations and events
+  with evidence, and each reference organization is one KN object with its roles.
+- Scope boundary: Tables for `SpaceObject`, `MissionOrbit` and `OnOrbitEvent`, and their relations.
+  A class that no reviewed source fills gets no table. No position, prediction or conjunction
+  screening.
+- Data and artifact paths: `domains/space/contracts/space.odcs.json`, `src/kn/domains/space/`,
+  `tests/domains/space/`, `tests/integration/`.
+- Execution path: Add failing contract and fixture tests, extend the contract, then load the organizations
+  through identity decisions.
+- Acceptance gates: A rocket body never becomes a spacecraft. A planned orbit never becomes an element
+  set. A breakup keeps the edition of the catalog that attributes it. Every reference organization is
+  matched, created or rejected with a reason. Two rebuilds are identical. `make ci` passes.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
 #### space-extensions-implementation-audit (optional)
 
 Verify the additional space sources handoff against its specification and the next consumer.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-space-track`, `space-source-regulatory-registers`
+- Requires: `space-source-space-track`, `space-source-regulatory-registers`,
+  `space-reference-source-terms-review`, `space-source-launch-library-units`, `space-mission-records`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).

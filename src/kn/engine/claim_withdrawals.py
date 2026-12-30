@@ -1,8 +1,16 @@
-"""Preserve claim identities before archive deletion and restore their status without payloads."""
+"""Keep the identity and the place of withdrawn claims, and delete their content from the database.
 
-from collections.abc import Iterable, Iterator
+A receipt is written before the archive withdraws a capture. The tombstone of the capture activates
+it, at once and in every rebuild. A rebuild cannot replay the capture, so the live database loses the
+same rows at the withdrawal: every reader then sees the same, without a rule of its own. Only the sweep
+deletes, as an administrator. A load leaves out what cites a withdrawn capture before it writes.
+"""
+
+from collections.abc import Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
 from itertools import batched
-from pathlib import Path
+from typing import Literal
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
@@ -10,155 +18,228 @@ from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.archive.catalog import is_withdrawn
-from kn.archive.files import (
-    check_directories,
-    exclusive_lock,
-    publish,
-    read_small,
-    reclaim_staging,
-    staging,
-    sync_publication,
-    synced_write,
-)
-from kn.archive.model import (
-    MAX_DESCRIPTOR,
-    ArchiveError,
-    Document,
-    RecordID,
-    VersionOne,
-    decode,
-    encode,
-)
-from kn.archive.sweep import CaptureIDs
+from kn.archive.purges import is_purged
+from kn.archive.rules import read_rules
+from kn.engine.claim_renewals import renew
+from kn.engine.withdrawal_receipts import EMPTIED, ClaimWithdrawal, persist, receipts, receipts_lock
 from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
-from kn.evidence.model import Claim
+from kn.evidence.model import Claim, Confirmation, Evidence
+from kn.evidence.read import lookup, related_claims
+from kn.evidence.records import Record, json_object
 from kn.evidence.store import evidence_tables
-from kn.keys.registry import Digest
-from kn.keys.typed import ClaimKey, RecordKey, SetItemKey
-from kn.review.model import Text
+from kn.evidence.withdrawn import WithdrawnClaim
+from kn.identity.state import State
+from kn.identity.tracking.stored import Slot
 
-_DIRECTORY = "claim-withdrawals"
-_STAGING = "_claim-withdrawals"
 _LOOKUP_BATCH = 500
+NO_CONDITIONS = json_object({})
+# The KN ID and field of a fact.
+type Place = tuple[str, str]
+# What decides whether a new claim states purged content again. A run asks the purges. A sweep that
+# loads a kept copy leaves out what the loaded copy did. A rebuild only follows the receipts.
+type Decision = Literal["by_purge", "as_withheld", "as_recorded"]
 
 
-class ClaimWithdrawal(Document):
-    version: VersionOne
-    claim_key: ClaimKey
-    archive_record_id: RecordID
-    record_id: RecordKey
-    source_version_id: Digest
-    change_set_id: Digest | None
-    field_id: Text
-    source_item_key: SetItemKey | None
-
-    def status(self) -> ClaimEvidenceStatus:
-        return ClaimEvidenceStatus(**self.model_dump(exclude={"version", "archive_record_id"}))
-
-
-def preserve(connection: Connection, archive: Archive, captures: tuple[CaptureIDs, ...]) -> None:
+def preserve(connection: Connection, archive: Archive, captures: tuple[str, ...]) -> None:
     """Journal only identifiers while the sweep holds the affected archive source lock."""
-    root = archive.root
-    with exclusive_lock(root / "locks" / _STAGING):
-        reclaim_staging(root, _STAGING)
+    with receipts_lock(archive.root):
         for group in batched(captures, _LOOKUP_BATCH):
             for receipt in _matching(connection, group):
-                _persist(root, receipt)
+                persist(archive.root, receipt)
 
 
-def _persist(root: Path, receipt: ClaimWithdrawal) -> None:
-    directory = root / _DIRECTORY
-    check_directories(root, directory)
-    path = directory / (receipt.claim_key + ".json")
-    if path.exists() or path.is_symlink():
-        if _read(path) != receipt:
-            raise ArchiveError("claim_withdrawal_capture")
-        sync_publication(path, root)
-        return
-    with staging(root, _STAGING) as staged:
-        pending = staged / path.name
-        synced_write(pending, encode(receipt))
-        publish(pending, path, root)
-
-
-def _matching(
-    connection: Connection, captures: tuple[CaptureIDs, ...]
-) -> Iterator[ClaimWithdrawal]:
-    by_record = dict(captures)
-    by_fetch = {fetch: record for record, fetch in captures if fetch is not None}
+def _matching(connection: Connection, captures: tuple[str, ...]) -> Iterator[ClaimWithdrawal]:
     tables = evidence_tables()
     claim, evidence = tables["claims"], tables["evidence_records"]
+    copied = ClaimWithdrawal.model_fields.keys() - {"version", "archive_record_id", "conditional"}
+    copied -= {"withheld_at"}
     query = (
         sa.select(
-            claim.c.claim_key,
-            claim.c.record_id,
-            claim.c.source_version_id,
-            claim.c.change_set_id,
-            claim.c.field_id,
-            claim.c.source_item_key,
+            *(claim.c[name] for name in sorted(copied)),
+            sa.or_(claim.c.change_kind == EMPTIED, claim.c.conditions_json != NO_CONDITIONS).label(
+                "conditional"
+            ),
             evidence.c.archive_record_id,
-            evidence.c.fetch_id,
         )
         .join(evidence, evidence.c.evidence_id == claim.c.evidence_id)
-        .where(
-            evidence.c.archive_record_id.in_(list(by_record))
-            | (evidence.c.archive_record_id.is_(None) & evidence.c.fetch_id.in_(list(by_fetch)))
-        )
+        .where(evidence.c.archive_record_id.in_(captures))
     )
     for row in connection.execute(query).mappings():
-        values = dict(row)
-        fetch = values.pop("fetch_id")
-        values["archive_record_id"] = values["archive_record_id"] or by_fetch[fetch]
-        yield ClaimWithdrawal(version=1, **values)
+        yield ClaimWithdrawal(version=1, **row)
 
 
-def _read(path: Path) -> ClaimWithdrawal:
-    if path.is_symlink() or not path.is_file():
-        raise ArchiveError("claim_withdrawal_path")
-    receipt = decode(ClaimWithdrawal, read_small(path, MAX_DESCRIPTOR), "claim_withdrawal_schema")
-    if path.name != receipt.claim_key + ".json":
-        raise ArchiveError("claim_withdrawal_path")
-    return receipt
+@dataclass(frozen=True)
+class Withdrawn:
+    """What a load asks the archive about withdrawn captures. No sweep can run beside a load."""
+
+    archive: Archive
+    decision: Decision = "as_recorded"
+    known: dict[str, bool] = field(default_factory=dict)
+    purged: dict[str, bool] = field(default_factory=dict)
+    readmitted: dict[str, bool] = field(default_factory=dict)
+    withheld: set[tuple[str, Slot]] = field(default_factory=set)
+
+    def __post_init__(self) -> None:
+        if self.decision == "as_withheld":
+            self.withheld.update(
+                (item.archive_record_id, (item.record_id, item.field_id, item.source_item_key))
+                for item, _ in receipts(self.archive)
+                if item.withheld_at is not None
+            )
+
+    def is_withdrawn(self, archive_record_id: str) -> bool:
+        if archive_record_id not in self.known:
+            self.known[archive_record_id] = is_withdrawn(self.archive.root, archive_record_id, None)
+        return self.known[archive_record_id]
+
+    def bars(self, purged_record_id: str, archive_record_id: str, slot: Slot) -> bool:
+        if self.decision == "as_withheld":
+            held = (purged_record_id, slot) in self.withheld
+            return held and not self._is_readmitted(archive_record_id)
+        if self.decision == "as_recorded" or not self.is_withdrawn(purged_record_id):
+            return False
+        if purged_record_id not in self.purged:
+            self.purged[purged_record_id] = is_purged(self.archive.root, purged_record_id)
+        return self.purged[purged_record_id] and not self._is_readmitted(archive_record_id)
+
+    def _is_readmitted(self, archive_record_id: str) -> bool:
+        if archive_record_id not in self.readmitted:
+            capture = self.archive.metadata(archive_record_id)
+            scope = capture.retention.deletion_scope
+            rules = read_rules(self.archive.root)
+            self.readmitted[archive_record_id] = rules.readmits(scope, capture.fetched_at)
+        return self.readmitted[archive_record_id]
+
+    def leave_out(
+        self, connection: Connection, rows: Sequence[Record], withheld: Collection[str] = ()
+    ) -> Sequence[Record]:
+        """Record new claims that stay out, and return the rows to write.
+
+        A newer version empties a value that arrives late, and its own page can be gone by then. Its
+        claim keeps a receipt and a place, as if the capture had been withdrawn after it. A `withheld`
+        claim states purged content again and gets the same. A rebuild finds its receipt.
+        """
+        left = _citing_withdrawn(self.archive, rows)
+        gone = left.keys() | _ended(connection, rows)
+        stones = (
+            {stone.record_id: stone.withdrawn_at for stone in self.archive.tombstones()}
+            if left
+            else {}
+        )
+        kept: list[tuple[ClaimWithdrawal, datetime]] = []
+        for row in rows:
+            if not isinstance(row, Claim):
+                continue
+            if row.key in left:
+                receipt = ClaimWithdrawal.of(row, left[row.key])
+                kept.append((receipt, stones[receipt.archive_record_id]))
+            elif row.key in withheld:
+                at = row.recorded_at
+                capture = str(row.evidence.archive_record_id)
+                kept.append((ClaimWithdrawal.of(row, capture, withheld_at=at), at))
+        if kept:
+            with receipts_lock(self.archive.root):
+                for receipt, _ in kept:
+                    persist(self.archive.root, receipt)
+            _restore(connection, kept)
+        gone |= {receipt.claim_key for receipt, _ in kept}
+        return tuple(row for row in rows if row.key not in gone)
 
 
-def withdraw_cited(connection: Connection, archive: Archive, claims: Iterable[Claim]) -> None:
-    """Withdraw new claims that cite a capture which an earlier sweep has already withdrawn.
+def _ended(connection: Connection, rows: Sequence[Record]) -> set[str]:
+    """The claims among the rows that a receipt already ended."""
+    keys = {row.key for row in rows if isinstance(row, Claim)}
+    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    found = lookup(connection, status, status.c.claim_key, keys)
+    return {row["claim_key"] for row in found if row["status"] == TOMBSTONED}
 
-    A newer version empties a value that arrives late, and its own page can be gone by then.
+
+def _citing_withdrawn(archive: Archive, rows: Sequence[Record]) -> dict[str, str]:
+    """The withdrawn capture of each claim and confirmation that cites one, by row key."""
+    cited = {
+        row.key: row.evidence.archive_record_id
+        for row in rows
+        if isinstance(row, Claim | Confirmation) and row.evidence.archive_record_id is not None
+    }
+    gone = {key for key in set(cited.values()) if is_withdrawn(archive.root, key, None)}
+    return {row: capture for row, capture in cited.items() if capture in gone}
+
+
+def withdraw(connection: Connection, archive: Archive, state: State) -> tuple[int, set[Place]]:
+    """Bring the database to the state of the archive. Return the new withdrawals and their facts.
+
+    The evidence tells what is left to do, so an interrupted sweep is completed, and a second one
+    changes nothing.
     """
-    cited = {(claim.evidence.archive_record_id, claim.evidence.fetch_id) for claim in claims}
-    gone = [(key, fetch) for key, fetch in cited if key and is_withdrawn(archive.root, key, None)]
-    if gone:
-        preserve(connection, archive, tuple(sorted(gone)))
-        project(connection, archive)
+    changed = project(connection, archive)
+    return len(changed), _delete_content(connection, archive, state)
 
 
-def _statuses(archive: Archive) -> Iterator[ClaimEvidenceStatus]:
-    directory = archive.root / _DIRECTORY
-    check_directories(archive.root, directory)
-    if not directory.exists():
-        return
-    if not directory.is_dir():
-        raise ArchiveError("claim_withdrawal_path")
-    stones = {stone.record_id: stone for stone in archive.tombstones()}
-    for path in sorted(directory.iterdir()):
-        receipt = _read(path)
-        # A receipt can precede an interrupted withdrawal. Only a tombstone activates it.
-        stone = stones.get(receipt.archive_record_id)
-        if stone is not None:
-            yield receipt.status().withdraw(stone.record_id, stone.withdrawn_at)
+def _delete_content(connection: Connection, archive: Archive, state: State) -> set[Place]:
+    """Delete what cites a withdrawn capture. Return the KN IDs and fields of its claims.
+
+    A value that a kept capture repeats stays, with the evidence of that capture.
+    """
+    tables = evidence_tables()
+    evidence, claims = tables[Evidence.TABLE], tables[Claim.TABLE]
+    confirmations = tables[Confirmation.TABLE]
+    archived = sa.select(evidence.c.archive_record_id).distinct()
+    held: set[str | None] = set(connection.scalars(archived))
+    gone = sorted({stone.record_id for stone in archive.tombstones()} & held)
+    places: set[Place] = set()
+    cited = [
+        row["evidence_id"]
+        for row in lookup(connection, evidence, evidence.c.archive_record_id, gone)
+    ]
+    for group in batched(cited, _LOOKUP_BATCH):
+        named = sa.select(claims.c.kn_id, claims.c.field_id).distinct()
+        repeated = confirmations.join(claims, claims.c.claim_key == confirmations.c.claim_key)
+        for query in (
+            named.where(claims.c.evidence_id.in_(group)),
+            named.select_from(repeated).where(confirmations.c.evidence_id.in_(group)),
+        ):
+            places.update((row.kn_id, row.field_id) for row in connection.execute(query))
+    related = _related(connection, tables, places)
+    renew(connection, tables, state, Withdrawn(archive), cited)
+    for group in batched(cited, _LOOKUP_BATCH):
+        for table in (confirmations, claims, evidence):
+            connection.execute(table.delete().where(table.c.evidence_id.in_(group)))
+    return places | related
+
+
+def _related(
+    connection: Connection, tables: Mapping[str, sa.Table], places: set[Place]
+) -> set[Place]:
+    """The facts that lose the claim before one of theirs, also those of another object."""
+    if not places:
+        return set()
+    objects, fields = zip(*places, strict=True)
+    found = related_claims(connection, tables, set(objects), set(fields))
+    return {(claim.kn_id, claim.field_id) for claim in found}
 
 
 def project(connection: Connection, archive: Archive) -> set[str]:
-    """Restore the status projection idempotently. Return new or newly withdrawn claim keys."""
-    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    """Restore the status and place of withdrawn claims. Return the keys that were not there."""
     changed: set[str] = set()
-    for receipts in batched(_statuses(archive), _LOOKUP_BATCH):
-        statement = insert(status).values([item.row() for item in receipts])
-        query = statement.on_conflict_do_update(
-            index_elements=[status.c.claim_key],
-            set_={name: statement.excluded[name] for name in ClaimEvidenceStatus.MUTABLE},
-            where=status.c.status != TOMBSTONED,
-        ).returning(status.c.claim_key)
-        changed.update(connection.scalars(query))
+    for group in batched(receipts(archive), _LOOKUP_BATCH):
+        changed |= _restore(connection, group)
+    return changed
+
+
+def _restore(
+    connection: Connection, restored: Sequence[tuple[ClaimWithdrawal, datetime]]
+) -> set[str]:
+    if not restored:
+        return set()
+    tables = evidence_tables()
+    status, places = tables[ClaimEvidenceStatus.TABLE], tables[WithdrawnClaim.TABLE]
+    statement = insert(status).values([item.status(at).row() for item, at in restored])
+    query = statement.on_conflict_do_update(
+        index_elements=[status.c.claim_key],
+        set_={name: statement.excluded[name] for name in ClaimEvidenceStatus.MUTABLE},
+        where=status.c.status != TOMBSTONED,
+    ).returning(status.c.claim_key)
+    changed = set(connection.scalars(query))
+    kept = insert(places).values([item.place(at).row() for item, at in restored])
+    connection.execute(kept.on_conflict_do_nothing(index_elements=[places.c.claim_key]))
     return changed

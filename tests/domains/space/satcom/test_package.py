@@ -58,7 +58,7 @@ def test_real_mixture_preserves_raw_cells_and_typed_values(source_package: Path)
         ("evidence_claims", "source_id", "SRC-MISSING", "unresolved"),
         ("evidence_claims", "is_canonical", "yes", "true or false"),
         ("evidence_claims", "qualifier", "made_up", "enum"),
-        ("evidence_claims", "fact_date", "2026-02-30", "day"),
+        ("evidence_claims", "fact_date", "2026-02-30", "calendar date"),
         ("deployment_observations", "count", "1.2", "integer"),
     ],
 )

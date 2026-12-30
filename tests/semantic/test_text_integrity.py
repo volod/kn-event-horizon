@@ -12,6 +12,7 @@ from kn.semantic.oecd_reference import publication_references
 from kn.semantic.seeds import RESOURCES, reviewed_snapshot
 from kn.semantic.skos import skos_graph
 from tests.semantic.conftest import REFERENCES
+from tests.semantic.test_authored_seeds import SCHEMES
 
 
 def test_reviewed_source_labels_are_not_manufactured_translations() -> None:
@@ -23,7 +24,7 @@ def test_reviewed_source_labels_are_not_manufactured_translations() -> None:
 def test_reviewed_definitions_are_prose_or_absent() -> None:
     snapshot = reviewed_snapshot()
     for row in snapshot["terms"]:
-        if row["kind"] == "concept":
+        if row["kind"] == "concept" and row["namespace_id"].removeprefix("space.") not in SCHEMES:
             assert row.get("definition") is None
         elif row.get("definition"):
             with pytest.raises(json.JSONDecodeError):

@@ -36,6 +36,7 @@ access:
   adapter:
     name: inventree
     review_reference: fixture-adapter-review
+    timezone: UTC
     resources:
     - part
     - manufacturer_part

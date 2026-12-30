@@ -1,6 +1,6 @@
 """Decide from content whether an import says anything new, and where an update cursor starts."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from datetime import datetime, timedelta
 from decimal import Decimal
 from operator import itemgetter
@@ -12,24 +12,52 @@ from kn.interchange.inventree.imports.batch import Collected
 from kn.interchange.inventree.imports.binding_key import stated_kn_id
 from kn.interchange.inventree.imports.ledger import LedgerView
 from kn.interchange.inventree.imports.scope import MANUFACTURER_PART, PART
+from kn.interchange.inventree.imports.source import FULL_LISTING
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.review.model import digest
 
+type Digests = Mapping[str, Mapping[str, str]]
+
+
+def record_digests(collected: Collected, known: Digests) -> Digests:
+    """The digest of every record that KN reads, by resource and key.
+
+    An update cursor lists only recent changes, so the other records are those that the last import
+    knew. Otherwise a shorter list would look like a change.
+    """
+    result: dict[str, dict[str, str]] = {}
+    for mapping in collected.adapter.resources:
+        resource = mapping.resource
+        natives = sorted(_natives(mapping))
+        found = {} if resource in collected.complete else dict(known.get(resource, {}))
+        for key, item in collected.items.get(resource, {}).items():
+            read = {name: _text(item.native[name]) for name in natives if name in item.native}
+            found[key] = digest(read)
+        result[resource] = found
+    return result
+
+
+def cursor_records(collected: Collected, digests: Digests) -> Digests:
+    """The digests that the next import needs: those of the resources that a cursor can shorten."""
+    if collected.config["cursor"]["strategy"] == FULL_LISTING:
+        return {}
+    listed = (item.resource for item in collected.adapter.resources if item.cursor.field)
+    return {resource: digests[resource] for resource in listed}
+
 
 def content_token(
-    collected: Collected, current: LedgerView, crosswalks: tuple[Crosswalk, ...] = ()
+    collected: Collected,
+    current: LedgerView,
+    crosswalks: tuple[Crosswalk, ...] = (),
+    known: Digests | None = None,
 ) -> str:
     """A digest of every record that KN reads, with what else decides its claims.
 
     Fields outside the adapter profile, such as a stock total, do not count. The order of a list
     does not count either. A reviewed crosswalk is part of the token, so adding one is a change.
+    Fields in the metadata are compared by `unchanged.py`, because each import reads other objects.
     """
-    records = []
-    for mapping in collected.adapter.resources:
-        natives = sorted(_natives(mapping))
-        for key, item in sorted(collected.items.get(mapping.resource, {}).items()):
-            read = {name: _text(item.native[name]) for name in natives if name in item.native}
-            records.append((mapping.resource, key, digest(read)))
+    records = record_digests(collected, {}) if known is None else known
     claimed = [
         (*key, stated)
         for key, held in sorted(collected.metadata.items())
@@ -69,7 +97,7 @@ def last_changes(
         if version.record.source != source_id or resource not in cursors or "/" in key:
             continue
         changed = version.source_updated_at
-        if changed is not None and changed > latest.get(resource, changed - overlap):
+        if changed is not None and (resource not in latest or changed > latest[resource]):
             latest[resource] = changed
     return {resource: changed - overlap for resource, changed in latest.items()}
 

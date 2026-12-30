@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 from uuid import uuid4
 
 from kn.semantic import validate_model
+from kn.semantic.crosswalk import crosswalk_snapshot
 from kn.semantic.disjoint import CORE
 from kn.semantic.lifecycle import lifecycle_report
 from kn.semantic.oecd_reference import publication_references
@@ -19,7 +20,7 @@ from kn.semantic.seed_oecd import (
     validate_oecd,
     validate_oecd_provenance,
 )
-from kn.semantic.seed_ontology import CLASS_SHEETS, import_classes, import_relation
+from kn.semantic.seed_ontology import import_classes, import_relation, is_class_row
 from kn.semantic.seed_provenance import validate_provenance
 from kn.semantic.seed_vocabulary import import_concepts
 from kn.semantic.structure import Snapshot
@@ -33,6 +34,10 @@ EXAMPLE_SHEETS = {
     "11_tagging_examples",
     "13_energy_template",
 }
+ORGANIZATION_SHEET = "11_reference_organizations"
+ORGANIZATION_REASON = (
+    "Reference organization awaits an identity decision; vocabulary import creates no entity."
+)
 POLICY_REASON = "Policy or schema proposal needs typed attribute, condition, evidence, or profile mapping; no executable policy inferred."
 
 
@@ -116,7 +121,9 @@ def _decision(builder: SeedBuilder, row: Proposal) -> tuple[str, str, list[str]]
             "Example or hypothetical template retained only as a fixture; no entity or tag created.",
             [],
         )
-    if row.workbook == "ontology_and_tags_v1" and row.sheet == CLASS_SHEETS[row.domain]:
+    if row.sheet == ORGANIZATION_SHEET:
+        return "needs_mapping", ORGANIZATION_REASON, []
+    if is_class_row(row):
         return (
             "accepted",
             "Entity class definition only; illustrative names and outgoing relation hints are not instantiated.",
@@ -226,7 +233,9 @@ def reviewed_snapshot(resources: Path = RESOURCES) -> Snapshot:
             document["snapshot"], resources / f"{domain}-verification.json", domain, check=True
         )
         snapshots.append(document["snapshot"])
+    # Both can name terms of every domain, so only the merged snapshot is validated.
     snapshots.append(_core_snapshot(resources))
+    snapshots.append(crosswalk_snapshot(resources))
     snapshot = merge_snapshots(snapshots)
     validate_model(snapshot, references)
     validate_oecd(snapshot, resources)

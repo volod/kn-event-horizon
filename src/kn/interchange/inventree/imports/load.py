@@ -10,6 +10,7 @@ from kn.archive import Archive
 from kn.contracts.model import Contract
 from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import MappedRecord
+from kn.engine.replay_order import Journaled
 from kn.identity.journal import Journal
 from kn.identity.profiles import Profile, load_profiles
 from kn.identity.state import State
@@ -18,18 +19,21 @@ from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.claims import ClaimBuilder
 from kn.interchange.inventree.imports.classify import classify
 from kn.interchange.inventree.imports.echo import Echoes
+from kn.interchange.inventree.imports.fingerprint import Digests
 from kn.interchange.inventree.imports.identify import Resolver
 from kn.interchange.inventree.imports.matched import Matched
 from kn.interchange.inventree.imports.objects import Matcher
 from kn.interchange.inventree.imports.report import (
     INFORMATIONAL,
     ImportReport,
+    Previous,
     report_path,
     write_report,
 )
 from kn.interchange.inventree.imports.scope import SHARED
 from kn.interchange.inventree.imports.source import InstanceSource
 from kn.interchange.inventree.imports.statements import StatementBuilder
+from kn.interchange.inventree.imports.unchanged import NewDecision, ReadOnlyResolver, repeats
 from kn.interchange.inventree.mapping import FieldMapping
 from kn.interchange.model import InterchangeContract
 from kn.review.model import digest
@@ -44,54 +48,111 @@ class Outcome:
     changes: ledger.Changes
 
 
+@dataclass(frozen=True, slots=True)
+class Mapped:
+    """An import as records of KN objects, before anything of them is loaded."""
+
+    matched: Matched
+    records: list[MappedRecord]
+    report: ImportReport
+
+
+@dataclass(frozen=True, slots=True)
+class Import:
+    """One archived import with what decides its records."""
+
+    connection: Connection
+    root: Path
+    data_dir: Path
+    source: InstanceSource
+    collected: Collected
+    contract: InterchangeContract
+
+    @property
+    def adapter_digest(self) -> str:
+        return digest(self.collected.adapter.model_dump(mode="json"))
+
+    @property
+    def report_path(self) -> Path:
+        return report_path(self.data_dir, self.source.instance_id, self.collected.key.run_id)
+
+    def map(self, resolver: Resolver, *, settled: bool) -> Mapped:
+        """Match the objects and build their records. Only the resolver can write."""
+        report, collected = ImportReport(), self.collected
+        matcher = Matcher(collected, resolver, report, settled=settled)
+        matched = matcher.run()
+        writes = resolver.ledger.last_writes(collected.fetched_at)
+        builder = StatementBuilder(
+            contract=self.contract,
+            policies=policies(supply_contract()),
+            echoes=Echoes(writes, self.contract, resolver.state()),
+            report=report,
+            refer=lambda mapping, item: _refer(matcher, mapping, item),
+            adapter_digest=self.adapter_digest,
+            before=resolver.before,
+            zone=self.source.zone,
+        )
+        dictionary = load_dictionary(self.root)
+        records = list(ClaimBuilder(collected, matcher, builder, dictionary).records())
+        return Mapped(matched, records, report)
+
+
+def unchanged(item: Import, previous: Previous, again: frozenset[str]) -> ImportReport | None:
+    """The report of an import that says nothing new, or None when it has to be loaded."""
+    journal = Journal(item.data_dir)
+    current = ledger.view(item.data_dir, item.source.instance_id)
+    resolver = ReadOnlyResolver(
+        item.connection, journal, load_profiles(item.root), current, before=None
+    )
+    try:
+        mapped = item.map(resolver, settled=False)
+    except NewDecision:
+        return None
+    same = repeats(item.collected, mapped.records, mapped.report, resolver.state(), previous, again)
+    return mapped.report if same else None
+
+
 def load_import(
-    connection: Connection,
-    root: Path,
-    data_dir: Path,
+    item: Import,
     archive: Archive,
-    source: InstanceSource,
-    collected: Collected,
-    contract: InterchangeContract,
     contracts: Sequence[Contract],
+    records: Digests,
+    *,
+    restoring: bool = False,
+    journaled: Journaled = None,
 ) -> Outcome:
     """Match, claim and bind. A repeated load of the same archived import changes nothing."""
+    connection, data_dir, source, collected = (
+        item.connection,
+        item.data_dir,
+        item.source,
+        item.collected,
+    )
     journal = Journal(data_dir)
     with journal.locked() as locked:
         before = loaded_until(locked.state, collected)
-    path = report_path(data_dir, source.instance_id, collected.key.run_id)
-    settled = before is not None and path.is_file()
+    settled = before is not None and item.report_path.is_file()
     current = ledger.view(data_dir, source.instance_id)
-    profiles = load_profiles(root)
-    resolver = Resolver(connection, journal, profiles, current, before)
-    report = ImportReport()
-    matcher = Matcher(collected, resolver, report, settled=settled)
-    matched = matcher.run()
-    echoes = Echoes(current.last_writes(collected.fetched_at), contract, resolver.state())
-    builder = StatementBuilder(
-        contract=contract,
-        policies=policies(supply_contract()),
-        echoes=echoes,
-        report=report,
-        refer=lambda mapping, item: _refer(matcher, mapping, item),
-        adapter_digest=digest(collected.adapter.model_dump(mode="json")),
-        before=before,
-    )
-    records = list(ClaimBuilder(collected, matcher, builder, load_dictionary(root)).records())
-    loaded = load_records(connection, journal, archive, _groups(profiles, records), contracts)
-    classify(
+    profiles = load_profiles(item.root)
+    mapped = item.map(Resolver(connection, journal, profiles, current, before), settled=settled)
+    matched, report = mapped.matched, mapped.report
+    groups = _groups(profiles, mapped.records)
+    loaded = load_records(
         connection,
-        root,
-        source,
-        collected,
-        matched,
-        digest(collected.adapter.model_dump(mode="json")),
+        journal,
+        archive,
+        groups,
+        contracts,
+        restoring=restoring,
+        journaled=journaled,
     )
+    classify(connection, item.root, source, collected, matched, item.adapter_digest)
     if settled:
         return Outcome(loaded, report, ledger.Changes())
     changes = ledger.record(
         data_dir,
         source.instance_id,
-        contract,
+        item.contract,
         source.owners,
         _bound(matched, collected),
         matched.copies,
@@ -100,7 +161,7 @@ def load_import(
         SHARED,
         collected.fetched_at,
     )
-    write_report(path, collected, source.resources, report, changes)
+    write_report(item.report_path, collected, source.resources, report, changes, records)
     return Outcome(loaded, report, changes)
 
 
@@ -109,9 +170,8 @@ def loaded_until(state: State, collected: Collected) -> int | None:
 
     An import holds the identity lock while it loads, so its events are one block.
     """
-    fetches = {
-        item.capture.fetch_id for items in collected.items.values() for item in items.values()
-    }
+    read = [item for items in collected.items.values() for item in items.values()]
+    fetches = {item.capture.fetch_id for item in (*read, *collected.carried.values())}
     positions = [
         state.positions[key]
         for key, version in state.versions.items()

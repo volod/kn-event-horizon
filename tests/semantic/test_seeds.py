@@ -19,6 +19,15 @@ from kn.semantic.seeds import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def _assert_locator(source: dict) -> None:
+    assert len(source["sha256"]) == 64 and source["sheet"] and source["row"] > 0
+    if "proposal_set" in source:
+        assert source["record"]
+    else:
+        assert len(source["workbook_sha256"]) == 64 and source["workbook_file"]
+    assert not Path(source["file"]).is_absolute()
+
+
 def test_every_proposal_row_is_reconciled_and_provenance_is_durable() -> None:
     documents, report, fixtures, *_ = reconcile(ROOT)
     proposals = read_proposals(ROOT)
@@ -26,15 +35,12 @@ def test_every_proposal_row_is_reconciled_and_provenance_is_durable() -> None:
     def locators(rows: list[dict]) -> set[tuple[str, int]]:
         return {(r["provenance"]["file"], r["provenance"]["row"]) for r in rows}
 
-    assert len(report) == len(proposals) == 1173
+    assert len(report) == len(proposals) == 1620
     assert len(locators(report)) == len(report)
     assert {r["status"] for r in report} <= {"accepted", "duplicate", "needs_mapping", "rejected"}
     assert all(r["reason"] for r in report)
     for row in report:
-        source = row["provenance"]
-        assert len(source["sha256"]) == len(source["workbook_sha256"]) == 64
-        assert source["sheet"] and source["workbook_file"] and source["row"] > 0
-        assert not Path(source["file"]).is_absolute()
+        _assert_locator(row["provenance"])
     assert len(fixtures) == 27
     assert all(
         row["status"] == "rejected"
@@ -58,7 +64,7 @@ def test_conversion_runs_are_identical_and_match_reviewed_files(tmp_path: Path) 
     }
     snapshot = reviewed_snapshot()
     validate_model(snapshot, publication_references(RESOURCES))
-    assert len(snapshot["terms"]) == 847
+    assert len(snapshot["terms"]) == 1418
     assert (ROOT / FIXTURE_PATH).read_bytes() == (left / "fixtures.json").read_bytes()
 
 

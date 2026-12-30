@@ -129,5 +129,13 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0188 | `late-version-claims` | [Late version claims](0188-object-identity-late-version-claims.md) |
 | 0189 | `declared-order-results` | [Declared order results](0189-object-identity-declared-order-results.md) |
 | 0190 | `late-middle-versions` | [Late middle versions](0190-object-identity-late-middle-versions.md) |
+| 0191 | `database-role-separation` | [Database role separation](0191-runtime-platform-database-role-separation.md) |
+| 0192 | Direct request | [Space mission engineering vocabulary](0192-adhoc-space-mission-engineering-vocabulary.md) |
+| 0193 | Direct request | [Current space technology vocabulary](0193-adhoc-current-space-technology-vocabulary.md) |
+| 0194 | `stored-value-guards` | [Stored value guards](0194-data-contracts-stored-value-guards.md) |
+| 0195 | `inventree-read-corrections` | [InvenTree read corrections](0195-inventree-exchange-inventree-read-corrections.md) |
+| 0196 | `withdrawn-evidence-rebuild` | [Withdrawn evidence after a rebuild](0196-evidence-model-withdrawn-evidence-rebuild.md) |
+| 0197 | `withdrawn-content-recapture` | [Withdrawn content that is captured again](0197-ingestion-engine-withdrawn-content-recapture.md) |
+| 0198 | `withdrawal-without-receipt` | [Withdrawal without a receipt](0198-ingestion-engine-withdrawal-without-receipt.md) |
 
-Next unused sequence is `0191`.
+Next unused sequence is `0199`.

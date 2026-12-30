@@ -102,7 +102,7 @@ def test_inactive_source_rebuild_restores_claims_and_blocks_acquisition(
     monkeypatch: pytest.MonkeyPatch,
     state: State,
 ) -> None:
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     caplog.set_level(logging.INFO, logger="kn.operator")
     assert invoke(profile, caplog)["status"] == "success"
     claims = rows(engine, evidence_tables()["claims"], "claim_key")

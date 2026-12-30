@@ -48,11 +48,12 @@ def test_password_file_connection_hides_credentials(
 
     secret = tmp_path / "password"
     secret.write_text("private-password\n")
-    monkeypatch.setenv("KN_DATABASE_URL", "postgresql://postgres@127.0.0.1/kn")
-    monkeypatch.setenv("KN_DATABASE_PASSWORD_FILE", str(secret))
+    monkeypatch.setenv("KN_DATABASE_URL", "postgresql://127.0.0.1/kn")
+    monkeypatch.setenv("KN_READER_PASSWORD_FILE", str(secret))
     engine = engine_from_env()
     assert engine.hide_parameters
-    assert engine.url.password == "private-password"
+    assert engine.url.password is None
+    assert engine.url.username == "kn_reader"
     assert "private-password" not in str(engine.url)
     engine.dispose()
     secret.write_text("")
@@ -119,3 +120,33 @@ def test_rebuild_refusal_names_the_guard(
     caplog.clear()
     assert main(["--json", "db", "rebuild"]) == 1
     assert '"code": "E_INPUT"' in caplog.records[-1].message
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://postgres@localhost/kn",
+        "postgresql://name:private-password@localhost/kn",
+        "postgresql://localhost/kn?user=postgres",
+        "postgresql://localhost/kn?password=private-password",
+        "not-a-url:private-password",
+    ],
+)
+def test_database_address_cannot_supply_credentials(url, monkeypatch, caplog):
+    from kn.db.connection import engine_from_env
+
+    monkeypatch.setenv("KN_DATABASE_URL", url)
+    with pytest.raises(ValueError, match="PostgreSQL") as error:
+        engine_from_env()
+    assert "private-password" not in str(error.value) + caplog.text
+
+
+def test_bootstrap_refuses_shared_secrets(tmp_path, monkeypatch):
+    from kn.db.connection import provision_logins
+
+    secret = tmp_path / "same"
+    secret.write_text("fixture")
+    for role in ("POSTGRES", "LOADER", "READER"):
+        monkeypatch.setenv(f"KN_{role}_PASSWORD_FILE", str(secret))
+    with pytest.raises(ValueError, match="distinct"):
+        provision_logins(None)

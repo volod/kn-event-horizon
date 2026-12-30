@@ -35,8 +35,8 @@ def test_cli_rebuild_commits_repeatably_and_released_guard_preserves_data(
     )
     with scratch_database(integration_database, "rebuild_test") as name:
         try:
-            monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
-            monkeypatch.setattr(satcom_operations, "engine_from_env", lambda: engine)
+            monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
+            monkeypatch.setattr(satcom_operations, "engine_from_env", lambda role="reader": engine)
             monkeypatch.setenv("KN_ENVIRONMENT", "development")
             monkeypatch.setenv("DATA_DIR", str(tmp_path))
             assert cli.main(["--json", "db", "rebuild"]) == 0

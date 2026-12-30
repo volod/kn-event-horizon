@@ -20,8 +20,9 @@ from kn.review.identity import effects
 from kn.review.journal import JOURNAL_NAME, Journal
 from kn.review.model import Decision, Request, Target
 from kn.review.protocol import Reviewer, decide, project
-from kn.review.queue import Item, items, validate_item
+from kn.review.queue import WITHDRAWN, Item, items, validate_item
 from kn.review.reversal import check_reversal
+from kn.review.selection import accepts
 from kn.review.targets import ContractResolver
 
 
@@ -127,8 +128,16 @@ def _proposal(
         if current.heads != request.predecessors:
             raise ValueError("identity review must explicitly supersede its current heads")
     if existing is None:
+        _check_available(item, request)
         check_reversal(events, request)
     return existing or decide(request, reviewer, clock())
+
+
+def _check_available(item: Item, request: Request) -> None:
+    """Refuse to accept a claim whose capture was withdrawn: nobody can check its value."""
+    gone = {row["claim_key"] for row in item.details.get(WITHDRAWN, ())}
+    if accepts(request) and request.queue is not None and request.queue.selected in gone:
+        raise ValueError("the evidence of the selected claim was withdrawn")
 
 
 def apply_fact_event(

@@ -478,6 +478,7 @@
         "name": {"const": "inventree"},
         "review_reference": {"$ref": "#/$defs/token"},
         "ca_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$(?!\\n)"},
+        "timezone": {"$ref": "#/$defs/text"},
         "resources": {
           "type": "array",
           "items": {
@@ -499,7 +500,7 @@
           "uniqueItems": true
         }
       },
-      "required": ["name", "review_reference", "resources"]
+      "required": ["name", "review_reference", "timezone", "resources"]
     },
     "schedule": {
       "type": "object",

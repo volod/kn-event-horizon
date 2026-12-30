@@ -1,0 +1,415 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "04_Spacecraft_Subsystems",
+    "sheet_position": 5
+  },
+  "title": "Spacecraft subsystems and their principal components",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "PROPULSION",
+        "label": "Propulsion subsystem",
+        "parent": null,
+        "definition": "Produces thrust and stores and feeds propellant",
+        "reference": "SME 2011, section 18.1, printed page 529"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "PROPULSION.COLD_GAS",
+        "label": "Cold gas propulsion",
+        "parent": "PROPULSION",
+        "definition": "Expels stored gas without combustion",
+        "reference": "SME 2011, section 18.3.1, printed page 533"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "PROPULSION.LIQUID",
+        "label": "Liquid chemical propulsion",
+        "parent": "PROPULSION",
+        "definition": "Burns or decomposes one or two liquid propellants",
+        "reference": "SME 2011, section 18.3.2, printed page 534"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "PROPULSION.SOLID",
+        "label": "Solid propulsion",
+        "parent": "PROPULSION",
+        "definition": "Burns a cast propellant grain and is not normally restarted",
+        "reference": "SME 2011, section 18.3.3, printed page 537"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "PROPULSION.HYBRID",
+        "label": "Hybrid propulsion",
+        "parent": "PROPULSION",
+        "definition": "Combines a solid fuel with a fluid oxidizer",
+        "reference": "SME 2011, section 18.3.4, printed page 540"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "PROPULSION.ELECTRIC",
+        "label": "Electric propulsion",
+        "parent": "PROPULSION",
+        "definition": "Accelerates propellant with electrical power for high specific impulse and low thrust",
+        "reference": "SME 2011, section 18.6, printed page 547"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "PROPULSION.PROPELLANTLESS",
+        "label": "Propellantless propulsion",
+        "parent": "PROPULSION",
+        "definition": "Uses sunlight, tethers or other external forces instead of propellant",
+        "reference": "SME 2011, section 18.7.2, printed page 554"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "PROPULSION.TANKS",
+        "label": "Propellant storage and feed",
+        "parent": "PROPULSION",
+        "definition": "Tanks, pressurization, valves and lines",
+        "reference": "SME 2011, section 18.5.1, printed page 542"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "ADCS",
+        "label": "Attitude determination and control subsystem",
+        "parent": null,
+        "definition": "Measures and controls where the spacecraft points",
+        "reference": "SME 2011, section 19.1, printed page 565"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "ADCS.SENSORS",
+        "label": "Attitude sensors",
+        "parent": "ADCS",
+        "definition": "Sun, star, horizon and magnetic sensors and gyroscopes",
+        "reference": "SME 2011, section 19.1.3, printed page 573"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "ADCS.WHEELS",
+        "label": "Momentum exchange actuators",
+        "parent": "ADCS",
+        "definition": "Spinning masses that exchange angular momentum with the spacecraft body",
+        "reference": "SME 2011, section 19.1.3, printed page 573"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "ADCS.MAGNETIC",
+        "label": "Magnetic actuators",
+        "parent": "ADCS",
+        "definition": "Torquers that act against the magnetic field of the Earth",
+        "reference": "SME 2011, section 19.1.3, printed page 573"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "ADCS.PASSIVE",
+        "label": "Passive stabilization",
+        "parent": "ADCS",
+        "definition": "Gravity gradient, spin or permanent magnets hold the attitude",
+        "reference": "SME 2011, section 19.1.3, printed page 573"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "GNC",
+        "label": "Orbit determination and control subsystem",
+        "parent": null,
+        "definition": "Knows and changes the orbit or trajectory of the spacecraft",
+        "reference": "SME 2011, section 19.2, printed page 591"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "GNC.NAVIGATION",
+        "label": "Spacecraft navigation",
+        "parent": "GNC",
+        "definition": "Position and velocity from satellite navigation, ground tracking or onboard sensing",
+        "reference": "SME 2011, section 19.2.2, printed page 592"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "GNC.TRAJECTORY",
+        "label": "Trajectory control",
+        "parent": "GNC",
+        "definition": "Maneuvers that keep or change the trajectory",
+        "reference": "SME 2011, section 19.2.3, printed page 596"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "CDH",
+        "label": "Command and data handling subsystem",
+        "parent": null,
+        "definition": "Processes commands, stores data and runs flight software",
+        "reference": "SME 2011, section 20.1, printed page 602"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "CDH.PROCESSOR",
+        "label": "Onboard computer",
+        "parent": "CDH",
+        "definition": "Processor, memory and input and output of the spacecraft",
+        "reference": "SME 2011, section 20.1, printed page 602"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "CDH.STORAGE",
+        "label": "Onboard data storage",
+        "parent": "CDH",
+        "definition": "Holds payload data and telemetry until it is sent",
+        "reference": "SME 2011, section 14.5.5, printed page 425"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "CDH.SOFTWARE",
+        "label": "Flight software",
+        "parent": "CDH",
+        "definition": "Software that runs on the spacecraft",
+        "reference": "SME 2011, section 20.2.3, printed page 617"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "TTC",
+        "label": "Telemetry, tracking and command subsystem",
+        "parent": null,
+        "definition": "The radio or optical link used to monitor, track and command the spacecraft",
+        "reference": "SME 2011, section 21.1, printed page 627"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "TTC.TRANSPONDER",
+        "label": "Transponder and transceiver",
+        "parent": "TTC",
+        "definition": "Receives commands, sends telemetry and supports ranging",
+        "reference": "SME 2011, section 21.1.5, printed page 634"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "TTC.ANTENNA",
+        "label": "Spacecraft antenna",
+        "parent": "TTC",
+        "definition": "Radiates and collects the signals of the spacecraft",
+        "reference": "SME 2011, section 16.3.1, printed page 482"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "EPS",
+        "label": "Electrical power subsystem",
+        "parent": null,
+        "definition": "Supplies every load with electrical power in sunlight and eclipse",
+        "reference": "SME 2011, section 21.2, printed page 627"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "code": "EPS.GENERATION",
+        "label": "Power generation",
+        "parent": "EPS",
+        "definition": "Solar arrays, radioisotope sources, fuel cells or reactors",
+        "reference": "SME 2011, section 21.2.2, printed page 642"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "code": "EPS.STORAGE",
+        "label": "Energy storage",
+        "parent": "EPS",
+        "definition": "Batteries that supply eclipse and peak loads",
+        "reference": "SME 2011, section 21.2.3, printed page 649"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "code": "EPS.DISTRIBUTION",
+        "label": "Power regulation and distribution",
+        "parent": "EPS",
+        "definition": "Control of source power and its delivery and protection",
+        "reference": "SME 2011, section 21.2.4, printed page 653"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "code": "STRUCTURE",
+        "label": "Structures and mechanisms subsystem",
+        "parent": null,
+        "definition": "Carries the loads and moves deployed or pointed parts",
+        "reference": "SME 2011, section 22.1, printed page 663"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "code": "STRUCTURE.PRIMARY",
+        "label": "Primary structure",
+        "parent": "STRUCTURE",
+        "definition": "The main load path between spacecraft and launch vehicle",
+        "reference": "SME 2011, section 22.1.2, printed page 667"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "code": "STRUCTURE.DEPLOYABLE",
+        "label": "Deployable mechanism",
+        "parent": "STRUCTURE",
+        "definition": "Releases and extends arrays, antennas and booms",
+        "reference": "SME 2011, section 22.1.6, printed page 685"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "code": "STRUCTURE.DRIVE",
+        "label": "Drive and pointing mechanism",
+        "parent": "STRUCTURE",
+        "definition": "Turns arrays, antennas or instruments",
+        "reference": "SME 2011, section 22.1.6, printed page 685"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "code": "STRUCTURE.SEPARATION",
+        "label": "Separation system",
+        "parent": "STRUCTURE",
+        "definition": "Holds and then releases the spacecraft from its launcher or dispenser",
+        "reference": "SME 2011, section 22.1.6, printed page 685"
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "code": "STRUCTURE.INFLATABLE",
+        "label": "Inflatable structure",
+        "parent": "STRUCTURE",
+        "definition": "A structure stowed flat and formed by gas pressure",
+        "reference": "SME 2011, section 25.2, printed page 786"
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "code": "THERMAL",
+        "label": "Thermal control subsystem",
+        "parent": null,
+        "definition": "Keeps equipment within its temperature limits",
+        "reference": "SME 2011, section 22.2, printed page 686"
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "code": "THERMAL.PASSIVE",
+        "label": "Passive thermal control",
+        "parent": "THERMAL",
+        "definition": "Coatings, insulation, radiators and heat pipes",
+        "reference": "SME 2011, section 22.2.8, printed page 694"
+      }
+    },
+    {
+      "source_row": 37,
+      "values": {
+        "code": "THERMAL.ACTIVE",
+        "label": "Active thermal control",
+        "parent": "THERMAL",
+        "definition": "Heaters, louvers, pumped loops and coolers",
+        "reference": "SME 2011, section 22.2.8, printed page 694"
+      }
+    },
+    {
+      "source_row": 38,
+      "values": {
+        "code": "CROSSCUT",
+        "label": "Spacecraft cross-cutting specialty",
+        "parent": null,
+        "definition": "A discipline that applies to every subsystem, such as contamination, safety or compatibility",
+        "reference": "SME 2011, section 14.4.9, printed page 418"
+      }
+    }
+  ]
+}

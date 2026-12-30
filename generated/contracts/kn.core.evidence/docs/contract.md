@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c`
+Digest: `4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294`
 
 Storage schema: `evidence`
 
@@ -99,6 +99,7 @@ Immutable claims about KN objects with claim-level provenance.
 | change_kind | evidence.claims.change_kind | string | True | False | Change that produced the claim |
 | supersedes | evidence.claims.supersedes | string | False | False | Earlier claim of the same record and field |
 | precedes | evidence.claims.precedes | string | False | False | Newer claim that this claim comes before, because it arrived after it |
+| renews | evidence.claims.renews | string | False | False | Withdrawn claim whose place this one takes, because its source stated the same again |
 | revision_kind | evidence.claims.revision_kind | string | False | False | Whether a successor corrects its predecessor or schedules a later change; null means correction |
 | decision_ref | evidence.claims.decision_ref | string | False | False | Review decision that produced an owner-entered claim |
 | evidence_id | evidence.claims.evidence_id | string | True | False | Evidence that carries the full provenance |
@@ -250,6 +251,29 @@ Derived translations of text claims; originals stay unchanged.
 | method | evidence.text_translations.method | string | True | False | Who produced the translation |
 | provenance | evidence.text_translations.provenance | string | True | False | Source record, review or model and prompt reference |
 | recorded_at | evidence.text_translations.recorded_at | timestamp | True | False | UTC time KN recorded the translation |
+
+## withdrawn_claims
+
+Place of each withdrawn claim among the claims of its record, without content.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| claim_key | evidence.withdrawn_claims.claim_key | string | True | True | Withdrawn claim, whose identity its status keeps |
+| kn_id | evidence.withdrawn_claims.kn_id | string | True | False | KN ID of the object the claim was about |
+| field_id | evidence.withdrawn_claims.field_id | string | True | False | Stable contract field ID the claim stated |
+| record_id | evidence.withdrawn_claims.record_id | string | True | False | Identity source record that stated the claim |
+| source_version_id | evidence.withdrawn_claims.source_version_id | string | True | False | Identity source record version that stated the claim |
+| supersedes | evidence.withdrawn_claims.supersedes | string | False | False | Earlier claim that this one replaced, which does not return |
+| precedes | evidence.withdrawn_claims.precedes | string | False | False | Newer claim that this claim comes before, because it arrived after it |
+| renews | evidence.withdrawn_claims.renews | string | False | False | Withdrawn claim whose place this one had taken |
+| revision_kind | evidence.withdrawn_claims.revision_kind | string | False | False | Whether the claim corrected its predecessor or scheduled a later change; null means correction |
+| valid_from | evidence.withdrawn_claims.valid_from | timestamp | False | False | Start of validity (UTC), from which a scheduled change retires its predecessor |
+| assertion_type | evidence.withdrawn_claims.assertion_type | string | True | False | How the source asserted the value |
+| evidence_class | evidence.withdrawn_claims.evidence_class | string | True | False | Evidence class of the claim |
+| conditional | evidence.withdrawn_claims.conditional | boolean | True | False | Whether an empty statement after the claim that names no conditions can mean others than none |
+| recorded_at | evidence.withdrawn_claims.recorded_at | timestamp | True | False | UTC knowledge time KN recorded the claim, from which its predecessor is replaced |
+| archive_record_id | evidence.withdrawn_claims.archive_record_id | string | True | False | Archive record of the withdrawn capture |
+| withdrawn_at | evidence.withdrawn_claims.withdrawn_at | timestamp | True | False | UTC time the archive withdrew the capture |
 
 ## Contract metadata
 

@@ -143,7 +143,7 @@
       }
     }
   ],
-  "kn.contractDigest": "eee01bc8bb11a452e7e5b0710775d218276a5fb474346390c889cce7a929cc2c",
+  "kn.contractDigest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -168,6 +168,14 @@
         ],
         "method": "btree",
         "name": "confirmations_claim_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "evidence_id"
+        ],
+        "method": "btree",
+        "name": "confirmations_evidence_idx",
         "unique": false
       }
     ],

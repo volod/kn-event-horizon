@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -15,16 +16,17 @@ from kn.identity.model import SourceKey
 from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.binding_key import stated_kn_id
 from kn.interchange.inventree.imports.ledger import COPIED_METADATA, Bound, LedgerView
-from kn.interchange.inventree.imports.pages import updated_at
 from kn.interchange.inventree.imports.report import _unmapped
 from kn.interchange.inventree.imports.scope import in_scope
 from kn.interchange.inventree.imports.source import admit, require_owner_rank, reviewed_adapter
+from kn.interchange.inventree.imports.times import Clock, UnclearTime
 from kn.interchange.inventree.imports.wire import wire_value
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.load import load
 from kn.interchange.sync.journal import Journal
 from kn.sources.config import load_crawler_config
 from kn.sources.config.schema import CrawlerConfigError
+from tests.instants import UTC_CLOCK
 from tests.interchange.inventree.import_support import INSTANCE, SOURCE, enabled_config
 from tests.interchange.inventree.snapshot_edits import ROOT, target_profile
 
@@ -47,6 +49,14 @@ def test_the_enabled_template_is_admitted() -> None:
 
 
 REFUSALS: dict[str, tuple[Edit, str]] = {
+    "no time zone": (
+        lambda c: c["access"]["adapter"].pop("timezone"),
+        "$/access/adapter/timezone",
+    ),
+    "an unknown time zone": (
+        lambda c: c["access"]["adapter"].update(timezone="Europe/Atlantis"),
+        "$/access/adapter/timezone",
+    ),
     "a candidate": (lambda c: c["approval"].update(state="candidate"), "$/approval/state"),
     "another parser": (
         lambda c: c["parse"].update(entry_point="kn.domains.microelectronics.other:parse"),
@@ -158,7 +168,7 @@ def test_an_empty_listing_lists_every_profile_unmapped_field() -> None:
 def test_a_native_value_becomes_its_wire_form(
     field_id: str, value: object, unit: str | None, expected: object
 ) -> None:
-    found = wire_value(value, CONTRACT.fields_by_id[field_id], unit)
+    found = wire_value(value, CONTRACT.fields_by_id[field_id], UTC_CLOCK, unit)
     assert (type(found), found) == (type(expected), expected)
 
 
@@ -181,13 +191,32 @@ def test_a_value_that_does_not_fit_is_never_guessed(
     field_id: str, value: object, unit: str | None
 ) -> None:
     with pytest.raises((ValueError, ArithmeticError)):
-        wire_value(value, CONTRACT.fields_by_id[field_id], unit)
+        wire_value(value, CONTRACT.fields_by_id[field_id], UTC_CLOCK, unit)
 
 
-def test_an_update_time_is_utc() -> None:
-    assert updated_at("2026-12-17 18:07") == datetime(2026, 12, 17, 18, 7, tzinfo=UTC)
-    assert updated_at("2026-12-17T20:07+02:00") == datetime(2026, 12, 17, 18, 7, tzinfo=UTC)
-    assert [updated_at(value) for value in (None, "", "soon", 7)] == [None] * 4
+def test_a_time_is_read_in_the_zone_of_the_instance() -> None:
+    assert UTC_CLOCK.time("2026-12-17 18:07") == datetime(2026, 12, 17, 18, 7, tzinfo=UTC)
+    assert UTC_CLOCK.time("2026-12-17T20:07+02:00") == datetime(2026, 12, 17, 18, 7, tzinfo=UTC)
+    assert [UTC_CLOCK.time(value) for value in (None, "", "soon", 7)] == [None] * 4
+    kyiv = Clock(ZoneInfo("Europe/Kyiv"), AT)
+    assert kyiv.time("2026-07-15 12:00") == datetime(2026, 7, 15, 9, tzinfo=UTC)
+    assert kyiv.time("2026-01-15 12:00") == datetime(2026, 1, 15, 10, tzinfo=UTC)
+    assert kyiv.time("2026-10-25 03:30+02:00") == datetime(2026, 10, 25, 1, 30, tzinfo=UTC)
+
+
+def test_a_local_time_that_occurs_twice_or_never_is_not_guessed() -> None:
+    """Kyiv sets its clock back at 01:00 UTC on 2026-10-25 and forward at 01:00 on 2026-03-29."""
+    zone, twice = ZoneInfo("Europe/Kyiv"), "2026-10-25 03:30"
+    with pytest.raises(UnclearTime):
+        Clock(zone, AT).exact(twice)
+    # The second 03:30 is at 01:30 UTC, so an answer from before it can only mean the first one.
+    early = datetime(2026, 10, 25, 1, 10, tzinfo=UTC)
+    assert Clock(zone, early).time(twice) == datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
+    with pytest.raises(UnclearTime):
+        Clock(zone, early + timedelta(minutes=16)).exact(twice)
+    assert Clock(zone, AT).time("2026-03-29 03:30") is None
+    with pytest.raises(ValueError, match="skips"):
+        Clock(zone, AT).exact("2026-03-29 03:30")
 
 
 def test_a_company_counts_when_it_makes_or_sells_a_listed_part() -> None:

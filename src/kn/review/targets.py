@@ -14,6 +14,8 @@ from kn.contracts.model import Contract, Field, Table, decimal_text
 from kn.contracts.physical import extensions
 from kn.contracts.sqlalchemy import deployment_metadata
 from kn.contracts.verification import field_contexts
+from kn.db.access import table_rights
+from kn.db.statements import LockForReview
 from kn.instants import utc
 from kn.review.model import KeyPart, Purpose, Target, digest
 
@@ -86,9 +88,15 @@ class Dataset:
                 form.check(str(value))
             clauses.append(self.table.c[field.name] == value)
         query = sa.select(self.table).where(*clauses)
-        row = (
-            connection.execute(query.with_for_update() if lock else query).mappings().one_or_none()
-        )
+        # FOR UPDATE requires UPDATE rights. Stored append-only rows cannot change under a
+        # review, and the review lock excludes the administrative rebuild that replaces them.
+        if lock:
+            rights = table_rights(str(self.table.schema), self.table.name)
+            if "UPDATE" in rights:
+                query = query.with_for_update()
+            elif "DELETE" in rights:
+                connection.execute(LockForReview(self.table))
+        row = connection.execute(query).mappings().one_or_none()
         return None if row is None else dict(row)
 
     def context(self, field_id: str | None) -> tuple[str, ...]:

@@ -2,9 +2,24 @@
 import builtins as _kn_builtins
 import datetime as _kn_datetime
 import decimal as _kn_decimal
+import re as _kn_re
 import typing as _kn_typing
 
 import pydantic as _kn_pydantic
+
+
+def _kn_exact(value: object, info: _kn_pydantic.ValidationInfo) -> object:
+    if info.mode != 'json' or not isinstance(value, str):
+        return value
+    if not _kn_re.fullmatch(
+        '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$',
+        value,
+    ):
+        raise ValueError(
+            'use an exact timestamp with an explicit UTC offset and at most '
+            '6 fraction digits'
+        )
+    return _kn_datetime.datetime.fromisoformat(value.upper())
 
 
 def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
@@ -18,7 +33,9 @@ def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
 
 
 _KnInstant = _kn_typing.Annotated[
-    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)
+    _kn_pydantic.AwareDatetime,
+    _kn_pydantic.BeforeValidator(_kn_exact),
+    _kn_pydantic.AfterValidator(_kn_instant),
 ]
 
 
@@ -111,6 +128,7 @@ class Claims(_kn_pydantic.BaseModel):
     change_kind: _kn_typing.Literal['added', 'changed', 'emptied', 'decided'] = _kn_pydantic.Field(alias='change_kind', description='Change that produced the claim', json_schema_extra={'x-kn': {'enum': ['added', 'changed', 'emptied', 'decided'], 'fieldId': 'evidence.claims.change_kind'}})
     supersedes: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='supersedes', description='Earlier claim of the same record and field', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.supersedes', 'foreignKey': {'fields': ['supersedes'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}, 'key': {'kinds': ['claim'], 'role': 'content_key'}}})
     precedes: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='precedes', description='Newer claim that this claim comes before, because it arrived after it', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.precedes', 'foreignKey': {'fields': ['precedes'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}, 'key': {'kinds': ['claim'], 'role': 'content_key'}}})
+    renews: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='renews', description='Withdrawn claim whose place this one takes, because its source stated the same again', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.renews', 'foreignKey': {'fields': ['renews'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}, 'key': {'kinds': ['claim'], 'role': 'content_key'}}})
     revision_kind: _kn_typing.Literal['correction', 'scheduled'] | None = _kn_pydantic.Field(default=None, alias='revision_kind', description='Whether a successor corrects its predecessor or schedules a later change; null means correction', json_schema_extra={'x-kn': {'enum': ['correction', 'scheduled'], 'fieldId': 'evidence.claims.revision_kind'}})
     decision_ref: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='decision_ref', description='Review decision that produced an owner-entered claim', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.decision_ref', 'key': {'role': 'logical_id'}}})
     evidence_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] = _kn_pydantic.Field(alias='evidence_id', description='Evidence that carries the full provenance', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.evidence_id', 'foreignKey': {'fields': ['evidence_id'], 'table': 'evidence_records', 'targetFields': ['evidence_id']}, 'key': {'kinds': ['evidence'], 'role': 'content_key'}}})
@@ -123,7 +141,7 @@ class Claims(_kn_pydantic.BaseModel):
     value_language: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='value_language', description='BCP-47 tag of value_text; und when unknown', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_language'}})
     value_number: _kn_typing.Annotated[_kn_decimal.Decimal, _kn_pydantic.Field(max_digits=38, decimal_places=18, allow_inf_nan=False)] | None = _kn_pydantic.Field(default=None, alias='value_number', description='Exact normalized decimal value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_number'}})
     value_boolean: _kn_builtins.bool | None = _kn_pydantic.Field(default=None, alias='value_boolean', description='Normalized boolean value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_boolean'}})
-    value_date: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.Field(pattern='^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')] | None = _kn_pydantic.Field(default=None, alias='value_date', description='Partial ISO date value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_date', 'partialDate': True}})
+    value_date: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.Field(pattern='^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')] | None = _kn_pydantic.Field(default=None, alias='value_date', description='Partial ISO date value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_date', 'partialDate': True}})
     value_concept: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='value_concept', description='Qualified semantic concept ID value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_concept', 'key': {'role': 'logical_id'}}})
     value_kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] | None = _kn_pydantic.Field(default=None, alias='value_kn_id', description='KN ID of a referenced object', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_kn_id', 'key': {'role': 'opaque_id', 'unlinked': 'other_contract'}}})
     missing_reason: _kn_typing.Literal['source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable'] | None = _kn_pydantic.Field(default=None, alias='missing_reason', description='Why no value is stated; exclusive with every value', json_schema_extra={'x-kn': {'enum': ['source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable'], 'fieldId': 'evidence.claims.missing_reason'}})
@@ -217,7 +235,7 @@ class ReviewDecisions(_kn_pydantic.BaseModel):
     decision_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^[0-9a-f]{64}$')] = _kn_pydantic.Field(alias='decision_id', description='SHA-256 of the canonical decision event', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.decision_id', 'key': {'role': 'event_identity'}}})
     item_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] = _kn_pydantic.Field(alias='item_id', description='Decided review item', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.item_id', 'foreignKey': {'fields': ['item_id'], 'table': 'review_items', 'targetFields': ['item_id']}, 'key': {'kinds': ['reviewitem'], 'role': 'content_key'}}})
     outcome: _kn_typing.Literal['select', 'reject', 'accept', 'defer', 'dismiss'] = _kn_pydantic.Field(alias='outcome', description='Append-only decision outcome', json_schema_extra={'x-kn': {'enum': ['select', 'reject', 'accept', 'defer', 'dismiss'], 'fieldId': 'evidence.review_decisions.outcome'}})
-    selected_claim_key: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='selected_claim_key', description='Claim selected by a select decision', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.selected_claim_key', 'foreignKey': {'fields': ['selected_claim_key'], 'table': 'claims', 'targetFields': ['claim_key']}, 'key': {'kinds': ['claim'], 'role': 'content_key'}}})
+    selected_claim_key: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='selected_claim_key', description='Claim selected by a select decision', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.selected_claim_key', 'foreignKey': {'fields': ['selected_claim_key'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}, 'key': {'kinds': ['claim'], 'role': 'content_key'}}})
     predecessor: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^[0-9a-f]{64}$')] | None = _kn_pydantic.Field(default=None, alias='predecessor', description='Earlier decision this one supersedes', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.predecessor', 'foreignKey': {'fields': ['predecessor'], 'table': 'review_decisions', 'targetFields': ['decision_id']}, 'key': {'role': 'hash_link'}}})
     reviewer: _kn_builtins.str = _kn_pydantic.Field(alias='reviewer', description='Authenticated reviewer principal', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.reviewer', 'key': {'role': 'logical_id'}}})
     reason: _kn_builtins.str = _kn_pydantic.Field(alias='reason', description="Reviewer's reason", json_schema_extra={'x-kn': {'fieldId': 'evidence.review_decisions.reason'}})
@@ -258,3 +276,22 @@ class TextTranslations(_kn_pydantic.BaseModel):
     method: _kn_typing.Literal['source', 'human', 'machine'] = _kn_pydantic.Field(alias='method', description='Who produced the translation', json_schema_extra={'x-kn': {'enum': ['source', 'human', 'machine'], 'fieldId': 'evidence.text_translations.method'}})
     provenance: _kn_builtins.str = _kn_pydantic.Field(alias='provenance', description='Source record, review or model and prompt reference', json_schema_extra={'x-kn': {'fieldId': 'evidence.text_translations.provenance'}})
     recorded_at: _KnInstant = _kn_pydantic.Field(alias='recorded_at', description='UTC time KN recorded the translation', json_schema_extra={'x-kn': {'fieldId': 'evidence.text_translations.recorded_at'}})
+
+class WithdrawnClaims(_kn_pydantic.BaseModel):
+    model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
+    claim_key: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] = _kn_pydantic.Field(alias='claim_key', description='Withdrawn claim, whose identity its status keeps', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.claim_key', 'foreignKey': {'fields': ['claim_key'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}, 'key': {'kinds': ['claim'], 'role': 'content_key'}}})
+    kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] = _kn_pydantic.Field(alias='kn_id', description='KN ID of the object the claim was about', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.kn_id', 'key': {'role': 'opaque_id', 'unlinked': 'other_contract'}}})
+    field_id: _kn_builtins.str = _kn_pydantic.Field(alias='field_id', description='Stable contract field ID the claim stated', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.field_id', 'key': {'role': 'logical_id'}}})
+    record_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] = _kn_pydantic.Field(alias='record_id', description='Identity source record that stated the claim', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.record_id', 'key': {'kinds': ['srcrecord'], 'role': 'content_key', 'unlinked': 'other_contract'}}})
+    source_version_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^[0-9a-f]{64}$')] = _kn_pydantic.Field(alias='source_version_id', description='Identity source record version that stated the claim', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.source_version_id', 'key': {'role': 'event_identity', 'unlinked': 'other_contract'}}})
+    supersedes: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='supersedes', description='Earlier claim that this one replaced, which does not return', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.supersedes', 'key': {'kinds': ['claim'], 'role': 'content_key', 'unlinked': 'retained'}}})
+    precedes: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='precedes', description='Newer claim that this claim comes before, because it arrived after it', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.precedes', 'key': {'kinds': ['claim'], 'role': 'content_key', 'unlinked': 'retained'}}})
+    renews: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$')] | None = _kn_pydantic.Field(default=None, alias='renews', description='Withdrawn claim whose place this one had taken', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.renews', 'key': {'kinds': ['claim'], 'role': 'content_key', 'unlinked': 'retained'}}})
+    revision_kind: _kn_typing.Literal['correction', 'scheduled'] | None = _kn_pydantic.Field(default=None, alias='revision_kind', description='Whether the claim corrected its predecessor or scheduled a later change; null means correction', json_schema_extra={'x-kn': {'enum': ['correction', 'scheduled'], 'fieldId': 'evidence.withdrawn_claims.revision_kind'}})
+    valid_from: _KnInstant | None = _kn_pydantic.Field(default=None, alias='valid_from', description='Start of validity (UTC), from which a scheduled change retires its predecessor', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.valid_from'}})
+    assertion_type: _kn_typing.Literal['declared', 'observed', 'derived', 'reported'] = _kn_pydantic.Field(alias='assertion_type', description='How the source asserted the value', json_schema_extra={'x-kn': {'enum': ['declared', 'observed', 'derived', 'reported'], 'fieldId': 'evidence.withdrawn_claims.assertion_type'}})
+    evidence_class: _kn_typing.Literal['primary', 'secondary', 'derived', 'extracted_candidate'] = _kn_pydantic.Field(alias='evidence_class', description='Evidence class of the claim', json_schema_extra={'x-kn': {'enum': ['primary', 'secondary', 'derived', 'extracted_candidate'], 'fieldId': 'evidence.withdrawn_claims.evidence_class'}})
+    conditional: _kn_builtins.bool = _kn_pydantic.Field(alias='conditional', description='Whether an empty statement after the claim that names no conditions can mean others than none', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.conditional'}})
+    recorded_at: _KnInstant = _kn_pydantic.Field(alias='recorded_at', description='UTC knowledge time KN recorded the claim, from which its predecessor is replaced', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.recorded_at'}})
+    archive_record_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] = _kn_pydantic.Field(alias='archive_record_id', description='Archive record of the withdrawn capture', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.archive_record_id', 'key': {'role': 'archive_identity', 'unlinked': 'raw_archive'}}})
+    withdrawn_at: _KnInstant = _kn_pydantic.Field(alias='withdrawn_at', description='UTC time the archive withdrew the capture', json_schema_extra={'x-kn': {'fieldId': 'evidence.withdrawn_claims.withdrawn_at'}})

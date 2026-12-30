@@ -14,10 +14,12 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from kn.archive import Archive
 from kn.contracts.model import canonical
 from kn.contracts.registry import registered_contracts
 from kn.db import rebuild as module
 from kn.db.statements import SetConstraints
+from kn.engine.claim_withdrawals import Withdrawn
 from kn.evidence import ranking
 from kn.evidence.model import Claim
 from kn.evidence.ranking import Audience
@@ -104,7 +106,12 @@ class StatedSource:
         confirmed: set[str] = set()
         for item in deliveries:
             receipt = track(
-                connection, journal, item, actor="fixture", clock=lambda at=item: at.fetched_at
+                connection,
+                journal,
+                item,
+                actor="fixture",
+                clock=lambda at=item: at.fetched_at,
+                withdrawals=Withdrawn(Archive.configured()),
             )
             written += [row for row in receipt.rows if isinstance(row, Claim) and receipt.written]
             confirmed |= receipt.confirmed

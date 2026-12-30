@@ -1,0 +1,485 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "05_Technology_Tags",
+    "sheet_position": 6
+  },
+  "title": "Current space technology tags",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "COMM",
+        "label": "Communications technology",
+        "parent": null,
+        "definition": "Current means to move data to, from and between spacecraft",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 9"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "COMM.OPTICAL_ISL",
+        "label": "Optical inter-satellite link",
+        "parent": "COMM",
+        "definition": "A laser link between spacecraft",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 9"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "COMM.OPTICAL_GROUND",
+        "label": "Optical downlink",
+        "parent": "COMM",
+        "definition": "A laser link between a spacecraft and the ground, limited by weather",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 9"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "COMM.PHASED_ARRAY",
+        "label": "Electronically steered antenna",
+        "parent": "COMM",
+        "definition": "An antenna that steers its beam without moving parts",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "COMM.BEAMFORMING",
+        "label": "Digital beamforming payload",
+        "parent": "COMM",
+        "definition": "A payload that forms many beams in digital hardware",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "COMM.D2D",
+        "label": "Direct-to-device link",
+        "parent": "COMM",
+        "definition": "A satellite serves ordinary phones or modules without a special terminal",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "COMM.SOFTWARE_PAYLOAD",
+        "label": "Software-defined payload",
+        "parent": "COMM",
+        "definition": "Coverage, power and frequency use can be changed in orbit",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "COMM.QUANTUM",
+        "label": "Quantum key distribution",
+        "parent": "COMM",
+        "definition": "Quantum states are used to share encryption keys",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "COMPUTE",
+        "label": "Computing in space",
+        "parent": null,
+        "definition": "Processing of data on the spacecraft or as a service in orbit",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 8"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "COMPUTE.EDGE_AI",
+        "label": "Onboard machine learning",
+        "parent": "COMPUTE",
+        "definition": "A trained model runs on the spacecraft that made the data",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "COMPUTE.DATA_CENTER",
+        "label": "Orbital data center",
+        "parent": "COMPUTE",
+        "definition": "Spacecraft offer computing for data of other users. A small demonstration is not an operating data center",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "COMPUTE.TIP_CUE",
+        "label": "Automatic tip and cue",
+        "parent": "COMPUTE",
+        "definition": "One observation tasks another sensor without a person in the loop",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "PROPULSION",
+        "label": "Advanced propulsion",
+        "parent": null,
+        "definition": "Propulsion beyond classic chemical and xenon systems",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 4"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "PROPULSION.ALT_ELECTRIC",
+        "label": "Electric propulsion with other propellants",
+        "parent": "PROPULSION",
+        "definition": "Krypton, argon, iodine, water or metal replaces xenon",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 4"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "PROPULSION.GREEN",
+        "label": "Low-toxicity propellant",
+        "parent": "PROPULSION",
+        "definition": "A propellant that is safer to handle than hydrazine",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 4"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "PROPULSION.NUCLEAR",
+        "label": "Nuclear propulsion",
+        "parent": "PROPULSION",
+        "definition": "A reactor heats propellant or supplies electrical power for thrust",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "PROPULSION.VLEO",
+        "label": "Very low orbit drag compensation",
+        "parent": "PROPULSION",
+        "definition": "Thrust holds an orbit where drag is high",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "ISAM",
+        "label": "In-space servicing, assembly and logistics",
+        "parent": null,
+        "definition": "Work on or between spacecraft after launch",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "ISAM.RPO",
+        "label": "Rendezvous, capture and docking",
+        "parent": "ISAM",
+        "definition": "A spacecraft approaches, holds or joins another object",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.2"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "ISAM.INSPECTION",
+        "label": "Close inspection",
+        "parent": "ISAM",
+        "definition": "A spacecraft observes another object from near it",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.11"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "ISAM.RELOCATION",
+        "label": "Relocation and life extension",
+        "parent": "ISAM",
+        "definition": "A servicer moves or controls a client spacecraft",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.3"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "ISAM.REFUEL_STORABLE",
+        "label": "Storable propellant transfer",
+        "parent": "ISAM",
+        "definition": "Liquids that need no cooling move between spacecraft",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "ISAM.REFUEL_CRYO",
+        "label": "Cryogenic propellant transfer",
+        "parent": "ISAM",
+        "definition": "Very cold liquids move between tanks. A transfer inside one vehicle is not a transfer between two",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "ISAM.DEPOT",
+        "label": "Propellant depot",
+        "parent": "ISAM",
+        "definition": "A spacecraft stores propellant for others",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "code": "ISAM.INTERFACE",
+        "label": "Prepared servicing interface",
+        "parent": "ISAM",
+        "definition": "Ports, markers or fixtures that make a spacecraft serviceable",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.4"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "code": "ISAM.ROBOTICS",
+        "label": "Space robotics",
+        "parent": "ISAM",
+        "definition": "Arms and tools that hold, move or repair hardware",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.1"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "code": "ISAM.ADR",
+        "label": "Active debris removal",
+        "parent": "ISAM",
+        "definition": "A spacecraft takes an object that cannot help itself out of its orbit",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.3"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "code": "POWER",
+        "label": "Current power technology",
+        "parent": null,
+        "definition": "New means to generate and store power",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 3"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "code": "POWER.FLEXIBLE_ARRAY",
+        "label": "Flexible or roll-out solar array",
+        "parent": "POWER",
+        "definition": "A thin array that is rolled or folded for launch",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 3"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "code": "POWER.SURFACE_REACTOR",
+        "label": "Surface fission power",
+        "parent": "POWER",
+        "definition": "A reactor supplies a base on the Moon or Mars",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "code": "NAV",
+        "label": "Current navigation technology",
+        "parent": null,
+        "definition": "Navigation beyond classic satellite navigation in Earth orbit",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 5"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "code": "NAV.LEO_PNT",
+        "label": "Low orbit positioning signals",
+        "parent": "NAV",
+        "definition": "Signals from low satellites support or replace satellite navigation",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "code": "NAV.LUNAR",
+        "label": "Lunar navigation and communications",
+        "parent": "NAV",
+        "definition": "Shared services for users at the Moon",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "code": "NAV.AUTONOMOUS",
+        "label": "Autonomous navigation and collision avoidance",
+        "parent": "NAV",
+        "definition": "The spacecraft decides and executes its own maneuvers",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "code": "SENSING",
+        "label": "Current sensing technology",
+        "parent": null,
+        "definition": "Sensors that changed what small spacecraft can observe",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 37,
+      "values": {
+        "code": "SENSING.SMALL_SAR",
+        "label": "Small satellite radar",
+        "parent": "SENSING",
+        "definition": "Imaging radar on small spacecraft, often in a constellation",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 38,
+      "values": {
+        "code": "SENSING.HYPERSPECTRAL",
+        "label": "Commercial hyperspectral imaging",
+        "parent": "SENSING",
+        "definition": "Many narrow bands sold as a service",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 39,
+      "values": {
+        "code": "SUSTAINABILITY",
+        "label": "Space sustainability technology",
+        "parent": null,
+        "definition": "Design that limits debris and other harm",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 13"
+      }
+    },
+    {
+      "source_row": 40,
+      "values": {
+        "code": "SUSTAINABILITY.DEORBIT",
+        "label": "Deorbit device",
+        "parent": "SUSTAINABILITY",
+        "definition": "A sail, tether or propulsion unit that shortens the time in orbit",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 13"
+      }
+    },
+    {
+      "source_row": 41,
+      "values": {
+        "code": "SUSTAINABILITY.DEMISE",
+        "label": "Design for demise",
+        "parent": "SUSTAINABILITY",
+        "definition": "Parts are chosen to burn up on reentry",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 42,
+      "values": {
+        "code": "SUSTAINABILITY.BRIGHTNESS",
+        "label": "Brightness reduction",
+        "parent": "SUSTAINABILITY",
+        "definition": "Surfaces and attitude limit reflected light that disturbs astronomy",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 43,
+      "values": {
+        "code": "SURFACE",
+        "label": "Surface systems",
+        "parent": null,
+        "definition": "Landing, moving and working on another body",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.10"
+      }
+    },
+    {
+      "source_row": 44,
+      "values": {
+        "code": "SURFACE.LANDER",
+        "label": "Robotic or crewed lander",
+        "parent": "SURFACE",
+        "definition": "A vehicle that lands payload or people",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 45,
+      "values": {
+        "code": "SURFACE.RESOURCES",
+        "label": "Use of local resources",
+        "parent": "SURFACE",
+        "definition": "Oxygen, water or building material is made on site",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.10"
+      }
+    }
+  ]
+}

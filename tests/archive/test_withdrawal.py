@@ -11,6 +11,7 @@ from kn.archive import Archive, retention
 from kn.archive.model import ArchiveError, HttpExchange, Retention
 from kn.archive.warc import REVISIT_PROFILE
 from tests.archive.fixtures import AT, LIMITS, SAMPLE, batch, capture, committed_path
+from tests.archive.withdrawals import withdraw
 
 
 def test_revisit_replay_and_withdrawal_survive_relocation(tmp_path: Path) -> None:
@@ -44,7 +45,7 @@ def test_revisit_replay_and_withdrawal_survive_relocation(tmp_path: Path) -> Non
         patch.object(retention, "_persist", side_effect=stop_before_dependent),
         pytest.raises(RuntimeError, match="interrupted"),
     ):
-        archive.withdraw(original.record_id, "expired", AT, purge=True)
+        withdraw(archive, original.record_id, purge=True)
     with pytest.raises(ArchiveError, match="capture_tombstoned"):
         archive.replay(revisit.fetch_id, BytesIO())
     assert path.exists()
@@ -55,10 +56,12 @@ def test_revisit_replay_and_withdrawal_survive_relocation(tmp_path: Path) -> Non
         archive.verify()
     path.write_bytes(original_bytes)
 
-    stones = archive.withdraw(original.fetch_id, "expired", AT, purge=True)
+    assert withdraw(archive, original.record_id, purge=True) == [revisit.record_id]
+    stones = archive.tombstones()
     assert {stone.record_id for stone in stones} == {original.record_id, revisit.record_id}
     assert not path.exists()
-    assert archive.withdraw(original.record_id, "expired", AT, purge=True) == stones
+    assert withdraw(archive, original.record_id, purge=True) == []
+    assert archive.tombstones() == stones
     restored = Archive(tmp_path / "restored")
     shutil.copytree(archive.root, restored.root)
     assert list(restored.iter_metadata()) == []
@@ -83,7 +86,7 @@ def test_revisits_require_identical_request_payload_and_retention(tmp_path: Path
     for candidate in variants:
         with pytest.raises(ArchiveError, match=r"revisit_(target|request)"):
             archive.commit(batch("invalid"), [candidate], limits=LIMITS)
-    archive.withdraw(original.record_id, "expired", AT)
+    withdraw(archive, original.record_id)
     with pytest.raises(ArchiveError, match="revisit_target"):
         archive.commit(batch("invalid"), [capture(**base)], limits=LIMITS)
 
@@ -102,14 +105,14 @@ def test_blob_deletion_does_not_affect_identical_independent_capture(tmp_path: P
         ],
         limits=LIMITS,
     ).captures
-    archive.withdraw(entries[0].record_id, "expired", AT, purge=True)
+    withdraw(archive, entries[0].record_id, purge=True)
     output = BytesIO()
     archive.replay(entries[1].record_id, output)
     assert output.getvalue() == SAMPLE
     assert archive.verify()["captures"] == 1
 
 
-def test_a_damaged_batch_of_another_source_blocks_neither_revisits_nor_withdrawals(
+def test_a_damaged_batch_of_another_source_blocks_a_sweep_and_no_revisit(
     tmp_path: Path,
 ) -> None:
     from kn.archive.ledger import FetchLedger  # Keep pyarrow threads out of forked tests.
@@ -123,8 +126,9 @@ def test_a_damaged_batch_of_another_source_blocks_neither_revisits_nor_withdrawa
     manifest = committed_path(archive.root, batch(source="damaged"), "manifest.json")
     manifest.write_bytes(manifest.read_bytes()[:50])
     later = capture(http=http, revisit_of=original.record_id, fetched_at=AT + timedelta(days=1))
-    revisit = archive.commit(batch("revisit"), [later], limits=LIMITS).captures[0]
-    stones = archive.withdraw(original.record_id, "expired", AT, purge=True)
-    assert {stone.record_id for stone in stones} == {original.record_id, revisit.record_id}
+    archive.commit(batch("revisit"), [later], limits=LIMITS)
+    with pytest.raises(ArchiveError, match="manifest_schema"):
+        withdraw(archive, original.record_id, purge=True)
+    assert not (archive.root / "tombstones").exists()
     with pytest.raises(ArchiveError, match="manifest_schema"):
         archive.verify()

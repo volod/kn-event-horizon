@@ -5,7 +5,6 @@ from collections.abc import Iterator
 from kn.archive.model import Metadata
 from kn.identity.matching.normalizers import normalize
 from kn.identity.model import SourceKey
-from kn.interchange.inventree.imports.acquire import ObjectKey
 from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.binding_key import stated_kn_id
 from kn.interchange.inventree.imports.identify import (
@@ -17,6 +16,7 @@ from kn.interchange.inventree.imports.identify import (
 )
 from kn.interchange.inventree.imports.ledger import Bound
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key
+from kn.interchange.inventree.imports.pages import ObjectKey
 from kn.interchange.inventree.imports.report import INFORMATIONAL, ImportReport
 from kn.interchange.inventree.imports.scope import (
     ATTACHMENT,
@@ -243,11 +243,15 @@ class Matcher:
         if resource is None:
             return "subject_not_exchanged"
         key = (resource, str(item.native.get(subject.native)))
-        found = self.result.objects.get(key) or self._unlisted(key, item)
+        found = self.loaded(key, item)
         if found is not None:
             return resource, found
         outside = self.result.reasons.get(key) in INFORMATIONAL
         return "subject_not_exchanged" if outside else "subject_unresolved"
+
+    def loaded(self, key: ObjectKey, item: Item) -> Resolved | None:
+        """The object of this import, or one that it does not list. `item` belongs to it."""
+        return self.result.objects.get(key) or self._unlisted(key, item)
 
     def reference(self, item: Item, native: str, resource: str) -> str | None:
         """The KN ID of the object that a field of this item names."""

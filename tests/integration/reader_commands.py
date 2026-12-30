@@ -36,7 +36,7 @@ def configured(engine: Engine, data: Path) -> Iterator[pytest.MonkeyPatch]:
     with pytest.MonkeyPatch.context() as patched:
         patched.setenv("DATA_DIR", str(data))
         for module in (operations, export_command, prepare, review_operator, status):
-            patched.setattr(module, "engine_from_env", lambda: engine)
+            patched.setattr(module, "engine_from_env", lambda role="reader": engine)
         yield patched
 
 

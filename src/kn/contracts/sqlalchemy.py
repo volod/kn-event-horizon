@@ -26,8 +26,8 @@ from kn.contracts.physical import (
     presence_rules,
     unique_keys,
 )
+from kn.partial_dates import PARTIAL_DATE
 
-PARTIAL_DATE = r"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"
 # Integer fields are BIGINT; wire and native validators accept the same range.
 INTEGER_MIN = -(2**63)
 INTEGER_MAX = 2**63 - 1

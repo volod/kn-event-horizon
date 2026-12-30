@@ -1,0 +1,205 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "07_Payload_Types",
+    "sheet_position": 8
+  },
+  "title": "Payload types by function",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "COMM",
+        "label": "Communications payload",
+        "parent": null,
+        "definition": "Transfers information between users",
+        "reference": "SME 2011, section 16.3, printed page 481"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "COMM.BROADCAST",
+        "label": "Broadcast payload",
+        "parent": "COMM",
+        "definition": "Sends one signal to many receivers",
+        "reference": "SME 2011, section 16.1.7, printed page 463"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "COMM.FIXED",
+        "label": "Fixed service payload",
+        "parent": "COMM",
+        "definition": "Connects stations at fixed locations",
+        "reference": "SME 2011, section 16.1.7, printed page 463"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "COMM.MOBILE",
+        "label": "Mobile service payload",
+        "parent": "COMM",
+        "definition": "Connects moving users",
+        "reference": "SME 2011, section 16.1.7, printed page 463"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "COMM.RELAY",
+        "label": "Data relay payload",
+        "parent": "COMM",
+        "definition": "Relays data of other spacecraft",
+        "reference": "SME 2011, section 16.1.7, printed page 463"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "NAV",
+        "label": "Navigation payload",
+        "parent": null,
+        "definition": "Sends timing signals from which receivers find position and time",
+        "reference": "SME 2011, section 15.1, printed page 439"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "OBS",
+        "label": "Observation payload",
+        "parent": null,
+        "definition": "Measures radiation from a subject at a distance",
+        "reference": "SME 2011, section 17.2, printed page 508"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "OBS.OPTICAL",
+        "label": "Visible imaging payload",
+        "parent": "OBS",
+        "definition": "Images reflected sunlight",
+        "reference": "SME 2011, section 17.1.1, printed page 498"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "OBS.INFRARED",
+        "label": "Infrared payload",
+        "parent": "OBS",
+        "definition": "Measures thermal emission or reflected infrared light",
+        "reference": "SME 2011, section 17.1.1, printed page 498"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "OBS.SPECTRAL",
+        "label": "Multispectral or hyperspectral payload",
+        "parent": "OBS",
+        "definition": "Measures a scene in several or many narrow wavebands",
+        "reference": "SME 2011, section 17.1.1, printed page 498"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "OBS.LIDAR",
+        "label": "Lidar payload",
+        "parent": "OBS",
+        "definition": "Sends laser pulses and measures their return",
+        "reference": "SME 2011, section 17.1.1, printed page 498"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "OBS.RADAR",
+        "label": "Radar payload",
+        "parent": "OBS",
+        "definition": "Sends radio pulses and images or ranges from their return",
+        "reference": "SME 2011, section 17.1.2, printed page 506"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "OBS.RADIOMETER",
+        "label": "Microwave radiometer payload",
+        "parent": "OBS",
+        "definition": "Measures natural microwave emission",
+        "reference": "SME 2011, section 17.1.2, printed page 506"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "INSITU",
+        "label": "In-situ payload",
+        "parent": null,
+        "definition": "Measures or works at the place where it is",
+        "reference": "SME 2011, section 15.1, printed page 439"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "DEMO",
+        "label": "Technology demonstration payload",
+        "parent": null,
+        "definition": "Shows that a new technology works in space",
+        "reference": "SME 2011, section 15.1, printed page 439"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "CREW",
+        "label": "Human spaceflight payload",
+        "parent": null,
+        "definition": "People and the equipment that supports them",
+        "reference": "SME 2011, section 15.1, printed page 439"
+      }
+    }
+  ]
+}

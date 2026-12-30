@@ -61,7 +61,11 @@ def test_reviewed_scheme_export(scheme_id: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "scheme_id", ["microelectronics.product_v1.scheme", "microelectronics.oecd_2024.scheme"]
+    "scheme_id",
+    [
+        "microelectronics.product_v1.scheme",
+        "microelectronics.oecd_2024.scheme",
+    ],
 )
 def test_cross_scheme_mappings_include_incoming_without_promoting_extensions(
     scheme_id: str, tmp_path: Path
@@ -69,7 +73,12 @@ def test_cross_scheme_mappings_include_incoming_without_promoting_extensions(
     result = export_scheme(scheme_id, tmp_path)
     graph = Graph().parse(str(result["path"]), format="turtle")
     snapshot = reviewed_snapshot()
+    namespace = scheme_id.removesuffix("scheme")
     for mapping in snapshot["concept_mappings"]:
+        if not mapping["source_id"].startswith(namespace) and not mapping["target_id"].startswith(
+            namespace
+        ):
+            continue
         predicate = (
             KN.analystCrosswalk
             if mapping["mapping_type"] == "analyst_crosswalk"

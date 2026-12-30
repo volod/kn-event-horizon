@@ -55,6 +55,8 @@ class InstanceSite:
         self.requests: list[httpx.Request] = []
         # Runs before a request is answered: an edit in the middle of a listing, or a failure.
         self.before: Callable[[httpx.Request], httpx.Response | None] = lambda _request: None
+        # The real time of a change, where the text of `updated` does not give the order.
+        self.order: Callable[[str, Json], Any] = lambda _resource, _item: None
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
@@ -111,7 +113,11 @@ class InstanceSite:
         query = request.url.params
         items = list(self.objects[resource])
         if ordering := query.get("ordering"):
-            items.sort(key=lambda item: item[ordering.lstrip("-")], reverse=ordering[0] == "-")
+            field = ordering.lstrip("-")
+            items.sort(
+                key=lambda item: self.order(resource, item) or item[field],
+                reverse=ordering[0] == "-",
+            )
         start, size = int(query["offset"]), int(query["limit"])
         more = start + size < len(items)
         following = str(request.url.copy_set_param("offset", str(start + size))) if more else None

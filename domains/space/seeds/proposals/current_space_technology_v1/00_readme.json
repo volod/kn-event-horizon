@@ -1,0 +1,55 @@
+{
+  "format": "kn.seed-proposal.notes",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "00_README",
+    "sheet_position": 1
+  },
+  "rows": [
+    {
+      "source_row": 1,
+      "cells": {
+        "A": "Title",
+        "B": "Current space technology vocabulary (space, v1)"
+      }
+    },
+    {
+      "source_row": 2,
+      "cells": {
+        "A": "Status",
+        "B": "Unreviewed proposal authored by a coding agent at the project owner's request. It imports as unverified analyst vocabulary."
+      }
+    },
+    {
+      "source_row": 3,
+      "cells": {
+        "A": "Basis",
+        "B": "Public sources opened on 2026-12-30 and general domain knowledge. An empty reference means that no source was read for the row."
+      }
+    },
+    {
+      "source_row": 4,
+      "cells": {
+        "A": "Purpose",
+        "B": "Concepts that the older reference works lack: reuse, recovery, series production, in-space logistics, computing in orbit and current mission models."
+      }
+    },
+    {
+      "source_row": 5,
+      "cells": {
+        "A": "Currency",
+        "B": "A concept states no world fact. Which vehicle has flown, landed or been reused is a dated record with a source, never a definition."
+      }
+    },
+    {
+      "source_row": 6,
+      "cells": {
+        "A": "Leads",
+        "B": "A reference marked as lead shows where a concept was met. It is not evidence for a fact."
+      }
+    }
+  ]
+}

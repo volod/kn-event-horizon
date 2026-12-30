@@ -16,6 +16,7 @@ from kn.archive.model import (
     Metadata,
     Retention,
     VersionOne,
+    deletion_scope,
 )
 from kn.contracts.model import canonical
 from kn.engine.packages.adapter import PackageProjection
@@ -24,7 +25,7 @@ from kn.engine.packages.layout import PackageLayout
 from kn.keys.registry import Digest
 
 PACKAGE_MIME = "application/vnd.kn.prefetched-package+zip"
-CAPTURE_KEY = "package"
+_CAPTURE_KEY = "package"
 PACKAGE_BATCH = "snapshot"
 
 
@@ -38,6 +39,11 @@ class Recipe(BaseModel):
     snapshot: Digest
     unpacked_bytes: Annotated[int, Field(ge=0)]
     files: Annotated[int, Field(ge=1)]
+
+
+def package_key(snapshot: str) -> str:
+    """The capture key names the content, so the archive knows it after its bytes are purged."""
+    return f"{_CAPTURE_KEY}-{snapshot}"
 
 
 def commit_package(
@@ -62,7 +68,7 @@ def commit_package(
         payload.seek(0)
         now = datetime.now(UTC)
         capture = Capture(
-            key=CAPTURE_KEY,
+            key=package_key(recipe.snapshot),
             origin_uri=projection.origin_uri,
             fetched_at=now,
             body=payload,
@@ -70,7 +76,7 @@ def commit_package(
             code_sha256=code_digest,
             retention=Retention(
                 access=projection.access,
-                deletion_scope=key.source_id.replace(":", "."),
+                deletion_scope=deletion_scope(key.source_id),
                 expires_at=now + timedelta(days=retention_days),
             ),
             backend="blob",
@@ -85,7 +91,7 @@ def package_record_id(archive: Archive, key: BatchKey) -> str:
     if len(manifest.captures) != 1:
         raise ArchiveError("package_batch")
     entry = manifest.captures[0]
-    if entry.backend != "blob" or entry.key != CAPTURE_KEY:
+    if entry.backend != "blob" or not entry.key.startswith(f"{_CAPTURE_KEY}-"):
         raise ArchiveError("package_batch")
     return entry.record_id
 

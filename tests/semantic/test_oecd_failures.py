@@ -102,7 +102,7 @@ def test_unreviewed_snapshot_changes_are_refused(damage: str) -> None:
     elif damage == "kind":
         mapping["mapping_type"] = "analyst_crosswalk"
     elif damage == "missing":
-        data["concept_mappings"].pop()
+        data["concept_mappings"].remove(mapping)
     elif damage == "extra":
         data["concept_mappings"].append(
             {**mapping, "id": "microelectronics.oecd_2024_crosswalk.EXTRA"}

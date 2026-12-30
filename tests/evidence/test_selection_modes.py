@@ -4,9 +4,12 @@ from datetime import timedelta
 
 from kn.evidence.observations import Observations, Repeat
 from kn.evidence.projection import stale
+from kn.evidence.selection import Subject, select
 from kn.evidence.values import Missing
+from tests.evidence.fixtures import withdrawn
 from tests.evidence.selection_fixtures import (
     AGGREGATOR,
+    CONTEXT,
     DISTRIBUTOR,
     MAKER,
     MAKER_TWO,
@@ -206,3 +209,32 @@ def test_accumulate_keeps_the_union_of_supported_items() -> None:
     assert left is not None and left.members == (first.key,)
     rejected = choose([first, second], ITEMS, reviewed(rejected={second.key: T0 + DAY}))
     assert rejected is not None and rejected.members == (first.key,)
+
+
+def test_an_empty_claim_clears_a_late_value_after_the_value_that_it_names_was_withdrawn() -> None:
+    """The late value stands between them, so the empty claim still has a value to clear."""
+    first = stated(MAKER, "100")
+    empty = emptied(first, T0 + 2 * DAY)
+    late = stated(
+        MAKER,
+        "120",
+        at=T0 + DAY,
+        change_kind="changed",
+        supersedes=first.key,
+        precedes=empty.key,
+    )
+    rule = policy(emptyValueHandling="allow_clear")
+    subject, known = Subject.of(first), T0 + 2 * DAY
+    before = select(subject, [first, late, empty], rule, CONTEXT, known)
+    after = select(subject, [late, empty], rule, CONTEXT, known, withdrawn=[withdrawn(first)])
+    assert before is not None and after is not None
+    assert before.fact.unresolved_reason == after.fact.unresolved_reason == "cleared"
+
+
+def test_a_withdrawn_claim_still_replaces_the_value_before_it() -> None:
+    first = stated(MAKER, "100")
+    second = stated(MAKER, "120", at=T0 + DAY, change_kind="changed", supersedes=first.key)
+    subject, known = Subject.of(first), T0 + DAY
+    assert select(subject, [first], policy(), CONTEXT, known) is not None
+    gone = [withdrawn(second)]
+    assert select(subject, [first], policy(), CONTEXT, known, withdrawn=gone) is None

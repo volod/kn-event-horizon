@@ -9,10 +9,26 @@ from kn.contracts.diagnostics import ContractError
 from kn.contracts.key_profile import native_key, python_key
 from kn.contracts.model import Contract, Field, Table
 from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
-from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
+from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
+from kn.instants import FRACTION_DIGITS, TIMESTAMP_PATTERN
+from kn.partial_dates import PARTIAL_DATE
 
 # Generated models import nothing from this package, so they hold their own copy of `kn.instants`.
 _INSTANT = (
+    "",
+    "def _kn_exact(value: object, info: _kn_pydantic.ValidationInfo) -> object:",
+    "    if info.mode != 'json' or not isinstance(value, str):",
+    "        return value",
+    "    if not _kn_re.fullmatch(",
+    f"        {TIMESTAMP_PATTERN!r},",
+    "        value,",
+    "    ):",
+    "        raise ValueError(",
+    "            'use an exact timestamp with an explicit UTC offset and at most '",
+    f"            '{FRACTION_DIGITS} fraction digits'",
+    "        )",
+    "    return _kn_datetime.datetime.fromisoformat(value.upper())",
+    "",
     "",
     "def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:",
     "    try:",
@@ -25,7 +41,9 @@ _INSTANT = (
     "",
     "",
     "_KnInstant = _kn_typing.Annotated[",
-    "    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)",
+    "    _kn_pydantic.AwareDatetime,",
+    "    _kn_pydantic.BeforeValidator(_kn_exact),",
+    "    _kn_pydantic.AfterValidator(_kn_instant),",
     "]",
     "",
 )
@@ -42,6 +60,7 @@ def pydantic_models(contract: Contract) -> str:
         "import builtins as _kn_builtins",
         "import datetime as _kn_datetime",
         "import decimal as _kn_decimal",
+        "import re as _kn_re",
         "import typing as _kn_typing",
         "",
         "import pydantic as _kn_pydantic",

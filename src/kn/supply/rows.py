@@ -1,29 +1,29 @@
 """Shared value shapes of supply rows: codes, exact amounts, and claim-backed provenance."""
 
 from decimal import Decimal
-from typing import Annotated, Any, ClassVar, Self
+from functools import cache
+from typing import Annotated, Any, Self
 
 from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
 from kn.contracts.model import Contract
-from kn.contracts.sqlalchemy import INTEGER_MAX, PARTIAL_DATE
+from kn.contracts.sqlalchemy import INTEGER_MAX
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, Record, exact
 from kn.evidence.vocabulary import AssertionType
 from kn.keys.registry import Digest
 from kn.keys.typed import EvidenceKey
-from kn.partial_dates import partial_date
+from kn.partial_dates import PARTIAL_DATE
 from kn.review.model import Frozen, Instant, Text
 from kn.supply.contract import supply_contract
 
+ASSERTION_FIELD = "assertion_type"
 # ISO 3166-1 alpha-2 codes; `EU` names the Union where a regulation applies to it as a whole.
 Country = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]{2}$")]
 Currency = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]{3}$")]
 Language = Annotated[
     str, StringConstraints(strict=True, pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
 ]
-PartialDate = Annotated[
-    str, StringConstraints(strict=True, pattern=PARTIAL_DATE), AfterValidator(partial_date)
-]
+PartialDate = Annotated[str, StringConstraints(strict=True, pattern=PARTIAL_DATE)]
 # Counts are stored as BIGINT, so a larger value is refused before it can fail a write.
 Count = Annotated[int, Field(ge=0, le=INTEGER_MAX, strict=True)]
 PositiveCount = Annotated[int, Field(ge=1, le=INTEGER_MAX, strict=True)]
@@ -69,16 +69,21 @@ class Observed(Provenance, Record):
         return {**self.content(), **self.model_dump(include=set(Provenance.model_fields))}
 
 
+@cache
+def _admitted(table: str) -> tuple[str, ...]:
+    fields = supply_contract().table(table).fields
+    return next(field.enum for field in fields if field.name == ASSERTION_FIELD)
+
+
 class Declared(Observed):
-    """A row that only a cited statement may give; `DECLARED` lists its admitted assertion types.
+    """A row that only a cited statement may give, with an assertion type that its contract admits.
 
-    `derived` is never admitted, so KN cannot infer such a row from other facts.
+    The enum of the contract column is the rule for this row, the generated model and PostgreSQL. No
+    declaration admits `derived`, so KN cannot infer such a row from other facts.
     """
-
-    DECLARED: ClassVar[frozenset[str]] = frozenset({"declared"})
 
     @model_validator(mode="after")
     def _cited(self) -> Self:
-        if self.assertion_type not in self.DECLARED:
+        if self.assertion_type not in _admitted(self.TABLE):
             raise ValueError(f"{self.TABLE} rows are cited declarations and are never inferred")
         return self

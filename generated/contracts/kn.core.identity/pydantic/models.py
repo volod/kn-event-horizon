@@ -2,9 +2,24 @@
 import builtins as _kn_builtins
 import datetime as _kn_datetime
 import decimal as _kn_decimal
+import re as _kn_re
 import typing as _kn_typing
 
 import pydantic as _kn_pydantic
+
+
+def _kn_exact(value: object, info: _kn_pydantic.ValidationInfo) -> object:
+    if info.mode != 'json' or not isinstance(value, str):
+        return value
+    if not _kn_re.fullmatch(
+        '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$',
+        value,
+    ):
+        raise ValueError(
+            'use an exact timestamp with an explicit UTC offset and at most '
+            '6 fraction digits'
+        )
+    return _kn_datetime.datetime.fromisoformat(value.upper())
 
 
 def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
@@ -18,7 +33,9 @@ def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
 
 
 _KnInstant = _kn_typing.Annotated[
-    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)
+    _kn_pydantic.AwareDatetime,
+    _kn_pydantic.BeforeValidator(_kn_exact),
+    _kn_pydantic.AfterValidator(_kn_instant),
 ]
 
 

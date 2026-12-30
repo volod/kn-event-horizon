@@ -1,0 +1,318 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.claim_key",
+        "foreignKey": {
+          "fields": [
+            "claim_key"
+          ],
+          "table": "claim_evidence_status",
+          "targetFields": [
+            "claim_key"
+          ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.claim_key",
+      "name": "claim_key",
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.kn_id",
+      "name": "kn_id",
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.field_id",
+        "key": {
+          "role": "logical_id"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.field_id",
+      "name": "field_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.record_id",
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.record_id",
+      "name": "record_id",
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.source_version_id",
+      "name": "source_version_id",
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.supersedes",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key",
+          "unlinked": "retained"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.supersedes",
+      "name": "supersedes",
+      "type": [
+        "null",
+        "kn.key.claim"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.precedes",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key",
+          "unlinked": "retained"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.precedes",
+      "name": "precedes",
+      "type": [
+        "null",
+        "kn.key.claim"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.renews",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key",
+          "unlinked": "retained"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.renews",
+      "name": "renews",
+      "type": [
+        "null",
+        "kn.key.claim"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "correction",
+          "scheduled"
+        ],
+        "fieldId": "evidence.withdrawn_claims.revision_kind"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.revision_kind",
+      "name": "revision_kind",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.valid_from"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.valid_from",
+      "name": "valid_from",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "evidence.withdrawn_claims.assertion_type"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "primary",
+          "secondary",
+          "derived",
+          "extracted_candidate"
+        ],
+        "fieldId": "evidence.withdrawn_claims.evidence_class"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.evidence_class",
+      "name": "evidence_class",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.conditional"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.conditional",
+      "name": "conditional",
+      "type": "boolean"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.recorded_at"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.archive_record_id",
+        "key": {
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.archive_record_id",
+      "name": "archive_record_id",
+      "type": {
+        "name": "archive_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "evidence.withdrawn_claims.withdrawn_at"
+      },
+      "kn.fieldId": "evidence.withdrawn_claims.withdrawn_at",
+      "name": "withdrawn_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "evidence.withdrawn_claims.claim_key",
+        "evidence.withdrawn_claims.kn_id",
+        "evidence.withdrawn_claims.field_id",
+        "evidence.withdrawn_claims.record_id",
+        "evidence.withdrawn_claims.source_version_id",
+        "evidence.withdrawn_claims.supersedes",
+        "evidence.withdrawn_claims.precedes",
+        "evidence.withdrawn_claims.renews",
+        "evidence.withdrawn_claims.revision_kind",
+        "evidence.withdrawn_claims.valid_from",
+        "evidence.withdrawn_claims.assertion_type",
+        "evidence.withdrawn_claims.evidence_class",
+        "evidence.withdrawn_claims.conditional",
+        "evidence.withdrawn_claims.recorded_at",
+        "evidence.withdrawn_claims.archive_record_id",
+        "evidence.withdrawn_claims.withdrawn_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "kn_id",
+          "field_id"
+        ],
+        "method": "btree",
+        "name": "withdrawn_claims_subject_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "supersedes"
+        ],
+        "method": "btree",
+        "name": "withdrawn_claims_supersedes_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "precedes"
+        ],
+        "method": "btree",
+        "name": "withdrawn_claims_precedes_idx",
+        "unique": false
+      }
+    ]
+  },
+  "name": "withdrawn_claims",
+  "namespace": "kn.evidence",
+  "type": "record"
+}

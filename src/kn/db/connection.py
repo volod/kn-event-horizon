@@ -4,33 +4,75 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
+import psycopg
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import ConnectionPoolEntry
 
-from kn.db.platform import share_platform
+from kn.db.platform import LOGINS, share_platform
+from kn.quality.project_root import discover_project_root
 
 SESSION_TIME_ZONE = "UTC"
 
 
-def engine_from_env() -> Engine:
+type Role = Literal["reader", "loader", "postgres"]
+
+
+def _password(role: str) -> str:
+    value = os.environ.get(f"KN_{role.upper()}_PASSWORD_FILE")
+    if value:
+        path = Path(value)
+        if not path.is_absolute():
+            path = discover_project_root() / path
+        try:
+            password = path.read_text(encoding="utf-8").rstrip("\r\n")
+        except (OSError, UnicodeError):
+            password = ""
+        if password and "\x00" not in password:
+            return password
+    raise ValueError(f"a non-empty database password file is required for {role}")
+
+
+def provision_logins(connection: Connection) -> None:
+    """libpq computes SCRAM verifiers locally, outside SQLAlchemy statement logging."""
+    secrets = {login: _password(role) for login, role in LOGINS.items()}
+    if len({*secrets.values(), _password("postgres")}) != len(secrets) + 1:
+        raise ValueError("database logins need distinct passwords")
+    session = connection.connection.driver_connection
+    assert isinstance(session, psycopg.Connection)
+    try:
+        for login, password in secrets.items():
+            session.pgconn.change_password(login.encode(), password.encode())
+    except psycopg.Error:
+        raise ValueError("could not provision database logins") from None
+
+
+def engine_from_env(role: Role = "reader") -> Engine:
     value = os.environ.get("KN_DATABASE_URL")
     if not value:
         raise ValueError("KN_DATABASE_URL is required; use the Make database targets")
-    url = make_url(value)
-    if url.get_backend_name() != "postgresql":
-        raise ValueError("deployment requires PostgreSQL")
-    password_file = os.environ.get("KN_DATABASE_PASSWORD_FILE")
-    password = Path(password_file).read_text().rstrip("\r\n") if password_file else url.password
-    if not password:
-        raise ValueError("a non-empty database password or password file is required")
+    invalid = "expected a PostgreSQL address without credentials or options"
+    try:
+        url = make_url(value)
+    except (sa.exc.ArgumentError, ValueError):
+        raise ValueError(invalid) from None
+    if (
+        url.get_backend_name() != "postgresql"
+        or url.username is not None
+        or url.password is not None
+        or url.query
+        or not url.host
+        or not url.database
+    ):
+        raise ValueError(invalid)
+    username = "postgres" if role == "postgres" else f"kn_{role}"
     engine = sa.create_engine(
-        url.set(drivername="postgresql+psycopg", password=password),
+        url.set(drivername="postgresql+psycopg", username=username),
         hide_parameters=True,
-        connect_args={"connect_timeout": 10},
+        connect_args={"connect_timeout": 10, "password": _password(role)},
     )
     _set_time_zone(engine)
     return engine

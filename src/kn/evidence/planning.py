@@ -17,7 +17,6 @@ from kn.evidence.model import Claim
 from kn.evidence.modes import Opened, Plan, accumulate, fixed, ranked
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Assessed, Context, assess
-from kn.evidence.supersession import predecessors
 from kn.evidence.vocabulary import Criterion
 
 
@@ -32,16 +31,21 @@ class _Empties:
 
 
 def planned(
-    visible: list[Assessed], known: dict[str, Claim], policy: UpdatePolicy, context: Context
+    visible: list[Assessed],
+    known: dict[str, Claim],
+    before: Mapping[str, str],
+    policy: UpdatePolicy,
+    context: Context,
 ) -> Plan | None:
+    """The plan of a claim set, `known` by place; `before` names the place that each one replaces."""
     values = [item for item in visible if item.exclusion is None and not item.empty]
     if policy.mode == "accumulate":
         candidates = group(values, policy, context.origins)
         return accumulate(candidates) if candidates else None
     leader = _leader(group(values, policy, context.origins), policy)
-    empties = _empties(visible, leader, known, policy, context)
+    empties = _empties(visible, leader, known, before, policy, context)
     if empties.clearing is not None:
-        return _cleared(empties.clearing, values, leader, known)
+        return _cleared(empties.clearing, values, leader, known, before)
     candidates = group([*values, *empties.restored], policy, context.origins)
     if not candidates:
         return None
@@ -69,13 +73,13 @@ def _empties(
     visible: list[Assessed],
     leader: Assessed | None,
     known: dict[str, Claim],
+    before: Mapping[str, str],
     policy: UpdatePolicy,
     context: Context,
 ) -> _Empties:
     """Effects in claim order, so the strongest empty claim explains a cleared or held field."""
     result = _Empties()
     empties = [item for item in visible if item.empty]
-    before = predecessors(known.values()) if empties else {}
     for empty in sorted(empties, key=lambda item: order(item, policy)):
         retracted = _predecessor(empty, known, before, policy, context)
         effect, criterion = _effect(empty, leader, retracted, policy)
@@ -146,9 +150,9 @@ def _predecessor(
 
     A source that states the field empty again, in another context, still empties the same value.
     """
-    claim = known.get(before.get(empty.key, ""))
+    claim = known.get(before.get(empty.claim.place, ""))
     while claim is not None and claim.change_kind == "emptied":
-        claim = known.get(before.get(claim.key, ""))
+        claim = known.get(before.get(claim.place, ""))
     if claim is None:
         return []
     items = assess([claim], policy, context)
@@ -160,9 +164,10 @@ def _cleared(
     values: list[Assessed],
     leader: Assessed | None,
     known: dict[str, Claim],
+    before: Mapping[str, str],
 ) -> Plan | None:
     empty, criterion = clearing
-    if leader is None and (empty.claim.supersedes or "") not in known:
+    if leader is None and before.get(empty.claim.place, "") not in known:
         return None
     plan = Plan(
         shown=empty,

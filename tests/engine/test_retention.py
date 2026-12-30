@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ from kn.archive import Archive
 from kn.cli import main
 from kn.engine import retention, runner, snapshot
 from kn.evidence.store import evidence_tables
+from tests.archive.withdrawals import withdraw as withdraw_captures
 from tests.engine.conftest import ProfileFile
 from tests.engine.test_curated_run import _correct_citation
 from tests.engine.test_curated_run import profile as profile
@@ -30,7 +31,7 @@ def retention_command(
     monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
     monkeypatch.setattr("kn.engine.curated.runner.deployed_contracts", policy_contract)
     monkeypatch.setattr(retention, "deployed_contracts", policy_contract)
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     policy = tmp_path / "retention.json"
     policy.write_text(json.dumps({"purge_scopes": [SOURCE.replace(":", ".")]}), encoding="ascii")
     return ["--json", "raw", "enforce-retention", "--policy", str(policy)]
@@ -74,6 +75,7 @@ def test_retention_survives_rebuild_with_a_retained_successor(
     archive = Archive.configured()
     (new,) = [row for row in claims_by_field(engine)[MASS] if row["supersedes"]]
     kept = archive.metadata(new["fetch_id"]).batch.run_id
+    selected = _current_mass(engine)
     cutoff = _expiry(archive, first["run_id"])
     assert main([*retention_command, "--at", cutoff]) == 0
     marked = _withdrawn(engine)
@@ -84,18 +86,29 @@ def test_retention_survives_rebuild_with_a_retained_successor(
     assert main([*retention_command, "--at", cutoff]) == 0
     assert json.loads(caplog.messages[-1]) == {
         "claims_updated": 0,
+        "copies_loaded": 0,
+        "datasets_updated": 0,
         "status": "retention_enforced",
         "withdrawn": [],
     }
     assert _withdrawn(engine) == marked
-    assert _current_mass(engine) == {new["claim_key"]}
+    masses = claims_by_field(engine)[MASS]
+    _assert_other_row_stays([row for row in masses if row != new], old, kept)
+    assert _current_mass(engine) == selected
 
     shutil.rmtree(tmp_path / "domains")
     assert main(["--json", "db", "rebuild"]) == 0
     assert _withdrawn(engine) == marked
-    assert claims_by_field(engine)[MASS] == [new]
-    assert _current_mass(engine) == {new["claim_key"]}
+    assert claims_by_field(engine)[MASS] == masses
+    assert _current_mass(engine) == selected
     assert archive.verify()["status"] == "verified"
+
+
+def _assert_other_row_stays(rows: list[dict[str, Any]], old: set[str], kept: str) -> None:
+    """The kept batch states the mass of the other row too, so the two values still conflict."""
+    (renewed,) = rows
+    assert renewed["renews"] in old
+    assert Archive.configured().metadata(renewed["fetch_id"]).batch.run_id == kept
 
 
 def test_rebuild_recovers_claim_status_after_aborted_database_projection(
@@ -114,7 +127,7 @@ def test_rebuild_recovers_claim_status_after_aborted_database_projection(
         raise KeyboardInterrupt
 
     with monkeypatch.context() as patch:
-        patch.setattr(retention, "project", interrupt)
+        patch.setattr(retention, "withdraw", interrupt)
         with pytest.raises(KeyboardInterrupt):
             main(command)
 
@@ -136,7 +149,7 @@ def test_a_page_copy_withdrawn_before_the_load_refuses_the_whole_batch(
 
     def withdraw(archive: Archive) -> object:
         (copy,) = [item for item in archive.iter_metadata() if item.mime_type == "text/html"]
-        return archive.withdraw(copy.record_id, "owner-request", datetime.now(UTC))
+        return withdraw_captures(archive, copy.record_id)
 
     withdraw_before_load(monkeypatch, snapshot, withdraw)
     refused = invoke(profile, caplog, exit_code=1)

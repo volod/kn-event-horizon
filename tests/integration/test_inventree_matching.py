@@ -357,7 +357,7 @@ def test_a_name_match_waits_for_a_person_and_then_loads(
             for found in items(connection, resolver, journal).values()
             if found.kind == "identity_match"
         ]
-        review = request(item, known)
+        review = request(item, known, at=datetime.now(UTC))
         submit(
             connection,
             instance_profile.data_dir,

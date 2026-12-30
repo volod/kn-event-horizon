@@ -20,10 +20,16 @@ PRIVILEGES = frozenset(
 )
 ROLE_ATTRIBUTES = frozenset(
     {"NOLOGIN", "NOSUPERUSER", "NOCREATEDB", "NOCREATEROLE", "NOREPLICATION", "NOBYPASSRLS"}
-    | {"INHERIT"}
+    | {"INHERIT", "LOGIN"}
 )
 type ObjectKind = Literal[
-    "DATABASE", "SCHEMA", "ALL TABLES IN SCHEMA", "ALL SEQUENCES IN SCHEMA", "TABLES", "SEQUENCES"
+    "DATABASE",
+    "SCHEMA",
+    "TABLE",
+    "ALL TABLES IN SCHEMA",
+    "ALL SEQUENCES IN SCHEMA",
+    "TABLES",
+    "SEQUENCES",
 ]
 DEFAULT_KINDS = frozenset({"TABLES", "SEQUENCES"})
 
@@ -54,6 +60,17 @@ class AlterRole(_Statement):
         self.name, self.attributes = name, attributes
 
 
+class GrantMembership(_Statement):
+    def __init__(self, group: str, member: str) -> None:
+        self.group, self.member = group, member
+
+
+@compiles(GrantMembership)
+def _membership(element: GrantMembership, compiler: DDLCompiler, **kw: Any) -> str:
+    quote = compiler.preparer.quote
+    return f"GRANT {quote(element.group)} TO {quote(element.member)}"
+
+
 class AlterSchemaOwner(_Statement):
     def __init__(self, schema: str, owner: str) -> None:
         self.schema, self.owner = schema, owner
@@ -71,11 +88,13 @@ class Privileges(_Statement):
         grantees: tuple[str, ...],
         *,
         defaults: tuple[str, str] | None = None,
+        schema: str | None = None,
     ) -> None:
         if not privileges or not set(privileges) <= PRIVILEGES or not grantees:
             raise ValueError("use known privileges and at least one grantee")
         if (kind in DEFAULT_KINDS) != (defaults is not None) or (target is None) != bool(defaults):
             raise ValueError("default privileges name an owner and schema, not a target")
+        self.schema = schema
         self.action, self.privileges, self.kind = action, privileges, kind
         self.object_name, self.grantees, self.defaults = target, grantees, defaults
 
@@ -104,11 +123,16 @@ class DiscardPlans(_Statement):
     """Plan every cached statement of this session again, including foreign key checks."""
 
 
-class LockTableForWrite(_Statement):
-    """Exclude other writers and allow reads until the transaction ends."""
+class LockForReview(_Statement):
+    """Prevent deletion during review where FOR UPDATE is unavailable."""
 
     def __init__(self, table: Table) -> None:
         self.table = table
+
+
+@compiles(LockForReview)
+def _lock_for_review(element: LockForReview, compiler: DDLCompiler, **kw: Any) -> str:
+    return f"LOCK TABLE {compiler.preparer.format_table(element.table)} IN SHARE MODE"
 
 
 class LockTables(_Statement):
@@ -123,12 +147,6 @@ class LockTables(_Statement):
 @compiles(DiscardPlans)
 def _discard_plans(element: DiscardPlans, compiler: DDLCompiler, **kw: Any) -> str:
     return "DISCARD PLANS"
-
-
-@compiles(LockTableForWrite)
-def _lock_table(element: LockTableForWrite, compiler: DDLCompiler, **kw: Any) -> str:
-    table = compiler.preparer.format_table(element.table)
-    return f"LOCK TABLE {table} IN SHARE ROW EXCLUSIVE MODE"
 
 
 @compiles(LockTables)
@@ -173,10 +191,11 @@ def _privileges(element: Privileges, compiler: DDLCompiler, **kw: Any) -> str:
     if element.defaults:
         owner, schema = element.defaults
         prefix = f"ALTER DEFAULT PRIVILEGES FOR ROLE {quote(owner)} IN SCHEMA {quote(schema)} "
+    qualifier = f"{quote(element.schema)}." if element.schema else ""
     target = (
         element.kind
         if element.object_name is None
-        else f"{element.kind} {quote(element.object_name)}"
+        else f"{element.kind} {qualifier}{quote(element.object_name)}"
     )
     direction = "TO" if element.action == "GRANT" else "FROM"
     grantees = ", ".join(name if name == PUBLIC else quote(name) for name in element.grantees)

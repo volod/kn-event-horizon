@@ -348,6 +348,7 @@ private channel, never in Git, `.env`, an issue, or a chat with an agent.
 | Certificate mode: `internal`, `owner`, or a public CA | Decides the next two items |
 | The CA root certificate file (not secret) | `KN_INVENTREE_CA_FILE` |
 | The SHA-256 fingerprint that the node printed, over another channel than the file | `KN_INVENTREE_CA_SHA256`; the profile's `ca_sha256` |
+| The time zone of the server, as `INVENTREE_TIMEZONE` sets it, `UTC` by default. The API does not state it | The profile's `timezone`; a wrong one shifts every time that KN stores |
 | The `kn-exchange` token, with its expiry date (365 days by default) | The file `KN_INVENTREE_TOKEN_FILE`, mode 600 |
 | The resources KN may read | The profile's `resources` |
 | Whether the availability read (`stock`) is allowed. The default is no | `resources`, and two more view roles on the node |

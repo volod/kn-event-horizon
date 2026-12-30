@@ -41,7 +41,7 @@ def test_rebuild_restores_two_captures_of_one_instant(
     runs: tuple[int, int],
     follows_archive: bool,
 ) -> None:
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     monkeypatch.setattr(captures, "datetime", Stopped)
     identifiers = iter(UUID(int=number, version=4) for number in runs)
     monkeypatch.setattr(attempts, "uuid4", lambda: next(identifiers))
@@ -76,7 +76,7 @@ def test_the_later_of_two_values_of_one_instant_is_the_fact(
     monkeypatch: pytest.MonkeyPatch,
     runs: tuple[int, int],
 ) -> None:
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": engine)
     monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
     replay = rebuilding.replay_archive
     monkeypatch.setattr(

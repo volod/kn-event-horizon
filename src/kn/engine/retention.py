@@ -2,74 +2,72 @@
 
 from datetime import UTC, datetime
 from functools import partial
-from itertools import batched
 from pathlib import Path
 
-import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.archive.files import read_small
 from kn.archive.model import MAX_MANIFEST, ArchiveError, decode
-from kn.archive.sweep import RetentionPolicy
-from kn.engine.claim_withdrawals import preserve, project
+from kn.archive.rules import RetentionPolicy
+from kn.archive.sweep import enforce, selected
+from kn.engine.claim_withdrawals import preserve, project, withdraw
+from kn.engine.kept_copies import load_kept_copies
+from kn.engine.packages.withdrawals import withdraw_datasets
 from kn.engine.profile import deployed_contracts
-from kn.evidence.store import evidence_tables
+from kn.engine.unknown_claims import require_loaded, require_receipts
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
-from kn.instants import utc
+from kn.instants import read, utc
 from kn.review.facts import refresh
 from kn.review.store import lock as review_lock
-
-_LOOKUP_BATCH = 500
 
 
 def enforce_retention(
     connection: Connection,
     archive: Archive,
-    journal: Journal,
+    data_dir: Path,
     at: datetime,
-    policy: RetentionPolicy,
+    policy: RetentionPolicy | None,
 ) -> dict[str, object]:
     # Lock in rebuild/ingestion order, so no engine load can slip between the selection and SQL.
+    journal = Journal(data_dir)
     identity_lock(connection)
     review_lock(connection)
-    withdrawn = archive.enforce_retention(
-        at,
-        policy,
-        before_withdrawal=partial(preserve, connection, archive),
-        withdrawn_at=datetime.now(UTC),
-    )
-    changed = project(connection, archive)
-    if changed:
-        refresh(connection, journal, deployed_contracts(), touched=_subjects(connection, changed))
-    return {"status": "retention_enforced", "withdrawn": withdrawn, "claims_updated": len(changed)}
+    state = journal.state()
+    require_loaded(connection, archive, state, partial(selected, archive.root, at, policy))
+    keep = partial(preserve, connection, archive)
+    withdrawn = enforce(archive.root, at, policy, keep, datetime.now(UTC))
+    changed, touched = withdraw(connection, archive, state)
+    contracts = deployed_contracts()
+    if touched:
+        refresh(connection, journal, contracts, touched=touched, replace_history=True)
+    datasets = withdraw_datasets(connection, archive, contracts)
+    loaded = load_kept_copies(connection, data_dir, archive, contracts)
+    return {
+        "status": "retention_enforced",
+        "withdrawn": withdrawn,
+        "claims_updated": changed,
+        "datasets_updated": datasets,
+        "copies_loaded": loaded,
+    }
 
 
-def _subjects(connection: Connection, keys: set[str]) -> set[tuple[str, str]]:
-    claims = evidence_tables()["claims"]
-    result: set[tuple[str, str]] = set()
-    for group in batched(sorted(keys), _LOOKUP_BATCH):
-        query = sa.select(claims.c.kn_id, claims.c.field_id).where(claims.c.claim_key.in_(group))
-        result.update((row.kn_id, row.field_id) for row in connection.execute(query))
-    return result
-
-
-def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, RetentionPolicy]:
+def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, RetentionPolicy | None]:
     try:
-        at = datetime.now(UTC) if cutoff is None else utc(datetime.fromisoformat(cutoff))
+        at = datetime.now(UTC) if cutoff is None else utc(read(cutoff))
     except ValueError:
         raise ArchiveError("withdrawal_input") from None
     policy = (
-        RetentionPolicy()
+        None
         if path is None
         else decode(RetentionPolicy, read_small(path, MAX_MANIFEST), "retention_policy")
     )
     return at, policy
 
 
-def restore_claim_status(connection: Connection) -> None:
-    """Replay durable claim statuses before any retained input needs its predecessors."""
+def restore_claim_status(connection: Connection, data_dir: Path) -> None:
+    """Replay the identities and places of withdrawn claims before any retained input needs its predecessors."""
     try:
         archive = Archive.configured(use_index=False)
     except ArchiveError as error:
@@ -78,3 +76,4 @@ def restore_claim_status(connection: Connection) -> None:
         return
     if archive.root.exists():
         project(connection, archive)
+        require_receipts(connection, archive, Journal(data_dir).state())

@@ -331,3 +331,14 @@ def test_the_connection_limit_is_bounded_and_can_be_set(tmp_path: Path) -> None:
     assert refused.returncode == 1
     assert "KN_POSTGRES_MAX_CONNECTIONS must be a number" in refused.stderr
     assert not _calls(tmp_path)
+
+
+def test_db_up_creates_separate_private_login_secrets(tmp_path: Path) -> None:
+    result = _run(tmp_path, "kn_db_govern() { :; }; kn_db_up")
+    assert result.returncode == 0
+    secrets = tmp_path / "data" / "secrets"
+    files = [secrets / f"{name}-password" for name in ("postgres", "loader", "reader")]
+    assert len({file.read_text() for file in files}) == len(files)
+    for file in files:
+        assert _mode(file) == 0o600
+        assert file.read_text() not in result.stdout + result.stderr

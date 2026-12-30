@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "62e40857acc06a50dbd50106208f57cf9b0df92cd813e15ebf05f1e2f7884907",
+        "contract_digest": "ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f",
         "contract_id": "kn.core.supply"
       },
       "name": "supply",
@@ -244,9 +244,7 @@
               "meta": {
                 "enum": [
                   "declared",
-                  "observed",
-                  "derived",
-                  "reported"
+                  "observed"
                 ],
                 "fieldId": "supply.compliance_declarations.assertion_type"
               },
@@ -1298,8 +1296,6 @@
               "meta": {
                 "enum": [
                   "declared",
-                  "observed",
-                  "derived",
                   "reported"
                 ],
                 "fieldId": "supply.lifecycle_declarations.assertion_type"
@@ -2884,10 +2880,7 @@
               "description": "How the source asserts the row",
               "meta": {
                 "enum": [
-                  "declared",
-                  "observed",
-                  "derived",
-                  "reported"
+                  "declared"
                 ],
                 "fieldId": "supply.organization_control.assertion_type"
               },
@@ -5497,10 +5490,7 @@
               "description": "How the source asserts the row",
               "meta": {
                 "enum": [
-                  "declared",
-                  "observed",
-                  "derived",
-                  "reported"
+                  "declared"
                 ],
                 "fieldId": "supply.trade_declarations.assertion_type"
               },

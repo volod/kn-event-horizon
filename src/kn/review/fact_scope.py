@@ -1,13 +1,10 @@
-"""The claims, withdrawals and decisions that a fact refresh of some objects reads."""
+"""The objects and decisions that a fact refresh of some objects reads."""
 
 from collections.abc import Collection, Iterable, Mapping
-from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, RowMapping
+from sqlalchemy.engine import Connection
 
-from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
-from kn.evidence.model import Claim
 from kn.evidence.read import lookup
 from kn.identity.state import State
 from kn.review.model import Decision
@@ -45,17 +42,3 @@ def decisions_about(
     }
     rows = lookup(connection, decisions, decisions.c.target_id, targets)
     return tuple(Decision.model_validate_json(row["event_json"]) for row in rows)
-
-
-def withdrawn(
-    connection: Connection, tables: Tables, claims: Iterable[Claim] | None = None
-) -> dict[str, datetime]:
-    """When the evidence of a claim was withdrawn, for the given claims or for all."""
-    status = tables[ClaimEvidenceStatus.TABLE]
-    removed = status.c.status == TOMBSTONED
-    if claims is None:
-        rows: Iterable[RowMapping] = connection.execute(sa.select(status).where(removed)).mappings()
-    else:
-        keys = {claim.key for claim in claims}
-        rows = lookup(connection, status, status.c.claim_key, keys, removed)
-    return {str(row["claim_key"]): row["tombstoned_at"] for row in rows}

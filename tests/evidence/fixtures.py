@@ -13,6 +13,7 @@ from kn.evidence.relations import RelationAssertion, RelationSupport
 from kn.evidence.reviews import ReviewDecision, ReviewItem
 from kn.evidence.text import Translation
 from kn.evidence.values import ConceptValue, Missing, NumberValue, TextValue
+from kn.evidence.withdrawn import WithdrawnClaim
 from kn.identity.model import SourceKey
 from kn.review.model import digest
 from tests.sample_keys import archive_id
@@ -121,6 +122,22 @@ def undisclosed_claim() -> Claim:
     )
 
 
+def withdrawn(item: Claim, **changes: Any) -> WithdrawnClaim:
+    """The place that a claim keeps after its capture was withdrawn."""
+    names = ("kn_id", "field_id", "record_id", "source_version_id", "supersedes", "precedes")
+    names += ("renews", "assertion_type", "evidence_class")
+    data: dict[str, Any] = {name: getattr(item, name) for name in names} | {
+        "claim_key": item.key,
+        "revision_kind": item.revision_kind,
+        "valid_from": item.starts_at,
+        "conditional": bool(item.conditions),
+        "recorded_at": item.recorded_at,
+        "archive_record_id": archive_id("warc:1"),
+        "withdrawn_at": T0 + timedelta(days=90),
+    }
+    return WithdrawnClaim.model_validate({**data, **changes})
+
+
 def one_of_each() -> list[Record]:
     """At least one row of every evidence table, all consistent with each other."""
     mass = claim()
@@ -148,6 +165,7 @@ def one_of_each() -> list[Record]:
         mass,
         name,
         ClaimEvidenceStatus.available(mass),
+        withdrawn(name),
         Confirmation(
             claim_key=mass.key,
             source_version_id=VERSION_2,

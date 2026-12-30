@@ -57,7 +57,10 @@ def stored_evidence(
 ) -> Evidence:
     table = tables["evidence_records"]
     query = sa.select(table).where(table.c.evidence_id == evidence_id)
-    row = connection.execute(query).mappings().one()
+    return evidence_of(connection.execute(query).mappings().one())
+
+
+def evidence_of(row: RowMapping) -> Evidence:
     return Evidence.model_validate({name: row[name] for name in Evidence.model_fields})
 
 
@@ -72,6 +75,15 @@ def stored_claim(
     return claim(dict(row), stored_evidence(connection, tables, row["evidence_id"]))
 
 
+def stored_claims(
+    connection: Connection, tables: Mapping[str, sa.Table], keys: Collection[str]
+) -> list[Claim]:
+    table, records = tables["claims"], tables["evidence_records"]
+    rows = list(lookup(connection, table, table.c.claim_key, keys))
+    cited = {row["evidence_id"] for row in rows}
+    return _models(rows, lookup(connection, records, records.c.evidence_id, cited))
+
+
 def related_claims(
     connection: Connection,
     tables: Mapping[str, sa.Table],
@@ -81,7 +93,7 @@ def related_claims(
     """Every claim that can shape the facts of these objects and fields, and few others.
 
     These are the claims about the objects, each claim that replaces one of them, and the
-    predecessor whose subject an emptied claim joins.
+    predecessor whose subject an emptied claim joins. A claim that renews one stands for it.
     """
     table = tables["claims"]
     limit = table.c.field_id.in_(sorted(fields))
@@ -89,21 +101,27 @@ def related_claims(
     arrived = list(lookup(connection, table, table.c.kn_id, kn_ids, limit))
     while arrived:
         found.update((row["claim_key"], row) for row in arrived)
-        keys = {row["claim_key"] for row in arrived}
+        keys = {_place(row) for row in arrived}
         emptied = [row for row in arrived if row["change_kind"] == "emptied"]
         named = {row["supersedes"] for row in emptied} | {row["precedes"] for row in arrived}
+        named -= {None, *(_place(row) for row in found.values())}
         arrived = [
             row
             for row in (
                 *lookup(connection, table, table.c.supersedes, keys),
-                *lookup(connection, table, table.c.precedes, {row["claim_key"] for row in emptied}),
-                *lookup(connection, table, table.c.claim_key, named - {None} - found.keys()),
+                *lookup(connection, table, table.c.precedes, {_place(row) for row in emptied}),
+                *lookup(connection, table, table.c.claim_key, named),
+                *lookup(connection, table, table.c.renews, named),
             )
             if row["claim_key"] not in found
         ]
     records = tables["evidence_records"]
     cited = {row["evidence_id"] for row in found.values()}
     return _models(found.values(), lookup(connection, records, records.c.evidence_id, cited))
+
+
+def _place(row: RowMapping) -> str:
+    return str(row["renews"] or row["claim_key"])
 
 
 def lookup(
@@ -120,10 +138,5 @@ def lookup(
 
 
 def _models(rows: Iterable[RowMapping], evidence: Iterable[RowMapping]) -> list[Claim]:
-    records = {
-        row["evidence_id"]: Evidence.model_validate(
-            {name: row[name] for name in Evidence.model_fields}
-        )
-        for row in evidence
-    }
+    records = {row["evidence_id"]: evidence_of(row) for row in evidence}
     return [claim(dict(row), records[row["evidence_id"]]) for row in rows]

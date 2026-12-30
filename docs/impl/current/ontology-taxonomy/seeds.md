@@ -1,9 +1,10 @@
 # Reviewed Vocabulary Seeds
 
 `make seed-import` stages deterministic vocabulary snapshots, fixtures, and a reconciliation of all
-five converted workbooks under `$DATA_DIR/seed-import/<run-id>/`. It never overwrites reviewed
-content. `make seed-check` repeats that conversion and compares it byte for byte with the reviewed
-files and fixture. Both targets resolve `.env` and `DATA_DIR` through the normal shell helper.
+five converted workbooks and the authored space sets under `$DATA_DIR/seed-import/<run-id>/`. It
+never overwrites reviewed content. `make seed-check` repeats that conversion and compares it byte
+for byte with the reviewed files and fixture. Both targets resolve `.env` and `DATA_DIR` through the
+normal shell helper.
 
 ```bash
 make seed-import
@@ -25,17 +26,19 @@ The reviewed files are `domains/<domain>/seeds/semantic.json`. These are links t
 `src/kn/semantic/resources/<domain>.json` files, so source installations and wheels load the same
 bytes. The entity classes of KN itself belong to no domain and are only in `resources/core.json`.
 Each envelope contains a format version, domain, contracted `snapshot`, and `provenance` keyed by
-term ID. Every term has source JSON filename and SHA-256, original workbook filename and SHA-256,
-sheet, original spreadsheet row, and origin. These checksums identify the supplied proposal
-conversion, not an independently verified official publication. Provenance also retains
-`source_language`, original `values`, and `formulas_not_evaluated`; proposal columns are never used
-as definitions. See [text integrity](text.md).
+term ID. Every term has source JSON filename and SHA-256, sheet, row and origin. A converted row
+also has the original workbook filename and SHA-256; an authored row has its proposal set and task
+record. These checksums identify the supplied proposal conversion, not an independently verified
+official publication. Provenance also retains `source_language`, original `values`, and
+`formulas_not_evaluated`; proposal columns are never used as definitions. See
+[text integrity](text.md).
 
 `kn.semantic.proposals` checks the manifest's sheet set, digests, row counts, source identity, and
-unique row locators. It reads the three converted domains only. The agent-authored `roboai` and
-`distedge` proposal sets (manifest format `kn.seed-proposal.authored`) are checked by the
-repository manifest test in `tests/quality/test_seed_proposals.py` and produce no seed or catalogue
-row until the planned [domain seed import](../../plan.md#domain-seed-import).
+unique row locators. It reads `space`, `gdelt` and `microelectronics`, converted or authored. An
+authored manifest (format `kn.seed-proposal.authored`) that names a workbook, lacks its record or
+has another set name is refused. The agent-authored `roboai` and `distedge` proposal sets are
+checked by the repository manifest test in `tests/quality/test_seed_proposals.py` and produce no
+seed or catalogue row until the planned [domain seed import](../../plan.md#domain-seed-import).
 
 `seed_ontology` and `seed_vocabulary` contain the explicit import decisions;
 `seed_model` builds the snapshots. `kn.semantic.seeds.reconcile()` validates the complete combined
@@ -64,12 +67,12 @@ A proposal edit does not change the next rebuild until its reviewed files are up
 
 | Domain | Entity classes | Relation types | Schemes | Concepts | Total terms |
 | --- | --- | --- | --- | --- | --- |
-| Space | 46 | 34 | 5 | 231 | 316 |
+| Space | 54 | 80 | 19 | 602 | 755 |
 | GDELT | 28 | 42 | 5 | 110 | 185 |
 | Microelectronics | 27 | 58 | 6 | 179 | 339 |
 
-The reconciliation covers 1,173 rows: 613 accepted, one duplicate, 476 needing mapping, and 83
-rejected. Rejected rows comprise 56 explanatory note rows and 27 example/template rows. The latter
+The reconciliation covers 1,620 rows: 1,017 accepted, one duplicate, 506 needing mapping, and 96
+rejected. Rejected rows comprise 69 explanatory note rows and 27 example/template rows. The latter
 are retained in the fixture, including the energy template's unevaluated formulas. No entity, claim,
 observation, or entity tag is created from an example.
 
@@ -100,15 +103,25 @@ observation, or entity tag is created from an example.
   named on the [space domain model](../space-domain.md). Their definitions are local
   import decisions, anchored to the proposal ontology; no pilot data rows become seed entities.
 
-All 16 schemes have [publication or local-vocabulary reviews](verification.md): four schemes or
-scoped subsets are `verified` and twelve schemes are `unverified` with reasons. All terms remain `draft`.
-Only English source labels are stored. Ukrainian terminology review remains pending; missing
-translations use the shared selector and are reported as fallback, without manufacturing `uk`
-rows. The [text reference](text.md) describes nullable definitions and translation review fields.
+- The authored [mission engineering vocabulary](../../../design/domains/space-engineering.md) adds
+  eight schemes with 213 defined concepts, three classes and 14 relations that split into 18
+  endpoint pairs. The authored
+  [current space technology](../../../design/domains/space-technology.md) set adds six schemes with
+  158 defined concepts, five classes and 11 relations that split into 28 endpoint pairs.
+  `resources/space_crosswalk.json` adds 132 analyst links to the space, microelectronics and GDELT
+  schemes and keeps 15 links to `roboai` and `distedge` pending. The digest of that file is the
+  evidence ID of each link.
+
+All 30 schemes have [publication or local-vocabulary reviews](verification.md): four schemes or
+scoped subsets are `verified` and twenty-six schemes are `unverified` with reasons. All terms remain
+`draft`. Only English source labels are stored. Ukrainian terminology review remains pending;
+missing translations use the shared selector and are reported as fallback, without manufacturing
+`uk` rows. The [text reference](text.md) describes nullable definitions and translation review
+fields.
 
 ## Unmapped rows and ownership
 
-The 476 pending rows remain available in the reconciliation and the original proposals:
+The 506 pending rows remain available in the reconciliation and the original proposals:
 
 - Source management owns 188 source, coverage, watchlist and ingestion rows. The
   [catalogue](../source-management.md) now includes 119 candidate entries. The remaining 69
@@ -122,6 +135,8 @@ The 476 pending rows remain available in the reconciliation and the original pro
   in `microelectronics-domain-contracts`; prose is not an executable comparison policy.
 - 61 GDELT actor/geography, GCAM, field and ingestion-order rows need dictionary or domain-contract
   mapping in `gdelt-source-dictionaries` and `gdelt-domain-contracts`.
+- 30 reference organizations need an identity decision before they become objects. Task
+  [space-mission-records](../../plan.md#space-mission-records-optional) owns them.
 - One space relation still needs mapping: an EUSPA segment is a concept rather than a class.
   Regulatory `licenses` now maps to Organization and Facility. `Activity` is not an entity class.
 

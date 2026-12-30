@@ -20,10 +20,14 @@ PG_NAMESPACE = sa.table(
     sa.column("oid"),
     sa.column("nspname"),
     sa.column("nspowner"),
+    sa.column("nspacl"),
     schema=CATALOG_SCHEMA,
 )
 PG_CLASS = sa.table(
     "pg_class",
+    sa.column("oid"),
+    sa.column("relowner"),
+    sa.column("relacl"),
     sa.column("relname"),
     sa.column("relnamespace"),
     sa.column("relkind"),
@@ -37,6 +41,7 @@ PG_EXTENSION = sa.table(
 )
 PG_ATTRIBUTE = sa.table(
     "pg_attribute",
+    sa.column("attacl"),
     sa.column("attrelid"),
     sa.column("attname"),
     sa.column("atttypid"),
@@ -46,10 +51,42 @@ PG_ATTRIBUTE = sa.table(
 )
 # Role attributes that every KN role must have switched off.
 UNSAFE_ROLE_ATTRIBUTES = (
-    PG_ROLES.c.rolcanlogin,
     PG_ROLES.c.rolsuper,
     PG_ROLES.c.rolcreatedb,
     PG_ROLES.c.rolcreaterole,
     PG_ROLES.c.rolreplication,
     PG_ROLES.c.rolbypassrls,
+)
+
+PG_MEMBERS = sa.table(
+    "pg_auth_members",
+    sa.column("roleid"),
+    sa.column("member"),
+    sa.column("admin_option"),
+    sa.column("inherit_option"),
+    sa.column("set_option"),
+    schema=CATALOG_SCHEMA,
+)
+PG_DEFAULT = sa.table(
+    "pg_default_acl",
+    sa.column("defaclrole"),
+    sa.column("defaclnamespace"),
+    sa.column("defaclobjtype"),
+    sa.column("defaclacl"),
+    schema=CATALOG_SCHEMA,
+)
+PG_DATABASE = sa.table(
+    "pg_database",
+    sa.column("datname"),
+    sa.column("datdba"),
+    sa.column("datacl"),
+    schema=CATALOG_SCHEMA,
+)
+PG_PROC = sa.table(
+    "pg_proc",
+    sa.column("oid"),
+    sa.column("proowner"),
+    sa.column("proacl"),
+    sa.column("prosecdef"),
+    schema=CATALOG_SCHEMA,
 )

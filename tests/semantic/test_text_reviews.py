@@ -11,6 +11,7 @@ from kn.semantic.proposals import read_proposals
 from kn.semantic.seed_provenance import validate_provenance
 from kn.semantic.seeds import RESOURCES
 from tests.semantic.conftest import REFERENCES
+from tests.semantic.test_authored_seeds import SCHEMES
 
 
 def test_all_publication_comparisons_are_unchanged_under_new_digests() -> None:
@@ -22,7 +23,9 @@ def test_all_publication_comparisons_are_unchanged_under_new_digests() -> None:
         for path in RESOURCES.glob("*-verification.json")
         for row in json.loads(path.read_bytes())["schemes"]
     }
-    assert len(before) == len(current) == 16
+    authored = {f"space.{code}.scheme" for code in SCHEMES}
+    assert len(before) == 16
+    assert current.keys() - {row["scheme_id"] for row in before} == authored
     for previous in before:
         review = current[previous["scheme_id"]]
         assert review["content_sha256"] != previous["content_sha256"]

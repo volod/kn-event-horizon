@@ -13,17 +13,20 @@ helper. The targets refuse to run as root and need Docker Engine with the Compos
 
 | Command | Behavior |
 | --- | --- |
-| `make db-up` | Creates the password file and `$DATA_DIR/postgres/` if they are missing, starts the service, waits up to 180 s for server readiness, then runs Python platform governance, Alembic upgrade, contract and privilege verification, and prints the host address and the password file path. When the service does not become healthy, it prints the last 30 log lines and a hint about a taken port or a failed first initialization, and exits 1. |
+| `make db-up` | Creates the default password files and `$DATA_DIR/postgres/` if they are missing, starts the service, waits up to 180 s for server readiness, then runs Python platform governance, Alembic upgrade, contract and privilege verification, and prints the host address and the password file path. When the service does not become healthy, it prints the last 30 log lines and a hint about a taken port or a failed first initialization, and exits 1. |
 | `make db-down` | Removes the containers and the networks. `$DATA_DIR/postgres/` is kept. |
-| `make db-reset` | Runs `db-down`, deletes `$DATA_DIR/postgres/`, then runs `db-up`. The password file and the rest of `$DATA_DIR` are kept. It refuses a `DATA_DIR` that is empty, relative, or `/`, and refuses `KN_ENVIRONMENT=released`. |
+| `make db-reset` | Runs `db-down`, deletes `$DATA_DIR/postgres/`, then runs `db-up`. The password files and the rest of `$DATA_DIR` are kept. It refuses a `DATA_DIR` that is empty, relative, or `/`, and refuses `KN_ENVIRONMENT=released`. |
 | `make db-upgrade` | Runs `alembic upgrade head`, whose environment converges the Python platform policy, then verifies the installed contract. |
 | `make db-rebuild` | Recreates all disposable KN schemas from compiled DDL when `KN_ENVIRONMENT=development`; runs reviewed seed hooks and verifies the catalog. See [rebuild](data-contracts/rebuild.md). |
-| `make db-verify` | Runs the Python role, contract and structure probes against the running database. It prints `kn roles verified: 12 schemas, 36 roles, postgis 3.7.0`, or fails with an error that names the first failed check. |
+| `make db-verify` | Checks roles, grants, contracts and structure as `kn_reader`. It prints `Database schemas and roles verified.` on success and exits nonzero on drift. |
 | `make test-integration` | Runs the tests marked `integration` and not `heavy` against the database. A database that is not running is started for the run and stopped after it. See [Integration tests](#integration-tests). |
 | `make ci-local` | Runs the group checks, including isolated recovery and SKOS. See [Where tests run](#where-tests-run). |
 
-Host tools connect to `127.0.0.1:15432` as `postgres` with the password from the password file.
-With a host `psql`, the helpers give the configured port and file:
+For the local CLI, run `source scripts/shared/common.sh && kn_load_env`. The helper exports
+`KN_DATABASE_URL` as `postgresql://127.0.0.1:15432/kn` with the configured port. The address must
+omit credentials and query options. Each command selects its
+[login and password file](#schemas-and-roles). For an administrative session, use `postgres`. With a
+host `psql`, the helpers give the configured port and file:
 
 ```bash
 source scripts/shared/common.sh; kn_load_env
@@ -63,10 +66,14 @@ and service `postgres`.
 | Health | TCP `pg_isready` to `127.0.0.1`; `make db-up` subsequently requires successful governance and verification |
 | Restart | `unless-stopped`, 1 min stop grace period, 256 MB shared memory |
 
-The password file defaults to `$DATA_DIR/secrets/postgres-password`. `make db-up` creates it with
-64 random hex characters, mode `0600` in a `0700` directory, and never prints the value. A file
-named by `KN_POSTGRES_PASSWORD_FILE` must already exist and be non-empty. The password takes
-effect only when an empty volume is initialized. After that, change it with `ALTER ROLE`.
+The default password files under `$DATA_DIR/secrets/` are `postgres-password`, `loader-password` and
+`reader-password`. Override their paths with `KN_POSTGRES_PASSWORD_FILE`, `KN_LOADER_PASSWORD_FILE`
+and `KN_READER_PASSWORD_FILE`. Custom files must exist. `make db-up` generates missing defaults with
+64 random hex characters each and mode `0600` in a private directory. Empty or shared passwords fail
+deployment. The image initializes the superuser password only on an empty volume. To rotate either
+application password, replace its file and run `make db-upgrade`. CLI upgrade and rebuild apply both
+through libpq in the deployment transaction. Passwords stay out of SQLAlchemy URLs and statement
+logs.
 
 Authentication: TCP connections need a SCRAM password, through the host port and also from inside
 the container. Unix socket connections inside the container are trusted, and only
@@ -105,14 +112,31 @@ development needs an explicit guarded rebuild and source backfill, described und
 | Role | Privileges |
 | --- | --- |
 | `kn_<schema>_owner` | Owns the schema, so it can create, alter, and drop objects in it |
-| `kn_<schema>_loader` | `USAGE` on the schema; `SELECT`, `INSERT`, `UPDATE`, `DELETE` on tables; `USAGE`, `SELECT` on sequences. No DDL, `TRUNCATE`, or `TEMPORARY` |
-| `kn_<schema>_reader` | `USAGE` on the schema and `SELECT` on tables |
+| `kn_<schema>_loader` | Schema usage, table reads and inserts, sequence usage and reads. Only declared projections can be updated or deleted. No DDL, truncation or temporary tables |
+| `kn_<schema>_reader` | Schema usage and table reads |
 
-Grants cover the tables and sequences that exist when the bootstrap runs. Default privileges cover
-objects that the owner role creates later, so DDL must run under `SET ROLE kn_<schema>_owner`.
-An object created by the superuser gets loader and reader grants only on the next bootstrap run,
-and it stays owned by the superuser. No role reaches a schema other than its own, and there are no
-login roles yet. Login roles join these groups in the tasks that first connect.
+The two application logins inherit their matching groups across all schemas. Only the deployment,
+rebuild and retention commands use the database administrator. Give each worker access only to the
+password file it needs.
+
+| Login | Work |
+| --- | --- |
+| `kn_reader` | Source list and status, review list and target inspection, lineage, package export and database verification |
+| `kn_loader` | Source runs and replays, SATCOM import, identity changes, review decisions and replay, InvenTree plan and apply. Both InvenTree commands can finish interrupted identity changes |
+| `postgres` | Bootstrap, upgrade, development rebuild, the retention sweep, which deletes withdrawn claims, and the administrative test harness |
+
+Owners create tables under `SET ROLE kn_<schema>_owner`. Default grants allow the loader to append.
+The policy in `src/kn/db/access.py` keeps migration and contract markers read-only and lists update
+and delete exceptions separately. Claims, lifecycle events and review decisions remain append-only.
+Reviews lock rows that can be updated and take a shared table lock on deletable targets without
+update rights. The schema owner's fixed, argument-free `identity.lock_lifecycle_events()` lets the
+loader exclude concurrent writers during checkpoint validation without granting general maintenance
+or event changes.
+
+Bootstrap replaces grants on managed tables and sequences for their schema groups, both logins and
+`PUBLIC`. It installs required memberships. Unexpected memberships or grants left over from manual
+changes fail verification. Correct the reported drift as administrator before retrying deployment.
+Cluster roles and their memberships are shared by all databases.
 
 ## Integration tests
 
@@ -167,11 +191,14 @@ sessions are private and cleaned up.
 
 `tests/integration/test_roles.py` acts as each KN role in one transaction per test that is always
 rolled back, with probe names that carry a random suffix, so parallel runs never collide. For every
-schema the owner creates a table, the loader inserts and deletes through the default privileges,
-and the reader selects. The loader is refused `CREATE` and `TRUNCATE`, the reader `INSERT` and
-`CREATE`, and every role `CREATE` in `public`, temporary tables, and any access to the next schema
-of the list. A temporary login in `kn_system_reader` cannot `SET ROLE` to the superuser or to any
-other KN role. The test fails when a probe object outlives its transaction.
+schema the owner creates a table, the loader inserts through the default privileges and is denied
+deletion, and the reader selects. The loader is refused `CREATE` and `TRUNCATE`, the reader `INSERT`
+and `CREATE`, and every role `CREATE` in `public`, temporary tables, and any access to the next
+schema of the list. A temporary login in `kn_system_reader` cannot `SET ROLE` to the superuser or to
+any other KN role. The test fails when a probe object outlives its transaction. Actual TCP login
+checks cover refused DDL, claim changes and reader writes. `test_review_operator.py` checks the
+session user on import, review and reads. `test_curated_run.py` exercises the source writer with the
+loader login. These checks also need the two application password files exported by `kn_load_env`.
 
 `tests/integration/test_bootstrap.py` applies the Python platform policy as `make db-up` does: four concurrent
 SQLAlchemy connections run it three times each, and the installed PostGIS version afterwards equals the
@@ -379,17 +406,16 @@ gate. Pinned adapter checks are additional and use only the disposable test stac
 | Parallel runs | `make test`; `make ci-local` and `make ci-local PYTEST_WORKERS=0` | `tests/test_worker_sizing.py`, `tests/test_run_evidence.py`, and `tests/integration/test_worker_databases.py` pass (two workers rebuild at once in isolation, a killed session's databases are dropped at the next start, a passing parallel session leaves none); both runs give the same passed and skipped counts, and afterwards no `kn_test_*` database remains |
 | GitHub gate from a fresh copy | In a copy of the tracked and untracked, not ignored files, for 3.12 and 3.13: `uv sync --locked --extra dev --python <version>`, then `make ci-github PYTHON_VERSION=<version>` | both exit 0 without Docker or a database |
 | Healthy from empty | `make db-reset` | exits 0 with the container `Healthy` |
-| Roles and privileges | `make db-verify` | the `kn roles verified` notice |
+| Roles and privileges | `make db-verify` | the `Database schemas and roles verified.` notice |
 | Loopback only | `docker port <container>`; `pg_isready` to the host LAN address and, from a container on the default bridge, to the container addresses and the bridge gateway | `5432/tcp -> 127.0.0.1:15432`; every other probe reports `no response` |
 | Password required | `psql -w -h 127.0.0.1 -p 15432 -U postgres -d kn` | `fe_sendauth: no password supplied` |
 | No outbound traffic | In the container: `timeout 5 bash -c 'exec 3<>/dev/tcp/1.1.1.1/53'` and `getent hosts one.one.one.one` | both fail, while a container on the default bridge connects and resolves |
 
-`src/kn/db/verification.py` checks declared role access to every schema, database CONNECT and
-TEMPORARY privileges, CREATE denial in `public`, and table/sequence default grants. Probe tables
-are created as each schema's owner in a savepoint that is always rolled back. It also compares the
-installed PostgreSQL structure with contract-generated metadata. The integration role tests retain
-actual allowed and refused operations. `governance.py` additionally checks safe role attributes,
-schema ownership, the Alembic head and installed contract digest.
+`src/kn/db/privileges.py` reads PostgreSQL catalogs to check role attributes, memberships and their
+options, schema owners, database and schema grants, existing table, column and sequence grants,
+owner defaults and the identity lock function. This check needs no DDL. The role tests plant extra
+rights and check refusal or repair. `verification.py` compares the installed structure to contract
+metadata. `governance.py` checks the Alembic head and installed contract digests.
 
 ## Image updates
 
@@ -407,6 +433,8 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 
 ## Durable findings
 
+- A local database with older contracts makes `make db-up` and the local test targets fail with
+  `E_CONTRACT` and rule `contractDigest` or `contractBaseline`. It needs `make db-rebuild`.
 - Governance now runs after TCP server readiness. A failed policy or migration rolls back and
   makes `make db-up` fail; the running server can still be healthy. Retry `make db-upgrade` after
   fixing the cause. Readiness is not permission to load an unverified schema.
@@ -488,19 +516,11 @@ Each entry names the open task that owns it.
   out and external names do not resolve. Whether packets leave the host with their private source
   address was not measured, only that no reply returns. No firewall rule blocks egress, because
   Compose cannot set one. The planned task `security-test-suite` owns this.
-- Only the superuser logs in, so every `kn` command, the host tools and the integration tests
-  connect as `postgres`. The role tests act as the KN group roles through `SET ROLE` and as a
-  temporary login, inside rolled-back transactions. The planned task `database-role-separation` owns
-  this.
 - A new PostgreSQL major has no upgrade path that keeps data: the entrypoint refuses the old
   cluster, and the development phase runs `make db-reset` and a rebuild from the durable inputs.
   This is on purpose while the database is a reproducible projection of those inputs.
   `release-migration-mode` owns the upgrade after a release: `pg_upgrade --link`, which the single
   mount at `/var/lib/postgresql` allows, or a dump and restore.
-- The bootstrap converges what it declares: it re-grants privileges and restores role attributes,
-  schema owners, and schema grants. It does not revoke extra table grants or role memberships added
-  by hand. `make db-verify` reports privilege violations visible to its probes; it does not audit
-  the complete role membership graph. The planned task `database-role-separation` owns this.
 
 ## Boundaries
 

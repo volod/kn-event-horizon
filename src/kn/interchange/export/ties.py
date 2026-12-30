@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 
 from kn.contracts.model import canonical
+from kn.instants import read
 from kn.interchange.export.model import Reading
 
 DISPUTED = "statements of one time disagree on this field"
@@ -21,7 +22,7 @@ def changed(reading: Reading) -> datetime:
     """The instant of a statement. Text does not order fractions of a second."""
     if reading.changed_at is None:
         return _UNKNOWN
-    return datetime.fromisoformat(reading.changed_at)
+    return read(reading.changed_at)
 
 
 def latest[T](items: Iterable[T], reading: Callable[[T], Reading]) -> T | None:

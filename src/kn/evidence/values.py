@@ -2,15 +2,14 @@
 
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import AfterValidator, Field, StrictBool, model_validator
+from pydantic import Field, StrictBool, model_validator
 
 from kn.contracts.model import ExactDecimal
-from kn.contracts.sqlalchemy import PARTIAL_DATE
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, SourceString, exact
 from kn.evidence.vocabulary import MissingReason
 from kn.i18n.data import TextVariant
 from kn.identity.model import KnId
-from kn.partial_dates import partial_date
+from kn.partial_dates import PARTIAL_DATE
 from kn.review.model import Frozen, Text
 
 VALUE_COLUMNS = (
@@ -72,7 +71,7 @@ class BooleanValue(Frozen):
 
 class DateValue(Frozen):
     kind: Literal["date"] = "date"
-    date: Annotated[Text, Field(pattern=PARTIAL_DATE), AfterValidator(partial_date)]
+    date: Annotated[Text, Field(pattern=PARTIAL_DATE)]
 
     def columns(self) -> dict[str, Any]:
         return {"value_date": self.date}

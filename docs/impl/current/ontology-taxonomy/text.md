@@ -1,18 +1,21 @@
 # Vocabulary Text Integrity
 
 Reviewed vocabulary text retains its actual language. The current proposals supply English:
-all 778 named-term preferred labels, 25 namespace labels and two alternatives are stored as `en`.
+all 1,217 named-term preferred labels, 40 namespace labels and two alternatives are stored as `en`.
 There are no reviewed Ukrainian vocabulary translations yet. The earlier 782 copied `uk` rows
 are removed; missing translation uses the [shared text selector](../localization.md#source-data-and-translations).
-The 847 term IDs include the seven core entity classes of `resources/core.json`.
+The 1,418 term IDs include the seven core entity classes of `resources/core.json`.
 
 ## Definitions and provenance
 
 `semantic.terms.definition` is nullable in the editable development contract `1.0.0`. An absent
-definition is null or omitted, and the SKOS exporter emits no `skos:definition` for it. All 520
-concept definitions are absent because their proposals supply category labels and metadata,
-not definitions. Genuine class, relation and scheme prose remains intact. Namespace definitions
-remain required. Supplied definitions that parse as JSON fail with `semantic.definition`, including
+definition is null or omitted, and the SKOS exporter emits no `skos:definition` for it. 520 concept
+definitions are absent because their proposals supply category labels and metadata, not definitions.
+The 371 concepts of the
+[mission engineering](../../../design/domains/space-engineering.md) and
+[current technology](../../../design/domains/space-technology.md) sets have authored
+definitions. Genuine class, relation and scheme prose remains intact. Namespace definitions remain
+required. Supplied definitions that parse as JSON fail with `semantic.definition`, including
 localized definitions; blank strings already fail semantic row validation.
 
 Each term's seed provenance retains the original proposal `values`, `formulas_not_evaluated`,
@@ -65,15 +68,16 @@ the same Turtle file. Selecting JSON changes only the report.
 
 ## Publication comparisons and verification
 
-All 16 publication reviews have new content digests because copied labels were removed. Each
-review's `text_revision` records its previous digest, the [task record](../../records/0027-ontology-taxonomy-vocabulary-text-integrity.md),
-the cleanup reason and `comparison_unchanged: true`. English comparison text, category coverage,
-findings, origin, publication edition/URI/checksum and verification result remain unchanged:
-four schemes or subsets verified, twelve unverified. No new publication verification is claimed.
-Later label edits still invalidate the content digest and require review before loading.
+The 16 publication reviews of the converted vocabulary have new content digests because copied
+labels were removed. Each review's `text_revision` records its previous digest, the
+[task record](../../records/0027-ontology-taxonomy-vocabulary-text-integrity.md), the cleanup reason
+and `comparison_unchanged: true`. English comparison text, category coverage, findings, origin,
+publication edition/URI/checksum and verification result remain unchanged: four schemes or subsets
+verified, twelve unverified. No new publication verification is claimed. Later label edits still
+invalidate the content digest and require review before loading.
 
-- `make seed-check`: byte-identical staging of all 1,173 proposal rows and reviewed seed files.
-- `tests/semantic/test_text*.py`: all 16 schemes, absence of false `uk` copies and JSON definitions,
+- `make seed-check`: byte-identical staging of all 1,620 proposal rows and reviewed seed files.
+- `tests/semantic/test_text*.py`: all 30 schemes, absence of false `uk` copies and JSON definitions,
   retained original columns, reviewed identical labels, missing translations, other source
   languages, shared selection, unchanged publication comparisons and new review digests.
 - `make ci`: those regressions, English and JSON reports, contract generation and strict independent

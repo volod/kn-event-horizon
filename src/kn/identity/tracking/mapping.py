@@ -11,6 +11,7 @@ from kn.evidence.records import Time
 from kn.evidence.vocabulary import TimePrecision
 from kn.identity.model import SourceKey
 from kn.identity.tracking.delivery import Ordering
+from kn.instants import read
 
 type Native = Mapping[str, Any]
 UPDATED = "updated_at"
@@ -79,7 +80,7 @@ def stated_time(item: Native, value: str) -> Time:
             pattern, precision = _PARTIAL[len(value)]
             parsed = _as_written(value, pattern)
         else:
-            parsed = datetime.fromisoformat(value)
+            parsed = read(value)
             precision = _iso_precision(value)
         if parsed.tzinfo is None:
             if "timezone" not in item:

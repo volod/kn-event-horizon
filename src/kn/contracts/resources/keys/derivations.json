@@ -149,7 +149,7 @@
       "role": "label"
     }
   ],
-  "kn.engine.attempts:source_lock": [
+  "kn.engine.attempts:_lock_id": [
     {
       "role": "label"
     },
@@ -371,15 +371,14 @@
   "kn.interchange.inventree.imports.fingerprint:content_token": [
     {
       "role": "version_digest"
-    },
+    }
+  ],
+  "kn.interchange.inventree.imports.fingerprint:record_digests": [
     {
       "role": "version_digest"
     }
   ],
-  "kn.interchange.inventree.imports.load:load_import": [
-    {
-      "role": "version_digest"
-    },
+  "kn.interchange.inventree.imports.load:Import.adapter_digest": [
     {
       "role": "version_digest"
     }
@@ -387,11 +386,6 @@
   "kn.interchange.inventree.imports.source:admit": [
     {
       "role": "integrity_digest"
-    }
-  ],
-  "kn.interchange.inventree.imports.statements:adapter_digest": [
-    {
-      "role": "version_digest"
     }
   ],
   "kn.interchange.inventree.instance:ca_sha256": [
@@ -530,6 +524,11 @@
   "kn.review.targets:content_version": [
     {
       "role": "version_digest"
+    }
+  ],
+  "kn.semantic.crosswalk:crosswalk_evidence": [
+    {
+      "role": "integrity_digest"
     }
   ],
   "kn.semantic.oecd_reference:read_reference": [

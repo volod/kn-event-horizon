@@ -8,7 +8,7 @@
     "jsonschema/source_catalogue.json": "3595a3e495a35fafe5ffa5be2b961673b55f45d2e19aff4c0619fb58f22432d6",
     "postgresql/metadata.json": "f93476cb2d57e1883d7b1e8bb2d901170184997abd677ad9ecb57a8f5b1b2cae",
     "postgresql/schema.sql": "bc9b0ea5a87ad62392a5962cd5f897e2b1a718fc408a9f6d085e62e2fdcfc459",
-    "pydantic/models.py": "147e4c9e730ecca29f8846bad1378e4745e38dc508d439c8b186ae0c0891bf8d",
+    "pydantic/models.py": "7044bc9fbc26e2c4085d1efdd6ab2549f292f0a1eb1a42fd125bddb36a3b8d38",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
   "contract_digest": "1e34e800fa3a9a40d3a41807224489ecfcebad1223448d0d9e377602e6d0a332"

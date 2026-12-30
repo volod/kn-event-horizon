@@ -37,7 +37,7 @@ CREATE TABLE space.contract_award (
 	CONSTRAINT ck_contract_award_counterparty_kn_id_key CHECK (counterparty_kn_id IS NULL OR (get_byte(uuid_send(counterparty_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(counterparty_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_contract_award_financial_basis_enum CHECK (financial_basis IN ('credit_facility', 'contract_value', 'list_price', 'subsidy', 'unknown')),
 	CONSTRAINT ck_contract_award_binding_status_enum CHECK (binding_status IN ('contract', 'mou', 'loi', 'unknown')),
-	CONSTRAINT ck_contract_award_awarded_on_precision CHECK (awarded_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_contract_award_awarded_on_precision CHECK (awarded_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_contract_award_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
@@ -227,7 +227,7 @@ CREATE TABLE space.launch_vehicle (
 	CONSTRAINT ck_launch_vehicle_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_launch_vehicle_manufacturer_kn_id_key CHECK (manufacturer_kn_id IS NULL OR (get_byte(uuid_send(manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(manufacturer_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_launch_vehicle_provider_kn_id_key CHECK (provider_kn_id IS NULL OR (get_byte(uuid_send(provider_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(provider_kn_id), 6) >> 4 = 7) IS true),
-	CONSTRAINT ck_launch_vehicle_first_launch_precision CHECK (first_launch ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_launch_vehicle_first_launch_precision CHECK (first_launch ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_launch_vehicle_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
@@ -251,7 +251,7 @@ CREATE TABLE space.maturity_assessment (
 	CONSTRAINT ck_maturity_assessment_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_maturity_assessment_stage_enum CHECK (stage IN ('simulation', 'bench', 'field', 'orbital_demonstration', 'repeat_operation')),
 	CONSTRAINT ck_maturity_assessment_basis_enum CHECK (basis IN ('current', 'historical_peak')),
-	CONSTRAINT ck_maturity_assessment_assessed_on_precision CHECK (assessed_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_maturity_assessment_assessed_on_precision CHECK (assessed_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_maturity_assessment_claim_id_key CHECK (claim_id IS NULL OR (get_byte(uuid_send(claim_id), 8) & 192 = 128 AND get_byte(uuid_send(claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_id), 0) << 4) | (get_byte(uuid_send(claim_id), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_maturity_assessment_missing_reason_enum CHECK (missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')),
 	CONSTRAINT ck_maturity_assessment_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
@@ -384,7 +384,7 @@ CREATE TABLE space.regulatory_record (
 	CONSTRAINT pk_regulatory_record PRIMARY KEY (kn_id),
 	CONSTRAINT ck_regulatory_record_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_regulatory_record_holder_kn_id_key CHECK (holder_kn_id IS NULL OR (get_byte(uuid_send(holder_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(holder_kn_id), 6) >> 4 = 7) IS true),
-	CONSTRAINT ck_regulatory_record_recorded_on_precision CHECK (recorded_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_regulatory_record_recorded_on_precision CHECK (recorded_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_regulatory_record_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
@@ -511,8 +511,8 @@ CREATE TABLE space.spacecraft (
 	CONSTRAINT ck_spacecraft_launch_event_kn_id_key CHECK (launch_event_kn_id IS NULL OR (get_byte(uuid_send(launch_event_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(launch_event_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_spacecraft_catalog_status_enum CHECK (catalog_status IN ('cataloged', 'uncataloged', 'unknown')),
 	CONSTRAINT ck_spacecraft_operational_status_enum CHECK (operational_status IN ('operational', 'not_operational', 'unknown')),
-	CONSTRAINT ck_spacecraft_commissioning_date_precision CHECK (commissioning_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_spacecraft_decay_date_precision CHECK (decay_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_spacecraft_commissioning_date_precision CHECK (commissioning_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_spacecraft_decay_date_precision CHECK (decay_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_spacecraft_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
@@ -697,7 +697,7 @@ CREATE TABLE space.visibility_statistic (
 	CONSTRAINT pk_visibility_statistic PRIMARY KEY (statistic_id),
 	CONSTRAINT ck_visibility_statistic_statistic_id_key CHECK ((get_byte(uuid_send(statistic_id), 8) & 192 = 128 AND get_byte(uuid_send(statistic_id), 6) >> 4 = 8 AND (get_byte(uuid_send(statistic_id), 0) << 4) | (get_byte(uuid_send(statistic_id), 1) >> 4) IN (617)) IS true),
 	CONSTRAINT ck_visibility_statistic_system_kn_id_key CHECK ((get_byte(uuid_send(system_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(system_kn_id), 6) >> 4 = 7) IS true),
-	CONSTRAINT ck_visibility_statistic_statistic_date_precision CHECK (statistic_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_visibility_statistic_statistic_date_precision CHECK (statistic_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_visibility_statistic_claim_id_key CHECK (claim_id IS NULL OR (get_byte(uuid_send(claim_id), 8) & 192 = 128 AND get_byte(uuid_send(claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_id), 0) << 4) | (get_byte(uuid_send(claim_id), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_visibility_statistic_missing_reason_enum CHECK (missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')),
 	CONSTRAINT ck_visibility_statistic_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),

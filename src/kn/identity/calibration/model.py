@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 
 from kn.identity.matching.observe import Key
 from kn.identity.model import SourceKey
+from kn.instants import read
 from kn.review.model import Frozen, Instant, Text
 
 MIN_HELD_OUT_POSITIVES = 200
@@ -104,7 +105,7 @@ class ClassReport(Frozen):
 
 
 def parse_instant(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value)
+    parsed = read(value)
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError("sample time needs an explicit UTC offset")
     return parsed

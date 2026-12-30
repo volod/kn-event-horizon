@@ -196,7 +196,7 @@ def _accept_match(engine: sa.Engine, profile: ProfileFile, kn_id: str) -> None:
             profile.data_dir,
             "microelectronics",
             resolver,
-            request(item, kn_id),
+            request(item, kn_id, at=datetime.now(UTC)),
             lambda: ACTOR,
             lambda: datetime.now(UTC),
         )
@@ -209,6 +209,8 @@ def test_the_bindings_of_an_ended_class_open_again_with_the_next_import(
     submit: Submit,
 ) -> None:
     imported()
+    # A rebuild must not load this import, which changed nothing, to place the closed binding.
+    assert imported()["status"] == "not_modified"
     part = _bound(instance_profile)[PART, "1"]
     _bind_parameter(instance_profile, part)
     bound = _bound(instance_profile)

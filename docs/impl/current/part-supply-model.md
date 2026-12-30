@@ -91,7 +91,8 @@ PostgreSQL enforces:
 - required price break quantity, unit price, currency, customer class and observed time;
 - exactly one statement per compliance and per trade declaration, a notice identifier with its
   kind, and a normalized unit with its conversion rule;
-- enums, partial ISO date shapes, and `NUMERIC(38,18)` exact decimals.
+- enums, the admitted assertion types of each declaration table, partial ISO dates of the calendar,
+  and `NUMERIC(38,18)` exact decimals.
 
 ### Identity keys
 
@@ -141,7 +142,8 @@ claim-backed rows. They refuse a price break without quantity, currency or an aw
 a non-positive break, a float price, a count above the `BIGINT` range, a substitute of a part with
 itself, and a self-controlling organization. Trade and control rows must be `declared`, compliance
 rows `declared` or `observed`, and lifecycle rows `declared` or `reported`; any other assertion
-type is refused, and `derived` never passes. `declared_origin` reads only trade
+type is refused, and `derived` never passes. The contract enum of each table is the rule for the rows
+and for PostgreSQL. `declared_origin` reads only trade
 declarations, so a headquarters country never becomes an origin. It returns the `country` of the
 newest declarations. When declarations with the same newest observed time name different countries,
 `country` is null and `conflicting` lists them.
@@ -305,18 +307,11 @@ Each entry names the open task that owns it.
 - Condition values are tokens or quantities with a registry unit. Condition names are closed per
   parameter, but no catalogue types each condition name's value kind across parameters. The planned
   task `supply-row-writer` owns this.
-- The partial-date check in PostgreSQL validates the shape only. The typed rows and claims also
-  refuse a date that the calendar does not have, such as `2026-02-31`. The planned task
-  `stored-value-guards` owns this.
 - The `legal-name-v1` normalizer keeps `n v` and `nv` as different tokens. With
   `STMicroelectronics N.V.` already registered, `STMICROELECTRONICS NV` mints a second organization.
   Aliases and brands are also absent from the blocking keys. Each duplicate manufacturer can
   duplicate all its parts. [`manufacturer-name-resolution`](../plan.md#manufacturer-name-resolution)
   fixes this before the first supply crawler.
-- Only the typed rows restrict the assertion types of declarations. PostgreSQL accepts any assertion
-  type in `trade_declarations`, `compliance_declarations`, `lifecycle_declarations` and
-  `organization_control`. `kn.supply.store.write` is the only writer. The planned task
-  `stored-value-guards` owns this.
 
 ## Boundaries
 
