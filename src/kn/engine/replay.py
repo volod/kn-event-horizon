@@ -14,6 +14,7 @@ from kn.engine.curated.archive import CURATED_BATCH, RECIPE_KEY, RECIPE_MIME
 from kn.engine.curated.runner import replay_curated
 from kn.engine.http.profiles import read_profile
 from kn.engine.packages.bundle import PACKAGE_BATCH, PACKAGE_MIME
+from kn.engine.packages.reports import remove_withdrawn_reports
 from kn.engine.packages.runner import replay_package
 from kn.engine.profile import http_profile
 from kn.engine.replay_order import Journaled, as_loaded, journaled_batches, recorded_positions
@@ -38,6 +39,8 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
         return
     captures = list(archive.iter_metadata())
     _refuse_packages(captures)
+    # A sweep that stopped after its tombstones left them, and the next one finds no item to end.
+    remove_withdrawn_reports(data_dir, archive)
     journal = Journal(data_dir)
     journaled = journaled_batches(captures, journal)
     seen: set[BatchKey] = set()

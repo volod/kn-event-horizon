@@ -15,12 +15,18 @@ from kn.engine.packages import relational
 from kn.engine.packages.files import PackageLimits
 from kn.engine.packages.staging import PackageStaging
 from kn.engine.packages.storage import FILES, IMPORTS, ROWS, dataset_table
+from kn.review.model import Request
+from kn.review.protocol import Reviewer
+from kn.review.queue_store import submit
+from kn.review.store import decision_table
+from kn.review.targets import ContractResolver
 from tests.archive.withdrawals import chosen
 from tests.books.test_archive_load import invoke
 from tests.engine.test_package_layout import FIXTURE, PACKAGE
 from tests.engine.test_prefetched_run import GAUGES, SECOND_GAUGES
 from tests.engine.test_prefetched_run import database as database
 
+REVIEWED = datetime(2026, 12, 1, tzinfo=UTC)
 SCOPE = deletion_scope(GAUGES)
 PURGE = {"purge_scopes": [SCOPE]}
 
@@ -73,6 +79,10 @@ class Datasets:
         with self.engine.connect() as connection:
             query = sa.select(table.c.source_id, table.c.archive_record_id)
             return {row.source_id: row.archive_record_id for row in connection.execute(query)}
+
+    def decisions(self) -> list[str]:
+        with self.engine.connect() as connection:
+            return list(connection.scalars(sa.select(decision_table().c.decision_id)))
 
     def rebuilds_give_the_same(self) -> None:
         live = self.rows()
@@ -152,3 +162,44 @@ def test_a_purged_package_stays_out_until_a_rule_admits_it(datasets: Datasets) -
     assert again["status"] == "success"
     assert datasets.cited()[GAUGES] == again["archive_record_id"]
     datasets.rebuilds_give_the_same()
+
+
+def test_a_decision_about_a_row_follows_the_row(datasets: Datasets) -> None:
+    first = datasets.run()
+    decision = _review_gauge(datasets)
+    assert datasets.decisions() == [decision]
+    datasets.expire(first["archive_record_id"])
+    assert datasets.decisions() == []
+    datasets.rebuilds_give_the_same()
+    assert datasets.decisions() == []
+    datasets.run()
+    assert datasets.decisions() == [decision]
+    datasets.rebuilds_give_the_same()
+    assert datasets.decisions() == [decision]
+
+
+def _review_gauge(datasets: Datasets) -> str:
+    """A person confirms one typed row of the first source."""
+    resolver = ContractResolver.registered(relational.deployed_contracts())
+    contract = relational.deployed_contracts()[-1]
+    gauges = resolver.dataset(contract.contract_id, "gauges")
+    with datasets.engine.begin() as connection:
+        query = sa.select(gauges.table).filter_by(dataset_source_id=GAUGES).limit(1)
+        row = connection.execute(query).mappings().one()
+        request = Request(
+            request_id="gauge",
+            target=gauges.target(dict(row), "factual"),
+            outcome="accept",
+            performed_at=REVIEWED,
+            reason="Compared the file",
+            evidence="review:fixture",
+        )
+        return submit(
+            connection,
+            datasets.root,
+            "space",
+            resolver,
+            request,
+            lambda: Reviewer("person:reviewer", "human", True, frozenset({"factual"})),
+            lambda: REVIEWED,
+        ).decision_id

@@ -38,36 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### withdrawn-book-proposals
-
-A withdrawn or purged book leaves its review items in the queue and its text in a report file.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-6
-- Dependencies: The load of an archived book writes evidence, a review item for each proposed relation
-  and `reconciliation.json` under `$DATA_DIR/book-import/`. The sweep deletes the evidence and the rows
-  of the package, and knows neither of the others. Observed with the fixture book and a policy that
-  withdraws its source and names its deletion scope for a purge: 53 evidence records become 0, all 7
-  review items stay open, and a rebuild removes them. The report with the proposed rows stays after the
-  sweep and after the rebuild.
-- User-visible outcome: Nobody reviews a proposal of a withdrawn book, and a purge leaves no text of
-  the book under `DATA_DIR`.
-- Scope boundary: What the load of an archived package writes besides its rows: review items, their
-  recorded decisions and report files. The staged import of `kn.books.importer` reads no archive and
-  stays as it is.
-- Data and artifact paths: `src/kn/books/archive_load.py`, `src/kn/engine/packages/adapter.py`,
-  `src/kn/engine/packages/withdrawals.py`, `src/kn/review/queue_replay.py`,
-  `tests/books/test_archive_load.py`, `tests/engine/test_package_recapture.py`.
-- Execution path: Add the observed case as a failing test, for a withdrawal and for a purge, with an
-  open item and with a decided one. Then let the package adapter name what its load wrote for a
-  capture, and let `withdraw_datasets` remove it, also when an earlier sweep stopped.
-- Acceptance gates: After a sweep the live database holds the same review items as after two rebuilds,
-  for an open and a decided item. No report of a purged capture is left. A new permitted capture gives
-  new items and a new report. A decision of a withdrawn item stays in its journal and does not stop a
-  rebuild. `make ci` and `make ci-local` pass.
-- Documentation target: [Book sources](current/book-sources.md).
-
 #### unloaded-instance-imports
 
 KN remembers only the InvenTree imports that it loaded, so a kept import that it did not load counts
@@ -254,13 +224,43 @@ A limit such as "at most 5 V" reaches InvenTree as the plain value 5 V, and no r
   nothing. `make ci` and `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### merge-read-count-check
+
+The check that a merge reads only the touched objects fails at random in the group gate.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Discovered in: [Record 0199](records/0199-ingestion-engine-withdrawn-book-proposals.md), D-4
+- Dependencies: `test_a_merge_reads_only_what_the_two_objects_touch` compares the rows that each index
+  returned for a merge beside 10 and beside 60 unrelated objects. It disables sequential scans and leaves
+  the other plan choices to the table statistics, which autovacuum refreshes after any earlier test.
+  Observed in one `make ci-local`: `pk_canonical_facts` returned 432 rows and then 11,919. The test
+  passed alone and with its file. `ANALYZE` of `evidence.canonical_facts`,
+  `evidence.selection_outcomes` and `evidence.claims` before the merges makes it fail each time, with
+  equal counts at revision `f7eefb5`. Two attempts did not make it stable: the statistics of a large
+  table set in the transaction, and the same without hash and merge joins. The plan then still
+  changed with the number of pages.
+- User-visible outcome: The group gate fails only for a defect, and a merge that reads unrelated
+  facts still fails it.
+- Scope boundary: This check and the statements of `kn.review.settle` and `kn.review.facts` that it
+  counts. No change of what a merge writes.
+- Data and artifact paths: `tests/integration/test_identity_effects.py`,
+  `src/kn/evidence/fact_store.py`, `src/kn/review/facts.py`.
+- Execution path: Reproduce the failure with `ANALYZE` before the merges. Name the statement whose
+  plan reads a whole index. If a large table can get that plan too, give the statement the keys
+  instead of a subquery. Otherwise let the test compare something that no plan choice changes.
+- Acceptance gates: The check passes ten times in a row with and without `ANALYZE` before and between
+  the merges. It fails when a merge reads every fact, shown with a temporary change. `make ci` and
+  `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `withdrawn-book-proposals`, `unloaded-instance-imports`,
+- Requires: `merge-read-count-check`, `unloaded-instance-imports`,
   `unchanged-page-replay`, `complete-response-failure`,
   `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation

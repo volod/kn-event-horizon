@@ -42,7 +42,7 @@ An applied snapshot writes page-and-span evidence with the raw capture's fetch a
 the book's recorded capture time, and the citation contract digest. A staged import that has no archive
 fetch cites a `stagedfetch` key of the package's snapshot identity instead. The operator queue lists
 reported relations as open `relation_candidate` items. The candidates name proposal keys in
-`$DATA_DIR/book-import/<domain>/<source-slug>/<archive-run-id>/reconciliation.json`.
+`$DATA_DIR/package-reports/<domain>/<source-slug>/<archive-run-id>/reconciliation.json`.
 That report also contains the native, unverified scheme, classified rows, their evidence IDs,
 rights, and package quality. Use the reconciliation as input to vocabulary review.
 
@@ -51,6 +51,20 @@ rebuild restores retained package snapshots in capture order, before replaying v
 The same capture reproduces the evidence IDs and proposal keys. A corrupted blob fails with
 `E_RAW_ARCHIVE`. An invalid live package returns `E_PACKAGE` with a reason and member. Rerun
 the same profile and code to recover a committed capture after an interrupted load.
+
+### Withdraw a book
+
+The [retention sweep](ingestion-engine.md#capture-retention) removes everything that the load of a
+withdrawn or purged capture wrote: its evidence, its review items, the decisions applied to them and
+the directory of its report. `review_items_deleted` in the result of the sweep counts the items. Another
+capture of the same book keeps its own. The decisions stay in their journal, where `kn review list`
+shows them as orphans, and no rebuild applies them. A capture that a rule admits later gets new items
+and a new report.
+
+An item names the capture that opened it in `review_items.archive_record_id`. The report has one
+directory for each capture, so the sweep finds both without the package, also after one that stopped.
+A rebuild removes the reports of withdrawn captures too. The staged import below reads no archive, and
+no sweep removes its files.
 
 ## Stage a package for review
 
@@ -216,7 +230,8 @@ yet; their plan tasks and audits rerun this fixture.
 | `kn.books.verification` | The shared `verify_book` sequence, the importer digest, evidence rows, and the quality result |
 | `kn.books.rights` | Class-to-policy binding, the export audience, reader audiences, and export filters |
 | `kn.books.importer` | The staged import and `not_modified` |
-| `kn.books.archive_load` | Evidence store writes, relation review items, and archive-keyed reconciliation |
+| `kn.books.archive_load` | Evidence store writes, relation review items, and the content of the archive-keyed reconciliation |
+| `kn.engine.packages.reports` | Stores and removes the report of each archived capture |
 | `kn.engine.packages.runner` | Shared local acquisition, blob snapshots, checkpoints, and package rebuild |
 | `kn.domains.space.books` | The space domain's prefetched package adapter entry point |
 
@@ -254,6 +269,8 @@ whole-scan import, archive verification, and unchanged retry.
 - `tests/books/test_archive_load.py` runs the CLI against disposable PostgreSQL. It compares
   retained members, evidence IDs, review items, and proposal keys after replay and rebuild.
   It also tests invalid packages, blob tampering, configuration changes, and retry.
+- `tests/books/test_withdrawal.py` withdraws and purges a book with open and decided items, also when
+  a sweep stopped, and compares the items and decisions with those after two rebuilds.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
 - `tests/books/test_export_rights.py` runs the shared book-rights fixture through the export
   filters, canonical selection, the lineage view, and the reviewed SKOS export.
@@ -265,9 +282,6 @@ whole-scan import, archive verification, and unchanged retry.
 
 Each entry names the open task that owns it.
 
-- A withdrawn or purged book leaves its review items open until a rebuild, and its
-  `reconciliation.json` stays under `$DATA_DIR/book-import/`. The planned task
-  `withdrawn-book-proposals` owns this.
 - The Obsidian export (`obsidian-export-core`) and the analytics marts (`space-analytics-marts`) do
   not exist yet. Interchange packages pass the shared rights fixture. Each later export has to pass
   it in its own suite.

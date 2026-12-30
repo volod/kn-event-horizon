@@ -312,6 +312,10 @@ The relational loader writes the typed projection plus `system.dataset_imports`,
 tables use `source_id` and `import_id`. Raw rows store the original cell strings as JSON.
 Source formulas and supplied scripts are inert data.
 
+An adapter writes database rows only. It returns a report to the engine, which stores it under
+`$DATA_DIR/package-reports/<domain>/<source-slug>/<archive-run-id>/`. A review item that a load opens
+names its capture. The sweep can then remove both when only a tombstone is left.
+
 To add a CSV dataset, register an ODCS contract and provide an installed adapter in its
 domain. The shared `csv_adapter` maps `<table>.csv` to the table marked `kn.csv` and
 supplies `dataset_source_id` and `import_id` as typed key fields. Its contract declares
@@ -446,6 +450,13 @@ archive record ID. A tombstone activates its receipts. The SQL projection record
 confirmations and evidence of the capture, and selects the affected canonical facts again.
 The sweep also completes an earlier one that stopped after its tombstones. It deletes the typed
 rows, cells and file list of a withdrawn package, or lets them cite a kept capture of the same package.
+It also deletes the review items that the load of a package opened (`review_items_deleted`) and its
+[report](book-sources.md#withdraw-a-book).
+
+A decision about a deleted claim, evidence record, package row or review item leaves the database with
+it, as in a rebuild, and stays in its journal (`kn.review.deleted_rows`). When a new capture brings a
+package row back under the same key, the load applies the decision again. An answered item about a fact
+[keeps its decision](evidence-model.md#withdrawn-claims).
 
 A sweep copies the receipts from the database, so the database has to know the claims that it takes
 (`kn.engine.unknown_claims`). A command that would lose their places is refused with

@@ -68,12 +68,12 @@ and service `postgres`.
 
 The default password files under `$DATA_DIR/secrets/` are `postgres-password`, `loader-password` and
 `reader-password`. Override their paths with `KN_POSTGRES_PASSWORD_FILE`, `KN_LOADER_PASSWORD_FILE`
-and `KN_READER_PASSWORD_FILE`. Custom files must exist. `make db-up` generates missing defaults with
-64 random hex characters each and mode `0600` in a private directory. Empty or shared passwords fail
-deployment. The image initializes the superuser password only on an empty volume. To rotate either
-application password, replace its file and run `make db-upgrade`. CLI upgrade and rebuild apply both
-through libpq in the deployment transaction. Passwords stay out of SQLAlchemy URLs and statement
-logs.
+and `KN_READER_PASSWORD_FILE`. Custom files must exist. `make db-up`, `make db-upgrade` and
+`make db-rebuild` generate missing defaults with 64 random hex characters each and mode `0600` in a
+private directory. Empty or shared passwords fail deployment. The image initializes the superuser
+password only on an empty volume. To rotate either application password, replace its file and run
+`make db-upgrade`. CLI upgrade and rebuild apply both through libpq in the deployment transaction.
+Passwords stay out of SQLAlchemy URLs and statement logs.
 
 Authentication: TCP connections need a SCRAM password, through the host port and also from inside
 the container. Unix socket connections inside the container are trusted, and only

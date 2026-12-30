@@ -32,6 +32,7 @@ from kn.engine.packages.bundle import (
 )
 from kn.engine.packages.files import PackageError, snapshot_identity
 from kn.engine.packages.profile import PackageProfile, PackageStream
+from kn.engine.packages.reports import publish_report
 from kn.engine.packages.storage import snapshot_record
 from kn.engine.retained import check_retained_source, purged_report, require_retained_source
 from kn.engine.snapshot_state import (
@@ -42,6 +43,7 @@ from kn.engine.snapshot_state import (
     replays_older,
 )
 from kn.identity.store import lock as identity_lock
+from kn.review.deleted_rows import reapply
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config.schema import CrawlerConfigError
 
@@ -262,7 +264,13 @@ def _apply(
         prior = checkpoint_batch(connection, attempt, checkpoint)
         if replays_older(archive, attempt, key, capture.fetched_at, prior):
             return finish(connection, attempt, Metrics(), "skipped", revision)
-    details = package.projection.load(connection, data_dir, capture)
+    loaded = package.projection.load(connection, capture)
+    if loaded.restored and not attempt.restoring:
+        # A rebuild applies every decision after its loads.
+        reapply(connection, data_dir, loaded.restored)
+    details = dict(loaded.details)
+    if loaded.report is not None:
+        details["report"] = str(publish_report(data_dir, key, loaded.report))
     register_batch(connection, attempt, key, capture.fetched_at)
     advance = Advance(
         attempt.run_id, key.batch_id, "snapshot_hash", package.snapshot, capture.fetched_at

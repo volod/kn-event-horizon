@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
@@ -11,10 +11,10 @@ from sqlalchemy.engine import Connection
 from kn.archive.model import Metadata
 from kn.contracts.model import Contract
 from kn.contracts.sqlalchemy import metadata
-from kn.engine.packages.adapter import PackageAdapter
+from kn.engine.packages.adapter import PackageAdapter, PackageLoad
 from kn.engine.packages.files import PackageError
 from kn.engine.packages.layout import CsvDialect
-from kn.engine.packages.storage import load_typed, record_snapshot
+from kn.engine.packages.storage import load_typed, record_snapshot, storage_contract
 from kn.engine.packages.tabular import Package, csv_headers, parse_tables
 from kn.engine.profile import deployed_contracts
 from kn.sources.config.schema import CrawlerConfigError
@@ -49,11 +49,12 @@ class CsvProjection:
     def record_count(self) -> int:
         return sum(map(len, self.package.rows.values()))
 
-    def load(self, connection: Connection, data_dir: Path, capture: Metadata) -> dict[str, object]:
+    def load(self, connection: Connection, capture: Metadata) -> PackageLoad:
         inserted = record_snapshot(connection, capture, self.package, self.contract)
         if inserted:
             self.load_rows(connection, self.package, self.contract)
-        return {"import_id": self.package.import_id}
+        restored = (self.contract, storage_contract()) if inserted else ()
+        return PackageLoad({"import_id": self.package.import_id}, restored=restored)
 
 
 def _load_rows(connection: Connection, package: Package, contract: Contract) -> None:

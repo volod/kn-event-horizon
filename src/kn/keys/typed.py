@@ -17,6 +17,7 @@ CANDIDATE_FORM = KeyForm("content_key", ("claim", "bookproposal", "xcandidate"))
 # What the exchange ledger cites: a claim, or a stand-in where no claim exists.
 CITED_FORM = KeyForm("content_key", ("claim", "srcrecord", "xobject", "xplan"))
 
+PROPOSAL_FORM = KeyForm("content_key", ("bookproposal",))
 EXCHANGE_CANDIDATE_FORM = KeyForm("content_key", ("xcandidate",))
 RECEIPT_FORM = KeyForm("content_key", ("xreceipt",))
 

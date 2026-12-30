@@ -255,6 +255,7 @@ class ReviewItems(_kn_pydantic.BaseModel):
     reason_code: _kn_builtins.str = _kn_pydantic.Field(alias='reason_code', description='Stable reason code', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_items.reason_code'}})
     opened_by: _kn_builtins.str = _kn_pydantic.Field(alias='opened_by', description='Selection, run or match record that opened the item', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_items.opened_by', 'key': {'role': 'logical_id'}}})
     opened_at: _KnInstant = _kn_pydantic.Field(alias='opened_at', description='UTC time the item opened', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_items.opened_at'}})
+    archive_record_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] | None = _kn_pydantic.Field(default=None, alias='archive_record_id', description='Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did', json_schema_extra={'x-kn': {'fieldId': 'evidence.review_items.archive_record_id', 'key': {'role': 'archive_identity', 'unlinked': 'raw_archive'}}})
 
 class SelectionOutcomes(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)

@@ -13,6 +13,7 @@ from sqlalchemy.engine import RowMapping
 
 from kn.archive import Archive
 from kn.books.locators import parse_locator
+from kn.engine.packages import runner as package_runner
 from tests.books.conftest import PACKAGE_ENV, copy_package, invoke, projection, zip_of
 
 
@@ -161,8 +162,6 @@ def test_book_retry_recovers_archived_input_after_a_report_write_failure(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    from kn.books import archive_load
-
     engine, source = database
     copy_package(package_dir, tmp_path / "books" / "example")
     monkeypatch.setenv(PACKAGE_ENV, "")
@@ -172,7 +171,7 @@ def test_book_retry_recovers_archived_input_after_a_report_write_failure(
         raise OSError("fixture report failure")
 
     with monkeypatch.context() as patch:
-        patch.setattr(archive_load, "_publish_report", fail_publish)
+        patch.setattr(package_runner, "publish_report", fail_publish)
         assert invoke(caplog, *command, code=1)["error"]["code"] == "E_INPUT"
     assert projection(engine) == ([], [])
     archive = Archive.configured()

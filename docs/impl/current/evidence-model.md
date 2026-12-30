@@ -36,7 +36,7 @@ fields at development version `1.0.0`.
 | `relation_supports` | `assertion_id`, `claim_key` | Claims supporting an assertion |
 | `canonical_facts` | `fact_version_id` | Knowledge-time version of a field's selected claim or unresolved reason, with mode, policy digest, outcome, deciding criterion, winner and runner-up criteria, verification label, owner override and validity |
 | `selection_outcomes` | `outcome_id` | Outcome and criterion of each evaluated claim against the resulting fact version |
-| `review_items` | `item_id` | Registered kind, subject, sorted candidates, reason code and opening reference |
+| `review_items` | `item_id` | Registered kind, subject, sorted candidates, reason code, opening reference and, for a proposal of an archived package, its archive record ID |
 | `review_decisions` | `decision_id` | Append-only outcome, selected claim, predecessor, reviewer, reason, performed and recorded times, shared verification decision and canonical event |
 
 The contract declares `kn.temporalProfile` on claims, evidence, confirmations, relations and facts,

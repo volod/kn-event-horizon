@@ -342,3 +342,28 @@ def test_db_up_creates_separate_private_login_secrets(tmp_path: Path) -> None:
     for file in files:
         assert _mode(file) == 0o600
         assert file.read_text() not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("action", ["upgrade", "rebuild"])
+def test_a_deployment_creates_the_login_passwords_that_it_applies(
+    tmp_path: Path, action: str
+) -> None:
+    """A database from before the separate logins has no files for them until its next start."""
+    kn = tmp_path / "project" / ".venv" / "bin" / "kn"
+    kn.parent.mkdir(parents=True)
+    kn.write_text(
+        '#!/bin/sh\ncat "$KN_LOADER_PASSWORD_FILE" "$KN_READER_PASSWORD_FILE" >/dev/null\n'
+    )
+    kn.chmod(0o755)
+    secrets = tmp_path / "data" / "secrets"
+    script = f'PROJECT_ROOT="{tmp_path / "project"}"; kn_db_govern '
+
+    assert _run(tmp_path, script + "verify").returncode != 0
+    assert not secrets.exists()
+    result = _run(tmp_path, script + action)
+    assert result.returncode == 0, result.stderr
+    assert {path.name for path in secrets.iterdir()} == {"loader-password", "reader-password"}
+
+    configured = str(tmp_path / "missing")
+    refused = _run(tmp_path, script + action, KN_LOADER_PASSWORD_FILE=configured)
+    assert refused.returncode != 0 and configured in refused.stderr
