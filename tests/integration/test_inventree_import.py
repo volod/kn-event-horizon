@@ -9,8 +9,10 @@ import sqlalchemy as sa
 from kn.archive import Archive
 from kn.contracts.registry import registered_contracts
 from kn.engine import loader
+from kn.engine.retention import enforce_retention
 from kn.identity.journal import Journal
 from kn.interchange.inventree.imports import load as import_load
+from tests.archive.withdrawals import chosen
 from tests.integration.undeclared_keys import undeclared_keys
 from tests.interchange.inventree.import_support import (
     INSTANCE,
@@ -257,9 +259,12 @@ def test_a_withdrawn_page_takes_only_its_own_claims(
     before = claims(import_engine)
     archive = Archive(tmp_path / "archive")
     page = next(item for item in archive.iter_metadata() if item.key == "page.company.0001")
-    archive.withdraw(page.record_id, "owner-request", page.fetched_at)
+    with chosen(page.record_id), import_engine.begin() as connection:
+        enforce_retention(connection, archive, instance_profile.data_dir, page.fetched_at, None)
+    swept = claims(import_engine)
     rebuild_all(import_engine, instance_profile.data_dir)
-    kept = {row["claim_key"] for row in claims(import_engine)}
+    assert claims(import_engine) == swept
+    kept = {row["claim_key"] for row in swept}
     lost = [row for row in before if row["claim_key"] not in kept]
     assert {row["field_id"] for row in lost} == {"organization.name", "organization.role"}
     assert len(lost) == 8

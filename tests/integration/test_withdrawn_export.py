@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
-from kn.archive.sweep import RetentionPolicy
+from kn.archive.rules import RetentionPolicy
 from kn.contracts.model import canonical
 from kn.engine.retention import enforce_retention
 from kn.interchange.export.observations import WITHDRAWN_CONDITIONS

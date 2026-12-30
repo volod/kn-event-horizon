@@ -15,6 +15,7 @@ from kn.engine.packages import relational
 from kn.engine.packages.files import PackageLimits
 from kn.engine.packages.staging import PackageStaging
 from kn.engine.packages.storage import FILES, IMPORTS, ROWS, dataset_table
+from tests.archive.withdrawals import chosen
 from tests.books.test_archive_load import invoke
 from tests.engine.test_package_layout import FIXTURE, PACKAGE
 from tests.engine.test_prefetched_run import GAUGES, SECOND_GAUGES
@@ -52,9 +53,9 @@ class Datasets:
         return reply
 
     def expire(self, record_id: str) -> None:
-        """Withdraw one capture, as the sweep does at its expiry, and reconcile the database."""
-        Archive.configured().withdraw(record_id, "retention_expired", datetime.now(UTC))
-        invoke(self.caplog, "raw", "enforce-retention")
+        """Withdraw one capture, as the sweep does at its expiry."""
+        with chosen(record_id):
+            invoke(self.caplog, "raw", "enforce-retention")
 
     def rows(self) -> dict[str, list[tuple[object, ...]]]:
         with self.engine.connect() as connection:

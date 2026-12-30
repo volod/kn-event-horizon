@@ -84,7 +84,7 @@ def rebuild(
         load_reviewed_seeds(connection)
         contract_ids = {contract.contract_id for contract in deployed}
         if "kn.core.evidence" in contract_ids:
-            restore_claim_status(connection)
+            restore_claim_status(connection, directory)
         if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
             replay_archive(connection, directory, deployed)
         if "kn.core.interchange" in contract_ids:

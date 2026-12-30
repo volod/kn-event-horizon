@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
+from kn.archive.model import ArchiveError
 from kn.contracts.model import Contract
 from kn.engine.claim_withdrawals import Decision, Withdrawn
 from kn.engine.decisions import LeftOut, Recorded
@@ -14,6 +15,7 @@ from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
 from kn.engine.mapping.model import MappedRecord, RelationRef
 from kn.engine.outcomes import RunFailure
 from kn.engine.replay_order import RENEWAL_ACTOR, RENEWALS, Journaled
+from kn.engine.unknown_claims import EARLIER_MISSING
 from kn.evidence.model import Claim
 from kn.evidence.values import ObjectValue
 from kn.identity import store
@@ -27,7 +29,8 @@ from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
-from kn.identity.tracking.writer import track
+from kn.identity.tracking.stored import MissingPredecessor
+from kn.identity.tracking.writer import Receipt, track
 from kn.review.facts import Arrived, refresh
 
 ACTOR = "engine:ingestion"
@@ -87,14 +90,7 @@ def load_records(
             continue
         delivery, missing = _with_relations(state, item)
         unresolved += missing
-        receipt = track(
-            connection,
-            journal,
-            delivery,
-            actor=actor,
-            clock=_at(delivery.fetched_at),
-            withdrawals=withdrawals,
-        )
+        receipt = _track(connection, journal, delivery, actor, withdrawals)
         claims += (row for row in receipt.rows if isinstance(row, Claim))
         withheld |= receipt.withheld
         confirmed |= receipt.confirmed
@@ -103,6 +99,22 @@ def load_records(
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
     stated = len(arrived.claims - withheld)
     return Loaded(stated, unresolved, tuple(left_out.values()), len(withheld))
+
+
+def _track(
+    connection: Connection,
+    journal: Journal,
+    delivery: Delivery,
+    actor: str,
+    withdrawals: Withdrawn,
+) -> Receipt:
+    clock = _at(delivery.fetched_at)
+    try:
+        return track(
+            connection, journal, delivery, actor=actor, clock=clock, withdrawals=withdrawals
+        )
+    except MissingPredecessor:
+        raise ArchiveError(EARLIER_MISSING, capture=delivery.archive_record_id) from None
 
 
 def _decision(restoring: bool, journaled: Journaled) -> Decision:

@@ -4,15 +4,17 @@ import json
 from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
+from unittest.mock import patch
 
+import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Retention, stable_id
-from kn.archive.sweep import RetentionPolicy
+from kn.archive.rules import RetentionPolicy
 from kn.contracts.registry import registered_contracts
-from kn.engine.retention import enforce_retention
+from kn.engine import retention
 from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.records import Time
 from kn.evidence.store import evidence_tables
@@ -22,6 +24,7 @@ from kn.identity.tracking.delivery import Delivery
 from kn.interchange.export.query import read_snapshot
 from kn.review.operator import listing
 from kn.review.targets import ContractResolver
+from tests.archive.withdrawals import chosen
 from tests.integration.stated_records import observation, organization, part, stated
 from tests.integration.stated_records import offer as offered
 from tests.integration.stated_source import (
@@ -113,23 +116,33 @@ class Pages:
     def deliver(self, found: Delivery) -> None:
         self.source.deliver(found)
 
-    def mark(self, *pages: tuple[int, str]) -> None:
-        """Withdraw the captures in the archive only."""
-        for page in pages:
-            self.archive.withdraw(self.captures[page], "owner-request", WITHDRAWN_AT)
+    def withdraw(self, *pages: tuple[int, str]) -> None:
         gone = {self.captures[page] for page in pages}
+        with chosen(*gone, since=WITHDRAWN_AT):
+            self.sweep()
+        self._end(gone)
+
+    def interrupt(self, *pages: tuple[int, str]) -> None:
+        """Withdraw the pages with a sweep that stops before it changes the database."""
+        gone = {self.captures[page] for page in pages}
+        with (
+            chosen(*gone, since=WITHDRAWN_AT),
+            patch.object(retention, "withdraw", side_effect=KeyboardInterrupt),
+            pytest.raises(KeyboardInterrupt),
+        ):
+            self.sweep()
+        self._end(gone)
+
+    def _end(self, gone: set[str]) -> None:
+        """A rebuild cannot deliver a withdrawn page again."""
         self.source.deliveries = [
             item for item in self.source.deliveries if item.archive_record_id not in gone
         ]
 
     def sweep(self) -> dict[str, object]:
-        return enforce_retention(
+        return retention.enforce_retention(
             self.connection, self.archive, self.source.data, WITHDRAWN_AT, RetentionPolicy()
         )
-
-    def withdraw(self, *pages: tuple[int, str]) -> None:
-        self.mark(*pages)
-        self.sweep()
 
     def quantities(self) -> list[str | None]:
         """The current facts about the quantity, by the original value of their claims."""

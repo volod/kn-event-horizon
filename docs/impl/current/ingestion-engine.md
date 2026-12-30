@@ -444,8 +444,22 @@ publishing tombstones. A receipt holds the identity and the
 archive record ID. A tombstone activates its receipts. The SQL projection records
 `evidence_tombstoned` in `evidence.claim_evidence_status`, stores the places, deletes the claims,
 confirmations and evidence of the capture, and selects the affected canonical facts again.
-The sweep also reconciles tombstones written earlier through the archive API. It deletes the typed
+The sweep also completes an earlier one that stopped after its tombstones. It deletes the typed
 rows, cells and file list of a withdrawn package, or lets them cite a kept capture of the same package.
+
+A sweep copies the receipts from the database, so the database has to know the claims that it takes
+(`kn.engine.unknown_claims`). A command that would lose their places is refused with
+`E_RAW_ARCHIVE`. The error names the capture, and the archive, the retention rules, the journal and
+the database stay as they were (`tests/engine/test_unknown_claims.py`):
+
+| Reason | Refused | What to do |
+| --- | --- | --- |
+| `claims_not_loaded` | A sweep that withdraws a capture whose claims the database does not know, or that finds one withdrawn. The database is empty or older than the identity journal, or a load stopped | Run the source again to complete a load that stopped. Otherwise rebuild the database |
+| `claim_withdrawal_missing` | A rebuild with a tombstone whose claims have no receipt, as after an incomplete restore | Restore `claim-withdrawals/` from the backup |
+
+A source run or a replay on such a database ends with the reason `earlier_claims_missing` when a record
+needs its earlier claims. It stores no claim. Matches that it journaled before stay valid, and a rebuild
+and the next run complete the load.
 
 A load can make a claim that cites an earlier page of its record, when a late value arrives before
 an empty statement. When that page is already withdrawn, the load writes the receipt and the place
@@ -629,9 +643,6 @@ Each entry names the open task that owns it.
 - The values of a deleted InvenTree object go away when its loaded import is withdrawn, although a kept
   import that was not loaded states them. An update cursor then lists its resource in full at each run.
   The planned task `unloaded-instance-imports` owns both.
-- `Archive.withdraw` writes no receipt for the claims of a capture. After a rebuild, a sweep that
-  loads a kept copy of the page ends with `E_INPUT`. No command calls it. The planned task
-  `withdrawal-without-receipt` owns this.
 
 ## Boundaries
 

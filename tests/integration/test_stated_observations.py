@@ -11,7 +11,7 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Retention
 from kn.contracts.model import canonical
-from kn.engine.claim_withdrawals import preserve
+from kn.engine.retention import enforce_retention
 from kn.evidence.records import Time
 from kn.evidence.values import TextValue
 from kn.identity.model import SourceKey
@@ -19,6 +19,7 @@ from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, State
 from kn.interchange.export.observations import WITHDRAWN_CONDITIONS
 from kn.interchange.export.query import read_snapshot
 from kn.interchange.field_values import fetched_at
+from tests.archive.withdrawals import chosen
 from tests.integration.stated_records import (
     observation,
     offer,
@@ -146,8 +147,8 @@ def test_an_emptied_claim_whose_value_was_withdrawn_is_a_reported_loss(
     source.load(reading("stock.quantity", 40, A, FIRST), capture=capture)
     withdrawn = source.deliveries[-1]
     source.load(_emptied_without_conditions())
-    preserve(connection, archive, (capture,))
-    archive.withdraw(capture, "rights", fetched_at(THIRD))
+    with chosen(capture):
+        enforce_retention(connection, archive, source.data, fetched_at(THIRD), None)
     # The source no longer has the value to deliver.
     source.deliveries.remove(withdrawn)
     source.rebuild()

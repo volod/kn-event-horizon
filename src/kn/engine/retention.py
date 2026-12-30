@@ -9,11 +9,13 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.archive.files import read_small
 from kn.archive.model import MAX_MANIFEST, ArchiveError, decode
-from kn.archive.sweep import RetentionPolicy
+from kn.archive.rules import RetentionPolicy
+from kn.archive.sweep import enforce, selected
 from kn.engine.claim_withdrawals import preserve, project, withdraw
 from kn.engine.kept_copies import load_kept_copies
 from kn.engine.packages.withdrawals import withdraw_datasets
 from kn.engine.profile import deployed_contracts
+from kn.engine.unknown_claims import require_loaded, require_receipts
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
 from kn.instants import read, utc
@@ -32,13 +34,11 @@ def enforce_retention(
     journal = Journal(data_dir)
     identity_lock(connection)
     review_lock(connection)
-    withdrawn = archive.enforce_retention(
-        at,
-        policy,
-        before_withdrawal=partial(preserve, connection, archive),
-        withdrawn_at=datetime.now(UTC),
-    )
-    changed, touched = withdraw(connection, archive, journal.state())
+    state = journal.state()
+    require_loaded(connection, archive, state, partial(selected, archive.root, at, policy))
+    keep = partial(preserve, connection, archive)
+    withdrawn = enforce(archive.root, at, policy, keep, datetime.now(UTC))
+    changed, touched = withdraw(connection, archive, state)
     contracts = deployed_contracts()
     if touched:
         refresh(connection, journal, contracts, touched=touched, replace_history=True)
@@ -66,7 +66,7 @@ def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, Retent
     return at, policy
 
 
-def restore_claim_status(connection: Connection) -> None:
+def restore_claim_status(connection: Connection, data_dir: Path) -> None:
     """Replay the identities and places of withdrawn claims before any retained input needs its predecessors."""
     try:
         archive = Archive.configured(use_index=False)
@@ -76,3 +76,4 @@ def restore_claim_status(connection: Connection) -> None:
         return
     if archive.root.exists():
         project(connection, archive)
+        require_receipts(connection, archive, Journal(data_dir).state())

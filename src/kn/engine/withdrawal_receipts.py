@@ -129,17 +129,20 @@ def _read(path: Path) -> ClaimWithdrawal:
     return receipt
 
 
-def receipts(archive: Archive) -> Iterator[tuple[ClaimWithdrawal, datetime]]:
-    """The receipts of withdrawn captures and withheld claims, each with the time that it ended."""
+def _stored(archive: Archive) -> Iterator[ClaimWithdrawal]:
     directory = archive.root / _DIRECTORY
     check_directories(archive.root, directory)
     if not directory.exists():
         return
     if not directory.is_dir():
         raise ArchiveError("claim_withdrawal_path")
+    yield from map(_read, sorted(directory.iterdir()))
+
+
+def receipts(archive: Archive) -> Iterator[tuple[ClaimWithdrawal, datetime]]:
+    """The receipts of withdrawn captures and withheld claims, each with the time that it ended."""
     stones = {stone.record_id: stone for stone in archive.tombstones()}
-    for path in sorted(directory.iterdir()):
-        receipt = _read(path)
+    for receipt in _stored(archive):
         if receipt.withheld_at is not None:
             yield receipt, receipt.withheld_at
             continue
@@ -147,3 +150,11 @@ def receipts(archive: Archive) -> Iterator[tuple[ClaimWithdrawal, datetime]]:
         stone = stones.get(receipt.archive_record_id)
         if stone is not None:
             yield receipt, stone.withdrawn_at
+
+
+def waiting_receipts(archive: Archive) -> Iterator[ClaimWithdrawal]:
+    """The receipts whose capture has no tombstone yet, because a sweep stopped before it."""
+    stones = {stone.record_id for stone in archive.tombstones()}
+    for receipt in _stored(archive):
+        if receipt.withheld_at is None and receipt.archive_record_id not in stones:
+            yield receipt

@@ -8,10 +8,10 @@ import pytest
 
 from kn.archive import Archive
 from kn.archive.model import ArchiveError
-from kn.archive.rules import RULES_NAME, RetentionRules, read_rules
-from kn.archive.sweep import RetentionPolicy
+from kn.archive.rules import RULES_NAME, RetentionPolicy, RetentionRules, read_rules
 from kn.engine.retention import read_policy
 from tests.archive.fixtures import AT, LIMITS, batch, capture
+from tests.archive.withdrawals import enforce
 
 SOURCE = batch().source_id
 READMIT = {"scope.a": "2026-07-01T00:00:00Z"}
@@ -32,17 +32,17 @@ def test_the_rules_stay_until_a_sweep_gets_another_policy(tmp_path: Path) -> Non
         sources={SOURCE: {"withdraw": True}, "space:kept": {"retention_days": 7}},
         readmit=READMIT,
     )
-    archive.enforce_retention(AT, policy)
+    enforce(archive, AT, policy)
     rules = read_rules(archive.root)
     assert rules.ended == {SOURCE: "source_retention_ended"}
     assert set(rules.readmitted) == set(READMIT)
     written = (archive.root / RULES_NAME).stat().st_mtime_ns
     for again in (None, policy):
-        archive.enforce_retention(AT, again)
+        enforce(archive, AT, again)
         assert read_rules(archive.root) == rules
         assert (archive.root / RULES_NAME).stat().st_mtime_ns == written
     assert archive.verify()["status"] == "verified"
-    archive.enforce_retention(AT, RetentionPolicy())
+    enforce(archive, AT, RetentionPolicy())
     assert read_rules(archive.root) == RetentionRules()
 
 

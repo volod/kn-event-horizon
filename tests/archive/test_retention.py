@@ -11,7 +11,9 @@ import pytest
 
 from kn.archive import Archive
 from kn.archive.model import HttpExchange, Retention
+from kn.archive.rules import RetentionPolicy
 from tests.archive.fixtures import AT, LIMITS, SAMPLE, batch, capture, committed_path
+from tests.archive.withdrawals import enforce, withdraw
 
 
 def test_a_restore_reports_all_purged_captures_until_the_purge_is_reapplied(tmp_path: Path) -> None:
@@ -27,7 +29,7 @@ def test_a_restore_reports_all_purged_captures_until_the_purge_is_reapplied(tmp_
     ).captures[0]
     restored = Archive(tmp_path / "restore")
     shutil.copytree(live.root, restored.root)
-    live.withdraw(original.record_id, "expired", AT, purge=True)
+    withdraw(live, original.record_id, purge=True)
     for directory in ("tombstones", "purges"):
         shutil.copytree(live.root / directory, restored.root / directory)
 
@@ -45,8 +47,6 @@ def test_a_restore_reports_all_purged_captures_until_the_purge_is_reapplied(tmp_
 
 
 def test_expiry_and_reviewed_scope_apply_independently_and_are_idempotent(tmp_path: Path) -> None:
-    from kn.archive.sweep import RetentionPolicy
-
     archive = Archive(tmp_path / "archive")
     key = batch()
     entries = archive.commit(
@@ -62,7 +62,7 @@ def test_expiry_and_reviewed_scope_apply_independently_and_are_idempotent(tmp_pa
         {"sources": {key.source_id: {"retention_days": 1}}, "purge_scopes": ("delete",)}
     )
     cutoff = AT + timedelta(days=1)
-    assert set(archive.enforce_retention(cutoff, policy)) == {
+    assert set(enforce(archive, cutoff, policy)) == {
         entries[0].record_id,
         entries[1].record_id,
     }
@@ -73,7 +73,7 @@ def test_expiry_and_reviewed_scope_apply_independently_and_are_idempotent(tmp_pa
     assert committed_path(archive.root, key, entries[1].payload_path).is_file()
     assert [item.record_id for item in archive.iter_metadata()] == [entries[2].record_id]
     files = {path: path.stat().st_mtime_ns for path in archive.root.rglob("*.json")}
-    assert archive.enforce_retention(cutoff, policy) == []
+    assert enforce(archive, cutoff, policy) == []
     assert {path: path.stat().st_mtime_ns for path in archive.root.rglob("*.json")} == files
 
 
@@ -88,7 +88,7 @@ def test_verify_and_reapply_report_a_partially_restored_blob(
     key = batch()
     original = archive.commit(key, [capture(backend="blob")], limits=LIMITS).captures[0]
     payload = committed_path(archive.root, key, original.payload_path)
-    archive.withdraw(original.record_id, "expired", AT, purge=True)
+    withdraw(archive, original.record_id, purge=True)
     payload.write_bytes(SAMPLE)
 
     assert main(["--json", "raw", "verify"]) == 1
@@ -115,7 +115,7 @@ def test_reapply_finishes_a_purge_interrupted_after_receipt_publication(
     with monkeypatch.context() as patch:
         patch.setattr(retention, "purge_objects", interrupt)
         with pytest.raises(KeyboardInterrupt):
-            archive.withdraw(entry.record_id, "expired", AT, purge=True)
+            withdraw(archive, entry.record_id, purge=True)
 
     assert archive.verify()["restored_purges"] == [entry.record_id]
     assert archive.reapply_purges() == [entry.record_id]

@@ -1082,9 +1082,11 @@ Purge a segment or blob only when no retained capture still depends on it. Reind
 a tombstoned removal from lost or corrupt evidence.
 
 A withdrawal covers its own capture, or the source while a source rule is in force. The same content
-in a new permitted capture is new evidence with its own keys. Purged content is the exception: it stays
-out, and each run reports it, until a rule of the reviewed retention policy readmits its purge scope
-from a stated date.
+in a new permitted capture is new evidence with its own keys. Purged content is the exception: it
+stays out, and each run reports it, until a rule of the reviewed retention policy readmits its purge
+scope from a stated date. The retention sweep is the only way to withdraw a capture. It keeps the
+identity and place of each claim that cites it, and is refused while the database does not know
+those claims.
 
 #### Scale and evaluation
 

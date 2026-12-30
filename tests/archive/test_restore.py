@@ -8,6 +8,7 @@ import pytest
 from kn.archive import Archive
 from kn.archive.model import ArchiveError, HttpExchange
 from tests.archive.fixtures import AT, LIMITS, SAMPLE, batch, capture
+from tests.archive.withdrawals import withdraw
 
 _RUNTIME = shutil.ignore_patterns("locks", "staging")
 
@@ -22,7 +23,7 @@ def test_an_older_backup_with_current_tombstones_reads_and_stays_suppressed(
     late = live.commit(batch("late"), [capture(key="late")], limits=LIMITS).captures[0]
     newer = tmp_path / "newer-backup"
     shutil.copytree(live.root, newer, ignore=_RUNTIME)
-    live.withdraw(late.record_id, "expired", AT)
+    withdraw(live, late.record_id)
 
     # Restore the older backup, then apply the current tombstones before reading.
     restored = Archive(tmp_path / "restored")
@@ -51,7 +52,7 @@ def test_a_tombstone_naming_a_capture_its_batch_lacks_is_refused(tmp_path: Path)
     # Another archive's tombstone for a different capture key in a batch with the same key.
     other = Archive(tmp_path / "other")
     stranger = other.commit(batch(), [capture(key="stranger")], limits=LIMITS).captures[0]
-    other.withdraw(stranger.record_id, "expired", AT)
+    withdraw(other, stranger.record_id)
     shutil.copytree(other.root / "tombstones", archive.root / "tombstones")
     with pytest.raises(ArchiveError, match="tombstone_capture"):
         archive.verify()
@@ -67,7 +68,7 @@ def test_reindex_over_a_restore_tells_withdrawn_from_lost_captures(tmp_path: Pat
     withdrawn = live.commit(batch("withdrawn"), [capture()], limits=LIMITS).captures[0]
     live.commit(batch("unsaved"), [capture()], limits=LIMITS)
     FetchLedger(live.root, tmp_path / "index").reindex()
-    live.withdraw(withdrawn.record_id, "expired", AT, purge=True)
+    withdraw(live, withdrawn.record_id, purge=True)
 
     restored = tmp_path / "restored"
     shutil.copytree(older, restored)
@@ -92,7 +93,7 @@ def test_a_revisit_of_a_withdrawal_missing_from_the_restore_stays_suppressed(
     original = live.commit(batch(), [capture(http=http)], limits=LIMITS).captures[0]
     later = capture(http=http, revisit_of=original.record_id, fetched_at=AT + timedelta(days=1))
     revisit = live.commit(batch("revisit"), [later], limits=LIMITS).captures[0]
-    live.withdraw(original.record_id, "expired", AT, purge=True)
+    withdraw(live, original.record_id, purge=True)
     restored = Archive(tmp_path / "restored")
     shutil.copytree(live.root, restored.root, ignore=_RUNTIME)
     shutil.rmtree(restored.root.joinpath("captures", *batch().parts()))  # Not recovered.

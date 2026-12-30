@@ -1,4 +1,7 @@
-"""A withdrawal that ends after a run has read its captures and before the run loads them."""
+"""A withdrawal that ends after a run has read its captures and before the run loads them.
+
+The journal does not name the captures yet, so the sweep has no claims to keep.
+"""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -8,7 +11,8 @@ import pytest
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
-from kn.archive.sweep import RetentionPolicy, SourceRetention
+from kn.archive.rules import RetentionPolicy, SourceRetention
+from tests.archive.withdrawals import enforce
 
 FAR = datetime(2100, 1, 1, tzinfo=UTC)
 type Withdraw = Callable[[Archive], object]
@@ -30,13 +34,13 @@ def withdraw_before_load(
 
 def expire_all(archive: Archive) -> object:
     """The present sweep of a far day, at which every capture has expired."""
-    return archive.enforce_retention(FAR, None, withdrawn_at=datetime.now(UTC))
+    return enforce(archive, FAR, withdrawn_at=datetime.now(UTC))
 
 
 def lift_rules(archive: Archive) -> None:
-    archive.enforce_retention(datetime.now(UTC), RetentionPolicy())
+    enforce(archive, datetime.now(UTC), RetentionPolicy())
 
 
 def end_source(source: str) -> Withdraw:
     ended = RetentionPolicy(sources={source: SourceRetention(withdraw=True)})
-    return lambda archive: archive.enforce_retention(datetime.now(UTC), ended)
+    return lambda archive: enforce(archive, datetime.now(UTC), ended)

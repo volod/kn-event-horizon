@@ -38,36 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### withdrawal-without-receipt
-
-A capture that is withdrawn through the archive API leaves no place for its claims when a rebuild runs
-before the next sweep, and later sweeps of its source then stop.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-4
-- Dependencies: `kn raw enforce-retention` writes the receipt of each claim before the tombstone, so
-  its own withdrawals are safe, also when it stops. `Archive.withdraw` writes a tombstone alone.
-  Only tests call it, and [Raw archive](current/raw-archive.md) offers it to a caller. Observed: a
-  page is loaded and a second run finds it unchanged. `Archive.withdraw` withdraws the first capture
-  and `kn db rebuild` runs. The database then knows neither the claim nor its place. The next
-  `kn raw enforce-retention` loads the kept copy, finds no claim that it can follow and ends with
-  `E_INPUT`, each time again.
-- User-visible outcome: A capture can be withdrawn in one way only, and that way always keeps the places
-  of its claims.
-- Scope boundary: `Archive.withdraw` and its callers in the tests, and what a rebuild and a sweep do
-  with a tombstone whose claims have no receipt. No change of the receipts.
-- Data and artifact paths: `src/kn/archive/__init__.py`, `src/kn/archive/retention.py`,
-  `src/kn/engine/retention.py`, `src/kn/engine/kept_copies.py`, `docs/impl/current/raw-archive.md`,
-  `tests/engine/test_recapture.py`.
-- Execution path: Add the observed case as a failing test on the HTTP and curated paths. Then remove
-  the public method, or let it refuse a capture that the identity journal names. The tests withdraw
-  through the sweep.
-- Acceptance gates: No public call can leave a journaled capture withdrawn without the receipts of its
-  claims. The observed case ends with the value of the kept copy, or the withdrawal is refused. Two
-  rebuilds give identical claims, facts and journal. `make ci` and `make ci-local` pass.
-- Documentation target: [Raw archive](current/raw-archive.md).
-
 #### withdrawn-book-proposals
 
 A withdrawn or purged book leaves its review items in the queue and its text in a report file.
@@ -290,7 +260,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `withdrawal-without-receipt`, `withdrawn-book-proposals`, `unloaded-instance-imports`,
+- Requires: `withdrawn-book-proposals`, `unloaded-instance-imports`,
   `unchanged-page-replay`, `complete-response-failure`,
   `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation

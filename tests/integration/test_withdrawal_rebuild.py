@@ -270,7 +270,7 @@ def test_an_interrupted_sweep_is_completed_by_the_next_one(pages: Pages) -> None
     pages.load(1, 10, "a")
     pages.load(2, 20, "b")
     pages.load(3, 10, "a")
-    pages.mark((3, "a"))
+    pages.interrupt((3, "a"))
     assert pages.quantities() == ["10"]
     pages.sweep()
     assert pages.quantities() == ["20"]

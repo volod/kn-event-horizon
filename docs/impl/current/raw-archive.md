@@ -146,24 +146,23 @@ sizes and SHA-256 digests, and per-record compressed offsets and lengths for WAR
 gets its own WARC segment or blob directory to support independent physical deletion. The WARC
 metadata locator can be read directly without inflating the body.
 
-`Archive.withdraw(record_or_fetch_id, reason, withdrawn_at, purge=False)` persists immutable
-tombstones under `tombstones/`. The reason is an operator reason code. Tombstones hide affected
-captures from lookup and replay, including revisits of a withdrawn target. With `purge=True`,
-all affected captures get durable tombstones and purge records before isolated objects are removed.
-Each `purges/<record-uuid>.json` document binds its version 1 record ID to the SHA-256 of the
-encoded tombstone. Tombstones keep their version 1 format. Retrying a withdrawal completes
-interrupted publication or removal. With an index root configured, the
-withdrawal finds the capture's source through the ledger. Without one, it scans every manifest.
+Only the [retention sweep](ingestion-engine.md#capture-retention), `kn raw enforce-retention`,
+withdraws a capture. `Archive` has no method for it, because the claims that cite a capture keep
+their places and the archive does not know them. The sweep applies the reviewed policy and the
+capture expiry, and it is refused before its first change when the database cannot name those
+claims. It persists immutable tombstones under `tombstones/`, each with the reason code of its rule.
+Tombstones hide affected captures from lookup and replay, including revisits of a withdrawn target.
+For a purge scope, all affected captures get durable tombstones and purge records before isolated
+objects are removed. Each `purges/<record-uuid>.json` document binds its version 1 record ID to the
+SHA-256 of the encoded tombstone. Tombstones keep their version 1 format. The next sweep completes
+interrupted publication or removal. A sweep scans every manifest. It takes one source lock at a time
+and reads the capture descriptor to determine expiry and deletion scope. It returns the record IDs
+of new withdrawals.
 
 A tombstone whose batch is absent from the archive is kept as detached. It still counts as a
 tombstone, makes a lookup of its record ID report `capture_tombstoned`, and suppresses the
 capture and its revisits if the batch is restored later. A tombstone that names a capture which
 its present batch lacks is refused with `tombstone_capture`.
-
-The [retention sweep](ingestion-engine.md#capture-retention) applies reviewed policy and capture
-expiry, then projects claim status. `Archive.enforce_retention(at, policy)` performs the archive
-portion. It takes one source lock at a time and reads the capture descriptor to determine expiry
-and deletion scope. Each sweep returns the record IDs of new withdrawals.
 
 ## Back up and restore
 
@@ -175,7 +174,8 @@ live copy. For a direct copy, pause capture and retention and copy the directori
 backup includes each purge's tombstone and each withdrawal's receipts.
 
 Restore the backup at the desired archive root and apply the current `tombstones/`, `purges/`,
-`claim-withdrawals/` and `retention-rules.json` before opening reader access. Run
+`claim-withdrawals/` and `retention-rules.json` before opening reader access. A database rebuild
+refuses tombstones without their receipts with `claim_withdrawal_missing`. Run
 `kn --json raw verify`. Its `restored_purges` list includes a capture when any object covered by its
 purge remains, including after an interrupted purge. Run `kn raw reapply-purges` to remove those
 objects using the current archive root. Run verification again and, if using the ledger, run
@@ -210,9 +210,9 @@ environment.
   or header value as a credential, captures that hold one stop reading with `capture_redaction` or a
   related code. Withdraw and purge them, then fetch again. The `committed-v1` fixture makes such a
   change fail CI.
-- A damaged manifest stops `kn raw verify`, `Archive.iter_metadata()`, reindex and lookups that
-  scan the archive. With the index, lookups of other batches still resolve. Restore the batch from
-  a backup. Reopen if recovery needs partial replay while a batch is lost.
+- A damaged manifest stops `kn raw verify`, the retention sweep, `Archive.iter_metadata()`, reindex
+  and lookups that scan the archive. With the index, lookups of other batches still resolve. Restore
+  the batch from a backup. Reopen if recovery needs partial replay while a batch is lost.
 - Request records hold the request line and the approved headers. They have no `Host` header,
   because the target is in `WARC-Target-URI`. Reopen if an external replay tool needs one.
 - Metadata-only reads and reindex check object presence and size, not body digests. Replay and

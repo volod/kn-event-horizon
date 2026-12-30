@@ -136,5 +136,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0195 | `inventree-read-corrections` | [InvenTree read corrections](0195-inventree-exchange-inventree-read-corrections.md) |
 | 0196 | `withdrawn-evidence-rebuild` | [Withdrawn evidence after a rebuild](0196-evidence-model-withdrawn-evidence-rebuild.md) |
 | 0197 | `withdrawn-content-recapture` | [Withdrawn content that is captured again](0197-ingestion-engine-withdrawn-content-recapture.md) |
+| 0198 | `withdrawal-without-receipt` | [Withdrawal without a receipt](0198-ingestion-engine-withdrawal-without-receipt.md) |
 
-Next unused sequence is `0198`.
+Next unused sequence is `0199`.

@@ -24,6 +24,7 @@ from kn.interchange.inventree.imports.source import InstanceSource, admit
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.model import LedgerRows
+from tests.archive.withdrawals import withdraw
 from tests.interchange.inventree.import_support import SITE, SOURCE, enabled_config
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
 from tests.interchange.inventree.snapshot_edits import target_profile
@@ -323,10 +324,10 @@ def test_a_withdrawn_page_leaves_its_objects_out(
 ) -> None:
     archive, collected = _archived(tmp_path, source, instance, _request(source))
     capture = collected.items["company"]["1"].capture
-    archive.withdraw(capture.record_id, "owner-request", capture.fetched_at)
+    withdraw(archive, capture.record_id)
     again = read(archive, _key())
     assert "company" not in again.items and len(again.items["part"]) == 4
-    archive.withdraw(collected.manifest.record_id, "owner-request", capture.fetched_at)
+    withdraw(archive, collected.manifest.record_id)
     with pytest.raises(ArchiveError, match="capture_tombstoned"):
         read(archive, _key())
 
@@ -343,7 +344,7 @@ def test_a_response_withdrawn_after_the_read_is_noticed(
     archive, collected = _archived(tmp_path, source, instance, _request(source, bound=bound))
     assert not collected.withdrawn_since(archive)
     capture = next(item for item in collected.responses if item.key.startswith(f"{kind}."))
-    archive.withdraw(capture.record_id, "owner-request", capture.fetched_at)
+    withdraw(archive, capture.record_id)
     assert collected.withdrawn_since(archive)
     assert not read(archive, _key()).withdrawn_since(archive)
 

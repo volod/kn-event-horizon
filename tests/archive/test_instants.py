@@ -11,10 +11,11 @@ from kn.archive import Archive
 from kn.archive.ledger import FetchLedger
 from kn.archive.ledger_model import CaptureScope, LedgerRow
 from kn.archive.model import ArchiveError, Retention, decode_metadata, encode
-from kn.archive.sweep import RetentionPolicy
+from kn.archive.rules import RetentionPolicy
 from kn.cli import main
 from kn.engine.retention import read_policy
 from tests.archive.fixtures import AT, LIMITS, batch, capture, committed_path
+from tests.archive.withdrawals import enforce, withdraw
 from tests.instants import LIMITS as CALENDAR_LIMITS
 from tests.instants import OUTSIDE
 
@@ -72,7 +73,7 @@ def test_raw_options_accept_the_first_and_last_instants(archive: Archive, value:
     ledger = FetchLedger.configured()
     assert ledger.reindex(since).covered_captures == 1
     assert ledger.reindex(before).covered_captures == 1
-    withdrawn = archive.enforce_retention(at, WITHDRAW_ALL, withdrawn_at=at)
+    withdrawn = enforce(archive, at, WITHDRAW_ALL, withdrawn_at=at)
     assert len(withdrawn) == (1 if at == LAST else 0)
     assert all(stone.withdrawn_at == at for stone in archive.tombstones())
 
@@ -82,16 +83,13 @@ def test_the_archive_refuses_a_capture_or_withdrawal_outside_the_calendar(
     archive: Archive, tmp_path: Path, value: str
 ) -> None:
     at = datetime.fromisoformat(value)
-    record = next(archive.iter_metadata()).record_id
     before = _files(tmp_path)
     with pytest.raises(ArchiveError, match="capture_time"):
         archive.commit(batch("002"), [capture(fetched_at=at)], limits=LIMITS)
     with pytest.raises(ArchiveError, match="withdrawal_input"):
-        archive.withdraw(record, "fixture", at)
+        enforce(archive, at, WITHDRAW_ALL, withdrawn_at=AT)
     with pytest.raises(ArchiveError, match="withdrawal_input"):
-        archive.enforce_retention(at, WITHDRAW_ALL, withdrawn_at=AT)
-    with pytest.raises(ArchiveError, match="withdrawal_input"):
-        archive.enforce_retention(AT, WITHDRAW_ALL, withdrawn_at=at)
+        enforce(archive, AT, WITHDRAW_ALL, withdrawn_at=at)
     with pytest.raises(ValidationError, match="outside the calendar"):
         Retention(access="internal", deletion_scope="fixture", expires_at=at)
     assert _files(tmp_path) == before
@@ -129,7 +127,8 @@ def test_other_archive_documents_outside_the_calendar_are_refused(
         LedgerRow.model_validate_json(
             json.dumps({**row.model_dump(mode="json"), "fetched_at": value})
         )
-    (stone,) = archive.withdraw(metadata.record_id, "fixture", AT)
+    withdraw(archive, metadata.record_id)
+    (stone,) = archive.tombstones()
     (path,) = [
         item for item in archive.root.rglob("*.json") if b"withdrawn_at" in item.read_bytes()
     ]

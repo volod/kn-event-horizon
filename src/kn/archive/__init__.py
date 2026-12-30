@@ -1,7 +1,10 @@
-"""Capture, metadata lookup, replay, verification and withdrawal."""
+"""Capture, metadata lookup, replay and verification.
+
+Only the retention sweep withdraws captures (`kn.engine.retention`), because the claims that cite them
+keep their places.
+"""
 
 from collections.abc import Callable, Iterable, Iterator
-from datetime import datetime
 from functools import cache
 from io import BytesIO
 from pathlib import Path
@@ -37,9 +40,6 @@ from kn.archive.reader import (
     verify_directory,
     verify_remaining_objects,
 )
-from kn.archive.retention import withdraw, withdrawal_time
-from kn.archive.rules import record_rules
-from kn.archive.sweep import BeforeWithdrawal, RetentionPolicy, enforce
 from kn.archive.writer import commit
 
 _DEFAULT_REDACTION = Redaction()
@@ -148,29 +148,6 @@ class Archive:
             "status": "purge_required" if restored else "verified",
             **({"restored_purges": sorted(restored)} if restored else {}),
         }
-
-    def withdraw(
-        self, identifier: str, reason: str, withdrawn_at: datetime, *, purge: bool = False
-    ) -> tuple[Tombstone, ...]:
-        hint = self._index_hint(identifier)
-        batch = None if hint is None else hint.batch
-        return withdraw(self.root, identifier, reason, withdrawn_at, purge=purge, batch=batch)
-
-    def enforce_retention(
-        self,
-        at: datetime,
-        policy: RetentionPolicy | None,
-        *,
-        before_withdrawal: BeforeWithdrawal | None = None,
-        withdrawn_at: datetime | None = None,
-    ) -> list[str]:
-        """Withdraw what expired or what the policy ends. Without a policy its recorded rules stay."""
-        at, withdrawn_at = withdrawal_time(at), withdrawal_time(withdrawn_at or at)
-        catalog = self._catalog()
-        if policy is not None:
-            record_rules(self.root, policy)
-        policy = policy or RetentionPolicy()
-        return enforce(self.root, catalog, at, policy, before_withdrawal, withdrawn_at)
 
     def tombstones(self) -> tuple[Tombstone, ...]:
         return tuple(self._catalog().tombstones.values())

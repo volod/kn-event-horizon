@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ from kn.archive import Archive
 from kn.cli import main
 from kn.engine import retention, runner, snapshot
 from kn.evidence.store import evidence_tables
+from tests.archive.withdrawals import withdraw as withdraw_captures
 from tests.engine.conftest import ProfileFile
 from tests.engine.test_curated_run import _correct_citation
 from tests.engine.test_curated_run import profile as profile
@@ -148,7 +149,7 @@ def test_a_page_copy_withdrawn_before_the_load_refuses_the_whole_batch(
 
     def withdraw(archive: Archive) -> object:
         (copy,) = [item for item in archive.iter_metadata() if item.mime_type == "text/html"]
-        return archive.withdraw(copy.record_id, "owner-request", datetime.now(UTC))
+        return withdraw_captures(archive, copy.record_id)
 
     withdraw_before_load(monkeypatch, snapshot, withdraw)
     refused = invoke(profile, caplog, exit_code=1)

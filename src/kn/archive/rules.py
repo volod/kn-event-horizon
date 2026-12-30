@@ -1,4 +1,4 @@
-"""The rules of the last retention policy that bind later runs.
+"""The reviewed retention policy, and the rules of the last one that bind later runs.
 
 A sweep reads a reviewed policy file, and a run never sees that file. The sweep therefore records which
 sources have ended and which purge scopes may return. The record stays until a sweep gets
@@ -7,6 +7,7 @@ another policy file, so a sweep that only removes expired captures changes no ru
 
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field
 
@@ -29,10 +30,29 @@ from kn.archive.model import (
     decode,
     encode,
 )
-from kn.archive.sweep import RetentionPolicy
 
 RULES_NAME = "retention-rules.json"
 _STAGING = "_retention-rules"
+POLICY_ENDED = "source_retention_ended"
+_MAX_RETENTION_DAYS = 36_525
+
+
+class SourceRetention(Document):
+    retention_days: Annotated[int, Field(ge=0, le=_MAX_RETENTION_DAYS)] | None = None
+    withdraw: bool = False
+    reason: Segment = POLICY_ENDED
+
+    @property
+    def ended(self) -> bool:
+        """Whether the rule withdraws every capture, also one of now."""
+        return self.withdraw or self.retention_days == 0
+
+
+class RetentionPolicy(Document):
+    sources: dict[SourceID, SourceRetention] = Field(default_factory=dict)
+    purge_scopes: tuple[Segment, ...] = ()
+    # From when a capture may bring back what was purged under its deletion scope.
+    readmit: dict[Segment, Moment] = Field(default_factory=dict)
 
 
 class RetentionRules(Document):
