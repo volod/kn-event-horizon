@@ -2,14 +2,14 @@
 
 import json
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from kn.interchange.inventree.imports.batch import Collected
 from kn.interchange.inventree.imports.ledger import Changes
+from kn.interchange.sync.model import EXCHANGE
 
-EXCHANGE = "exchange"
 REPORT_NAME = "report.json"
 # Reasons an object is left out that need no action: the profile or the boundary decides.
 INFORMATIONAL = frozenset(
@@ -21,6 +21,13 @@ INFORMATIONAL = frozenset(
         "uploaded_file",
     }
 )
+
+
+# Reasons that end only with an edit of the object itself, which an update cursor shows.
+SETTLED_BY_EDIT = frozenset({"mpn_missing", "sku_missing", "time_unclear", "value_invalid"})
+
+# What waits for a person or another object: resource, key, field or nothing, and the reason.
+type Waiting = tuple[str, str, str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +55,8 @@ class ImportReport:
     echoes: Counter[str] = field(default_factory=Counter)
     skipped: list[Skipped] = field(default_factory=list)
     unread: list[Unread] = field(default_factory=list)
+    # The same for fields in the metadata, which each import reads only for some objects.
+    unread_metadata: list[Unread] = field(default_factory=list)
 
     def skip(self, resource: str, key: str, reason: str) -> None:
         self.skipped.append(Skipped(resource, key, reason))
@@ -60,6 +69,17 @@ class ImportReport:
         """The objects that an operator or a later run has to settle."""
         return [item for item in self.skipped if item.reason not in INFORMATIONAL]
 
+    @property
+    def incomplete(self) -> bool:
+        return bool(self.open or self.unread or self.unread_metadata)
+
+    @property
+    def waiting(self) -> frozenset[Waiting]:
+        """What a later import can load although the instance did not change."""
+        skipped = ((item.resource, item.key, "", item.reason) for item in self.open)
+        unread = ((item.resource, item.key, item.field, item.reason) for item in self.unread)
+        return frozenset((*skipped, *unread))
+
     def summary(self, changes: Changes) -> dict[str, object]:
         return {
             "bound": len(changes.bound),
@@ -70,12 +90,56 @@ class ImportReport:
             "echoes": sum(self.echoes.values()),
             "loaded": dict(sorted(self.loaded.items())),
             "skipped": dict(sorted(Counter(item.reason for item in self.skipped).items())),
-            "unread_fields": dict(sorted(Counter(item.reason for item in self.unread).items())),
+            "unread_fields": dict(
+                sorted(
+                    Counter(item.reason for item in (*self.unread, *self.unread_metadata)).items()
+                )
+            ),
+            # Named here: a repeated run writes no report, and the last one read other objects.
+            "unread_metadata": [
+                f"{item.resource}:{item.key} {item.field}" for item in self.unread_metadata
+            ],
         }
 
 
 def report_path(data_dir: Path, instance_id: str, run_id: str) -> Path:
     return data_dir / EXCHANGE / instance_id / run_id / REPORT_NAME
+
+
+@dataclass(frozen=True, slots=True)
+class Previous:
+    """What the report of the last loaded import says to the next one."""
+
+    # The objects that an operator or a later run has to settle.
+    open: int
+    waiting: frozenset[Waiting]
+    # The digests of the records that an update cursor lists only after a change.
+    records: Mapping[str, Mapping[str, str]]
+    # Second objects of one KN object. They stay open in the ledger until a person merges them.
+    duplicates: tuple[str, ...]
+
+    @property
+    def unsettled(self) -> frozenset[str]:
+        """Resources with an object that can load without an edit, so no cursor may pass it."""
+        return frozenset(item[0] for item in self.waiting if item[3] not in SETTLED_BY_EDIT)
+
+
+def read_previous(path: Path) -> Previous | None:
+    """None when the report is gone. The next import then loads again and writes one."""
+    try:
+        document = json.loads(path.read_text(encoding="ascii"))
+        report = ImportReport(
+            skipped=[Skipped(**item) for item in document["skipped_objects"]],
+            unread=[Unread(**item) for item in document["unread_values"]],
+        )
+        return Previous(
+            len(report.open),
+            report.waiting,
+            document["records"],
+            tuple(document["duplicates"]),
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def write_report(
@@ -84,6 +148,7 @@ def write_report(
     allowed: Iterable[str],
     report: ImportReport,
     changes: Changes,
+    records: Mapping[str, Mapping[str, str]],
 ) -> None:
     """The full report. Its presence also says that the import reached its end."""
     document = {
@@ -96,6 +161,7 @@ def write_report(
         "echoes_by_resource": dict(sorted(report.echoes.items())),
         "skipped_objects": [asdict(item) for item in report.skipped],
         "unread_values": [asdict(item) for item in report.unread],
+        "records": records,
         "unmapped_resources": sorted(set(allowed) - collected.items.keys()),
         "unmapped_fields": _unmapped(collected),
     }

@@ -196,6 +196,7 @@ owners agree with the profile. The profile itself must:
 | `parse` | `entry_point: kn.domains.microelectronics.inventree:parse`; `schema_fingerprint` is the `schema_digest` of a tracked adapter profile, which the check of `kn inventree profile` must pass |
 | `mapping` | `record_key: [pk]` and `fields: []`: the adapter profile maps the fields |
 | `cursor` | `snapshot_hash`, or `updated_since` with `field: updated` and `overlap_seconds` |
+| `access.adapter` | `timezone`: the IANA time zone of the InvenTree server (`INVENTREE_TIMEZONE`, `UTC` by default). InvenTree states its times in this zone and never names it. A missing or unknown zone is refused |
 | `access` | `offset` pagination with `limit`, no conditional requests, `redirect_policy: deny`, and at least one allowlisted resource that the adapter profile maps |
 | `rights`, `raw` | export policy `owner_private` (the default for `adapter_api`), WARC captures |
 | `quality.batch_stop` | without `quarantine_limit`: objects that wait for a person never stop a run |
@@ -214,12 +215,31 @@ and the pages hold that many different objects; otherwise the resource is listed
 three passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and
 parameters are listed newest first and the listing stops after the page that reaches the last
 `updated` time KN tracked for that resource, less the overlap. A resource that KN never read is
-listed in full.
+listed in full. So is one with an object that the last import left out and that can load without an
+edit, such as after a review: a cursor would never show it again.
+
+**Times.** InvenTree states a time to the minute without an offset. The import reads it in
+`access.adapter.timezone` and stores UTC. When a clock change repeats an hour, a time in that hour has
+two meanings. It is the earlier one when KN got the answer before the later one. Otherwise it is
+unclear: the field is reported as `time_unclear` and left out, the record has no event time, and an
+update cursor does not stop at it. A local time that the clock change skips is no time.
 
 For every listed company, manufacturer part, supplier part, internal part and attachment without an
 active binding, the run reads `GET /api/metadata/<model>/<pk>/`. For every active binding of a
 resource whose listing was complete and that lacks its object, it reads the object itself. Only a
-404 there marks the binding `counterpart_missing`. No other endpoint is requested: contacts,
+404 there marks the binding `counterpart_missing`.
+
+**Metadata of bound objects.** KN keeps some fields of a manufacturer part and of an attachment, such
+as `part.description_long`, in the metadata of the object, which no list returns. Each run reads the
+metadata of the next bound objects in a fixed order, at most one tenth of
+`request_budget.max_requests` and only while the budget has requests left, but always one. It
+continues after the last object of the run before and starts again after the last object. An owner's
+edit is therefore imported after at most `metadata_reads.runs` runs, which the JSON output states with
+the number of `objects` and those `read`. With 500 requests a run reads 50 objects, so 1000 bound
+objects take 20 runs. The position is `$DATA_DIR/exchange/<instance>/metadata-position.json`. It moves
+only when a run ends, and without the file the turn starts again.
+
+No other endpoint is requested: contacts,
 addresses, users, orders, builds, notes and stock are never asked for.
 
 Requests count against `request_budget.max_requests` and `rate_limit` in
@@ -229,7 +249,8 @@ failure ends the run with its ingestion error code and a `hint`, and loads nothi
 repeats the token is refused with `payload_invalid`.
 
 **Archive.** The responses go to batches `inventree-part-<attempt>-<nnnn>` of 256 captures, keyed
-`page.<resource>.<nnnn>`, `metadata.<resource>.<pk>` and `lookup.<resource>.<pk>`, with access
+`page.<resource>.<nnnn>`, `metadata.<resource>.<pk>` for an object without a binding,
+`turn.<resource>.<pk>` for the metadata of a bound one and `lookup.<resource>.<pk>`, with access
 `owner_private`. The last batch, `inventree-import`, holds one manifest with the instance profile,
 the adapter profile, the server facts and the names of the parts. Its commit is what makes the
 import exist; a run that fails earlier leaves only unreferenced parts. A load reads only this
@@ -284,6 +305,10 @@ ID gives `parameter.field_id` when its unit is admitted, and `unit_mismatch` oth
 availability without `availability_updated` is not a reading. A value that does not fit its field
 is reported as `value_invalid` and left out; the other fields of the object stay.
 
+The fields in the metadata of an object are one record, `<resource>:<pk>/metadata`, whose parent is
+the object. A field that KN wrote or the owner stated before, and that the metadata lacks now, is
+empty. `exchange.unread_metadata` names each field there that has no usable value.
+
 A value that reads back as KN's last write for that field, from the ledger writes recorded by the time
 of the import, is an echo and gives no claim. The last write of an apply that stopped may be in place
 or not, so the value of the write before it is an echo too. A value that the owner set back to KN's value
@@ -295,25 +320,30 @@ bindings are objects, so `series` is empty. Price breaks, parameters and templat
 here. A binding that comes back gets the next binding version and resolves the open conflicts of
 its key. The batch is refused whole when the ledger would not replay with it.
 
-**Outcome.** `success` loads everything; `partial` leaves objects or fields out that need
-attention; `not_modified` is an import whose records KN reads, metadata, missing objects and KN
-writes are the same as those of the last successful one. The checkpoint is `snapshot_hash` over
-that content. JSON output adds `exchange` (bindings, echoes, loaded and skipped counts, missing and
-duplicate keys) and `report`, the path of `$DATA_DIR/exchange/<instance>/<run-id>/report.json`. The
-report lists every skipped object and unread value by key and reason, the listing counts, which
-listings were complete, the allowlisted resources that are not mapped, and every native field that
-KN does not read with its reason. An empty listing still names the adapter profile's unmapped
-fields, so the report stays complete when the instance holds no objects. Its presence also tells a
-replay that the import reached its end.
+**Outcome.** `success` loads everything; `partial` leaves objects or fields out that need attention;
+`not_modified` is an import that says nothing new after a successful one. An import says nothing new
+when the records that KN reads, missing objects and KN writes are the same as those of the last
+loaded one, and when a trial without a write gives the content that each record had and the same
+objects that wait for the same reasons. After a `partial` import such a run is `partial` again,
+loads nothing, adds nothing to the journals, and returns the report of that import. A decided review
+changes the trial, so the next run loads the object. With an update cursor, the records that the
+listing leaves out count as unchanged; the report keeps their digests. The checkpoint is
+`snapshot_hash` over the listed content. JSON output adds `exchange` (bindings, echoes, loaded and
+skipped counts, missing and duplicate keys) and `report`, the path of
+`$DATA_DIR/exchange/<instance>/<run-id>/report.json`. The report lists every skipped object and
+unread value by key and reason, the listing counts, which listings were complete, the allowlisted
+resources that are not mapped, and every native field that KN does not read with its reason. An
+empty listing still names the adapter profile's unmapped fields, so the report stays complete when
+the instance holds no objects. Its presence also tells a replay that the import reached its end.
 
 **Replay and rebuild.** A rebuild replays each `inventree-import` manifest in capture order with the
 profiles it holds. A replay of an import that ended loads exactly the records it loaded, asks the
-recorded questions again, and appends nothing to the identity journal or the ledger. An import with an
-unchanged snapshot that ran only because a binding waited is repeated too, because the journal names
-its captures. A withdrawn
-page leaves only its own objects out; the others resolve their references through the recorded
-links. An import whose load was interrupted keeps its attempt open, and the next run completes it
-from the archive.
+recorded questions again, and appends nothing to the identity journal or the ledger. An import that
+was not loaded is not loaded by a rebuild either, also while a binding waits for one. An import with
+an unchanged snapshot that ran only because a binding waited is repeated too, because the journal
+names its captures. A withdrawn page leaves only its own objects out; the others resolve their
+references through the recorded links. An import whose load was interrupted keeps its attempt open,
+and the next run completes it from the archive.
 
 **Categories and tags.** After the claims load, the import writes the instance's part categories
 as concepts of a `native`, `unverified` scheme, with their parents, and the instance's tags as
@@ -345,11 +375,12 @@ again. Replaying an already applied archive run stays `skipped`.
 The fingerprint includes the semantic fields and the reviewed crosswalks of that instance.
 
 The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `acquire.py` and
-`pages.py` (reading), `batch.py` (archive), `identify.py`, `objects.py` and `matched.py` (identity),
-`statements.py`, `claims.py`, `wire.py` and `echo.py` (claims), `native.py`, `classify.py`,
-`classify_rows.py` and `semantic_store.py` (categories, tags and reviewed classification),
-`ledger.py`, `fingerprint.py`, `report.py`, `load.py`, `apply.py` and `runner.py`.
-`kn.interchange.inventree.crosswalks` reads the reviewed file. `kn.engine.runner` sends
+`pages.py` (reading), `rotation.py` (the turns of the metadata), `times.py` (time zone), `batch.py`
+(archive), `identify.py`, `objects.py` and `matched.py` (identity), `statements.py`, `claims.py`,
+`carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an import says anything
+new), `native.py`, `classify.py`, `classify_rows.py` and `semantic_store.py` (categories, tags and
+reviewed classification), `ledger.py`, `fingerprint.py`, `report.py`, `load.py`, `apply.py` and
+`runner.py`. `kn.interchange.inventree.crosswalks` reads the reviewed file. `kn.engine.runner` sends
 `adapter_api` profiles there, and `kn.engine.replay` restores `inventree-import` batches.
 
 ```bash
@@ -359,7 +390,7 @@ uv run pytest tests/interchange/inventree/test_import_reading.py \
   tests/interchange/inventree/test_native.py tests/interchange/inventree/test_crosswalks.py
 kn_db_test_env && uv run pytest tests/integration/test_inventree_import.py \
   tests/integration/test_inventree_matching.py tests/integration/test_inventree_run.py \
-  tests/integration/test_inventree_categories.py
+  tests/integration/test_inventree_categories.py tests/integration/test_inventree_corrections.py
 make test-inventree
 ```
 
@@ -748,23 +779,22 @@ Each entry names the open task that owns it.
   The planned task `inventree-company-roles` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A
-  list does not return metadata, and one request for each object would exceed the request budget.
-  The planned task `inventree-read-corrections` owns this.
-- InvenTree states `updated` to the minute in its server time zone, and the import reads it as UTC,
-  the InvenTree default. An instance in another zone gets wrong event times. A change in the hour
-  that a clock change repeats can be missed, unless `overlap_seconds` covers that hour. The planned
-  task `inventree-read-corrections` owns this.
-- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
-  after a scored name match, because the match profiles are uncalibrated. Until then each run is
-  `partial` and loads everything again, which adds sightings and match records to the identity
-  journal. The planned task `inventree-read-corrections` owns this.
+- The loss report says that the metadata of a parameter holds its qualifier, conditions, limits and
+  five more fields. The write export never sends them and does not list them as left out, so a limit
+  reaches InvenTree as a plain value. The planned task `inventree-parameter-details` owns this.
 
 ## Boundaries
 
 KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
 environment.
 
+- An owner's edit in the metadata of a bound object is imported within the number of runs that
+  `metadata_reads.runs` states, not at once. One request for each object would exceed the budget.
+- A time in the hour that a clock change repeats is reported as `time_unclear` and not stored, unless
+  the answer came before the second hour. InvenTree states no offset, so nothing tells the two apart.
+- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
+  after a scored name match, because the match profiles are uncalibrated. Until then each run is
+  `partial` and names the reason. A run without a change adds nothing.
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only

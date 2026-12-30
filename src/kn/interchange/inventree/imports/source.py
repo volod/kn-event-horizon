@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Never
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from kn.engine.checkpoints import DEFAULT_SCOPE, LIVE_NAMESPACE, StreamKey
 from kn.engine.http.policy import HttpPolicy
@@ -54,6 +55,8 @@ class InstanceSource:
     quality: QualityRules
     # How far before the last seen change an update cursor reads again. None lists everything.
     overlap: timedelta | None
+    # The time zone of the server. Its times state none.
+    zone: ZoneInfo
 
     @property
     def request_budget(self) -> int:
@@ -102,6 +105,7 @@ def admit(config: dict[str, Any], adapter: InventreeProfile) -> InstanceSource:
         owners=_owners(instance_id, adapter, exchange["field_ownership"]),
         quality=QualityRules.from_config(config["quality"], ()),
         overlap=_overlap(config["cursor"]),
+        zone=_zone(access["adapter"]),
     )
 
 
@@ -152,6 +156,15 @@ def _overlap(cursor: dict[str, Any]) -> timedelta | None:
     if cursor["strategy"] != INCREMENTAL or cursor["field"] != UPDATED:
         _refuse(("cursor",), f"use {FULL_LISTING}, or {INCREMENTAL} with the field {UPDATED}")
     return timedelta(seconds=cursor["overlap_seconds"])
+
+
+def _zone(adapter: dict[str, Any]) -> ZoneInfo:
+    try:
+        return ZoneInfo(adapter["timezone"])
+    except (KeyError, OSError, ValueError, ZoneInfoNotFoundError):
+        _refuse(
+            ("access", "adapter", "timezone"), "name the IANA time zone of the InvenTree server"
+        )
 
 
 def _refuse(location: tuple[str | int, ...], hint: str) -> Never:

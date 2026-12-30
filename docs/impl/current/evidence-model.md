@@ -540,7 +540,8 @@ An accepted identity choice registers the source link, authoritative keys and no
 attributes using the original journaled observation and profile. Changed discriminating attributes
 on an existing source link open `identity_drift` review; they do not silently replace identity data.
 An accepted choice also gives the object the class of the record. A choice of an object with a
-[disjoint class](object-identity.md#entity-classes) is refused.
+[disjoint class](object-identity.md#entity-classes) is refused, and so is a decision that was performed
+before the observation that it decides: its attributes would count as the older ones.
 Authority already held by another object must be resolved before accepting a conflicting choice.
 Decisions are fsynced before identity effects and SQL projections, and retries recover interrupted
 batches. An unapplied choice for a source record with a newer match observation is stale and

@@ -15,6 +15,8 @@ ACTION_NONE = "none"
 ACTION_UPDATE = "update"
 ACTION_CLAIM = "claim"
 ACTION_REVIEW = "review"
+# The directory under DATA_DIR that holds one directory for each counterpart.
+EXCHANGE = "exchange"
 JOURNAL_NAME = "ledger-v1.jsonl"
 
 

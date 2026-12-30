@@ -92,14 +92,22 @@ class RequestUsage:
                 .values(retry_until=_after(_now(self.connection), seconds))
             )
 
+    def remaining(self) -> int:
+        """The requests that the budget of this run still allows, over all of its attempts."""
+        with self.connection.begin():
+            return self._remaining()
+
     def _check_budget(self) -> None:
+        if self._remaining() <= 0:
+            raise RunFailure("budget_exhausted", "blocked")
+
+    def _remaining(self) -> int:
         table = state_table(ATTEMPTS)
         key = {**self.attempt.stream.columns(), "run_id": self.attempt.run_id}
         prior = self.connection.scalar(
             sa.select(sa.func.sum(table.c.requests_used)).filter_by(**key)
         )
-        if (prior or 0) >= self.attempt.request_budget:
-            raise RunFailure("budget_exhausted", "blocked")
+        return self.attempt.request_budget - int(prior or 0)
 
     def _available_at(self, now: datetime) -> datetime:
         table = state_table(HTTP_REQUESTS)

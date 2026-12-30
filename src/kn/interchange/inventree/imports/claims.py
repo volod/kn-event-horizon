@@ -14,10 +14,10 @@ from kn.engine.mapping.units import unit
 from kn.identity.model import SourceKey
 from kn.interchange.field_values import typed_value
 from kn.interchange.inventree.imports.batch import Collected, Item
+from kn.interchange.inventree.imports.carried import carried
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
-from kn.interchange.inventree.imports.pages import updated_at
 from kn.interchange.inventree.imports.scope import (
     MANUFACTURER_PART,
     PARAMETER,
@@ -26,7 +26,14 @@ from kn.interchange.inventree.imports.scope import (
     TEMPLATE,
 )
 from kn.interchange.inventree.imports.source import UPDATED
-from kn.interchange.inventree.imports.statements import Reading, Stated, StatementBuilder
+from kn.interchange.inventree.imports.statements import (
+    TIME,
+    VALUE,
+    Reading,
+    Stated,
+    StatementBuilder,
+)
+from kn.interchange.inventree.imports.times import UnclearTime
 from kn.interchange.inventree.imports.wire import wire_value
 from kn.interchange.inventree.mapping import Derived, FieldMapping, ResourceMapping
 from kn.supply.dictionary import Dictionary
@@ -58,6 +65,8 @@ class ClaimBuilder:
         yield from self._derived()
         yield from self._prices()
         yield from self._parameters()
+        for subject, item, reading, record in carried(self.collected, self.matcher, self.builder):
+            yield self._record(subject, item, reading, record)
 
     def _objects(self) -> Iterator[MappedRecord]:
         for (resource, key), found in self.matched.objects.items():
@@ -98,7 +107,8 @@ class ClaimBuilder:
                     record = source_key(self._source, SUPPLIER_PART, key, "/stock")
                     reading = self.builder.read(item, derived.fields, record)
                     self._constants(reading, derived.constants, item)
-                    event = updated_at(item.native.get("availability_updated"))
+                    # An unclear time is reported with the field that states it.
+                    event = self.builder.clock(item).time(item.native.get("availability_updated"))
                     yield from self._fragment(
                         offer, item, reading, record, STOCK, STOCK_CONDITIONS, None, event
                     )
@@ -111,7 +121,7 @@ class ClaimBuilder:
             self._constants(reading, mapping.constants, item)
             # The conditions tell the breaks of an offer apart, also when KN wrote them.
             conditions = [entry for entry in mapping.fields if entry.field_id in PRICE_CONDITIONS]
-            event = updated_at(item.native.get(UPDATED))
+            event = self.builder.clock(item).time(item.native.get(UPDATED))
             for found in self._fragment(
                 subject, item, reading, record, PRICE, PRICE_CONDITIONS, conditions, event
             ):
@@ -134,7 +144,8 @@ class ClaimBuilder:
         for mapping in mappings or ():
             if mapping.field_id in reading.echoed:
                 spec = self.builder.contract.fields_by_id[mapping.field_id]
-                found[mapping.field_id] = wire_value(item.native[mapping.native], spec)
+                clock = self.builder.clock(item)
+                found[mapping.field_id] = wire_value(item.native[mapping.native], spec, clock)
         if value in reading.echoed:
             return
         if value not in found or any(found.get(name) is None for name in names):
@@ -161,15 +172,25 @@ class ClaimBuilder:
             if reading is None:
                 continue
             self.builder.report.loaded[PARAMETER] += 1
-            event = updated_at(item.native.get(UPDATED))
-            yield self._record(subject, item, reading, record, conditions, event)
+            yield self._record(subject, item, reading, record, conditions, self._changed(item))
+
+    def _changed(self, item: Item) -> datetime | None:
+        """When a parameter changed. Only its event time shows this, so it is reported here."""
+        stated = item.native.get(UPDATED)
+        try:
+            return None if not stated else self.builder.clock(item).exact(stated)
+        except ValueError as error:
+            reason = TIME if isinstance(error, UnclearTime) else VALUE
+            self.builder.report.ignore(item.resource, item.key, UPDATED, reason)
+            return None
 
     def _carried_field(self, item: Item, field_id: str, template: Item) -> Reading | None:
         """A field of the object itself that InvenTree can only hold as a parameter."""
         spec = self.builder.contract.fields_by_id[field_id]
         data, units = item.native.get("data"), template.native.get("units")
         try:
-            wire = wire_value(data, spec, units if isinstance(units, str) else None)
+            clock = self.builder.clock(item)
+            wire = wire_value(data, spec, clock, units if isinstance(units, str) else None)
             if wire is not None:
                 typed_value(wire, spec)
         except (ValueError, ArithmeticError):
@@ -234,7 +255,7 @@ class ClaimBuilder:
             reading,
             parent=parent,
             conditions=conditions,
-            updated=updated_at(item.native.get(UPDATED)),
+            updated=self.builder.clock(item).time(item.native.get(UPDATED)),
             event=event,
         )
         locator = item.pointer or "/"

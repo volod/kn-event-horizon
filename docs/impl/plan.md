@@ -38,38 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-read-corrections
-
-Three cases let the InvenTree read import miss an owner's edit, store a wrong time or repeat work
-without end.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-55, L-61
-  and L-66
-- Dependencies: Observed:
-  - A field that KN keeps in the metadata of an object, such as `part.description_long`, is not in a
-    list answer. An owner edit is seen only when KN's own value changes.
-  - `updated_at` in `imports/pages.py` reads the time of the server as UTC. An instance in another zone
-    gets wrong event times, and an hour that a clock change repeats can hide a change.
-  - While one object waits for review, each run ends `partial`, loads every record again and adds
-    sightings and match records to the identity journal.
-- User-visible outcome: The import sees every owner edit within a stated time, stores right times,
-  and a repeated run without a change adds nothing.
-- Scope boundary: The read import. The request budget stays, and list reads stay the main path. An audit
-  cursor belongs to `inventree-change-feed`.
-- Data and artifact paths: `src/kn/interchange/inventree/imports/`,
-  `src/kn/sources/config/crawler.schema.json`, `tests/interchange/inventree/`,
-  `tests/integration/test_inventree_import.py`.
-- Execution path: Add the three failing cases with the scripted instance. Read metadata of bound
-  objects in a rotation within the budget, take the time zone from the reviewed profile and refuse a
-  profile without one, and compare a partial run with the last loaded content.
-- Acceptance gates: An edited metadata field is imported after at most the stated number of runs. An
-  instance in `Europe/Kyiv` gives right UTC times, and a change in the repeated hour is read. A second
-  partial run without a change appends no event, and a decided review still loads. A rebuild gives the
-  same data. `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### withdrawn-evidence-rebuild
 
 The live database and a rebuilt one disagree after a withdrawal, so a value can appear or disappear
@@ -263,14 +231,43 @@ A company without the right role flag in InvenTree stops an apply, and the plan 
   `make ci` and `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### inventree-parameter-details
+
+A limit such as "at most 5 V" reaches InvenTree as the plain value 5 V, and no report says so.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0195](records/0195-inventree-exchange-inventree-read-corrections.md), D-6
+- Dependencies: Observed:
+  - The [design](../design/integrations/inventree.md) puts the qualifier, conditions and limits of a
+    parameter into its metadata. The adapter profile `api-570.yaml` lists nine `parameter.*` fields
+    there, and `kn inventree profile` reports them as `metadata` and written.
+  - `_observation_fields` in `export/choose.py` sends only the native fields of an observation, and the
+    plan does not list the others as left out. The import does not read the metadata of a parameter
+    either.
+- User-visible outcome: InvenTree holds each parameter detail that the loss report names, or the plan
+  and the loss report both name it as lost.
+- Scope boundary: The nine `parameter.*` metadata fields. No other resource, and no new interchange
+  field. A detail that only KN derives, such as `parameter.conversion_rule`, may become a stated loss.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`,
+  `src/kn/interchange/inventree/imports/carried.py`, `interchange/inventree/profiles/api-570.yaml`,
+  `tests/interchange/inventree/`.
+- Execution path: Add the failing case: an observation with a limit qualifier and conditions in the
+  scripted write site. Write each detail that a reader needs to the metadata of the parameter, read it
+  back in the turns of the import, and move the others to `losses` with a reason. Correct the counts.
+- Acceptance gates: A limit, a condition set and a range survive an export and an import, and KN's own
+  values are echoes. No field is reported as written that an apply does not send. A second plan writes
+  nothing. `make ci` and `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
-  `unchanged-page-replay`, `identity-attribute-suppression`, `inventree-company-roles`
+- Requires: `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`, `unchanged-page-replay`,
+  `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

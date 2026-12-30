@@ -39,6 +39,9 @@ access:
   adapter:
     name: inventree
     review_reference: provide-inventree-instance-access-0101
+    # The IANA time zone of the server (INVENTREE_TIMEZONE, UTC by default). InvenTree states its
+    # times in this zone and does not name it, so a wrong one shifts every time that KN stores.
+    timezone: UTC
     # Stock is not allowed. Contacts, addresses, users, orders, builds and notes are never read.
     resources:
       - company

@@ -4,7 +4,7 @@ A run captures the schema, lets the drift policy decide, reads, archives, and lo
 reads only the archive, so a replay and a rebuild take the same path without a network.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,7 @@ from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
+from kn.engine.snapshot_state import checkpoint_batch
 from kn.identity.journal import Journal
 from kn.interchange.inventree.access import AccessError
 from kn.interchange.inventree.capture import capture, code_sha256
@@ -31,6 +32,8 @@ from kn.interchange.inventree.imports.batch import (
     read,
 )
 from kn.interchange.inventree.imports.fingerprint import last_changes
+from kn.interchange.inventree.imports.report import read_previous, report_path
+from kn.interchange.inventree.imports.rotation import Rotation, keep_position, last_read, share
 from kn.interchange.inventree.imports.source import (
     InstanceSource,
     admit,
@@ -49,6 +52,9 @@ from kn.quality.project_root import discover_project_root
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config.schema import CrawlerConfigError, validate_schema
 from kn.sources.config.semantics import validate_semantics
+
+# The import was read to its end, whether or not it had to be loaded.
+_ENDED = frozenset({"success", "partial", "not_modified"})
 
 
 def instance_operation(
@@ -73,6 +79,7 @@ def instance_operation(
             code = code_sha256()
             attempt = register(connection, source, code, archive_run_id)
             checkpoint = latest_checkpoint(connection, stream)
+            unsettled = _unsettled(connection, data_dir, source, attempt, checkpoint)
         key = BatchKey(
             domain=stream.source_id.partition(":")[0],
             source_id=stream.source_id,
@@ -83,7 +90,8 @@ def instance_operation(
         try:
             if instance is not None and not committed(archive, key):
                 usage = RequestUsage(connection, attempt, source.http, metrics)
-                _fetch(root, data_dir, archive, key, attempt, source, instance, usage, code)
+                since = _since(data_dir, source, unsettled)
+                _fetch(root, data_dir, archive, key, attempt, source, instance, usage, since, code)
             collected = read(archive, key)
             expected = (source.config_digest, code)
             found = (collected.manifest.config_sha256, collected.manifest.code_sha256)
@@ -96,7 +104,12 @@ def instance_operation(
             failure = InstanceError("integrity_lost", "the raw archive refused the import")
             return _failed(connection, attempt, metrics, checkpoint, failure)
         run = ImportRun(connection, root, data_dir, archive, source, attempt, checkpoint, metrics)
-        return run.load(collected, deployed_contracts())
+        result = run.load(collected, deployed_contracts())
+        if archive_run_id is not None:
+            return result
+        if collected.turned and result["status"] in _ENDED:
+            keep_position(data_dir, source.instance_id, collected.turned[-1])
+        return {**result, "metadata_reads": collected.metadata_reads}
 
 
 def replay_instance(
@@ -159,6 +172,7 @@ def _fetch(
     source: InstanceSource,
     instance: Instance,
     usage: RequestUsage,
+    since: dict[str, datetime],
     code: str,
 ) -> None:
     """Capture the schema, read what the drift policy allows, and archive it."""
@@ -175,7 +189,13 @@ def _fetch(
         resources=source.resources,
         page_size=source.page_size,
         bound=ledger.view(data_dir, source.instance_id).bound_keys(),
-        since=_since(data_dir, source, source.overlap),
+        since=since,
+        zone=source.zone,
+        rotation=Rotation(
+            after=last_read(data_dir, source.instance_id),
+            limit=share(source.request_budget),
+            remaining=usage.remaining,
+        ),
     )
     with InstanceConnection(instance, usage) as connection:
         acquired = acquire(connection, request)
@@ -190,12 +210,31 @@ def _fetch(
 
 
 def _since(
-    data_dir: Path, source: InstanceSource, overlap: timedelta | None
+    data_dir: Path, source: InstanceSource, unsettled: frozenset[str]
 ) -> dict[str, datetime]:
-    if overlap is None:
+    """Where the update cursors start. A resource with an object that waits is listed in full,
+    because the object can load without a change that a cursor would show."""
+    if source.overlap is None:
         return {}
     state = Journal(data_dir).state()
-    return last_changes(state, source.stream.source_id, source.adapter.resources, overlap)
+    found = last_changes(state, source.stream.source_id, source.adapter.resources, source.overlap)
+    return {resource: at for resource, at in found.items() if resource not in unsettled}
+
+
+def _unsettled(
+    connection: Connection,
+    data_dir: Path,
+    source: InstanceSource,
+    attempt: Attempt,
+    checkpoint: RowMapping | None,
+) -> frozenset[str]:
+    if checkpoint is None:
+        return frozenset()
+    run_id = checkpoint_batch(connection, attempt, checkpoint)["archive_run_id"]
+    previous = read_previous(report_path(data_dir, source.instance_id, run_id))
+    # Without its report nobody knows what the last import left out.
+    everything = frozenset(item.resource for item in source.adapter.resources)
+    return everything if previous is None else previous.unsettled
 
 
 def _failed(

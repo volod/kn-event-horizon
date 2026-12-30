@@ -13,10 +13,9 @@ import pytest
 from kn.instants import TIMESTAMP_PATTERN
 from kn.interchange import InterchangeError, load, validate
 from kn.interchange.export.package import verify_bytes
-from kn.interchange.inventree.imports.pages import updated_at
 from kn.interchange.ledger.validate import problems
 from kn.interchange.values import instant_problems, validity_problems
-from tests.instants import LIMITS, OUTSIDE
+from tests.instants import LIMITS, OUTSIDE, UTC_CLOCK
 from tests.interchange.builders import FETCHED, examples
 from tests.interchange.ledger_fixture import representative
 from tests.interchange.sealing import seal_package
@@ -103,4 +102,4 @@ def test_an_exchange_ledger_row_outside_the_calendar_is_a_problem(value: str) ->
 
 @pytest.mark.parametrize("value", OUTSIDE)
 def test_an_inventree_time_outside_the_calendar_is_unreadable(value: str) -> None:
-    assert updated_at(value) is None
+    assert UTC_CLOCK.time(value) is None

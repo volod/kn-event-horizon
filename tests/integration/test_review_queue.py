@@ -224,6 +224,12 @@ def test_accepted_identity_match_records_link_keys_attributes_and_replays(
         for item in items(connection, resolver, identity).values()
         if item.details.get("match_id") == pending.match_id
     )
+    undecided = identity.read()
+    # Its attributes would count as older than those of the import, and the match would come back.
+    early = request(item, first.kn_id, at=incoming.observed_at - timedelta(seconds=1))
+    with pytest.raises(ValueError, match="cannot be older than the observation"):
+        submit(connection, tmp_path, "fixture", resolver, early, lambda: ACTOR, lambda: T0)
+    assert (identity.read(), Journal(tmp_path, "fixture").read()) == (undecided, ())
     review = request(item, first.kn_id)
     accepted = submit(
         connection,

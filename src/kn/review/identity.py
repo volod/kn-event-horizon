@@ -36,6 +36,9 @@ def effects(locked: LockedJournal, decision: Decision) -> tuple[Event, ...]:
     state = replay(locked.state.events[: prior.sequence - 1]) if prior else locked.state
     if state.record_matches[record_key(incoming.record)] != match_id:
         raise TargetUnavailable("stale", "stale identity choice; review the latest observation")
+    if decision.performed_at < incoming.observed_at:
+        # Its readings would count as older than those that it decides, so it would settle nothing.
+        raise ValueError("an identity decision cannot be older than the observation it decides")
     planned = _events(state, _payloads(state, profile, incoming, choice.selected), decision)
     if prior:
         prefix = tuple(locked.state.events[prior.sequence - 1 : prior.sequence - 1 + len(planned)])

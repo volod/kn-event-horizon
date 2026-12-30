@@ -5,10 +5,10 @@ from dataclasses import dataclass, field
 from kn.archive.model import Metadata
 from kn.identity.model import SourceKey
 from kn.identity.state import State
-from kn.interchange.inventree.imports.acquire import ObjectKey
 from kn.interchange.inventree.imports.batch import Item
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.ledger import Bound
+from kn.interchange.inventree.imports.pages import ObjectKey
 
 
 @dataclass(slots=True)

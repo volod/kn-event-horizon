@@ -93,7 +93,7 @@ def test_a_second_run_claims_only_what_changed(
     instance_site.objects["supplier_price_break"].reverse()
     second = run(instance_profile, caplog)
     assert (second["status"], second["claim_count"]) == ("not_modified", 0)
-    assert len(instance_site.requests) == requests + 12, "bound objects need no metadata read"
+    assert len(instance_site.requests) == requests + 12 + 7, "each bound one that can keep fields"
     instance_site.one("manufacturer_part", 2)["description"] = "Alpha 100n capacitor, X7R"
     third = run(instance_profile, caplog)
     assert (third["status"], third["claim_count"]) == ("success", 1)

@@ -9,9 +9,12 @@ error can never mark a binding as missing.
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
-from kn.interchange.inventree.imports.pages import Native, item_key, parse, updated_at
+from kn.interchange.inventree.imports.pages import Native, ObjectKey, item_key, parse
+from kn.interchange.inventree.imports.rotation import Rotation, Turn
 from kn.interchange.inventree.imports.scope import Listed, in_scope
+from kn.interchange.inventree.imports.times import Clock
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profile_checks import ORDERING
 from kn.interchange.inventree.profiles import InventreeProfile
@@ -20,8 +23,6 @@ from kn.interchange.inventree.session import Connection, InstanceError, Reply
 METADATA_PATH = "/api/metadata/{model}/{key}/"
 # A list that keeps changing while it is read ends the run.
 LIST_ATTEMPTS = 3
-
-type ObjectKey = tuple[str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +43,9 @@ class Acquired:
     # listing lacks.
     metadata: dict[ObjectKey, Reply] = field(default_factory=dict)
     lookups: dict[ObjectKey, Reply] = field(default_factory=dict)
+    # The metadata of the bound objects whose turn it was.
+    turned: dict[ObjectKey, Reply] = field(default_factory=dict)
+    turn: Turn = field(default_factory=lambda: Turn(0, 0))
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +59,9 @@ class Request:
     bound: Mapping[str, frozenset[str]]
     # Where each update cursor starts. A resource without an entry is listed in full.
     since: Mapping[str, datetime]
+    # The time zone of the server, which its times do not state.
+    zone: ZoneInfo
+    rotation: Rotation
 
 
 def acquire(connection: Connection, request: Request) -> Acquired:
@@ -62,20 +69,40 @@ def acquire(connection: Connection, request: Request) -> Acquired:
     result = Acquired()
     for mapping in read_resources(request.adapter, request.resources):
         since = request.since.get(mapping.resource)
-        result.listings.append(_list(connection, mapping, request.page_size, since))
+        result.listings.append(_list(connection, mapping, request, since))
     listed = {listing.resource: listing.items for listing in result.listings}
     for listing in result.listings:
         mapping = _mapping(request.adapter, listing.resource)
         bound = request.bound.get(listing.resource, frozenset())
         for key in _unbound(mapping, listing, bound, listed):
-            path = METADATA_PATH.format(model=mapping.model, key=key)
-            result.metadata[listing.resource, key] = connection.get(path, absent=True)
+            result.metadata[listing.resource, key] = _metadata(connection, mapping, key)
         for key in _sorted(bound - listing.items.keys()) if listing.complete else ():
             path = f"{mapping.endpoint}{key}/"
             params = dict(mapping.query) or None
             reply = connection.get(path, params, absent=True)
             result.lookups[listing.resource, key] = reply
+    _turn(connection, request, result)
     return result
+
+
+def _turn(connection: Connection, request: Request, result: Acquired) -> None:
+    """The metadata of the next bound objects that can hold a field there."""
+    bound = [
+        (listing.resource, key)
+        for listing in result.listings
+        if keeps_fields(_mapping(request.adapter, listing.resource))
+        for key in request.bound.get(listing.resource, frozenset())
+        # A complete listing lacks it, so the lookup above says whether the object is gone.
+        if key in listing.items or not listing.complete
+    ]
+    for resource, key in request.rotation.due(request.adapter, bound):
+        mapping = _mapping(request.adapter, resource)
+        result.turned[resource, key] = _metadata(connection, mapping, key)
+    result.turn = Turn(len(bound), len(result.turned))
+
+
+def _metadata(connection: Connection, mapping: ResourceMapping, key: str) -> Reply:
+    return connection.get(METADATA_PATH.format(model=mapping.model, key=key), absent=True)
 
 
 def _unbound(
@@ -106,6 +133,11 @@ def is_bindable(mapping: ResourceMapping) -> bool:
     )
 
 
+def keeps_fields(mapping: ResourceMapping) -> bool:
+    """KN writes fields into the metadata of objects, not into that of an observation."""
+    return bool(mapping.metadata) and is_bindable(mapping)
+
+
 def _mapping(adapter: InventreeProfile, resource: str) -> ResourceMapping:
     found = adapter.resource(resource)
     assert found is not None
@@ -117,17 +149,17 @@ def _sorted(keys: Iterable[str]) -> list[str]:
 
 
 def _list(
-    connection: Connection, mapping: ResourceMapping, size: int, since: datetime | None
+    connection: Connection, mapping: ResourceMapping, request: Request, since: datetime | None
 ) -> Listing:
     for _ in range(LIST_ATTEMPTS):
-        listing = _pages(connection, mapping, size, since)
+        listing = _pages(connection, mapping, request, since)
         if listing is not None:
             return listing
     raise InstanceError("integrity_lost", f"the {mapping.resource} list changed while it was read")
 
 
 def _pages(
-    connection: Connection, mapping: ResourceMapping, size: int, since: datetime | None
+    connection: Connection, mapping: ResourceMapping, request: Request, since: datetime | None
 ) -> Listing | None:
     """One pass over the pages, or None when they do not fit together."""
     cursor = None if since is None else mapping.cursor.field
@@ -136,7 +168,7 @@ def _pages(
     read, counts = 0, set[int]()
     ended = stopped = False
     while not ended and not stopped:
-        query: dict[str, str | int] = {"limit": size, "offset": read, **mapping.query}
+        query: dict[str, str | int] = {"limit": request.page_size, "offset": read, **mapping.query}
         if cursor is not None:
             query[ORDERING] = f"-{cursor}"
         reply = connection.get(mapping.endpoint, query)
@@ -149,16 +181,19 @@ def _pages(
             # reading comes first.
             items.setdefault(item_key(item), item)
         ended = page.last or not page.items
-        stopped = not ended and _older(page.items[-1], cursor, since)
+        stopped = not ended and _older(
+            page.items[-1], cursor, since, Clock(request.zone, reply.fetched_at)
+        )
     whole = ended and counts == {read} and len(items) == read
     if not whole and cursor is None:
         return None
     return Listing(mapping.resource, tuple(replies), items, whole, since)
 
 
-def _older(item: Native, cursor: str | None, since: datetime | None) -> bool:
-    """Newest first: after this item no later change follows. A missing time sorts first."""
+def _older(item: Native, cursor: str | None, since: datetime | None, clock: Clock) -> bool:
+    """Newest first: after this item no later change follows. A missing time sorts first, and an
+    unclear one can be later than it looks, so neither ends the listing."""
     if cursor is None or since is None:
         return False
-    stated = updated_at(item.get(cursor))
+    stated = clock.time(item.get(cursor))
     return stated is not None and stated < since

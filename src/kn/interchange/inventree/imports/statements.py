@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from pydantic import JsonValue
 
@@ -23,13 +24,14 @@ from kn.interchange.inventree.capture import RIGHTS
 from kn.interchange.inventree.imports.batch import Item
 from kn.interchange.inventree.imports.echo import Echoes
 from kn.interchange.inventree.imports.report import ImportReport
+from kn.interchange.inventree.imports.times import Clock, UnclearTime
 from kn.interchange.inventree.imports.wire import Wire, wire_value
 from kn.interchange.inventree.mapping import FieldMapping
 from kn.interchange.model import InterchangeContract
-from kn.review.model import digest
 
 ACCUMULATE = "accumulate"
 VALUE = "value_invalid"
+TIME = "time_unclear"
 # The KN ID behind a reference field, or None when that object is not resolved.
 type Refer = Callable[[FieldMapping, Item], str | None]
 
@@ -63,6 +65,10 @@ class StatementBuilder:
     refer: Refer
     adapter_digest: str
     before: int | None
+    zone: ZoneInfo
+
+    def clock(self, item: Item) -> Clock:
+        return Clock(self.zone, item.capture.fetched_at)
 
     def read(self, item: Item, mappings: Iterable[FieldMapping], record: SourceKey) -> Reading:
         """The fields of one object that are evidence."""
@@ -145,11 +151,12 @@ class StatementBuilder:
                 return None
             return Stated(mapping.field_id, kn_id, locator, str(value))
         try:
-            wire = wire_value(value, spec)
+            wire = wire_value(value, spec, self.clock(item))
             if wire is not None:
                 typed_value(wire, spec)
-        except (ValueError, ArithmeticError):
-            self.report.ignore(item.resource, item.key, mapping.native, VALUE)
+        except (ValueError, ArithmeticError) as error:
+            reason = TIME if isinstance(error, UnclearTime) else VALUE
+            self.report.ignore(item.resource, item.key, mapping.native, reason)
             return None
         return Stated(mapping.field_id, wire, locator, None if wire is None else str(value))
 
@@ -191,7 +198,3 @@ class StatementBuilder:
 
     def _typed(self, item: Stated) -> Any:
         return typed_value(item.wire, self.contract.fields_by_id[item.field_id])
-
-
-def adapter_digest(document: Mapping[str, Any]) -> str:
-    return digest(dict(document))

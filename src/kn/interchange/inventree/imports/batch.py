@@ -25,8 +25,15 @@ from kn.archive.model import (
 )
 from kn.contracts.model import canonical
 from kn.interchange.inventree.capture import RIGHTS, response_capture
-from kn.interchange.inventree.imports.acquire import Acquired, ObjectKey
-from kn.interchange.inventree.imports.pages import Native, document, item_key, one, parse
+from kn.interchange.inventree.imports.acquire import Acquired, keeps_fields
+from kn.interchange.inventree.imports.pages import (
+    Native,
+    ObjectKey,
+    document,
+    item_key,
+    one,
+    parse,
+)
 from kn.interchange.inventree.imports.source import InstanceSource
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.profiles import InventreeProfile
@@ -38,6 +45,8 @@ MANIFEST_KEY = "manifest"
 MANIFEST_MIME = "application/vnd.kn.inventree-import.v1+json"
 _MANIFEST_VERSION = 1
 _PAGE, _METADATA, _LOOKUP = "page", "metadata", "lookup"
+# The metadata of a bound object, read in its turn.
+_TURN = "turn"
 _ABSENT = 404
 _INVALID = "inventree_import_manifest"
 
@@ -64,8 +73,14 @@ class Collected:
     server: dict[str, Any]
     items: dict[str, dict[str, Item]] = field(default_factory=dict)
     complete: frozenset[str] = frozenset()
-    # What an object's metadata holds under the KN key. Only unbound objects were asked.
+    # What the metadata of an unbound object holds, which can claim a binding.
     metadata: dict[ObjectKey, Native] = field(default_factory=dict)
+    # The metadata of every object that was asked and can hold fields of KN there.
+    carried: dict[ObjectKey, Item] = field(default_factory=dict)
+    # The bound objects among them, in the order of the reads.
+    turned: list[ObjectKey] = field(default_factory=list)
+    # How many objects take turns, how many this import read, and the runs of a full turn.
+    metadata_reads: dict[str, int] = field(default_factory=dict)
     # Bound objects that the instance answered 404 for.
     missing: dict[ObjectKey, Metadata] = field(default_factory=dict)
     responses: list[Metadata] = field(default_factory=list)
@@ -105,6 +120,7 @@ def commit(
         "config": source.config,
         "adapter": source.adapter.model_dump(mode="json"),
         "parts": parts,
+        "metadata_reads": acquired.turn.summary(),
         "complete": [item.resource for item in acquired.listings if item.complete],
         "since": {
             item.resource: item.since.isoformat() for item in acquired.listings if item.since
@@ -160,6 +176,8 @@ def _named(acquired: Acquired) -> Iterator[tuple[str, Reply]]:
         yield f"{_METADATA}.{resource}.{key}", reply
     for (resource, key), reply in acquired.lookups.items():
         yield f"{_LOOKUP}.{resource}.{key}", reply
+    for (resource, key), reply in acquired.turned.items():
+        yield f"{_TURN}.{resource}.{key}", reply
 
 
 def _manifest(key: BatchKey, metadata: Metadata, body: bytes) -> tuple[Collected, tuple[str, ...]]:
@@ -173,6 +191,7 @@ def _manifest(key: BatchKey, metadata: Metadata, body: bytes) -> tuple[Collected
         adapter = InventreeProfile.model_validate(data["adapter"])
         complete = frozenset(data["complete"])
         collected = Collected(key, metadata, config, adapter, data["server"], complete=complete)
+        collected.metadata_reads = data["metadata_reads"]
         return collected, tuple(data["parts"])
     except (KeyError, TypeError, ValueError):
         raise ArchiveError(_INVALID) from None
@@ -192,10 +211,24 @@ def _collect(collected: Collected, capture: Metadata, payload: bytes) -> None:
         else:
             item = Item(resource, key, one(payload), "", capture)
             collected.items.setdefault(resource, {}).setdefault(key, item)
-    elif kind == _METADATA and capture.status != _ABSENT:
-        collected.metadata[resource, key] = _metadata(payload)
-    elif kind != _METADATA:
+    elif kind in {_METADATA, _TURN}:
+        if kind == _TURN:
+            collected.turned.append((resource, key))
+        if capture.status != _ABSENT:
+            _collect_metadata(collected, kind, (resource, key), capture, payload)
+    else:
         raise ArchiveError(_INVALID)
+
+
+def _collect_metadata(
+    collected: Collected, kind: str, key: ObjectKey, capture: Metadata, payload: bytes
+) -> None:
+    held = _metadata(payload)
+    if kind == _METADATA:
+        collected.metadata[key] = held
+    mapping = collected.adapter.resource(key[0])
+    if mapping is not None and keeps_fields(mapping):
+        collected.carried[key] = Item(*key, held, "/metadata", capture)
 
 
 def _metadata(payload: bytes) -> Native:

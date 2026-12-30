@@ -12,6 +12,7 @@ from kn.interchange.inventree.imports.wire import wire_value
 from kn.interchange.inventree.mapping import FieldMapping
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
+from tests.instants import UTC_CLOCK
 
 CONTRACT = load(discover_project_root())
 SPEC = CONTRACT.fields_by_id["parameter.max"]
@@ -30,7 +31,7 @@ def test_a_hostile_exponent_is_ignored_and_tokens_stay_small(body: bytes) -> Non
     value = document(body)["x"]
     # A ValueError is what the statement reader ignores and reports.
     with pytest.raises(ValueError):
-        wire_value(value, SPEC)
+        wire_value(value, SPEC, UTC_CLOCK)
     token = token_text(value)
     assert len(repr(token)) < 100
     assert token != token_text(document(body.replace(b"1e", b"2e"))["x"])
@@ -51,4 +52,4 @@ def test_export_reads_and_filters_carry_the_decimal_text() -> None:
         assert _filters({"x": value}, ("x",)) == {"x": "1.5"}
         assert _one(mapping, value) == "1.5"
     assert plain(LOW) != plain(HIGH)
-    assert wire_value(Decimal("100.000"), SPEC) == "100"
+    assert wire_value(Decimal("100.000"), SPEC, UTC_CLOCK) == "100"

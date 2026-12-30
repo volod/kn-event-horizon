@@ -16,6 +16,7 @@ from kn.interchange.sync.echo import echoes
 from kn.quality.project_root import discover_project_root
 from kn.supply.dictionary import DictionaryError, load_dictionary
 from kn.supply.parameters import ConditionQuantity, ParameterObservation, Reading, observe
+from tests.instants import UTC_CLOCK
 from tests.supply.fixtures import PART, ROOT, provenance
 
 # Record 0124 F-8: both values become 12345678901234567890.12345679 at 28 digits.
@@ -118,15 +119,15 @@ def test_parameter_values_and_keys_stay_distinct() -> None:
 
 @pytest.mark.usefixtures("context")
 def test_wire_quantities_stay_distinct() -> None:
-    assert _pair(lambda value: wire_value(value, HEIGHT, "m")) == (
+    assert _pair(lambda value: wire_value(value, HEIGHT, UTC_CLOCK, "m")) == (
         decimal_text(LOW),
         decimal_text(HIGH),
     )
-    assert _pair(lambda value: wire_value(value, HEIGHT, "nm"))[1] == (
+    assert _pair(lambda value: wire_value(value, HEIGHT, UTC_CLOCK, "nm"))[1] == (
         "12345678901.234567890123456789012345672"
     )
     # An echo compares exact numbers: a rounded conversion is not KN's last write.
-    written = wire_value(LOW, HEIGHT, "nm")
+    written = wire_value(LOW, HEIGHT, UTC_CLOCK, "nm")
     assert echoes(
         written, {"unit": "nm", "value": str(LOW)}, value_kind="decimal", unit="m", scale=None
     )
@@ -161,7 +162,7 @@ def test_hostile_exponents_are_refused_without_rounding() -> None:
     with pytest.raises(ValueError, match="would round"):
         UNITS["degC"].to_normalized(Decimal("-1E+999999999"))
     with pytest.raises(ValueError):
-        wire_value(HOSTILE, HEIGHT, "mm")
+        wire_value(HOSTILE, HEIGHT, UTC_CLOCK, "mm")
     assert not echoes(
         "1", {"unit": "nm", "value": "1E+999999999"}, value_kind="decimal", unit="m", scale=None
     )

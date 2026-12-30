@@ -133,5 +133,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0192 | Direct request | [Space mission engineering vocabulary](0192-adhoc-space-mission-engineering-vocabulary.md) |
 | 0193 | Direct request | [Current space technology vocabulary](0193-adhoc-current-space-technology-vocabulary.md) |
 | 0194 | `stored-value-guards` | [Stored value guards](0194-data-contracts-stored-value-guards.md) |
+| 0195 | `inventree-read-corrections` | [InvenTree read corrections](0195-inventree-exchange-inventree-read-corrections.md) |
 
-Next unused sequence is `0195`.
+Next unused sequence is `0196`.
