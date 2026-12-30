@@ -216,6 +216,11 @@ def capture_order(fetched_at: datetime, batch: BatchKey, position: int) -> Captu
     return fetched_at, batch.parts(), position
 
 
+def deletion_scope(source_id: str) -> str:
+    """The purge scope that ingestion gives to every capture of a source."""
+    return source_id.replace(":", ".")
+
+
 def stable_id(batch: BatchKey, key: str, role: str) -> str:
     name = json.dumps(("kn:raw", *batch.parts(), key, role), separators=(",", ":"))
     return uuid5(NAMESPACE_URL, name).urn

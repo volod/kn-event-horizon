@@ -110,6 +110,12 @@ cannot replay the capture, so both give the same rows and no reader needs a filt
 `withdrawn_claims` keeps the place of each claim, restored from its receipt. The claim that it
 replaced ends when the withdrawn one was recorded and does not return.
 
+When a kept capture stated the same, a claim that `renews` the withdrawn one stands in its place. It
+has the evidence of that capture and a key of its own, and the later repeats confirm it.
+`supersedes` and `precedes` always name the first claim of a place, so the order never changes. At
+most one claim with content holds a place. `kn.identity.tracking.sightings` decides this for the
+loads, the sweep and the rebuild.
+
 A reader that asks which claim comes after or before another one counts these places too:
 
 - `kn.evidence.withdrawn.withdrawals` gives them to fact refresh, which passes them to `subjects`,
@@ -121,6 +127,7 @@ A reader that asks which claim comes after or before another one counts these pl
 
 | Case | Result, at once and after a rebuild |
 | --- | --- |
+| A value is withdrawn and a kept page repeated it | The value stays with the evidence of the first kept page that repeated it |
 | A corrected value is withdrawn | No value. An older one does not return, also when it arrives late |
 | A scheduled change is withdrawn | The value before it holds until the start of the change, and none after it |
 | A page that repeated a value is withdrawn | The repeat no longer counts for the rank of the value |

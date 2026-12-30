@@ -11,6 +11,8 @@ from kn.archive.files import read_small
 from kn.archive.model import MAX_MANIFEST, ArchiveError, decode
 from kn.archive.sweep import RetentionPolicy
 from kn.engine.claim_withdrawals import preserve, project, withdraw
+from kn.engine.kept_copies import load_kept_copies
+from kn.engine.packages.withdrawals import withdraw_datasets
 from kn.engine.profile import deployed_contracts
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
@@ -22,11 +24,12 @@ from kn.review.store import lock as review_lock
 def enforce_retention(
     connection: Connection,
     archive: Archive,
-    journal: Journal,
+    data_dir: Path,
     at: datetime,
-    policy: RetentionPolicy,
+    policy: RetentionPolicy | None,
 ) -> dict[str, object]:
     # Lock in rebuild/ingestion order, so no engine load can slip between the selection and SQL.
+    journal = Journal(data_dir)
     identity_lock(connection)
     review_lock(connection)
     withdrawn = archive.enforce_retention(
@@ -35,20 +38,28 @@ def enforce_retention(
         before_withdrawal=partial(preserve, connection, archive),
         withdrawn_at=datetime.now(UTC),
     )
-    changed, touched = withdraw(connection, archive)
+    changed, touched = withdraw(connection, archive, journal.state())
+    contracts = deployed_contracts()
     if touched:
-        contracts = deployed_contracts()
         refresh(connection, journal, contracts, touched=touched, replace_history=True)
-    return {"status": "retention_enforced", "withdrawn": withdrawn, "claims_updated": changed}
+    datasets = withdraw_datasets(connection, archive, contracts)
+    loaded = load_kept_copies(connection, data_dir, archive, contracts)
+    return {
+        "status": "retention_enforced",
+        "withdrawn": withdrawn,
+        "claims_updated": changed,
+        "datasets_updated": datasets,
+        "copies_loaded": loaded,
+    }
 
 
-def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, RetentionPolicy]:
+def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, RetentionPolicy | None]:
     try:
         at = datetime.now(UTC) if cutoff is None else utc(read(cutoff))
     except ValueError:
         raise ArchiveError("withdrawal_input") from None
     policy = (
-        RetentionPolicy()
+        None
         if path is None
         else decode(RetentionPolicy, read_small(path, MAX_MANIFEST), "retention_policy")
     )

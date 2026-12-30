@@ -265,6 +265,9 @@ whole-scan import, archive verification, and unchanged retry.
 
 Each entry names the open task that owns it.
 
+- A withdrawn or purged book leaves its review items open until a rebuild, and its
+  `reconciliation.json` stays under `$DATA_DIR/book-import/`. The planned task
+  `withdrawn-book-proposals` owns this.
 - The Obsidian export (`obsidian-export-core`) and the analytics marts (`space-analytics-marts`) do
   not exist yet. Interchange packages pass the shared rights fixture. Each later export has to pass
   it in its own suite.

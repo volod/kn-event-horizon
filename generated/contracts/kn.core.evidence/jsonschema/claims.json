@@ -898,6 +898,35 @@
         "fieldId": "evidence.claims.recorded_at"
       }
     },
+    "renews": {
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.claims.renews",
+            "foreignKey": {
+              "fields": [
+                "renews"
+              ],
+              "table": "claim_evidence_status",
+              "targetFields": [
+                "claim_key"
+              ]
+            },
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "revision_kind": {
       "anyOf": [
         {
@@ -1243,6 +1272,7 @@
         "evidence.claims.change_kind",
         "evidence.claims.supersedes",
         "evidence.claims.precedes",
+        "evidence.claims.renews",
         "evidence.claims.revision_kind",
         "evidence.claims.decision_ref",
         "evidence.claims.evidence_id",
@@ -1313,6 +1343,14 @@
         ],
         "method": "btree",
         "name": "claims_precedes_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "renews"
+        ],
+        "method": "btree",
+        "name": "claims_renews_idx",
         "unique": false
       },
       {

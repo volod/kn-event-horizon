@@ -1,5 +1,8 @@
 """Operator presentation of structured operation results."""
 
+from collections.abc import Iterator
+
+from kn.engine.outcomes import CONTENT_PURGED
 from kn.i18n import Translator
 from kn.i18n.display import with_display_digest
 from kn.i18n.identity_output import identity_result
@@ -74,7 +77,9 @@ def _source_result(translator: Translator, result: dict[str, object]) -> str:
         summary = translator.text("cli.source_outcome", **result)
         if result["error_code"] is not None:
             summary = translator.text("cli.source_outcome_error", summary=summary, **result)
-        return "\n".join((summary, *import_lines(translator, result)))
+        return "\n".join(
+            (summary, *import_lines(translator, result), *_left_out(translator, result))
+        )
     if "source_status" in result:
         status = result["source_status"]
         assert isinstance(status, dict)
@@ -82,6 +87,13 @@ def _source_result(translator: Translator, result: dict[str, object]) -> str:
     sources = result["sources"]
     assert isinstance(sources, list)
     return _render_sources(translator, sources)
+
+
+def _left_out(translator: Translator, result: dict[str, object]) -> Iterator[str]:
+    """That purged content stayed out. Nothing else tells an operator why the run is partial."""
+    quality = result.get("quality")
+    if isinstance(quality, dict) and CONTENT_PURGED in quality["conditions"]:
+        yield translator.text("cli.source_content_purged")
 
 
 def _source_status(translator: Translator, status: dict[str, object]) -> str:
@@ -116,7 +128,10 @@ def _raw_result(translator: Translator, result: dict[str, object]) -> str:
         withdrawn = result["withdrawn"]
         assert isinstance(withdrawn, list)
         return translator.text(
-            "cli.raw_retention_enforced", captures=len(withdrawn), claims=result["claims_updated"]
+            "cli.raw_retention_enforced",
+            captures=len(withdrawn),
+            claims=result["claims_updated"],
+            copies=result["copies_loaded"],
         )
     if result["status"] == "purges_reapplied":
         purged = result["purged"]

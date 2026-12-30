@@ -4,16 +4,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from kn.evidence.model import Claim, Confirmation, Evidence
-from kn.evidence.records import Record
+from kn.evidence.model import Claim
 from kn.evidence.values import Missing
 from kn.evidence.vocabulary import ChangeKind
-from kn.identity.tracking.blanks import Blanks
 from kn.identity.tracking.changes import Tracked
-from kn.identity.tracking.delivery import Delivery, Reading, Statement
+from kn.identity.tracking.delivery import Delivery, Reading
 from kn.identity.tracking.late import Later
 from kn.identity.tracking.order import Observation
-from kn.identity.tracking.slots import REMOVED, Baseline, Made, Repeats, SlotKey
+from kn.identity.tracking.sightings import Sighted, Sightings, of_blanks
+from kn.identity.tracking.slots import Baseline, Made, Repeats, SlotKey
 from kn.identity.tracking.stored import ClaimIndex, MissingPredecessor, Stored, is_empty
 from kn.review.model import Instant
 
@@ -26,38 +25,27 @@ class Link:
     claim: Claim | None = None
 
 
-class Chains:
+class Chains(Sightings):
     """The rows of one delivery, in the order in which they are written."""
 
     def __init__(
         self, tracked: Tracked, delivery: Delivery, claims: ClaimIndex, recorded_at: Instant
     ) -> None:
+        super().__init__(Stored(delivery.record.record_id, claims))
         self.tracked = tracked
         self.delivery = delivery
-        self.stored = Stored(delivery.record.record_id, claims)
         self.recorded_at = recorded_at
         self.stated: dict[SlotKey, Reading] = {
             (item.field_id, None): item for item in delivery.statements
         }
         for group in delivery.sets:
             self.stated.update(((group.field_id, item.item_key), item) for item in group.items)
-        self.result: list[Record] = []
 
-    def add(self, slot: SlotKey, row: Claim | Confirmation) -> None:
-        self.stored.add(slot, row)
-        self.result.append(row)
-
-    def sight(
-        self, slot: SlotKey, key: str, version_id: str, evidence: Evidence, at: datetime
-    ) -> None:
-        row = Confirmation(
-            claim_key=key,
-            source_version_id=version_id,
-            evidence=evidence,
-            observed_at=at,
-            recorded_at=evidence.recorded_at,
-        )
-        self.add(slot, row)
+    def own(self, slot: SlotKey, seen: Observation, at: datetime) -> Sighted | None:
+        if seen.event_id != self.tracked.item.event_id:
+            return None
+        stated = self.stated[slot]
+        return self.delivery.evidence(stated.locator, at), self.delivery.observed_at, stated
 
     def complete(self, later: Later) -> None:
         """What a late claim left to newer observations and its own replay cannot write.
@@ -117,7 +105,7 @@ class Chains:
                 precedes = after.get(link.key, following)
                 self.add(slot, link.claim.model_copy(update={"precedes": precedes}))
         for key, item, time in again:
-            self._repeat(slot, key, item, time)
+            self.repeat(slot, key, item, time, claims)
 
     def _links(
         self,
@@ -161,7 +149,7 @@ class Chains:
         """The claim by which a newer observation states its reading again after a late one."""
         kind: ChangeKind = "changed"
         if is_empty(slot, item):
-            blank = _of_blanks(item.first)
+            blank = of_blanks(item.first)
             stated = next(value for value in blank.statements if value.field_id == slot[0])
             return self.claim(blank, slot, stated, baseline, kn_id, supersedes, at, "emptied")
         if item.first.event_id == self.tracked.item.event_id:
@@ -180,6 +168,7 @@ class Chains:
             "change_kind": kind,
             "supersedes": supersedes,
             "precedes": None,
+            "renews": None,
             "revision_kind": value.revision_kind if value.revision_kind == "scheduled" else None,
             "evidence": row.evidence.model_copy(update={"recorded_at": at}),
             "observed_at": row.observed_at,
@@ -187,26 +176,6 @@ class Chains:
         }
         claim = Claim.model_validate({**dict(value), **changes})
         return Link(claim.key, claim)
-
-    def _repeat(self, slot: SlotKey, key: str, item: Repeats, at: datetime) -> None:
-        """The last observation of a restated reading. Those between the two change no rank."""
-        last = item.last
-        if last.event_id == item.first.event_id or item.digest == REMOVED:
-            return
-        at = max(at, last.observed_at)
-        if last.event_id == self.tracked.item.event_id:
-            evidence = self.delivery.evidence(self.stated[slot].locator, at)
-            observed = self.delivery.observed_at
-        elif is_empty(slot, item):
-            blank = _of_blanks(last)
-            stated = next(value for value in blank.statements if value.field_id == slot[0])
-            evidence, observed = blank.evidence(stated.locator, at), blank.observed_at
-        elif (row := self.stored.observed(slot, last)) is not None:
-            evidence, observed = row.evidence, row.observed_at
-        else:
-            return
-        cited = evidence.model_copy(update={"recorded_at": at})
-        self.sight(slot, key, last.version_id, cited, observed)
 
     def claim(
         self,
@@ -247,21 +216,3 @@ class Chains:
             recorded_at=at,
         )
         return Link(claim.key, claim)
-
-
-def _of_blanks(item: Observation) -> Delivery:
-    """The empty statements of an observation, as the delivery that stated them."""
-    version = item.version
-    blanks = version.blanks
-    if blanks is None:
-        raise ValueError("the version states no field empty")
-    return Delivery(
-        record=version.record,
-        ordering="fetch",
-        fetch_id=item.fetch_id,
-        archive_record_id=item.archive_record_id,
-        fetched_at=item.observed_at,
-        code_digest=version.code_digest,
-        statements=tuple(Statement(**entry.model_dump()) for entry in blanks.fields),
-        **{name: getattr(blanks, name) for name in Blanks.model_fields if name != "fields"},
-    )

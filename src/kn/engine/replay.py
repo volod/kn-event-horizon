@@ -16,12 +16,14 @@ from kn.engine.http.profiles import read_profile
 from kn.engine.packages.bundle import PACKAGE_BATCH, PACKAGE_MIME
 from kn.engine.packages.runner import replay_package
 from kn.engine.profile import http_profile
-from kn.engine.replay_order import as_loaded, recorded_positions
+from kn.engine.replay_order import Journaled, as_loaded, journaled_batches, recorded_positions
 from kn.engine.snapshot import restore_snapshot
 from kn.identity.journal import Journal
 
 # The batch that held an imported interchange package. KN has no such import.
 INTERCHANGE_BATCH = "interchange"
+# The batch that holds the manifest of an InvenTree import.
+INSTANCE_BATCH = "inventree-import"
 
 
 def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Contract, ...]) -> None:
@@ -36,27 +38,42 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
         return
     captures = list(archive.iter_metadata())
     _refuse_packages(captures)
-    recorded = recorded_positions(Journal(data_dir))
-    journaled = {item.batch for item in captures if item.record_id in recorded}
+    journal = Journal(data_dir)
+    journaled = journaled_batches(captures, journal)
     seen: set[BatchKey] = set()
-    for capture in as_loaded(captures, recorded):
-        key = capture.batch
-        if key.batch_id == PACKAGE_BATCH and capture.mime_type == PACKAGE_MIME:
-            replay_package(connection, data_dir, archive, capture)
-        elif key.batch_id == "inventree-import":
-            from kn.interchange.inventree.imports.runner import replay_instance
-
-            replay_instance(connection, data_dir, contracts, archive, capture)
-        elif key.batch_id == CURATED_BATCH and (capture.key, capture.mime_type) == (
-            RECIPE_KEY,
-            RECIPE_MIME,
+    for capture in as_loaded(captures, recorded_positions(journal)):
+        if capture.batch not in seen and restore_batch(
+            connection, data_dir, contracts, archive, capture, journaled.get(capture.batch)
         ):
-            replay_curated(connection, data_dir, archive, capture, journaled=key in journaled)
-        elif _http_response(capture) and key not in seen:
-            seen.add(key)
-            _replay_http(
-                connection, data_dir, contracts, archive, capture, journaled=key in journaled
-            )
+            seen.add(capture.batch)
+
+
+def restore_batch(
+    connection: Connection,
+    data_dir: Path,
+    contracts: tuple[Contract, ...],
+    archive: Archive,
+    capture: Metadata,
+    journaled: Journaled,
+) -> bool:
+    """Load the archived batch of a capture again. False when another capture of it stands for it."""
+    key = capture.batch
+    if key.batch_id == PACKAGE_BATCH and capture.mime_type == PACKAGE_MIME:
+        replay_package(connection, data_dir, archive, capture)
+    elif key.batch_id == INSTANCE_BATCH:
+        from kn.interchange.inventree.imports.runner import replay_instance
+
+        replay_instance(connection, data_dir, contracts, archive, capture, journaled=journaled)
+    elif key.batch_id == CURATED_BATCH and (capture.key, capture.mime_type) == (
+        RECIPE_KEY,
+        RECIPE_MIME,
+    ):
+        replay_curated(connection, data_dir, archive, capture, journaled=journaled)
+    elif _http_response(capture):
+        _replay_http(connection, data_dir, contracts, archive, capture, journaled=journaled)
+    else:
+        return False
+    return True
 
 
 def _refuse_packages(captures: Iterable[Metadata]) -> None:
@@ -81,7 +98,7 @@ def _replay_http(
     archive: Archive,
     capture: Metadata,
     *,
-    journaled: bool,
+    journaled: Journaled,
 ) -> None:
     config = read_profile(archive.root, capture.config_sha256)
     if config["identity"]["source_id"] != capture.batch.source_id:

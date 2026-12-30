@@ -3,17 +3,17 @@
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from functools import partial
 
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.contracts.model import Contract
-from kn.engine.claim_withdrawals import leave_out
+from kn.engine.claim_withdrawals import Decision, Withdrawn
 from kn.engine.decisions import LeftOut, Recorded
 from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
 from kn.engine.mapping.model import MappedRecord, RelationRef
 from kn.engine.outcomes import RunFailure
+from kn.engine.replay_order import RENEWAL_ACTOR, RENEWALS, Journaled
 from kn.evidence.model import Claim
 from kn.evidence.values import ObjectValue
 from kn.identity import store
@@ -43,6 +43,8 @@ class Loaded:
     unresolved_relations: int
     # Records that wait for a restoration of their object.
     left_out: tuple[LeftOut, ...] = ()
+    # Claims that stay out, because their content was purged before.
+    withheld: int = 0
 
 
 def load_records(
@@ -53,12 +55,13 @@ def load_records(
     contracts: Sequence[Contract],
     *,
     restoring: bool = False,
+    journaled: Journaled = None,
 ) -> Loaded:
     """Resolve every record's identity, then track its claims and project touched facts.
 
     Identities resolve first, so a relation can target a record of the same batch. The record of a
     retired object stays out, and the others load. A rebuild is `restoring` and leaves out the same
-    records as the loads did.
+    records and purged values as the loads did.
     """
     mapped = [item for _, items in groups for item in items]
     requests: list[Request] = [
@@ -66,17 +69,19 @@ def load_records(
         for profile, items in groups
         for item in items
     ]
+    actor = RENEWAL_ACTOR if journaled in RENEWALS else ACTOR
     recorded = Recorded.of(groups, restoring=restoring)
-    store.apply(connection, journal, lambda locked: _prepare(locked, requests, recorded))
+    store.apply(connection, journal, lambda locked: _prepare(locked, requests, recorded, actor))
     # Two records of one batch can contradict each other, which no state before the load shows.
-    asked = [_identify(connection, journal, request, recorded) for request in requests]
+    asked = [_identify(connection, journal, request, recorded, actor) for request in requests]
     if reviews := [item for item in asked if item is not None]:
         raise ReviewNeeded(reviews)
     state = journal.state()
     left_out = recorded.left_out(state)
-    unresolved = 0
+    unresolved, withdrawals = 0, Withdrawn(archive, _decision(restoring, journaled))
     claims: list[Claim] = []
     confirmed: set[str] = set()
+    withheld: set[str] = set()
     for item in mapped:
         if id(item) in left_out:
             continue
@@ -86,16 +91,24 @@ def load_records(
             connection,
             journal,
             delivery,
-            actor=ACTOR,
+            actor=actor,
             clock=_at(delivery.fetched_at),
-            leave_out=partial(leave_out, archive),
+            withdrawals=withdrawals,
         )
         claims += (row for row in receipt.rows if isinstance(row, Claim))
+        withheld |= receipt.withheld
         confirmed |= receipt.confirmed
     arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
-    return Loaded(len(arrived.claims), unresolved, tuple(left_out.values()))
+    stated = len(arrived.claims - withheld)
+    return Loaded(stated, unresolved, tuple(left_out.values()), len(withheld))
+
+
+def _decision(restoring: bool, journaled: Journaled) -> Decision:
+    if journaled == "renewing":
+        return "as_withheld"
+    return "as_recorded" if restoring else "by_purge"
 
 
 def _at(instant: datetime) -> Callable[[], datetime]:
@@ -104,12 +117,16 @@ def _at(instant: datetime) -> Callable[[], datetime]:
 
 
 def _identify(
-    connection: Connection, journal: Journal, request: Request, recorded: Recorded
+    connection: Connection, journal: Journal, request: Request, recorded: Recorded, actor: str
 ) -> OpenReview | None:
-    return store.apply(connection, journal, lambda locked: _record(locked, request, recorded))
+    return store.apply(
+        connection, journal, lambda locked: _record(locked, request, recorded, actor)
+    )
 
 
-def _record(locked: JournalDraft, request: Request, recorded: Recorded) -> OpenReview | None:
+def _record(
+    locked: JournalDraft, request: Request, recorded: Recorded, actor: str
+) -> OpenReview | None:
     """Record the match of a request, unless its recorded one or a decided review still holds.
 
     Return the review that a person has to decide first.
@@ -121,12 +138,14 @@ def _record(locked: JournalDraft, request: Request, recorded: Recorded) -> OpenR
     if holds and entry is not None and is_answered(state, entry):
         return None
     match = record(
-        locked, profile, incoming, actor=ACTOR, evidence=evidence, reconsider=not holds
+        locked, profile, incoming, actor=actor, evidence=evidence, reconsider=not holds
     ).match
     return OpenReview(profile, incoming, match, evidence) if match.decision == "review" else None
 
 
-def _prepare(locked: JournalDraft, requests: Sequence[Request], recorded: Recorded) -> None:
+def _prepare(
+    locked: JournalDraft, requests: Sequence[Request], recorded: Recorded, actor: str
+) -> None:
     """Refuse a load with an identity that needs a review, before any of them is journaled.
 
     The refusal carries every such identity.
@@ -145,7 +164,7 @@ def _prepare(locked: JournalDraft, requests: Sequence[Request], recorded: Record
     if reviews:
         raise ReviewNeeded(reviews)
     if pending is not None:
-        _finish_pending(locked, pending, by_request, recorded)
+        _finish_pending(locked, pending, by_request, recorded, actor)
 
 
 def _match(
@@ -163,12 +182,13 @@ def _finish_pending(
     pending: Event,
     by_request: Mapping[str, Request],
     recorded: Recorded,
+    actor: str,
 ) -> None:
     match = pending.payload
     assert isinstance(match, Match) and match.trace is not None
     retry = by_request.get(match.trace.request_digest)
     if retry is not None:
-        _record(locked, retry, recorded)
+        _record(locked, retry, recorded, actor)
     elif by_request.keys() - locked.state.requests.keys():
         raise RunFailure("integrity_lost", "blocked")
 

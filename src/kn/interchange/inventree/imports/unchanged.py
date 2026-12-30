@@ -52,10 +52,16 @@ def repeats(
     report: ImportReport,
     state: State,
     previous: Previous,
+    again: frozenset[str],
 ) -> bool:
-    """Whether the mapped import states only what the last loaded one left behind."""
+    """Whether the mapped import states only what the last loaded one left behind.
+
+    The records of `again` need a new capture, although their content did not change.
+    """
     waited = {item for item in previous.waiting if item[1] in collected.items.get(item[0], {})}
-    return waited == report.waiting and all(_known(state, item) for item in records)
+    return waited == report.waiting and all(
+        item.delivery.record.key not in again and _known(state, item) for item in records
+    )
 
 
 def _known(state: State, item: MappedRecord) -> bool:

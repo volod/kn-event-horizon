@@ -123,9 +123,7 @@ def raw_retention_operation(path: Path | None, cutoff: str | None) -> dict[str, 
         engine = engine_from_env("postgres")
         try:
             with engine.begin() as connection:
-                return enforce_retention(
-                    connection, archive, Journal(rebuild_data_dir()), at, policy
-                )
+                return enforce_retention(connection, archive, rebuild_data_dir(), at, policy)
         finally:
             engine.dispose()
     except OSError:

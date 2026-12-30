@@ -37,7 +37,7 @@ def planned(
     policy: UpdatePolicy,
     context: Context,
 ) -> Plan | None:
-    """The plan of a claim set; `before` names the claim that each of them replaces."""
+    """The plan of a claim set, `known` by place; `before` names the place that each one replaces."""
     values = [item for item in visible if item.exclusion is None and not item.empty]
     if policy.mode == "accumulate":
         candidates = group(values, policy, context.origins)
@@ -150,9 +150,9 @@ def _predecessor(
 
     A source that states the field empty again, in another context, still empties the same value.
     """
-    claim = known.get(before.get(empty.key, ""))
+    claim = known.get(before.get(empty.claim.place, ""))
     while claim is not None and claim.change_kind == "emptied":
-        claim = known.get(before.get(claim.key, ""))
+        claim = known.get(before.get(claim.place, ""))
     if claim is None:
         return []
     items = assess([claim], policy, context)
@@ -167,7 +167,7 @@ def _cleared(
     before: Mapping[str, str],
 ) -> Plan | None:
     empty, criterion = clearing
-    if leader is None and before.get(empty.key, "") not in known:
+    if leader is None and before.get(empty.claim.place, "") not in known:
         return None
     plan = Plan(
         shown=empty,

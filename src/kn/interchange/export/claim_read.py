@@ -14,7 +14,7 @@ from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.read import claim, lookup
 from kn.evidence.store import evidence_tables
-from kn.evidence.withdrawn import places, shown_withdrawals
+from kn.evidence.withdrawn import place_of, places, shown_withdrawals
 from kn.identity.model import SourceKey
 from kn.identity.store import contract as identity_contract
 from kn.interchange.export.model import (
@@ -85,7 +85,7 @@ def _claims(
     """Current claims in the journal order of their versions, the order that settles equal ones.
 
     A withdrawn claim still replaces its predecessor, as in fact selection. A late claim is replaced by
-    the newer one that it precedes.
+    the newer one that it precedes. A claim that renews another one is replaced by what follows that.
     """
     tables = evidence_tables()
     claims = tables["claims"]
@@ -100,7 +100,7 @@ def _claims(
             ~sa.exists(
                 sa.select(newer.c.claim_key).where(
                     sa.or_(
-                        newer.c.supersedes == claims.c.claim_key,
+                        newer.c.supersedes == place_of(claims),
                         newer.c.claim_key == claims.c.precedes,
                     )
                 )
@@ -154,11 +154,11 @@ def _stated_conditions(
     """
     tables = evidence_tables()
     waiting = {
-        item.key: [item.key]
+        item.place: [item.key]
         for item in claims
         if item.change_kind == "emptied" and not item.conditions
     }
-    found: dict[str, dict[str, Any] | None] = {key: {} for key in waiting}
+    found: dict[str, dict[str, Any] | None] = {key: {} for keys in waiting.values() for key in keys}
     while waiting:
         before: dict[str, list[str]] = defaultdict(list)
         for key, predecessor in _predecessors(connection, tables, waiting).items():
@@ -173,18 +173,21 @@ def _stated_conditions(
 def _conditions(
     connection: Connection, tables: Mapping[str, sa.Table], claims: Collection[str]
 ) -> tuple[dict[str, dict[str, Any] | None], set[str]]:
-    """The conditions that these claims state, and the emptied ones among them that name none."""
+    """The conditions stated in these places, and those of emptied claims that name none."""
     gone = shown_withdrawals(connection, tables, claims)
     stated: dict[str, dict[str, Any] | None] = {
         row["claim_key"]: None for row in gone if row["conditional"]
     }
     unnamed: set[str] = set()
-    for row in lookup(connection, tables["claims"], tables["claims"].c.claim_key, claims):
-        conditions = json.loads(row["conditions_json"])
+    held = tables["claims"]
+    renewed = lookup(connection, held, held.c.renews, claims)
+    for row in (*lookup(connection, held, held.c.claim_key, claims), *renewed):
+        conditions, place = json.loads(row["conditions_json"]), row["renews"] or row["claim_key"]
         if row["change_kind"] == "emptied" and not conditions:
-            unnamed.add(row["claim_key"])
+            stated.pop(place, None)
+            unnamed.add(place)
         else:
-            stated[row["claim_key"]] = conditions
+            stated[place] = conditions
     return stated, unnamed
 
 

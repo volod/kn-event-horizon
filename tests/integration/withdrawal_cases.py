@@ -123,9 +123,8 @@ class Pages:
         ]
 
     def sweep(self) -> dict[str, object]:
-        journal = Journal(self.source.data)
         return enforce_retention(
-            self.connection, self.archive, journal, WITHDRAWN_AT, RetentionPolicy()
+            self.connection, self.archive, self.source.data, WITHDRAWN_AT, RetentionPolicy()
         )
 
     def withdraw(self, *pages: tuple[int, str]) -> None:

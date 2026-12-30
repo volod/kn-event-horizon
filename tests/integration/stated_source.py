@@ -7,7 +7,6 @@ a rebuild takes them from the source at the point where it replays the archive.
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +19,7 @@ from kn.contracts.model import canonical
 from kn.contracts.registry import registered_contracts
 from kn.db import rebuild as module
 from kn.db.statements import SetConstraints
-from kn.engine.claim_withdrawals import leave_out
+from kn.engine.claim_withdrawals import Withdrawn
 from kn.evidence import ranking
 from kn.evidence.model import Claim
 from kn.evidence.ranking import Audience
@@ -112,7 +111,7 @@ class StatedSource:
                 item,
                 actor="fixture",
                 clock=lambda at=item: at.fetched_at,
-                leave_out=partial(leave_out, Archive.configured()),
+                withdrawals=Withdrawn(Archive.configured()),
             )
             written += [row for row in receipt.rows if isinstance(row, Claim) and receipt.written]
             confirmed |= receipt.confirmed

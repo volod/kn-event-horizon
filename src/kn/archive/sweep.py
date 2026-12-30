@@ -10,7 +10,7 @@ from pydantic import Field
 
 from kn.archive.catalog import Catalog, Located
 from kn.archive.files import checked_path, reclaim_staging, source_lock, source_staging
-from kn.archive.model import Document, Segment, SourceID
+from kn.archive.model import Document, Moment, Segment, SourceID
 from kn.archive.reader import read_metadata
 from kn.archive.retention import Withdrawal, withdraw_locked, withdrawal_time
 
@@ -24,10 +24,17 @@ class SourceRetention(Document):
     withdraw: bool = False
     reason: Segment = POLICY_ENDED
 
+    @property
+    def ended(self) -> bool:
+        """Whether the rule withdraws every capture, also one of now."""
+        return self.withdraw or self.retention_days == 0
+
 
 class RetentionPolicy(Document):
     sources: dict[SourceID, SourceRetention] = Field(default_factory=dict)
     purge_scopes: tuple[Segment, ...] = ()
+    # From when a capture may bring back what was purged under its deletion scope.
+    readmit: dict[Segment, Moment] = Field(default_factory=dict)
 
 
 # Takes the archive record IDs of the captures that a sweep withdraws or finds withdrawn.

@@ -125,6 +125,7 @@ def undisclosed_claim() -> Claim:
 def withdrawn(item: Claim, **changes: Any) -> WithdrawnClaim:
     """The place that a claim keeps after its capture was withdrawn."""
     names = ("kn_id", "field_id", "record_id", "source_version_id", "supersedes", "precedes")
+    names += ("renews", "assertion_type", "evidence_class")
     data: dict[str, Any] = {name: getattr(item, name) for name in names} | {
         "claim_key": item.key,
         "revision_kind": item.revision_kind,

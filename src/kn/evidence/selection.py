@@ -130,7 +130,8 @@ def select(
     superseded = retired(placed, valid_time, retired_keys)
     current = eligible((known[key] for key in sorted(known)), valid_time, superseded)
     visible = [item for item in assess(current, policy, context) if item.exclusion != "rights"]
-    plan = planned(visible, known, predecessors(placed.values()), policy, context)
+    held = {claim.place: claim for claim in known.values()}
+    plan = planned(visible, held, predecessors(placed.values()), policy, context)
     if plan is None:
         return None
     for item in visible:

@@ -9,7 +9,6 @@ from kn.archive import Archive
 from kn.archive.sweep import RetentionPolicy
 from kn.contracts.model import canonical
 from kn.engine.retention import enforce_retention
-from kn.identity.journal import Journal
 from kn.interchange.export.observations import WITHDRAWN_CONDITIONS
 from kn.interchange.export.query import read_snapshot
 from kn.interchange.field_values import fetched_at
@@ -46,8 +45,8 @@ def _withdraw(source: StatedSource, stated: Record, *later: Record) -> None:
     withdrawn = source.deliveries[-1]
     if later:
         source.load(*later)
-    journal, at = Journal(source.data), fetched_at(THIRD)
-    report = enforce_retention(source.connection, archive, journal, at, ENDED)
+    at = fetched_at(THIRD)
+    report = enforce_retention(source.connection, archive, source.data, at, ENDED)
     assert report["claims_updated"] == 1
     # The source no longer has the value to deliver at a rebuild.
     source.deliveries.remove(withdrawn)

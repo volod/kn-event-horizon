@@ -11,8 +11,10 @@ from kn.archive import Archive
 from kn.contracts.model import Contract
 from kn.engine.attempts import Attempt, finish
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint
-from kn.engine.outcomes import ErrorCode, Metrics, RunFailure, Status
+from kn.engine.outcomes import CONTENT_PURGED, ErrorCode, Metrics, RunFailure, Status
 from kn.engine.quality.report import QualityReport
+from kn.engine.replay_order import Journaled
+from kn.engine.retained import check_retained_source, purged_report
 from kn.engine.snapshot_state import (
     batch_applied,
     checkpoint_batch,
@@ -37,6 +39,7 @@ from kn.interchange.inventree.imports.load import (
     loaded_until,
     unchanged,
 )
+from kn.interchange.inventree.imports.recapture import Recapture, recapture
 from kn.interchange.inventree.imports.report import (
     ImportReport,
     Previous,
@@ -57,6 +60,8 @@ class ImportRun:
     attempt: Attempt
     checkpoint: RowMapping | None
     metrics: Metrics
+    # `renewing` when a sweep loads this import, because it holds what a withdrawn one stated.
+    journaled: Journaled = None
 
     @property
     def revision(self) -> int:
@@ -68,6 +73,8 @@ class ImportRun:
         try:
             with transaction():
                 identity_lock(connection)
+                if not self.attempt.restoring:
+                    check_retained_source(self.archive, self.attempt.stream.source_id)
                 # A sweep holds the same lock, so nothing is withdrawn between this check and the load.
                 if collected.withdrawn_since(self.archive):
                     raise RunFailure("integrity_lost")
@@ -90,14 +97,26 @@ class ImportRun:
         token = content_token(collected, current, crosswalks, digests)
         if batch_applied(self.connection, self.attempt.stream, collected.key):
             return self._finish("skipped", self.revision)
-        if last is not None:
+        if self.attempt.restoring and self.journaled is None and not self._was_loaded(item):
+            # The database never loaded it. A rebuild repeats the history and adds nothing.
+            return self._repeat(last, previous, None)
+        if last is not None and (not self.attempt.restoring or self.journaled == "first"):
             ended = self._without_load(item, last, previous, current, token)
             if ended is not None:
                 return ended
         quality = QualityReport(records=sum(map(len, collected.items.values())))
         quality.assess(self.source.quality, complete=self.source.overlap is None)
         records = cursor_records(collected, digests)
-        outcome = load_import(item, self.archive, contracts, records)
+        outcome = load_import(
+            item,
+            self.archive,
+            contracts,
+            records,
+            restoring=self.attempt.restoring,
+            journaled=self.journaled,
+        )
+        if self._recapture().withheld:
+            quality.note(CONTENT_PURGED)
         self.metrics.record_count = sum(outcome.report.loaded.values())
         self.metrics.claim_count = outcome.loaded.claims
         self.metrics.quarantine_count = len(outcome.report.open)
@@ -133,15 +152,11 @@ class ImportRun:
         """The result of an import that says nothing new or is older than the last one."""
         assert self.checkpoint is not None
         collected = item.collected
-        if self.checkpoint["cursor_token"] == token and not self._journaled(collected):
-            if self.attempt.restoring:
-                # The import was not loaded, so it said nothing new. What waits for an import now
-                # waits for the next one: a rebuild repeats the history and adds nothing to it.
-                return self._repeat(last, previous, None)
-            if previous is not None and not current.unplaced:
-                report = unchanged(item, previous)
-                if report is not None:
-                    return self._repeat(last, previous, report)
+        repeated = self.checkpoint["cursor_token"] == token and not self._journaled(collected)
+        if repeated and previous is not None and not current.unplaced:
+            report = unchanged(item, previous, self._recapture().needed)
+            if report is not None:
+                return self._repeat(last, previous, report)
         if replays_older(self.archive, self.attempt, collected.key, collected.fetched_at, last):
             return self._finish("skipped", self.revision)
         return None
@@ -156,14 +171,17 @@ class ImportRun:
         return report_path(self.data_dir, self.source.instance_id, batch["archive_run_id"])
 
     def _repeat(
-        self, last: RowMapping, previous: Previous | None, report: ImportReport | None
+        self, last: RowMapping | None, previous: Previous | None, report: ImportReport | None
     ) -> dict[str, object]:
         """Load nothing. What the last import left out still needs attention."""
-        if self._loaded_all(last):
+        withheld = self._recapture().withheld
+        if not withheld and (last is None or self._loaded_all(last)):
             return self._finish("not_modified", self.revision)
         self.metrics.quarantine_count = 0 if previous is None else previous.open
         result = self._finish("partial", self.revision)
-        if report is None or previous is None:
+        if withheld:
+            result["quality"] = purged_report().summary()
+        if last is None or report is None or previous is None:
             return result
         return {
             **result,
@@ -176,11 +194,23 @@ class ImportRun:
             "report": str(self._report(last)),
         }
 
+    def _recapture(self) -> Recapture:
+        state = Journal(self.data_dir).state()
+        return recapture(self.connection, self.archive, state, self.attempt.stream.source_id)
+
+    def _was_loaded(self, item: Import) -> bool:
+        """Whether a run loaded this import. It can have loaded nothing that the journal names."""
+        if self._journaled(item.collected) or item.report_path.is_file():
+            return True
+        # An interrupted load can have journaled matches only, which name their capture.
+        read = {capture.record_id for capture in item.collected.responses}
+        return any(event.evidence in read for event in Journal(self.data_dir).state().events)
+
     def _journaled(self, collected: Collected) -> bool:
         """Whether this import was loaded before, or stopped while it loaded.
 
         A binding that waited for it can have been the only reason, and the present ledger no longer
-        shows that. A rebuild repeats the import, because the identity journal names its captures.
+        shows that.
         """
         return loaded_until(Journal(self.data_dir).state(), collected) is not None
 

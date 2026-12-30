@@ -1,5 +1,6 @@
 """Run or replay a single archived snapshot through the registered loader."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,8 +23,10 @@ from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.packages.profile import BULK_FILE
 from kn.engine.packages.runner import package_operation
 from kn.engine.profile import SnapshotProfile, deployed_contracts, http_profile
+from kn.engine.retained import require_retained_source
 from kn.engine.sampling import SamplingLedger
-from kn.engine.snapshot import SnapshotRun, holds_reopened, run_snapshot
+from kn.engine.snapshot import run_snapshot
+from kn.engine.snapshot_skip import SnapshotRun, holds_reopened, lost_content
 from kn.engine.snapshot_state import batch_key, checkpoint_batch, left_records_out
 from kn.identity.journal import Journal
 from kn.review.model import digest
@@ -92,6 +95,7 @@ def _http_operation(
             )
             adapter = load_adapter(profile.entry_point)
             archive = Archive.configured()
+            require_retained_source(archive, profile.stream.source_id)
             retain_profile(archive.root, profile.config)
             attempt = register(connection, profile, adapter.code_digest, archive_run_id)
             checkpoint = latest_checkpoint(connection, profile.stream)
@@ -128,6 +132,7 @@ def _run_sample(connection: Connection, profile: SnapshotProfile) -> dict[str, o
         )
         decision.check_expiry()
         archive = Archive.configured()
+        require_retained_source(archive, profile.stream.source_id)
         retain_profile(archive.root, profile.config)
         attempt = register(connection, profile, code_digest, None)
     key = _archive_key(profile, attempt.run_id)
@@ -173,6 +178,8 @@ def _conditional_batch(
         return None
     with connection.begin():
         previous = checkpoint_batch(connection, attempt, checkpoint)
+        if lost_content(run, previous, datetime.now(UTC)):
+            return None
         partial = left_records_out(connection, attempt, checkpoint)
     key = batch_key(profile.stream.source_id, previous)
     return None if partial and _is_needed_again(run, profile, key) else key

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "contract_digest": "e069e48df8c55eb9d105a48a2bdc8fd72ce281cea8f1625ca0784541d34f5903",
+    "contract_digest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
     "contract_version": "1.0.0",
     "decimal_encoding": "exact base-10 strings"
   },
@@ -93,6 +93,9 @@
     "recorded_at": {
       "format": "strict_date_time",
       "type": "date"
+    },
+    "renews": {
+      "type": "keyword"
     },
     "revision_kind": {
       "type": "keyword"

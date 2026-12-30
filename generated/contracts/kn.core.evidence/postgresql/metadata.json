@@ -1,5 +1,5 @@
 {
-  "contract_digest": "e069e48df8c55eb9d105a48a2bdc8fd72ce281cea8f1625ca0784541d34f5903",
+  "contract_digest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -670,6 +670,10 @@
           "name": "ck_claims_record_id_key"
         },
         {
+          "expression": "evidence.claims.renews IS NULL OR (get_byte(uuid_send(evidence.claims.renews), 8) & 192 = 128 AND get_byte(uuid_send(evidence.claims.renews), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.claims.renews), 0) << 4) | (get_byte(uuid_send(evidence.claims.renews), 1) >> 4) IN (529)) IS true",
+          "name": "ck_claims_renews_key"
+        },
+        {
           "expression": "evidence.claims.revision_kind IN ('correction', 'scheduled')",
           "name": "ck_claims_revision_kind_enum"
         },
@@ -792,6 +796,12 @@
         {
           "comment": "Newer claim that this claim comes before, because it arrived after it",
           "name": "precedes",
+          "nullable": true,
+          "type": "UUID"
+        },
+        {
+          "comment": "Withdrawn claim whose place this one takes, because its source stated the same again",
+          "name": "renews",
           "nullable": true,
           "type": "UUID"
         },
@@ -1014,6 +1024,17 @@
         },
         {
           "columns": [
+            "renews"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_claims_renews",
+          "targets": [
+            "evidence.claim_evidence_status.claim_key"
+          ]
+        },
+        {
+          "columns": [
             "supersedes"
           ],
           "deferrable": true,
@@ -1047,6 +1068,14 @@
           ],
           "method": "btree",
           "name": "claims_precedes_idx",
+          "unique": false
+        },
+        {
+          "columns": [
+            "renews"
+          ],
+          "method": "btree",
+          "name": "claims_renews_idx",
           "unique": false
         },
         {
@@ -1963,8 +1992,16 @@
           "name": "ck_withdrawn_claims_archive_record_id_key"
         },
         {
+          "expression": "evidence.withdrawn_claims.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_withdrawn_claims_assertion_type_enum"
+        },
+        {
           "expression": "(get_byte(uuid_send(evidence.withdrawn_claims.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(evidence.withdrawn_claims.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.withdrawn_claims.claim_key), 0) << 4) | (get_byte(uuid_send(evidence.withdrawn_claims.claim_key), 1) >> 4) IN (529)) IS true",
           "name": "ck_withdrawn_claims_claim_key_key"
+        },
+        {
+          "expression": "evidence.withdrawn_claims.evidence_class IN ('primary', 'secondary', 'derived', 'extracted_candidate')",
+          "name": "ck_withdrawn_claims_evidence_class_enum"
         },
         {
           "expression": "(get_byte(uuid_send(evidence.withdrawn_claims.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence.withdrawn_claims.kn_id), 6) >> 4 = 7) IS true",
@@ -1977,6 +2014,10 @@
         {
           "expression": "(get_byte(uuid_send(evidence.withdrawn_claims.record_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence.withdrawn_claims.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.withdrawn_claims.record_id), 0) << 4) | (get_byte(uuid_send(evidence.withdrawn_claims.record_id), 1) >> 4) IN (513)) IS true",
           "name": "ck_withdrawn_claims_record_id_key"
+        },
+        {
+          "expression": "evidence.withdrawn_claims.renews IS NULL OR (get_byte(uuid_send(evidence.withdrawn_claims.renews), 8) & 192 = 128 AND get_byte(uuid_send(evidence.withdrawn_claims.renews), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.withdrawn_claims.renews), 0) << 4) | (get_byte(uuid_send(evidence.withdrawn_claims.renews), 1) >> 4) IN (529)) IS true",
+          "name": "ck_withdrawn_claims_renews_key"
         },
         {
           "expression": "evidence.withdrawn_claims.revision_kind IN ('correction', 'scheduled')",
@@ -2035,6 +2076,12 @@
           "type": "UUID"
         },
         {
+          "comment": "Withdrawn claim whose place this one had taken",
+          "name": "renews",
+          "nullable": true,
+          "type": "UUID"
+        },
+        {
           "comment": "Whether the claim corrected its predecessor or scheduled a later change; null means correction",
           "name": "revision_kind",
           "nullable": true,
@@ -2045,6 +2092,18 @@
           "name": "valid_from",
           "nullable": true,
           "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "How the source asserted the value",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence class of the claim",
+          "name": "evidence_class",
+          "nullable": false,
+          "type": "TEXT"
         },
         {
           "comment": "Whether an empty statement after the claim that names no conditions can mean others than none",

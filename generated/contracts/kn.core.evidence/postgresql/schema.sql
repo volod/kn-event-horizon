@@ -106,6 +106,7 @@ CREATE TABLE evidence.claims (
 	change_kind TEXT NOT NULL,
 	supersedes UUID,
 	precedes UUID,
+	renews UUID,
 	revision_kind TEXT,
 	decision_ref TEXT,
 	evidence_id UUID NOT NULL,
@@ -148,6 +149,7 @@ CREATE TABLE evidence.claims (
 	CONSTRAINT ck_claims_change_kind_enum CHECK (change_kind IN ('added', 'changed', 'emptied', 'decided')),
 	CONSTRAINT ck_claims_supersedes_key CHECK (supersedes IS NULL OR (get_byte(uuid_send(supersedes), 8) & 192 = 128 AND get_byte(uuid_send(supersedes), 6) >> 4 = 8 AND (get_byte(uuid_send(supersedes), 0) << 4) | (get_byte(uuid_send(supersedes), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_claims_precedes_key CHECK (precedes IS NULL OR (get_byte(uuid_send(precedes), 8) & 192 = 128 AND get_byte(uuid_send(precedes), 6) >> 4 = 8 AND (get_byte(uuid_send(precedes), 0) << 4) | (get_byte(uuid_send(precedes), 1) >> 4) IN (529)) IS true),
+	CONSTRAINT ck_claims_renews_key CHECK (renews IS NULL OR (get_byte(uuid_send(renews), 8) & 192 = 128 AND get_byte(uuid_send(renews), 6) >> 4 = 8 AND (get_byte(uuid_send(renews), 0) << 4) | (get_byte(uuid_send(renews), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_claims_revision_kind_enum CHECK (revision_kind IN ('correction', 'scheduled')),
 	CONSTRAINT ck_claims_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_claims_fetch_id_key CHECK ((get_byte(uuid_send(fetch_id), 8) & 192 = 128 AND (get_byte(uuid_send(fetch_id), 6) >> 4 = 5 OR get_byte(uuid_send(fetch_id), 6) >> 4 = 8 AND (get_byte(uuid_send(fetch_id), 0) << 4) | (get_byte(uuid_send(fetch_id), 1) >> 4) IN (512))) IS true),
@@ -315,8 +317,11 @@ CREATE TABLE evidence.withdrawn_claims (
 	source_version_id BYTEA NOT NULL,
 	supersedes UUID,
 	precedes UUID,
+	renews UUID,
 	revision_kind TEXT,
 	valid_from TIMESTAMP WITH TIME ZONE,
+	assertion_type TEXT NOT NULL,
+	evidence_class TEXT NOT NULL,
 	conditional BOOLEAN NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	archive_record_id UUID NOT NULL,
@@ -328,7 +333,10 @@ CREATE TABLE evidence.withdrawn_claims (
 	CONSTRAINT ck_withdrawn_claims_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_withdrawn_claims_supersedes_key CHECK (supersedes IS NULL OR (get_byte(uuid_send(supersedes), 8) & 192 = 128 AND get_byte(uuid_send(supersedes), 6) >> 4 = 8 AND (get_byte(uuid_send(supersedes), 0) << 4) | (get_byte(uuid_send(supersedes), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_withdrawn_claims_precedes_key CHECK (precedes IS NULL OR (get_byte(uuid_send(precedes), 8) & 192 = 128 AND get_byte(uuid_send(precedes), 6) >> 4 = 8 AND (get_byte(uuid_send(precedes), 0) << 4) | (get_byte(uuid_send(precedes), 1) >> 4) IN (529)) IS true),
+	CONSTRAINT ck_withdrawn_claims_renews_key CHECK (renews IS NULL OR (get_byte(uuid_send(renews), 8) & 192 = 128 AND get_byte(uuid_send(renews), 6) >> 4 = 8 AND (get_byte(uuid_send(renews), 0) << 4) | (get_byte(uuid_send(renews), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_withdrawn_claims_revision_kind_enum CHECK (revision_kind IN ('correction', 'scheduled')),
+	CONSTRAINT ck_withdrawn_claims_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
+	CONSTRAINT ck_withdrawn_claims_evidence_class_enum CHECK (evidence_class IN ('primary', 'secondary', 'derived', 'extracted_candidate')),
 	CONSTRAINT ck_withdrawn_claims_archive_record_id_key CHECK ((get_byte(uuid_send(archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(archive_record_id), 6) >> 4 = 5) IS true)
 );
 
@@ -466,6 +474,8 @@ ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_evidence_id FOREIGN KEY(evi
 
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_precedes FOREIGN KEY(precedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
 
+ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_renews FOREIGN KEY(renews) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
+
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_supersedes FOREIGN KEY(supersedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
@@ -473,6 +483,8 @@ CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
 CREATE INDEX claims_object_idx ON evidence.claims USING btree (value_kn_id);
 
 CREATE INDEX claims_precedes_idx ON evidence.claims USING btree (precedes);
+
+CREATE INDEX claims_renews_idx ON evidence.claims USING btree (renews);
 
 CREATE INDEX claims_subject_idx ON evidence.claims USING btree (kn_id, field_id);
 
@@ -505,6 +517,8 @@ COMMENT ON COLUMN evidence.claims.change_kind IS 'Change that produced the claim
 COMMENT ON COLUMN evidence.claims.supersedes IS 'Earlier claim of the same record and field';
 
 COMMENT ON COLUMN evidence.claims.precedes IS 'Newer claim that this claim comes before, because it arrived after it';
+
+COMMENT ON COLUMN evidence.claims.renews IS 'Withdrawn claim whose place this one takes, because its source stated the same again';
 
 COMMENT ON COLUMN evidence.claims.revision_kind IS 'Whether a successor corrects its predecessor or schedules a later change; null means correction';
 
@@ -786,9 +800,15 @@ COMMENT ON COLUMN evidence.withdrawn_claims.supersedes IS 'Earlier claim that th
 
 COMMENT ON COLUMN evidence.withdrawn_claims.precedes IS 'Newer claim that this claim comes before, because it arrived after it';
 
+COMMENT ON COLUMN evidence.withdrawn_claims.renews IS 'Withdrawn claim whose place this one had taken';
+
 COMMENT ON COLUMN evidence.withdrawn_claims.revision_kind IS 'Whether the claim corrected its predecessor or scheduled a later change; null means correction';
 
 COMMENT ON COLUMN evidence.withdrawn_claims.valid_from IS 'Start of validity (UTC), from which a scheduled change retires its predecessor';
+
+COMMENT ON COLUMN evidence.withdrawn_claims.assertion_type IS 'How the source asserted the value';
+
+COMMENT ON COLUMN evidence.withdrawn_claims.evidence_class IS 'Evidence class of the claim';
 
 COMMENT ON COLUMN evidence.withdrawn_claims.conditional IS 'Whether an empty statement after the claim that names no conditions can mean others than none';
 

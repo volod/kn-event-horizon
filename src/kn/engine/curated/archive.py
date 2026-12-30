@@ -19,6 +19,7 @@ from kn.archive.model import (
     Limits,
     Metadata,
     Retention,
+    deletion_scope,
 )
 from kn.contracts.model import canonical
 from kn.engine.adapter import Adapter
@@ -85,7 +86,7 @@ def _captures(key: BatchKey, profile: CuratedProfile, adapter: Adapter) -> Itera
     if sum(len(data) for _, data in observations) + sum(map(len, copies.values())) > MAX_WARC_BODY:
         raise RunFailure("budget_exhausted")
     origin = f"urn:kn:curated:{key.source_id}"
-    scope = key.source_id.replace(":", ".")
+    scope = deletion_scope(key.source_id)
     retention = Retention(
         access="internal",
         deletion_scope=scope,

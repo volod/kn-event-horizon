@@ -102,6 +102,9 @@ class Claim(Record):
     supersedes: ClaimKey | None = None
     # The newer claim that a late one comes before.
     precedes: ClaimKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The withdrawn claim whose place this one takes, because its source stated the same again. It
+    # copies what that claim comes after and before. Others keep naming the withdrawn one.
+    renews: ClaimKey | None = Field(default=None, exclude_if=lambda value: value is None)
     revision_kind: RevisionKind | None = Field(default=None, exclude_if=lambda value: value is None)
     decision_ref: Text | None = None
     evidence: Evidence
@@ -133,18 +136,29 @@ class Claim(Record):
             raise ValueError("a decided claim, and only it, names its review decision")
         if self.evidence.archive_record_id is None:
             raise ValueError("a claim cites an archived capture, which can be withdrawn")
-        if self.change_kind in {"changed", "emptied"} and self.supersedes is None:
-            raise ValueError("a changed or emptied claim names its predecessor")
-        if self.change_kind == "added" and self.supersedes is not None:
-            raise ValueError("an added claim does not name a predecessor")
-        if self.precedes is not None and self.precedes == self.supersedes:
-            raise ValueError("a claim cannot come before the one that it supersedes")
         if self.source_id != self.evidence.source_id:
             raise ValueError("a claim and its evidence name one source")
         if self.evidence.fetched_at > self.recorded_at:
             raise ValueError("a claim cannot be recorded before its evidence was fetched")
         validity(self.valid_from, self.valid_to)
         return self
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.change_kind in {"changed", "emptied"} and self.supersedes is None:
+            raise ValueError("a changed or emptied claim names its predecessor")
+        if self.change_kind == "added" and self.supersedes is not None:
+            raise ValueError("an added claim does not name a predecessor")
+        if self.precedes is not None and self.precedes == self.supersedes:
+            raise ValueError("a claim cannot come before the one that it supersedes")
+        if self.renews is not None and self.renews in {self.supersedes, self.precedes}:
+            raise ValueError("a claim takes the place of another one and does not stand beside it")
+        return self
+
+    @property
+    def place(self) -> str:
+        """The key by which other claims name the place of this one."""
+        return self.renews or self.key
 
     @property
     def starts_at(self) -> datetime | None:
@@ -164,6 +178,7 @@ class Claim(Record):
             "change_kind": self.change_kind,
             "supersedes": self.supersedes,
             "precedes": self.precedes,
+            "renews": self.renews,
             "revision_kind": self.revision_kind,
             "decision_ref": self.decision_ref,
             "evidence_id": self.evidence.key,

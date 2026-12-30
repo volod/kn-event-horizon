@@ -10,6 +10,7 @@ from kn.archive import Archive
 from kn.contracts.model import Contract
 from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import MappedRecord
+from kn.engine.replay_order import Journaled
 from kn.identity.journal import Journal
 from kn.identity.profiles import Profile, load_profiles
 from kn.identity.state import State
@@ -96,7 +97,7 @@ class Import:
         return Mapped(matched, records, report)
 
 
-def unchanged(item: Import, previous: Previous) -> ImportReport | None:
+def unchanged(item: Import, previous: Previous, again: frozenset[str]) -> ImportReport | None:
     """The report of an import that says nothing new, or None when it has to be loaded."""
     journal = Journal(item.data_dir)
     current = ledger.view(item.data_dir, item.source.instance_id)
@@ -107,12 +108,18 @@ def unchanged(item: Import, previous: Previous) -> ImportReport | None:
         mapped = item.map(resolver, settled=False)
     except NewDecision:
         return None
-    same = repeats(item.collected, mapped.records, mapped.report, resolver.state(), previous)
+    same = repeats(item.collected, mapped.records, mapped.report, resolver.state(), previous, again)
     return mapped.report if same else None
 
 
 def load_import(
-    item: Import, archive: Archive, contracts: Sequence[Contract], records: Digests
+    item: Import,
+    archive: Archive,
+    contracts: Sequence[Contract],
+    records: Digests,
+    *,
+    restoring: bool = False,
+    journaled: Journaled = None,
 ) -> Outcome:
     """Match, claim and bind. A repeated load of the same archived import changes nothing."""
     connection, data_dir, source, collected = (
@@ -130,7 +137,15 @@ def load_import(
     mapped = item.map(Resolver(connection, journal, profiles, current, before), settled=settled)
     matched, report = mapped.matched, mapped.report
     groups = _groups(profiles, mapped.records)
-    loaded = load_records(connection, journal, archive, groups, contracts)
+    loaded = load_records(
+        connection,
+        journal,
+        archive,
+        groups,
+        contracts,
+        restoring=restoring,
+        journaled=journaled,
+    )
     classify(connection, item.root, source, collected, matched, item.adapter_digest)
     if settled:
         return Outcome(loaded, report, ledger.Changes())

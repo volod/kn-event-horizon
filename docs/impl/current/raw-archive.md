@@ -167,19 +167,20 @@ and deletion scope. Each sweep returns the record IDs of new withdrawals.
 
 ## Back up and restore
 
-Back up `captures/`, `tombstones/`, `purges/`, `claim-withdrawals/` and `http-profiles/` with
-their relative paths. [Development rebuild](ingestion-engine.md#rebuild-from-raw) uses the profiles
-to replay HTTP captures. `locks/` and `staging/` hold no committed state. Use a filesystem
-snapshot for a coherent live copy. For a direct copy, pause capture and retention and copy the
-directories together so the backup includes each purge's tombstone and each withdrawal's receipts.
+Back up `captures/`, `tombstones/`, `purges/`, `claim-withdrawals/`, `http-profiles/` and
+`retention-rules.json` with their relative paths.
+[Development rebuild](ingestion-engine.md#rebuild-from-raw) uses the profiles to replay HTTP
+captures. `locks/` and `staging/` hold no committed state. Use a filesystem snapshot for a coherent
+live copy. For a direct copy, pause capture and retention and copy the directories together so the
+backup includes each purge's tombstone and each withdrawal's receipts.
 
-Restore the backup at the desired archive root and apply the current `tombstones/`, `purges/`
-and `claim-withdrawals/` before opening reader access. Run `kn --json raw verify`. Its
-`restored_purges` list includes a capture when any object covered by its purge remains, including
-after an interrupted purge. Run `kn raw reapply-purges` to remove those objects using the current
-archive root. Run verification again and, if using the ledger, run `kn raw reindex`. A retained
-index covering captures committed after the backup reports `capture_lost`. Replay by ID works
-with the index root unset.
+Restore the backup at the desired archive root and apply the current `tombstones/`, `purges/`,
+`claim-withdrawals/` and `retention-rules.json` before opening reader access. Run
+`kn --json raw verify`. Its `restored_purges` list includes a capture when any object covered by its
+purge remains, including after an interrupted purge. Run `kn raw reapply-purges` to remove those
+objects using the current archive root. Run verification again and, if using the ledger, run
+`kn raw reindex`. A retained index covering captures committed after the backup reports
+`capture_lost`. Replay by ID works with the index root unset.
 
 ## Independent checks and verification
 

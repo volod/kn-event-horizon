@@ -11,17 +11,25 @@ import math
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
+from typing import Literal
 
 from kn.archive.model import BatchKey, Metadata
 from kn.identity.journal import Journal
 from kn.identity.model import Seen, Version
 
+# Records the loads of kept copies by a retention sweep.
+RENEWAL_ACTOR = "engine:retention"
 _LOG = logging.getLogger(__name__)
 # Journal positions start at 1.
 _BEFORE_ALL = 0.0
 
 # The journal position that a batch follows, whether it is unnamed there, and its capture order.
 type Place = tuple[float, bool, int]
+# How the identity journal knows a batch: a run loaded it, or a sweep did because it holds what a
+# withdrawn one stated. `renewing` is the load by that sweep, which the journal does not name yet.
+# `first` is a batch of a source without any history here: a new installation loads its archive.
+type Journaled = Literal["loaded", "renewed", "renewing", "first"] | None
+RENEWALS = frozenset({"renewed", "renewing"})
 type Content = frozenset[tuple[str, str, str, str]]
 
 
@@ -32,6 +40,27 @@ def recorded_positions(journal: Journal) -> dict[str, int]:
         if isinstance(item.payload, Version | Seen):
             recorded.setdefault(item.payload.archive_record_id, item.sequence)
     return recorded
+
+
+def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[BatchKey, Journaled]:
+    """How the identity journal cites each batch that it knows. The first event of a batch tells.
+
+    An interrupted load can have journaled matches only, which name their capture as evidence.
+    """
+    state = journal.state()
+    actors: dict[str, str] = {}
+    for item in state.events:
+        actors.setdefault(item.evidence, item.actor)
+        if isinstance(item.payload, Version | Seen):
+            actors.setdefault(item.payload.archive_record_id, item.actor)
+    known = {version.record.source for version in state.versions.values()}
+    found: dict[BatchKey, Journaled] = {}
+    for capture in captures:
+        if (actor := actors.get(capture.record_id)) is not None:
+            found[capture.batch] = "renewed" if actor == RENEWAL_ACTOR else "loaded"
+        elif capture.batch.source_id not in known:
+            found[capture.batch] = "first"
+    return found
 
 
 def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list[Metadata]:

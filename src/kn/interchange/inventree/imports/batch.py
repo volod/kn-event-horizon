@@ -22,6 +22,7 @@ from kn.archive.model import (
     Limits,
     Metadata,
     Retention,
+    deletion_scope,
 )
 from kn.contracts.model import canonical
 from kn.interchange.inventree.capture import RIGHTS, response_capture
@@ -137,7 +138,7 @@ def commit(
         code_sha256=code,
         retention=Retention(
             access=RIGHTS,
-            deletion_scope=source.stream.source_id.replace(":", "."),
+            deletion_scope=deletion_scope(source.stream.source_id),
             expires_at=fetched_at + timedelta(days=instance.retention_days),
         ),
         mime_type=MANIFEST_MIME,

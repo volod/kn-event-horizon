@@ -200,7 +200,9 @@ def _rebuilds_give(engine: sa.Engine, stored: dict[str, list[dict[str, Any]]]) -
 
 
 def _stated_at(masses: dict[str, dict[str, Any]], instant: datetime) -> str:
-    (key,) = (key for key, row in masses.items() if row["observed_at"] == instant)
+    """The claim that a page made. One that renews a withdrawn claim stands in an earlier place."""
+    stated = {key: row for key, row in masses.items() if row["renews"] is None}
+    (key,) = (key for key, row in stated.items() if row["observed_at"] == instant)
     return key
 
 

@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 import sqlalchemy as sa
@@ -10,6 +11,7 @@ from sqlalchemy.engine import Connection
 from kn.evidence.asof import claims_as_of
 from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.ranking import Audience
+from kn.evidence.records import Time
 from kn.evidence.store import evidence_tables
 from kn.evidence.values import TextValue
 from kn.identity.journal import Journal
@@ -72,6 +74,38 @@ def test_a_withdrawal_has_one_effect(pages: Pages, steps: str, current: str | No
     pages.rebuilds_agree()
 
 
+@pytest.mark.parametrize(
+    ("steps", "current"),
+    [
+        pytest.param("1=10 3=10 -1", "10", id="kept"),
+        pytest.param("1=10 -1 3=10", "10", id="again"),
+        pytest.param("1=10 -1 3=10 4=10", "10", id="again-twice"),
+        pytest.param("1=10 -1 3=10 -3 4=10", "10", id="again-after-each"),
+        pytest.param("1=10 3=10 4=10 -1,3", "10", id="last-of-three"),
+        pytest.param("1=10 3=10 4=10 -1 -3", "10", id="last-of-three-in-turn"),
+        pytest.param("1=10 3=10 4=10 -1 -4 -3", None, id="none-left"),
+        pytest.param("1=10 3=10 -1 2=20", "10", id="before-a-late-value"),
+        pytest.param("1=10 3=10 2=20 -1", "10", id="after-a-late-value"),
+        pytest.param("1=10 3=10 2=20 4=30 -1", "30", id="late-value-and-a-change"),
+        pytest.param("1=10 3=10 2=20 4=30 -1,4", None, id="change-gone"),
+        pytest.param("1=10 3=10 4=10 5=10 2=20 -3,5", "10", id="middle-repeat-after-a-late-value"),
+        pytest.param("1=10 3=10 5=10 4=10 2=20 -3 -2", "10", id="late-repeat-and-late-value"),
+        pytest.param("1=10 2=20 3=10 -3 4=10", "10", id="returned-value"),
+        pytest.param("1=10 2=20 3=20 -2", "20", id="changed-value"),
+        pytest.param("1=10 2=20 3=20 -2 4=30", "30", id="changed-value-and-a-change"),
+        pytest.param("1=10 2= 3= -2", "10", id="empty-in-review"),
+        pytest.param("1=10 3= 4= 2=20 -3", "20", id="empty-in-review-after-a-late-value"),
+    ],
+)
+def test_a_value_stays_while_a_capture_of_it_is_kept(
+    pages: Pages, steps: str, current: str | None
+) -> None:
+    _run(pages, steps)
+    shown = [] if current is None else [current]
+    assert pages.quantities() == shown
+    pages.rebuilds_agree()
+
+
 def test_a_rebuild_before_a_late_value_changes_nothing(pages: Pages) -> None:
     _run(pages, "1=10 3=10 -1,3")
     pages.rebuilds_agree()
@@ -126,7 +160,7 @@ def _valid(pages: Pages, at: datetime) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    ("gone", "kept"), [(1, {"5"}), (2, set()), (3, {"5"})], ids=["first", "middle", "last"]
+    ("gone", "kept"), [(1, {"5"}), (2, {"5"}), (3, {"5"})], ids=["first", "middle", "last"]
 )
 def test_a_withdrawn_set_member(pages: Pages, gone: int, kept: set[str]) -> None:
     """The second page adds a member, and the third one drops the first."""
@@ -142,10 +176,38 @@ def test_a_withdrawn_set_member(pages: Pages, gone: int, kept: set[str]) -> None
     pages.rebuilds_agree()
 
 
-def _parameter(pages: Pages, number: int, values: tuple[str, ...]) -> Delivery:
+@pytest.mark.parametrize("order", [(1, 3, 4, 2), (1, 2, 3, 4), (3, 4, 1, 2), (4, 3, 2, 1)])
+def test_a_repeated_member_stays_when_its_first_page_is_gone_and_a_late_page_lacks_it(
+    pages: Pages, order: tuple[int, ...]
+) -> None:
+    """Page 3 repeats the member of page 1, page 4 schedules a change of it, and page 2 lacks it."""
+    said: dict[int, tuple[str, ...]] = {1: ("5",), 2: (), 3: ("5",), 4: ("5",)}
+    for number in order:
+        starts = STARTS if number == 4 else None
+        pages.deliver(_parameter(pages, number, said[number], starts))
+    pages.withdraw((1, "set"))
+    claims, evidence = evidence_tables()["claims"], evidence_tables()["evidence_records"]
+    query = (
+        sa.select(claims.c.value_text)
+        .join(evidence, evidence.c.evidence_id == claims.c.evidence_id)
+        .where(evidence.c.archive_record_id == pages.captures[3, "set"])
+    )
+    assert "5" in set(pages.connection.scalars(query))
+    pages.rebuilds_agree()
+
+
+def _parameter(
+    pages: Pages, number: int, values: tuple[str, ...], starts: datetime | None = None
+) -> Delivery:
     capture = pages.capture(number, "set")
+    scheduled: dict[str, Any] = (
+        {}
+        if starts is None
+        else {"revision_kind": "scheduled", "valid_from": Time(at=starts, precision="second")}
+    )
     members = tuple(
-        SetItem(value=TextValue(text=value, language="und"), locator="/data") for value in values
+        SetItem(value=TextValue(text=value, language="und"), locator="/data", **scheduled)
+        for value in values
     )
     return Delivery(
         record=SourceKey(source=SOURCE, key="fixture-parameter"),

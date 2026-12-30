@@ -43,8 +43,11 @@ class Repeats:
     """Newer observations that state one reading, up to the claim that follows."""
 
     digest: str
-    first: Observation
-    last: Observation
+    items: tuple[Observation, ...]
+
+    @property
+    def first(self) -> Observation:
+        return self.items[0]
 
 
 @dataclass(frozen=True)
@@ -203,7 +206,8 @@ class Fields:
 
     def _repeats(self, slot: SlotKey, start: int, stop: int) -> Iterator[Repeats]:
         """Successive observations with one reading, among those that no later claim covers."""
-        found: Repeats | None = None
+        found: list[Observation] = []
+        held = ""
         version_id, stated = "", None
         for item in self.timeline[start:stop]:
             if item.version_id != version_id:
@@ -211,14 +215,13 @@ class Fields:
                 stated = reading(item.version, slot) if self.states(item, slot[0]) else None
             if stated is None:
                 continue
-            if found is not None and found.digest == stated:
-                found = replace(found, last=item)
-                continue
-            if found is not None:
-                yield found
-            found = Repeats(stated, item, item)
-        if found is not None:
-            yield found
+            if found and held != stated:
+                yield Repeats(held, tuple(found))
+                found = []
+            held = stated
+            found.append(item)
+        if found:
+            yield Repeats(held, tuple(found))
 
 
 @dataclass

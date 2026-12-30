@@ -149,7 +149,7 @@
       "role": "label"
     }
   ],
-  "kn.engine.attempts:source_lock": [
+  "kn.engine.attempts:_lock_id": [
     {
       "role": "label"
     },

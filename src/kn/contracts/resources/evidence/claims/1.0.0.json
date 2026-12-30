@@ -902,6 +902,41 @@
           "description": "Newer claim that this claim comes before, because it arrived after it"
         },
         {
+          "name": "renews",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "claim_evidence_status",
+                "fields": [
+                  "renews"
+                ],
+                "targetFields": [
+                  "claim_key"
+                ]
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claims.renews"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "claim"
+                ]
+              }
+            }
+          ],
+          "description": "Withdrawn claim whose place this one takes, because its source stated the same again"
+        },
+        {
           "name": "revision_kind",
           "logicalType": "string",
           "required": false,
@@ -1485,6 +1520,7 @@
               "evidence.claims.change_kind",
               "evidence.claims.supersedes",
               "evidence.claims.precedes",
+              "evidence.claims.renews",
               "evidence.claims.revision_kind",
               "evidence.claims.decision_ref",
               "evidence.claims.evidence_id",
@@ -1649,6 +1685,14 @@
               "name": "claims_precedes_idx",
               "fields": [
                 "precedes"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
+              "name": "claims_renews_idx",
+              "fields": [
+                "renews"
               ],
               "method": "btree",
               "unique": false
@@ -1848,6 +1892,30 @@
           "description": "Newer claim that this claim comes before, because it arrived after it"
         },
         {
+          "name": "renews",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.withdrawn_claims.renews"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "claim"
+                ],
+                "unlinked": "retained"
+              }
+            }
+          ],
+          "description": "Withdrawn claim whose place this one had taken"
+        },
+        {
           "name": "revision_kind",
           "logicalType": "string",
           "required": false,
@@ -1879,6 +1947,50 @@
             }
           ],
           "description": "Start of validity (UTC), from which a scheduled change retires its predecessor"
+        },
+        {
+          "name": "assertion_type",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.enum",
+              "value": [
+                "declared",
+                "observed",
+                "derived",
+                "reported"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.withdrawn_claims.assertion_type"
+            }
+          ],
+          "description": "How the source asserted the value"
+        },
+        {
+          "name": "evidence_class",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.enum",
+              "value": [
+                "primary",
+                "secondary",
+                "derived",
+                "extracted_candidate"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.withdrawn_claims.evidence_class"
+            }
+          ],
+          "description": "Evidence class of the claim"
         },
         {
           "name": "conditional",
@@ -1955,8 +2067,11 @@
               "evidence.withdrawn_claims.source_version_id",
               "evidence.withdrawn_claims.supersedes",
               "evidence.withdrawn_claims.precedes",
+              "evidence.withdrawn_claims.renews",
               "evidence.withdrawn_claims.revision_kind",
               "evidence.withdrawn_claims.valid_from",
+              "evidence.withdrawn_claims.assertion_type",
+              "evidence.withdrawn_claims.evidence_class",
               "evidence.withdrawn_claims.conditional",
               "evidence.withdrawn_claims.recorded_at",
               "evidence.withdrawn_claims.archive_record_id",

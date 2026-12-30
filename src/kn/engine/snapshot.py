@@ -1,7 +1,6 @@
 """Shared transaction for applying a committed snapshot."""
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -13,39 +12,20 @@ from kn.archive.model import ArchiveError, BatchKey, Metadata
 from kn.contracts.model import Contract
 from kn.engine.adapter import Adapter, load_adapter
 from kn.engine.archived import ArchivedPages
-from kn.engine.attempts import Attempt, AttemptProfile, finish, register
+from kn.engine.attempts import AttemptProfile, finish, register
 from kn.engine.batch import MappedBatch, map_pages
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
-from kn.engine.decisions import LeftOut
-from kn.engine.loader import load_records
+from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import Problem
-from kn.engine.outcomes import Metrics, RunFailure, Status
+from kn.engine.outcomes import CONTENT_PURGED, Metrics, RunFailure, Status
 from kn.engine.profile import MappingProfile
 from kn.engine.quality.report import BatchStop, QualityReport
-from kn.engine.snapshot_state import (
-    batch_applied,
-    batch_key,
-    checkpoint_batch,
-    left_records_out,
-    register_batch,
-    replays_older,
-)
+from kn.engine.replay_order import RENEWALS, Journaled
+from kn.engine.retained import check_retained_source, purged_report
+from kn.engine.snapshot_skip import SnapshotRun, skip_status
+from kn.engine.snapshot_state import batch_applied, register_batch
 from kn.identity.journal import Journal
-from kn.identity.matching.former import reopened
-from kn.identity.state import State
 from kn.identity.store import lock as identity_lock
-
-
-@dataclass(frozen=True, slots=True)
-class SnapshotRun:
-    connection: Connection
-    data_dir: Path
-    archive: Archive
-    profile: MappingProfile
-    adapter: Adapter
-    attempt: Attempt
-    # Whether the identity journal cites the batch, so that a rebuild loads it again.
-    journaled: bool = False
 
 
 class ReplayProfile(MappingProfile, AttemptProfile, Protocol):
@@ -64,7 +44,7 @@ def restore_snapshot(
     contracts: Sequence[Contract],
     read: Callable[[Adapter], ArchivedPages],
     *,
-    journaled: bool,
+    journaled: Journaled,
 ) -> None:
     adapter = load_adapter(profile.entry_point)
     key = capture.batch
@@ -95,31 +75,38 @@ def run_snapshot(
             identity_lock(connection)
             _check_retained(run, key, archived)
             applied = batch_applied(connection, attempt.stream, key)
-            skip = _skip_status(run, key, archived, checkpoint, applied)
+            skip = skip_status(run, key, archived, checkpoint, applied)
             if skip is not None:
-                return finish(connection, attempt, metrics, skip, revision)
+                return _skipped(run, metrics, skip, revision)
             try:
                 batch = map_pages(profile, run.adapter.parse, archived.pages, archived.failure)
             except BatchStop as stop:
                 report = stop.report
                 raise
             report = batch.report
+            if restoring and run.journaled is None and batch.records:
+                # The database never loaded it. A rebuild repeats the history and adds nothing.
+                return finish(connection, attempt, metrics, "not_modified", revision)
             journal = Journal(run.data_dir)
             loaded = load_records(
-                connection, journal, run.archive, batch.groups, contracts, restoring=restoring
+                connection,
+                journal,
+                run.archive,
+                batch.groups,
+                contracts,
+                restoring=restoring,
+                journaled=run.journaled,
             )
-            _report_left_out(report, loaded.left_out)
+            _report_loaded(report, loaded)
             metrics.record_count = batch.records - len(loaded.left_out)
             metrics.quarantine_count = len(report.quarantined)
             metrics.claim_count = loaded.claims
-            if loaded.unresolved_relations:
-                report.note("relation_unresolved")
             loaded_at = archived.fetched_at if restoring else datetime.now(UTC)
             if not applied:
                 advance = Advance(
                     attempt.run_id, key.batch_id, "snapshot_hash", archived.token, loaded_at
                 )
-                revision = _register(run, key, batch, advance, revision)
+                revision = _register(run, key, batch, advance, checkpoint)
             status: Status = "partial" if report.incomplete else "success"
             error = batch.failure.code if batch.failure is not None else None
             return _reported(
@@ -139,7 +126,18 @@ def run_snapshot(
             return finish(connection, attempt, metrics, "skipped", revision)
 
 
+def _skipped(
+    run: SnapshotRun, metrics: Metrics, status: Status, revision: int
+) -> dict[str, object]:
+    """Load nothing. The run is `partial` while purged content of the page stays out."""
+    result = finish(run.connection, run.attempt, metrics, status, revision)
+    report = purged_report() if status == "partial" else None
+    return _reported(run, report, result, run.attempt.restoring)
+
+
 def _check_retained(run: SnapshotRun, key: BatchKey, archived: ArchivedPages) -> None:
+    if not run.attempt.restoring:
+        check_retained_source(run.archive, key.source_id)
     captures = (
         (page.capture for page in archived.pages)
         if run.attempt.restoring
@@ -150,19 +148,35 @@ def _check_retained(run: SnapshotRun, key: BatchKey, archived: ArchivedPages) ->
 
 
 def _register(
-    run: SnapshotRun, key: BatchKey, batch: MappedBatch, advance: Advance, revision: int
+    run: SnapshotRun,
+    key: BatchKey,
+    batch: MappedBatch,
+    advance: Advance,
+    checkpoint: RowMapping | None,
 ) -> int:
-    """The checkpoint revision after a first load. An incomplete listing does not advance it."""
+    """The checkpoint revision after a first load.
+
+    An incomplete listing does not advance it, nor a kept copy of a page that changed since.
+    """
     register_batch(run.connection, run.attempt, key, advance.advanced_at)
-    if batch.failure is not None:
+    revision, current = INITIAL_REVISION, None
+    if checkpoint is not None:
+        revision, current = checkpoint["revision"], checkpoint["cursor_token"]
+    moves = run.journaled not in RENEWALS or current in {None, advance.position}
+    if batch.failure is not None or not moves:
         return revision
     return advance_checkpoint(
         run.connection, run.attempt.stream, advance, expected_revision=revision
     )
 
 
-def _report_left_out(report: QualityReport, records: Iterable[LeftOut]) -> None:
-    for left in records:
+def _report_loaded(report: QualityReport, loaded: Loaded) -> None:
+    """What the load left out, and why."""
+    if loaded.unresolved_relations:
+        report.note("relation_unresolved")
+    if loaded.withheld:
+        report.note(CONTENT_PURGED)
+    for left in loaded.left_out:
         evidence = left.item.delivery.archive_record_id
         report.quarantine(left.item.locator, evidence, (Problem(left.rule),))
 
@@ -175,76 +189,3 @@ def _reported(
     if not restoring:
         report.write(run.data_dir, run.attempt.run_id, run.attempt.number)
     return {**result, "quality": report.summary()}
-
-
-def _skip_status(
-    run: SnapshotRun,
-    key: BatchKey,
-    archived: ArchivedPages,
-    checkpoint: RowMapping | None,
-    applied: bool,
-) -> Status | None:
-    connection, attempt, capture = run.connection, run.attempt, archived.first
-    if applied and not _repeats_last(run, key, archived, checkpoint):
-        return "skipped"
-    if capture.status == 304:
-        return "skipped" if attempt.mode == "replay" else "not_modified"
-    if checkpoint is None or applied:
-        return None
-    if checkpoint["cursor_strategy"] != "snapshot_hash":
-        raise RunFailure("integrity_lost", "blocked")
-    same_payload = checkpoint["cursor_token"] == archived.token
-    if not same_payload and attempt.mode == "fetch":
-        return None
-    previous = checkpoint_batch(connection, attempt, checkpoint)
-    if (
-        same_payload
-        and (previous["config_sha256"], previous["code_sha256"])
-        == (capture.config_sha256, capture.code_sha256)
-        and not _completes(run, archived, checkpoint)
-    ):
-        return "not_modified"
-    older = replays_older(run.archive, attempt, key, archived.fetched_at, previous)
-    return "skipped" if older else None
-
-
-def _repeats_last(
-    run: SnapshotRun, key: BatchKey, archived: ArchivedPages, checkpoint: RowMapping | None
-) -> bool:
-    """Whether a replay loads the last batch again. An earlier one would replace newer records."""
-    if checkpoint is None or run.attempt.restoring:
-        return False
-    previous = checkpoint_batch(run.connection, run.attempt, checkpoint)
-    last = batch_key(run.attempt.stream.source_id, previous)
-    return last == key and _completes(run, archived, checkpoint)
-
-
-def holds_reopened(run: SnapshotRun, archived: ArchivedPages, state: State) -> bool:
-    """Whether the pages state a record that its restored object takes again.
-
-    A record that the source has dropped waits for its return, and the pages need no second load.
-    """
-    waiting = reopened(state, run.attempt.stream.source_id)
-    if not waiting:
-        return False
-    batch = map_pages(run.profile, run.adapter.parse, archived.pages, archived.failure)
-    return any(item.observation.record in waiting for _, items in batch.groups for item in items)
-
-
-def _completes(run: SnapshotRun, archived: ArchivedPages, checkpoint: RowMapping) -> bool:
-    """Whether an unchanged page still has a record to load, which the last batch left out.
-
-    Its object was restored since. The journal names the captures of such a load, so a rebuild
-    repeats it, and a load that stopped is completed.
-    """
-    if run.attempt.restoring:
-        return run.journaled
-    if not left_records_out(run.connection, run.attempt, checkpoint):
-        return False
-    state = Journal(run.data_dir).state()
-    if holds_reopened(run, archived, state):
-        return True
-    captures = {page.capture.record_id for page in archived.pages}
-    return not batch_applied(run.connection, run.attempt.stream, archived.first.batch) and any(
-        event.evidence in captures for event in state.events
-    )

@@ -17,6 +17,7 @@ READERS = {
     "src/kn/review/facts.py": "loads the withdrawn claims beside the stored ones",
     "src/kn/evidence/asof.py": "reads `places`",
     "src/kn/interchange/export/claim_read.py": "reads `places`",
+    "src/kn/identity/tracking/renewal.py": "copies the place of the withdrawn claim",
     "src/kn/evidence/read.py": "loads neighbors; the refresh adds the withdrawn ones",
     "src/kn/engine/withdrawal_receipts.py": "copies both into the receipt",
 }

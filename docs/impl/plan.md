@@ -38,49 +38,97 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### withdrawn-content-recapture
+#### withdrawal-without-receipt
 
-Content that was withdrawn never comes back when its source delivers the same content again, and the
-run reports success.
+A capture that is withdrawn through the archive API leaves no place for its claims when a rebuild runs
+before the next sweep, and later sweeps of its source then stop.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-7;
-  [record 0190](records/0190-object-identity-late-middle-versions.md), D-8
-- Dependencies: The [identifier design](../design/identifiers.md#corner-cases): a new capture
-  derives its own keys, a withdrawal covers its own capture or source, and purged content stays out
-  until a rule of the reviewed retention policy readmits it. The owner decided the last part.
-  Observed:
-  - A curated file and an HTTP snapshot whose only capture expired report `not_modified` at the next
-    run, because the checkpoint still names the content. Their claims stay withdrawn, also after a
-    rebuild and a further run.
-  - When the page changed in between and returned, `kn.identity.tracking.changes.prepare` finds the
-    version that it already knows and adds no claim. The package and InvenTree paths use the same
-    function.
-  - Two captures stated the same value, and only the first one expired. The value disappears
-    although the second capture is kept, and a third fetch adds no claim. A value that a source
-    repeats at each fetch is so lost when its first capture expires.
-  - A set member was stated by the first page and repeated by the third, and the first one was
-    withdrawn. A fourth page schedules a change of it, and the second page without the member
-    arrived last. A rebuild drops the claim that states the member again after the second page: 2 of
-    1,052 random histories with withdrawn pages.
-- User-visible outcome: A value stays while one permitted capture of it is kept, a new permitted capture
-  restores it with evidence of its own, and a run says when it leaves out purged content.
-- Scope boundary: Captures of the same content before and after an expiry, an ended source rule and
-  a purge. No change of what a withdrawal hides.
-- Data and artifact paths: `src/kn/engine/snapshot.py`, `src/kn/engine/curated/`,
-  `src/kn/engine/packages/runner.py`, `src/kn/identity/tracking/`, `src/kn/archive/sweep.py`,
-  `src/kn/archive/purges.py`, `tests/engine/test_retention.py`, `tests/identity/test_tracking.py`.
-- Execution path: Add the failing cases for each path: expired, expired with a later capture that
-  confirmed the value, the same with a late version between the two captures and a change after
-  them, source rule in force, source rule ended, purged, and purged with a rule that readmits its
-  scope from a stated date. Then let a checkpoint and a known version count only while a capture
-  behind them is available. Add the rule to the policy document of `kn raw enforce-retention`.
-- Acceptance gates: Each case gives the promised result on the HTTP, curated, package and InvenTree
-  paths. A new claim cites the new capture and has its own key. While a source rule is in force nothing
-  returns. Purged content without a readmitting rule stays out, and the run reports it. A repeated run
-  adds nothing. Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
-  `make test-inventree` pass.
+- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-4
+- Dependencies: `kn raw enforce-retention` writes the receipt of each claim before the tombstone, so
+  its own withdrawals are safe, also when it stops. `Archive.withdraw` writes a tombstone alone.
+  Only tests call it, and [Raw archive](current/raw-archive.md) offers it to a caller. Observed: a
+  page is loaded and a second run finds it unchanged. `Archive.withdraw` withdraws the first capture
+  and `kn db rebuild` runs. The database then knows neither the claim nor its place. The next
+  `kn raw enforce-retention` loads the kept copy, finds no claim that it can follow and ends with
+  `E_INPUT`, each time again.
+- User-visible outcome: A capture can be withdrawn in one way only, and that way always keeps the places
+  of its claims.
+- Scope boundary: `Archive.withdraw` and its callers in the tests, and what a rebuild and a sweep do
+  with a tombstone whose claims have no receipt. No change of the receipts.
+- Data and artifact paths: `src/kn/archive/__init__.py`, `src/kn/archive/retention.py`,
+  `src/kn/engine/retention.py`, `src/kn/engine/kept_copies.py`, `docs/impl/current/raw-archive.md`,
+  `tests/engine/test_recapture.py`.
+- Execution path: Add the observed case as a failing test on the HTTP and curated paths. Then remove
+  the public method, or let it refuse a capture that the identity journal names. The tests withdraw
+  through the sweep.
+- Acceptance gates: No public call can leave a journaled capture withdrawn without the receipts of its
+  claims. The observed case ends with the value of the kept copy, or the withdrawal is refused. Two
+  rebuilds give identical claims, facts and journal. `make ci` and `make ci-local` pass.
+- Documentation target: [Raw archive](current/raw-archive.md).
+
+#### withdrawn-book-proposals
+
+A withdrawn or purged book leaves its review items in the queue and its text in a report file.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-6
+- Dependencies: The load of an archived book writes evidence, a review item for each proposed relation
+  and `reconciliation.json` under `$DATA_DIR/book-import/`. The sweep deletes the evidence and the rows
+  of the package, and knows neither of the others. Observed with the fixture book and a policy that
+  withdraws its source and names its deletion scope for a purge: 53 evidence records become 0, all 7
+  review items stay open, and a rebuild removes them. The report with the proposed rows stays after the
+  sweep and after the rebuild.
+- User-visible outcome: Nobody reviews a proposal of a withdrawn book, and a purge leaves no text of
+  the book under `DATA_DIR`.
+- Scope boundary: What the load of an archived package writes besides its rows: review items, their
+  recorded decisions and report files. The staged import of `kn.books.importer` reads no archive and
+  stays as it is.
+- Data and artifact paths: `src/kn/books/archive_load.py`, `src/kn/engine/packages/adapter.py`,
+  `src/kn/engine/packages/withdrawals.py`, `src/kn/review/queue_replay.py`,
+  `tests/books/test_archive_load.py`, `tests/engine/test_package_recapture.py`.
+- Execution path: Add the observed case as a failing test, for a withdrawal and for a purge, with an
+  open item and with a decided one. Then let the package adapter name what its load wrote for a
+  capture, and let `withdraw_datasets` remove it, also when an earlier sweep stopped.
+- Acceptance gates: After a sweep the live database holds the same review items as after two rebuilds,
+  for an open and a decided item. No report of a purged capture is left. A new permitted capture gives
+  new items and a new report. A decision of a withdrawn item stays in its journal and does not stop a
+  rebuild. `make ci` and `make ci-local` pass.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### unloaded-instance-imports
+
+KN remembers only the InvenTree imports that it loaded, so a kept import that it did not load counts
+for nothing when an older one is withdrawn.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-7
+- Dependencies: An import that says nothing new is archived and not loaded. The sweep loads such a copy
+  only when it is newer than every loaded import, because the exchange ledger takes imports in the order
+  of their captures. `kn.interchange.inventree.imports.recapture` reads the last capture of each record
+  from the identity journal, which names loaded imports only. Observed with the fixture instance:
+  - Import 1 is loaded and import 2 repeats it. Then an offer is deleted, and import 3 loads another
+    change. Import 1 expires. The values of the deleted offer go away although import 2 is kept and states
+    them, and no later run brings them back.
+  - With an update cursor, an object is deleted and its last loaded capture expires. Each later run lists
+    the resource in full, because no kept capture states the object. Four runs in a row did so.
+- User-visible outcome: A value of an instance stays while any kept import states it, and an update cursor
+  works again after one complete listing.
+- Scope boundary: Imports of one instance that were archived and not loaded, and the listing after a
+  withdrawal. No change of the order of the exchange ledger.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/kept.py`,
+  `src/kn/interchange/inventree/imports/recapture.py`, `src/kn/interchange/inventree/imports/runner.py`,
+  `src/kn/engine/kept_copies.py`, `tests/integration/test_inventree_recapture.py`.
+- Execution path: Add both observed cases as failing tests, the first with a full listing and with a
+  cursor. Then let the claims of a withdrawn import follow an older kept import without an entry in the
+  exchange ledger, and let a complete listing without an object end the search for it.
+- Acceptance gates: The deleted offer keeps its values, with the evidence of import 2, until import
+  2 expires too. The run after one complete listing uses the cursor again, and an object that comes
+  back is loaded. A repeated run adds nothing. Two rebuilds give identical claims, facts, journal
+  and ledger. `make ci`, `make ci-local` and `make test-inventree` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#capture-retention).
 
 #### unchanged-page-replay
@@ -242,7 +290,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `withdrawn-content-recapture`, `unchanged-page-replay`, `complete-response-failure`,
+- Requires: `withdrawal-without-receipt`, `withdrawn-book-proposals`, `unloaded-instance-imports`,
+  `unchanged-page-replay`, `complete-response-failure`,
   `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

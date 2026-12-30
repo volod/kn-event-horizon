@@ -48,11 +48,32 @@ class Attempt:
         return {**self.stream.columns(), "run_id": self.run_id, "attempt": self.number}
 
 
+def _lock_id(stream: StreamKey) -> int:
+    key = canonical(("kn.ingestion", stream.source_id, stream.scope))
+    return int.from_bytes(sha256(key.encode("ascii")).digest()[:8], signed=True)
+
+
+def reserve_idle_source(connection: Connection, source_id: str) -> bool:
+    """Keep runs of a source out until the transaction ends. False when one is open or was
+    interrupted: it resumes its own input."""
+    table = state_table(ATTEMPTS)
+    names = ("source_id", "scope", "cursor_namespace")
+    query = sa.select(*(table.c[name] for name in names)).filter_by(source_id=source_id)
+    streams = [
+        StreamKey(**{name: str(row[name]) for name in names})
+        for row in connection.execute(query.distinct()).mappings()
+    ]
+    return all(
+        connection.scalar(sa.select(sa.func.pg_try_advisory_xact_lock(_lock_id(stream))))
+        and _pending_attempt(connection, stream) is None
+        for stream in streams
+    )
+
+
 @contextmanager
 def source_lock(connection: Connection, stream: StreamKey) -> Iterator[None]:
     """Hold one session lock across registration, acquisition, and the load commit."""
-    key = canonical(("kn.ingestion", stream.source_id, stream.scope))
-    identifier = int.from_bytes(sha256(key.encode("ascii")).digest()[:8], signed=True)
+    identifier = _lock_id(stream)
     with share_platform(connection):
         try:
             with connection.begin():

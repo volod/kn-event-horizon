@@ -26,7 +26,7 @@ JSON_SUFFIX = "_json"
 type Row = Mapping[str, Any]
 type View = dict[str, object]
 # Claim and evidence columns that a row shows only when it has them.
-_HIDDEN_WHEN_EMPTY = {"source_item_key", "cited_source_id", "revision_kind", "precedes"}
+_HIDDEN_WHEN_EMPTY = {"source_item_key", "cited_source_id", "revision_kind", "precedes", "renews"}
 # Evidence tables and the key that orders their rows.
 TABLE_KEYS = {
     "claims": "claim_key",

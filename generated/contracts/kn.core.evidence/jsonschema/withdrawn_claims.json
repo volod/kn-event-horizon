@@ -13,6 +13,24 @@
         }
       }
     },
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "evidence.withdrawn_claims.assertion_type"
+      }
+    },
     "claim_key": {
       "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
@@ -39,6 +57,24 @@
       "type": "boolean",
       "x-kn": {
         "fieldId": "evidence.withdrawn_claims.conditional"
+      }
+    },
+    "evidence_class": {
+      "enum": [
+        "primary",
+        "secondary",
+        "derived",
+        "extracted_candidate"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "primary",
+          "secondary",
+          "derived",
+          "extracted_candidate"
+        ],
+        "fieldId": "evidence.withdrawn_claims.evidence_class"
       }
     },
     "field_id": {
@@ -103,6 +139,27 @@
       "x-kn": {
         "fieldId": "evidence.withdrawn_claims.recorded_at"
       }
+    },
+    "renews": {
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.withdrawn_claims.renews",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "retained"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "revision_kind": {
       "anyOf": [
@@ -187,6 +244,8 @@
     "field_id",
     "record_id",
     "source_version_id",
+    "assertion_type",
+    "evidence_class",
     "conditional",
     "recorded_at",
     "archive_record_id",
@@ -205,8 +264,11 @@
         "evidence.withdrawn_claims.source_version_id",
         "evidence.withdrawn_claims.supersedes",
         "evidence.withdrawn_claims.precedes",
+        "evidence.withdrawn_claims.renews",
         "evidence.withdrawn_claims.revision_kind",
         "evidence.withdrawn_claims.valid_from",
+        "evidence.withdrawn_claims.assertion_type",
+        "evidence.withdrawn_claims.evidence_class",
         "evidence.withdrawn_claims.conditional",
         "evidence.withdrawn_claims.recorded_at",
         "evidence.withdrawn_claims.archive_record_id",

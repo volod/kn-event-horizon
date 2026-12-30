@@ -10,6 +10,7 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.archive.sweep import RetentionPolicy, SourceRetention
 
+FAR = datetime(2100, 1, 1, tzinfo=UTC)
 type Withdraw = Callable[[Archive], object]
 
 
@@ -25,6 +26,15 @@ def withdraw_before_load(
         lock(connection)
 
     monkeypatch.setattr(module, "identity_lock", swept)
+
+
+def expire_all(archive: Archive) -> object:
+    """The present sweep of a far day, at which every capture has expired."""
+    return archive.enforce_retention(FAR, None, withdrawn_at=datetime.now(UTC))
+
+
+def lift_rules(archive: Archive) -> None:
+    archive.enforce_retention(datetime.now(UTC), RetentionPolicy())
 
 
 def end_source(source: str) -> Withdraw:

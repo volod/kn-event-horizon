@@ -29,7 +29,7 @@ from kn.archive.model import (
 )
 from kn.evidence.availability import ClaimEvidenceStatus
 from kn.evidence.model import Claim
-from kn.evidence.vocabulary import RevisionKind
+from kn.evidence.vocabulary import AssertionType, EvidenceClass, RevisionKind
 from kn.evidence.withdrawn import WithdrawnClaim
 from kn.identity.model import KnId
 from kn.keys.registry import Digest
@@ -53,14 +53,21 @@ class ClaimWithdrawal(Document):
     source_item_key: SetItemKey | None
     supersedes: ClaimKey | None
     precedes: ClaimKey | None
+    renews: ClaimKey | None
     revision_kind: RevisionKind | None
     valid_from: Moment | None
+    assertion_type: AssertionType
+    evidence_class: EvidenceClass
     conditional: bool
     recorded_at: Moment
+    # When a load left the claim out, because its content had been purged. Its capture is kept.
+    withheld_at: Moment | None = None
 
     @classmethod
-    def of(cls, claim: Claim, archive_record_id: str) -> Self:
-        """The receipt of a claim whose capture is already gone."""
+    def of(
+        cls, claim: Claim, archive_record_id: str, *, withheld_at: datetime | None = None
+    ) -> Self:
+        """The receipt of a claim that a load does not write."""
         copied = ClaimEvidenceStatus.available(claim).model_dump(
             exclude={*ClaimEvidenceStatus.MUTABLE}
         )
@@ -71,10 +78,14 @@ class ClaimWithdrawal(Document):
             kn_id=claim.kn_id,
             supersedes=claim.supersedes,
             precedes=claim.precedes,
+            renews=claim.renews,
             revision_kind=claim.revision_kind,
             valid_from=claim.starts_at,
+            assertion_type=claim.assertion_type,
+            evidence_class=claim.evidence_class,
             conditional=claim.change_kind == EMPTIED or bool(claim.conditions),
             recorded_at=claim.recorded_at,
+            withheld_at=withheld_at,
         )
 
     def status(self, withdrawn_at: datetime) -> ClaimEvidenceStatus:
@@ -119,7 +130,7 @@ def _read(path: Path) -> ClaimWithdrawal:
 
 
 def receipts(archive: Archive) -> Iterator[tuple[ClaimWithdrawal, datetime]]:
-    """The receipts of withdrawn captures, each with the time of the withdrawal."""
+    """The receipts of withdrawn captures and withheld claims, each with the time that it ended."""
     directory = archive.root / _DIRECTORY
     check_directories(archive.root, directory)
     if not directory.exists():
@@ -129,6 +140,9 @@ def receipts(archive: Archive) -> Iterator[tuple[ClaimWithdrawal, datetime]]:
     stones = {stone.record_id: stone for stone in archive.tombstones()}
     for path in sorted(directory.iterdir()):
         receipt = _read(path)
+        if receipt.withheld_at is not None:
+            yield receipt, receipt.withheld_at
+            continue
         # A receipt can precede an interrupted withdrawal. Only a tombstone activates it.
         stone = stones.get(receipt.archive_record_id)
         if stone is not None:

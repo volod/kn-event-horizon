@@ -6,9 +6,11 @@ same rows at the withdrawal: every reader then sees the same, without a rule of 
 deletes, as an administrator. A load leaves out what cites a withdrawn capture before it writes.
 """
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import batched
+from typing import Literal
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
@@ -16,6 +18,9 @@ from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.archive.catalog import is_withdrawn
+from kn.archive.purges import is_purged
+from kn.archive.rules import read_rules
+from kn.engine.claim_renewals import renew
 from kn.engine.withdrawal_receipts import EMPTIED, ClaimWithdrawal, persist, receipts, receipts_lock
 from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.model import Claim, Confirmation, Evidence
@@ -23,11 +28,16 @@ from kn.evidence.read import lookup, related_claims
 from kn.evidence.records import Record, json_object
 from kn.evidence.store import evidence_tables
 from kn.evidence.withdrawn import WithdrawnClaim
+from kn.identity.state import State
+from kn.identity.tracking.stored import Slot
 
 _LOOKUP_BATCH = 500
 NO_CONDITIONS = json_object({})
 # The KN ID and field of a fact.
 type Place = tuple[str, str]
+# What decides whether a new claim states purged content again. A run asks the purges. A sweep that
+# loads a kept copy leaves out what the loaded copy did. A rebuild only follows the receipts.
+type Decision = Literal["by_purge", "as_withheld", "as_recorded"]
 
 
 def preserve(connection: Connection, archive: Archive, captures: tuple[str, ...]) -> None:
@@ -42,6 +52,7 @@ def _matching(connection: Connection, captures: tuple[str, ...]) -> Iterator[Cla
     tables = evidence_tables()
     claim, evidence = tables["claims"], tables["evidence_records"]
     copied = ClaimWithdrawal.model_fields.keys() - {"version", "archive_record_id", "conditional"}
+    copied -= {"withheld_at"}
     query = (
         sa.select(
             *(claim.c[name] for name in sorted(copied)),
@@ -57,28 +68,90 @@ def _matching(connection: Connection, captures: tuple[str, ...]) -> Iterator[Cla
         yield ClaimWithdrawal(version=1, **row)
 
 
-def leave_out(
-    archive: Archive, connection: Connection, rows: Sequence[Record]
-) -> tuple[Record, ...]:
-    """Record new claims that cite an already withdrawn capture, and return the rows to write.
+@dataclass(frozen=True)
+class Withdrawn:
+    """What a load asks the archive about withdrawn captures. No sweep can run beside a load."""
 
-    A newer version empties a value that arrives late, and its own page can be gone by then. Its claim
-    keeps a receipt and a place, as if the capture had been withdrawn after it.
-    """
-    left = _citing_withdrawn(archive, rows)
-    if not left:
-        return tuple(rows)
-    kept = [
-        ClaimWithdrawal.of(row, left[row.key])
-        for row in rows
-        if isinstance(row, Claim) and row.key in left
-    ]
-    with receipts_lock(archive.root):
-        for receipt in kept:
-            persist(archive.root, receipt)
-    stones = {stone.record_id: stone.withdrawn_at for stone in archive.tombstones()}
-    _restore(connection, [(item, stones[item.archive_record_id]) for item in kept])
-    return tuple(row for row in rows if row.key not in left)
+    archive: Archive
+    decision: Decision = "as_recorded"
+    known: dict[str, bool] = field(default_factory=dict)
+    purged: dict[str, bool] = field(default_factory=dict)
+    readmitted: dict[str, bool] = field(default_factory=dict)
+    withheld: set[tuple[str, Slot]] = field(default_factory=set)
+
+    def __post_init__(self) -> None:
+        if self.decision == "as_withheld":
+            self.withheld.update(
+                (item.archive_record_id, (item.record_id, item.field_id, item.source_item_key))
+                for item, _ in receipts(self.archive)
+                if item.withheld_at is not None
+            )
+
+    def is_withdrawn(self, archive_record_id: str) -> bool:
+        if archive_record_id not in self.known:
+            self.known[archive_record_id] = is_withdrawn(self.archive.root, archive_record_id, None)
+        return self.known[archive_record_id]
+
+    def bars(self, purged_record_id: str, archive_record_id: str, slot: Slot) -> bool:
+        if self.decision == "as_withheld":
+            held = (purged_record_id, slot) in self.withheld
+            return held and not self._is_readmitted(archive_record_id)
+        if self.decision == "as_recorded" or not self.is_withdrawn(purged_record_id):
+            return False
+        if purged_record_id not in self.purged:
+            self.purged[purged_record_id] = is_purged(self.archive.root, purged_record_id)
+        return self.purged[purged_record_id] and not self._is_readmitted(archive_record_id)
+
+    def _is_readmitted(self, archive_record_id: str) -> bool:
+        if archive_record_id not in self.readmitted:
+            capture = self.archive.metadata(archive_record_id)
+            scope = capture.retention.deletion_scope
+            rules = read_rules(self.archive.root)
+            self.readmitted[archive_record_id] = rules.readmits(scope, capture.fetched_at)
+        return self.readmitted[archive_record_id]
+
+    def leave_out(
+        self, connection: Connection, rows: Sequence[Record], withheld: Collection[str] = ()
+    ) -> Sequence[Record]:
+        """Record new claims that stay out, and return the rows to write.
+
+        A newer version empties a value that arrives late, and its own page can be gone by then. Its
+        claim keeps a receipt and a place, as if the capture had been withdrawn after it. A `withheld`
+        claim states purged content again and gets the same. A rebuild finds its receipt.
+        """
+        left = _citing_withdrawn(self.archive, rows)
+        gone = left.keys() | _ended(connection, rows)
+        stones = (
+            {stone.record_id: stone.withdrawn_at for stone in self.archive.tombstones()}
+            if left
+            else {}
+        )
+        kept: list[tuple[ClaimWithdrawal, datetime]] = []
+        for row in rows:
+            if not isinstance(row, Claim):
+                continue
+            if row.key in left:
+                receipt = ClaimWithdrawal.of(row, left[row.key])
+                kept.append((receipt, stones[receipt.archive_record_id]))
+            elif row.key in withheld:
+                at = row.recorded_at
+                capture = str(row.evidence.archive_record_id)
+                kept.append((ClaimWithdrawal.of(row, capture, withheld_at=at), at))
+        if kept:
+            with receipts_lock(self.archive.root):
+                for receipt, _ in kept:
+                    persist(self.archive.root, receipt)
+            _restore(connection, kept)
+        gone |= {receipt.claim_key for receipt, _ in kept}
+        return tuple(row for row in rows if row.key not in gone)
+
+
+def _ended(connection: Connection, rows: Sequence[Record]) -> set[str]:
+    """The claims among the rows that a receipt already ended."""
+    keys = {row.key for row in rows if isinstance(row, Claim)}
+    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    found = lookup(connection, status, status.c.claim_key, keys)
+    return {row["claim_key"] for row in found if row["status"] == TOMBSTONED}
 
 
 def _citing_withdrawn(archive: Archive, rows: Sequence[Record]) -> dict[str, str]:
@@ -92,18 +165,21 @@ def _citing_withdrawn(archive: Archive, rows: Sequence[Record]) -> dict[str, str
     return {row: capture for row, capture in cited.items() if capture in gone}
 
 
-def withdraw(connection: Connection, archive: Archive) -> tuple[int, set[Place]]:
+def withdraw(connection: Connection, archive: Archive, state: State) -> tuple[int, set[Place]]:
     """Bring the database to the state of the archive. Return the new withdrawals and their facts.
 
     The evidence tells what is left to do, so an interrupted sweep is completed, and a second one
     changes nothing.
     """
     changed = project(connection, archive)
-    return len(changed), _delete_content(connection, archive)
+    return len(changed), _delete_content(connection, archive, state)
 
 
-def _delete_content(connection: Connection, archive: Archive) -> set[Place]:
-    """Delete what cites a withdrawn capture. Return the KN IDs and fields of its claims."""
+def _delete_content(connection: Connection, archive: Archive, state: State) -> set[Place]:
+    """Delete what cites a withdrawn capture. Return the KN IDs and fields of its claims.
+
+    A value that a kept capture repeats stays, with the evidence of that capture.
+    """
     tables = evidence_tables()
     evidence, claims = tables[Evidence.TABLE], tables[Claim.TABLE]
     confirmations = tables[Confirmation.TABLE]
@@ -124,6 +200,7 @@ def _delete_content(connection: Connection, archive: Archive) -> set[Place]:
         ):
             places.update((row.kn_id, row.field_id) for row in connection.execute(query))
     related = _related(connection, tables, places)
+    renew(connection, tables, state, Withdrawn(archive), cited)
     for group in batched(cited, _LOOKUP_BATCH):
         for table in (confirmations, claims, evidence):
             connection.execute(table.delete().where(table.c.evidence_id.in_(group)))

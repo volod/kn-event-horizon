@@ -16,6 +16,9 @@ type ErrorCode = Literal[
     "budget_exhausted",
 ]
 
+# The condition of a run that leaves out purged content.
+CONTENT_PURGED = "content_purged"
+
 
 class RunFailure(Exception):
     def __init__(self, code: ErrorCode, status: Status = "failed") -> None:

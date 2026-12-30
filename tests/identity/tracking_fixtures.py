@@ -15,7 +15,7 @@ from kn.identity.model import Link, Merge, SourceKey
 from kn.identity.tracking.changes import Tracked, prepare
 from kn.identity.tracking.claims import evidence_rows
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
-from kn.identity.tracking.stored import Stored
+from kn.identity.tracking.stored import Holder, Slot, Stored
 from kn.review.model import digest
 from tests.sample_keys import archive_id
 
@@ -91,11 +91,29 @@ class MemoryClaims:
     def __init__(self) -> None:
         self.claims: dict[str, Claim] = {}
         self.confirmations: dict[str, Confirmation] = {}
+        # Withdrawn claims, of which only the place is known, and the captures that are gone.
+        self.gone: dict[str, Claim] = {}
+        self.pages: set[str] = set()
+
+    def is_withdrawn(self, archive_record_id: str) -> bool:
+        return archive_record_id in self.pages
+
+    def bars(self, purged_record_id: str, archive_record_id: str, slot: Slot) -> bool:
+        return False
+
+    def withdrawn(self, claim_key: str) -> Claim | None:
+        return self.gone.get(claim_key)
+
+    def holder(self, claim_key: str) -> Holder | None:
+        found = self.claim(claim_key)
+        if found is None:
+            return None
+        return Holder(found.key, found.source_version_id, found.evidence.fetch_id)
 
     def stored_claims(self, *slot: str | None) -> list[str]:
         return [
             key
-            for key, item in self.claims.items()
+            for key, item in {**self.gone, **self.claims}.items()
             if slot
             == (
                 item.record_id,
@@ -107,7 +125,8 @@ class MemoryClaims:
         ]
 
     def claim(self, claim_key: str) -> Claim | None:
-        return self.claims.get(claim_key)
+        renewed = (item for item in self.claims.values() if item.renews == claim_key)
+        return self.claims.get(claim_key) or next(renewed, None)
 
     def observed(self, *slot: str | None) -> Claim | Confirmation | None:
         """The confirmation of a fetch in a slot, or the claim that the fetch made."""
@@ -215,6 +234,6 @@ def track(
     with journal.locked() as locked:
         stored = Stored(item.record.record_id, claims)
         tracked, events = prepare(locked, item, actor=ACTOR, restatable=stored.restatable)
-        rows = evidence_rows(tracked, item, claims, item.fetched_at + delay)
+        rows = evidence_rows(tracked, item, claims, item.fetched_at + delay).result
         locked.append_batch(events)
     return tracked, rows, claims.store(rows)

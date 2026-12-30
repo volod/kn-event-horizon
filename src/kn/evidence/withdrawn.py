@@ -2,8 +2,9 @@
 
 A withdrawal deletes the claims, confirmations and evidence of a capture, as a rebuild leaves them
 out. The place of each claim stays: what it replaced and when. The claim that it replaced is still
-replaced, so an earlier value does not return. A reader that asks what comes after a claim uses
-`withdrawals` or `places`, never the columns of the claims alone.
+replaced, so an earlier value does not return. When the source stated the same in another capture, a
+claim that `renews` the withdrawn one stands in its place. The order is one of places. A reader that
+asks what comes after a claim uses `withdrawals` or `places`, never the columns of the claims alone.
 """
 
 from collections import defaultdict
@@ -18,7 +19,7 @@ from kn.archive.model import RecordID
 from kn.evidence.model import Claim
 from kn.evidence.read import lookup
 from kn.evidence.records import Record
-from kn.evidence.vocabulary import RevisionKind
+from kn.evidence.vocabulary import AssertionType, EvidenceClass, RevisionKind
 from kn.identity.model import KnId
 from kn.keys.registry import Digest
 from kn.keys.typed import ClaimKey, RecordKey
@@ -40,8 +41,12 @@ class WithdrawnClaim(Record):
     source_version_id: Digest
     supersedes: ClaimKey | None
     precedes: ClaimKey | None
+    renews: ClaimKey | None
     revision_kind: RevisionKind | None
     valid_from: Instant | None
+    # What a new claim in this place needs, because a later capture stated the same.
+    assertion_type: AssertionType
+    evidence_class: EvidenceClass
     # Whether a later empty statement that names no conditions can mean others than none: the claim
     # stated some, or it was such an empty statement itself.
     conditional: bool
@@ -52,6 +57,10 @@ class WithdrawnClaim(Record):
     @property
     def key(self) -> str:
         return self.claim_key
+
+    @property
+    def place(self) -> str:
+        return self.renews or self.claim_key
 
     @property
     def starts_at(self) -> datetime | None:
@@ -71,13 +80,18 @@ class WithdrawnClaim(Record):
 def withdrawals(
     connection: Connection, tables: Tables, claims: Iterable[Claim] | None = None
 ) -> tuple[WithdrawnClaim, ...]:
-    """The withdrawn claims right before or after the given claims, or all of them."""
+    """The withdrawn claims in the places of the given claims or right beside them, or all of them."""
     table = tables[WithdrawnClaim.TABLE]
     if claims is None:
         rows: Iterable[RowMapping] = connection.execute(sa.select(table)).mappings()
         return tuple(WithdrawnClaim.of(row) for row in rows)
-    given = {claim.key: claim for claim in claims}
-    named = {key for claim in given.values() for key in (claim.supersedes, claim.precedes) if key}
+    given = {claim.place: claim for claim in claims}
+    named = {
+        key
+        for claim in given.values()
+        for key in (claim.supersedes, claim.precedes, claim.renews)
+        if key
+    }
     found = {
         row["claim_key"]: WithdrawnClaim.of(row)
         for column, keys in (
@@ -91,7 +105,7 @@ def withdrawals(
 
 
 class Beside:
-    """The withdrawn claims right before or after some claims, found without a search of all."""
+    """The withdrawn claims in the places of some claims or beside them, found without a search of all."""
 
     def __init__(self, withdrawn: Iterable[WithdrawnClaim]) -> None:
         self.by_key: dict[str, WithdrawnClaim] = {}
@@ -106,8 +120,9 @@ class Beside:
             return ()
         found: dict[str, WithdrawnClaim] = {}
         for claim in claims:
-            named = (self.by_key.get(key or "") for key in (claim.supersedes, claim.precedes))
-            for item in (*self.by_neighbor.get(claim.key, ()), *named):
+            keys = (claim.supersedes, claim.precedes, claim.renews)
+            named = (self.by_key.get(key or "") for key in keys)
+            for item in (*self.by_neighbor.get(claim.place, ()), *named):
                 if item is not None:
                     found[item.key] = item
         return tuple(found.values())
@@ -123,7 +138,18 @@ def shown_withdrawals(
 
 
 def places(tables: Tables, name: str) -> sa.Subquery:
-    """The place of every claim that was ever recorded, also of a withdrawn one."""
+    """The place of every claim that was ever recorded, also of a withdrawn one.
+
+    A claim that renews another one adds no place, because the withdrawn one keeps it.
+    """
     held = (tables[Claim.TABLE], tables[WithdrawnClaim.TABLE])
-    parts = [sa.select(*(table.c[column] for column in _PLACE)) for table in held]
+    parts = [
+        sa.select(*(table.c[column] for column in _PLACE)).where(table.c.renews.is_(None))
+        for table in held
+    ]
     return sa.union_all(*parts).subquery(name)
+
+
+def place_of(claims: sa.FromClause) -> sa.ColumnElement[str]:
+    """The key by which `places` names the place of a claim."""
+    return sa.func.coalesce(claims.c.renews, claims.c.claim_key)

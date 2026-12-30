@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from kn.archive import Archive
-from kn.archive.model import BatchKey, Capture, Limits, Retention
+from kn.archive.model import BatchKey, Capture, Limits, Retention, deletion_scope
 from kn.engine.adapter import engine_code_digests
 from kn.interchange.evolution.facts_model import SchemaSnapshot
 from kn.interchange.inventree.instance import Instance
@@ -104,7 +104,7 @@ def response_capture(instance: Instance, key: str, reply: Reply, code: str) -> C
         code_sha256=code,
         retention=Retention(
             access=RIGHTS,
-            deletion_scope=instance.source_id.replace(":", "."),
+            deletion_scope=deletion_scope(instance.source_id),
             expires_at=reply.fetched_at + timedelta(days=instance.retention_days),
         ),
         http=reply.exchange,

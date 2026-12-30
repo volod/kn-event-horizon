@@ -74,6 +74,7 @@ def test_retention_survives_rebuild_with_a_retained_successor(
     archive = Archive.configured()
     (new,) = [row for row in claims_by_field(engine)[MASS] if row["supersedes"]]
     kept = archive.metadata(new["fetch_id"]).batch.run_id
+    selected = _current_mass(engine)
     cutoff = _expiry(archive, first["run_id"])
     assert main([*retention_command, "--at", cutoff]) == 0
     marked = _withdrawn(engine)
@@ -84,18 +85,29 @@ def test_retention_survives_rebuild_with_a_retained_successor(
     assert main([*retention_command, "--at", cutoff]) == 0
     assert json.loads(caplog.messages[-1]) == {
         "claims_updated": 0,
+        "copies_loaded": 0,
+        "datasets_updated": 0,
         "status": "retention_enforced",
         "withdrawn": [],
     }
     assert _withdrawn(engine) == marked
-    assert _current_mass(engine) == {new["claim_key"]}
+    masses = claims_by_field(engine)[MASS]
+    _assert_other_row_stays([row for row in masses if row != new], old, kept)
+    assert _current_mass(engine) == selected
 
     shutil.rmtree(tmp_path / "domains")
     assert main(["--json", "db", "rebuild"]) == 0
     assert _withdrawn(engine) == marked
-    assert claims_by_field(engine)[MASS] == [new]
-    assert _current_mass(engine) == {new["claim_key"]}
+    assert claims_by_field(engine)[MASS] == masses
+    assert _current_mass(engine) == selected
     assert archive.verify()["status"] == "verified"
+
+
+def _assert_other_row_stays(rows: list[dict[str, Any]], old: set[str], kept: str) -> None:
+    """The kept batch states the mass of the other row too, so the two values still conflict."""
+    (renewed,) = rows
+    assert renewed["renews"] in old
+    assert Archive.configured().metadata(renewed["fetch_id"]).batch.run_id == kept
 
 
 def test_rebuild_recovers_claim_status_after_aborted_database_projection(

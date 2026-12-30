@@ -18,6 +18,8 @@ from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
+from kn.engine.replay_order import Journaled
+from kn.engine.retained import require_retained_source
 from kn.engine.snapshot_state import checkpoint_batch
 from kn.identity.journal import Journal
 from kn.interchange.inventree.access import AccessError
@@ -32,6 +34,7 @@ from kn.interchange.inventree.imports.batch import (
     read,
 )
 from kn.interchange.inventree.imports.fingerprint import last_changes
+from kn.interchange.inventree.imports.recapture import recapture
 from kn.interchange.inventree.imports.report import read_previous, report_path
 from kn.interchange.inventree.imports.rotation import Rotation, keep_position, last_read, share
 from kn.interchange.inventree.imports.source import (
@@ -74,8 +77,9 @@ def instance_operation(
                 state="enabled",
             )
             _check_ledger(data_dir, source)
-            instance = None if archive_run_id is not None else _instance(root, data_dir, source)
             archive = Archive.configured()
+            require_retained_source(archive, stream.source_id)
+            instance = None if archive_run_id is not None else _instance(root, data_dir, source)
             code = code_sha256()
             attempt = register(connection, source, code, archive_run_id)
             checkpoint = latest_checkpoint(connection, stream)
@@ -90,7 +94,8 @@ def instance_operation(
         try:
             if instance is not None and not committed(archive, key):
                 usage = RequestUsage(connection, attempt, source.http, metrics)
-                since = _since(data_dir, source, unsettled)
+                with connection.begin():
+                    since = _since(connection, data_dir, archive, source, unsettled)
                 _fetch(root, data_dir, archive, key, attempt, source, instance, usage, since, code)
             collected = read(archive, key)
             expected = (source.config_digest, code)
@@ -118,6 +123,8 @@ def replay_instance(
     contracts: tuple[Contract, ...],
     archive: Archive,
     manifest: Metadata,
+    *,
+    journaled: Journaled,
 ) -> None:
     """Restore one archived import during a rebuild, with the profiles in its manifest."""
     try:
@@ -141,7 +148,9 @@ def replay_instance(
     )
     checkpoint = latest_checkpoint(connection, source.stream)
     root = discover_project_root()
-    run = ImportRun(connection, root, data_dir, archive, source, attempt, checkpoint, Metrics())
+    run = ImportRun(
+        connection, root, data_dir, archive, source, attempt, checkpoint, Metrics(), journaled
+    )
     run.load(collected, contracts)
 
 
@@ -210,15 +219,22 @@ def _fetch(
 
 
 def _since(
-    data_dir: Path, source: InstanceSource, unsettled: frozenset[str]
+    connection: Connection,
+    data_dir: Path,
+    archive: Archive,
+    source: InstanceSource,
+    unsettled: frozenset[str],
 ) -> dict[str, datetime]:
     """Where the update cursors start. A resource with an object that waits is listed in full,
-    because the object can load without a change that a cursor would show."""
+    because the object can load without a change that a cursor would show. So is one with an object
+    whose captures were withdrawn."""
     if source.overlap is None:
         return {}
     state = Journal(data_dir).state()
-    found = last_changes(state, source.stream.source_id, source.adapter.resources, source.overlap)
-    return {resource: at for resource, at in found.items() if resource not in unsettled}
+    source_id = source.stream.source_id
+    found = last_changes(state, source_id, source.adapter.resources, source.overlap)
+    again = recapture(connection, archive, state, source_id).resources()
+    return {resource: at for resource, at in found.items() if resource not in unsettled | again}
 
 
 def _unsettled(

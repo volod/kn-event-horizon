@@ -417,14 +417,22 @@ captures whose stored deletion scope is `space.example`.
 ```json
 {
   "sources": {"space:example": {"retention_days": 7}},
-  "purge_scopes": ["space.example"]
+  "purge_scopes": ["space.example"],
+  "readmit": {"space.other": "2027-03-01T00:00:00Z"}
 }
 ```
 
-A source rule accepts `retention_days` from 0 to 36525, `withdraw: true` to end retention for
-the source, and an optional reason code that defaults to `source_retention_ended`. Expiry from
-the original capture remains binding. Scope names match exactly, and the same scope applies
-to a capture and its revisits. The default policy withdraws expired captures logically.
+A source rule accepts `retention_days` from 0 to 36525, `withdraw: true` to end retention for the
+source, and an optional reason code that defaults to `source_retention_ended`. Expiry from the
+original capture remains binding. Scope names match exactly, and the same scope applies to a capture
+and its revisits. The default policy withdraws expired captures logically. `readmit` names the
+deletion scopes whose purged content can come back, each with the time from which a new capture
+counts. A time without a UTC offset is refused with `retention_policy`.
+
+A policy file also binds the runs after the sweep. The sweep writes the ended sources and the readmitted
+scopes to `retention-rules.json` in the archive root. They stay in force until a sweep gets another
+file. A sweep without `--policy` changes no rule, and a file without a rule ends it.
+
 The command consumes reviewed decisions supplied by source management. Operators or their
 orchestrator determine when to run it.
 
@@ -436,7 +444,8 @@ publishing tombstones. A receipt holds the identity and the
 archive record ID. A tombstone activates its receipts. The SQL projection records
 `evidence_tombstoned` in `evidence.claim_evidence_status`, stores the places, deletes the claims,
 confirmations and evidence of the capture, and selects the affected canonical facts again.
-The sweep also reconciles tombstones written earlier through the archive API.
+The sweep also reconciles tombstones written earlier through the archive API. It deletes the typed
+rows, cells and file list of a withdrawn package, or lets them cite a kept capture of the same package.
 
 A load can make a claim that cites an earlier page of its record, when a late value arrives before
 an empty statement. When that page is already withdrawn, the load writes the receipt and the place
@@ -445,6 +454,38 @@ and not the claim (`kn.engine.claim_withdrawals.leave_out`). It deletes nothing.
 A run that waits for a sweep checks its captures again before it loads them. When one was withdrawn
 after the run read it, the run ends `failed` with `integrity_lost` and stores nothing
 (`tests/engine/test_concurrent_withdrawal.py`). The next run fetches the source again.
+
+### The same content again
+
+A value stays while one permitted capture of it is kept. The content of a withdrawn capture is not
+known any more, so the next capture of it counts as new.
+
+| Case | Result on the HTTP, curated and InvenTree paths |
+| --- | --- |
+| The only capture expired, and a run finds the same content | The run loads it. New claims cite the new capture and have their own keys |
+| The capture of a value expired, and a later one repeated it | The first kept repeat [takes the place](evidence-model.md#withdrawn-claims) of the claim, during the sweep |
+| The page did not change, so the later capture was archived and not loaded | The sweep loads the newest kept copy and reports it in `copies_loaded` |
+| `withdraw: true` or `retention_days: 0` is in force for the source | A run is refused with `retentionEnded` before its first request. A load that the rule overtook ends `blocked` with `permission_denied` |
+| The rule ended | The next run loads the content |
+| The content was purged | It stays out. Each run ends `partial` with the condition `content_purged`, also when the page did not change. Other values of the page load |
+| A rule readmits the scope | A capture from the stated time on brings the content back |
+
+- A package has no claims, so the whole package is one content. The key of its capture names the
+  snapshot, which the archive still knows after a purge. A purged package is not archived again.
+- An InvenTree import with an update cursor lists a resource in full when one of its objects has no
+  kept capture. The sweep loads only a kept import that is newer than every loaded one. An object that
+  only an older one states returns with the next run, unless it was deleted (see the
+  [known limitations](#known-limitations)).
+- The sweep skips the kept copies of a source while a run of it is open. The next sweep loads them.
+- A load that withholds a claim writes its receipt with `withheld_at`. A rebuild follows the receipts
+  and never decides again, so a rule that changed later does not change history.
+- A rebuild leaves out a kept batch that has records and that no run loaded, because the identity
+  journal does not name it. An archive without any history of the source is loaded as a whole.
+
+`tests/engine/test_recapture.py`, `tests/engine/test_package_recapture.py` and
+`tests/integration/test_inventree_recapture.py` check the cases against two rebuilds.
+
+### Recovery
 
 Development rebuild reapplies the receipts before replaying retained inputs. A retained
 successor or confirmation can still reference a withdrawn claim key. In curated rebuild, batches
@@ -585,10 +626,12 @@ Each entry names the open task that owns it.
   mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
   the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
   rebuild gate.
-- Content whose capture was withdrawn does not come back when its source delivers it again. The run
-  reports `not_modified`, or loads the record without a new claim. A value also disappears when a later
-  capture that is still kept had confirmed it. The planned task
-  `withdrawn-content-recapture` owns this.
+- The values of a deleted InvenTree object go away when its loaded import is withdrawn, although a kept
+  import that was not loaded states them. An update cursor then lists its resource in full at each run.
+  The planned task `unloaded-instance-imports` owns both.
+- `Archive.withdraw` writes no receipt for the claims of a capture. After a rebuild, a sweep that
+  loads a kept copy of the page ends with `E_INPUT`. No command calls it. The planned task
+  `withdrawal-without-receipt` owns this.
 
 ## Boundaries
 

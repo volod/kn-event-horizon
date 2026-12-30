@@ -13,7 +13,7 @@ from datetime import datetime
 import sqlalchemy as sa
 
 from kn.evidence.supersession import SCHEDULED
-from kn.evidence.withdrawn import places
+from kn.evidence.withdrawn import place_of, places
 from kn.instants import utc
 
 
@@ -70,7 +70,7 @@ def _retired(
 ) -> sa.ColumnElement[bool]:
     claims, successor = tables["claims"], places(tables, "successor")
     replaced = sa.select(successor.c.claim_key).where(
-        _follows(tables, claims.c.claim_key, claims.c.precedes, successor, knowledge_time)
+        _follows(tables, place_of(claims), claims.c.precedes, successor, knowledge_time)
     )
     if knowledge_time is not None:
         replaced = replaced.where(successor.c.recorded_at <= utc(knowledge_time))

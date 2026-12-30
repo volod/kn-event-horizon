@@ -66,7 +66,7 @@ def test_raw_options_refuse_a_time_outside_the_calendar(
 @pytest.mark.parametrize("value", CALENDAR_LIMITS)
 def test_raw_options_accept_the_first_and_last_instants(archive: Archive, value: str) -> None:
     at = datetime.fromisoformat(value)
-    assert read_policy(None, value) == (at, RetentionPolicy())
+    assert read_policy(None, value) == (at, None)
     since, before = CaptureScope(since=at), CaptureScope(before=at)
     assert (since.since, before.before) == (at, at)
     ledger = FetchLedger.configured()

@@ -38,13 +38,14 @@ def subjects(
 ) -> tuple[dict[Subject, list[Claim]], list[Claim]]:
     """Claims by terminal subject, and any claims that cannot be placed."""
     known, gone = list(claims), {item.key: item for item in withdrawn}
-    by_key = {claim.key: claim for claim in known}
+    by_place = {claim.place: claim for claim in known}
     before = predecessors([*known, *gone.values()])
     grouped: dict[Subject, list[Claim]] = {}
     unattributed: list[Claim] = []
     for claim in known:
-        home = _home(claim, by_key, before)
-        if lost_conditions(home, gone.get(before.get(home.key, ""))):
+        home = _home(claim, by_place, before)
+        previous = before.get(home.place, "")
+        if previous not in by_place and lost_conditions(home, gone.get(previous)):
             unattributed.append(claim)
             continue
         targets = resolve(home.kn_id)
@@ -58,15 +59,15 @@ def subjects(
     return grouped, unattributed
 
 
-def _home(claim: Claim, by_key: Mapping[str, Claim], before: Mapping[str, str]) -> Claim:
+def _home(claim: Claim, by_place: Mapping[str, Claim], before: Mapping[str, str]) -> Claim:
     """The claim whose subject this claim belongs to: an emptied claim follows its predecessor."""
-    seen = {claim.key}
+    seen = {claim.place}
     while claim.change_kind == "emptied":
-        predecessor = by_key.get(before.get(claim.key, ""))
-        if predecessor is None or predecessor.key in seen:
+        predecessor = by_place.get(before.get(claim.place, ""))
+        if predecessor is None or predecessor.place in seen:
             break
         claim = predecessor
-        seen.add(claim.key)
+        seen.add(claim.place)
     return claim
 
 
@@ -84,13 +85,16 @@ def successors(claims: Iterable[Placed]) -> dict[str, datetime]:
 
     A late claim between two others does not change when the older one was replaced.
     """
-    known = {claim.key: claim for claim in claims}
+    known = list(claims)
+    recorded: dict[str, datetime] = {}
+    for claim in known:
+        at = claim.recorded_at
+        recorded[claim.place] = min(at, recorded.get(claim.place, at))
     first: dict[str, datetime] = {}
-    for key, successor in replacements(known.values()):
-        if successor in known:
-            at = known[successor].recorded_at
-            first[key] = min(at, first.get(key, at))
-    return first
+    for place, successor in replacements(known):
+        if (time := recorded.get(successor)) is not None:
+            first[place] = min(time, first.get(place, time))
+    return {claim.key: first[claim.place] for claim in known if claim.place in first}
 
 
 @dataclass(frozen=True)
