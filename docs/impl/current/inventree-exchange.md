@@ -208,15 +208,19 @@ Failures before a request report `E_SOURCE_CONFIG` with rule `instanceProfile`, 
 **Reading.** A run captures the schema as `kn inventree schema capture` does. The
 [drift policy](#drift-policy) must allow reading, with the adapter profile that the instance profile
 names. Then it lists each allowlisted resource that the adapter profile maps, in the profile's
-order, with `limit` and `offset`, and with the resource's `query` when the profile names one.
-Part and supplier-part lists and lookups send `tags=true`, because InvenTree 1.7.6 omits `tags`
-unless that parameter is set. A full listing is accepted when every page reports the same count
-and the pages hold that many different objects; otherwise the resource is listed again, and after
-three passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and
-parameters are listed newest first and the listing stops after the page that reaches the last
-`updated` time KN tracked for that resource, less the overlap. A resource that KN never read is
-listed in full. So is one with an object that the last import left out and that can load without an
-edit, such as after a review: a cursor would never show it again.
+order, with `limit` and `offset`, and with the resource's `query` when the profile names one. Part
+and supplier-part lists and lookups send `tags=true`, because InvenTree 1.7.6 omits `tags` unless
+that parameter is set. A full listing is accepted when every page reports the same count and the
+pages hold that many different objects; otherwise the resource is listed again, and after three
+passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and parameters are
+listed newest first and the listing stops after the page that reaches the last `updated` time KN
+tracked for that resource, less the overlap. A resource that KN never read is listed in full. So is
+one with an object that the last import left out and that can load without an edit, such as after a
+review: a cursor would never show it again. So is one with an object whose captures were all
+[withdrawn](ingestion-engine.md#the-same-content-again), once. What the complete listing does not
+show is gone, and `$DATA_DIR/exchange/<instance>/ended-searches.json` names the captures that stated
+it last. Only a run that ended writes the file. Without it each such resource is listed in full once
+more.
 
 **Times.** InvenTree states a time to the minute without an offset. The import reads it in
 `access.adapter.timezone` and stores UTC. When a clock change repeats an hour, a time in that hour has
@@ -322,12 +326,12 @@ its key. The batch is refused whole when the ledger would not replay with it.
 
 **Outcome.** `success` loads everything; `partial` leaves objects or fields out that need attention;
 `not_modified` is an import that says nothing new after a successful one. An import says nothing new
-when the records that KN reads, missing objects and KN writes are the same as those of the last
-loaded one, and when a trial without a write gives the content that each record had and the same
-objects that wait for the same reasons. After a `partial` import such a run is `partial` again,
-loads nothing, adds nothing to the journals, and returns the report of that import. A decided review
-changes the trial, so the next run loads the object. With an update cursor, the records that the
-listing leaves out count as unchanged; the report keeps their digests. The checkpoint is
+when the records that KN reads and KN writes are the same as those of the last loaded one, when no
+bound object is missing, and when a trial without a write gives the content that each record had and
+the same objects that wait for the same reasons. After a `partial` import such a run is `partial`
+again, loads nothing, adds nothing to the journals, and returns the report of that import. A decided
+review changes the trial, so the next run loads the object. With an update cursor, the records that
+the listing leaves out count as unchanged; the report keeps their digests. The checkpoint is
 `snapshot_hash` over the listed content. JSON output adds `exchange` (bindings, echoes, loaded and
 skipped counts, missing and duplicate keys) and `report`, the path of
 `$DATA_DIR/exchange/<instance>/<run-id>/report.json`. The report lists every skipped object and

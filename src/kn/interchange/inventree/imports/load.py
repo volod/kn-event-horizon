@@ -170,8 +170,7 @@ def loaded_until(state: State, collected: Collected) -> int | None:
 
     An import holds the identity lock while it loads, so its events are one block.
     """
-    read = [item for items in collected.items.values() for item in items.values()]
-    fetches = {item.capture.fetch_id for item in (*read, *collected.carried.values())}
+    fetches = collected.fetches()
     positions = [
         state.positions[key]
         for key, version in state.versions.items()

@@ -46,10 +46,13 @@ for nothing when an older one is withdrawn.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-7
-- Dependencies: An import that says nothing new is archived and not loaded. The sweep loads such a copy
-  only when it is newer than every loaded import, because the exchange ledger takes imports in the order
-  of their captures. `kn.interchange.inventree.imports.recapture` reads the last capture of each record
-  from the identity journal, which names loaded imports only. Observed with the fixture instance:
+- Dependencies: Continue from the handoff in
+  [record 0200](records/0200-ingestion-engine-unloaded-instance-imports.md#handoff), which names the
+  gates that remain. An import that says nothing new is archived and not loaded. The sweep loads
+  such a copy only when it is newer than every loaded import, because the exchange ledger takes
+  imports in the order of their captures. `kn.interchange.inventree.imports.recapture` reads the
+  last capture of each record from the identity journal, which names loaded imports only. Observed
+  with the fixture instance:
   - Import 1 is loaded and import 2 repeats it. Then an offer is deleted, and import 3 loads another
     change. Import 1 expires. The values of the deleted offer go away although import 2 is kept and states
     them, and no later run brings them back.

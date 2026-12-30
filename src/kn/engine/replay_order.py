@@ -9,7 +9,7 @@ which review items were opened.
 import logging
 import math
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Literal
 
@@ -19,6 +19,8 @@ from kn.identity.model import Seen, Version
 
 # Records the loads of kept copies by a retention sweep.
 RENEWAL_ACTOR = "engine:retention"
+# Records what a kept batch repeats, when a sweep could not load it: later batches were loaded before.
+REPEAT_ACTOR = "engine:retention-repeats"
 _LOG = logging.getLogger(__name__)
 # Journal positions start at 1.
 _BEFORE_ALL = 0.0
@@ -42,6 +44,15 @@ def recorded_positions(journal: Journal) -> dict[str, int]:
     return recorded
 
 
+def repeating_captures(journal: Journal) -> frozenset[str]:
+    """The captures that only stand for withdrawn ones. Their batches were never loaded."""
+    actors: dict[str, set[str]] = {}
+    for item in journal.state().events:
+        if isinstance(item.payload, Version | Seen):
+            actors.setdefault(item.payload.archive_record_id, set()).add(item.actor)
+    return frozenset(key for key, found in actors.items() if found == {REPEAT_ACTOR})
+
+
 def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[BatchKey, Journaled]:
     """How the identity journal cites each batch that it knows. The first event of a batch tells.
 
@@ -63,10 +74,13 @@ def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[Ba
     return found
 
 
-def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list[Metadata]:
+def as_loaded(
+    captures: Iterable[Metadata], recorded: Mapping[str, int], repeating: Collection[str] = ()
+) -> list[Metadata]:
     """Captures by the place of their batch in the order of loads; within a batch the order stays.
 
-    A batch takes the first journal position of its captures.
+    A batch takes the first journal position of its captures. No other batch follows one whose captures
+    are `repeating`, because it was captured before batches that were loaded earlier.
     """
     captures = list(captures)
     _report_ties(captures, recorded)
@@ -75,7 +89,7 @@ def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list
         streams.setdefault(item.batch.source_id, {}).setdefault(item.batch, []).append(item)
     places: dict[BatchKey, Place] = {}
     for batches in streams.values():
-        places.update(_stream_places(batches, recorded))
+        places.update(_stream_places(batches, recorded, repeating))
     return sorted(captures, key=lambda item: places[item.batch])
 
 
@@ -102,7 +116,9 @@ def _report_ties(captures: Sequence[Metadata], recorded: Mapping[str, int]) -> N
 
 
 def _stream_places(
-    batches: Mapping[BatchKey, Sequence[Metadata]], recorded: Mapping[str, int]
+    batches: Mapping[BatchKey, Sequence[Metadata]],
+    recorded: Mapping[str, int],
+    repeating: Collection[str],
 ) -> dict[BatchKey, Place]:
     """One source's batches in journal order, whatever their capture times say.
 
@@ -124,11 +140,16 @@ def _stream_places(
     )
     places: dict[BatchKey, Place] = {}
     previous = _BEFORE_ALL
+    # The place of a repeating batch, for the other batches of its run.
+    apart: dict[str, float] = {}
     for index, batch in enumerate(ordered):
         named = positions[batch] != math.inf
-        if named:
+        if named and any(item.record_id in repeating for item in batches[batch]):
+            apart[batch.run_id] = positions[batch]
+        elif named:
             previous = positions[batch]
-        position = previous if named else loaded.get(_content(batches[batch]), previous)
+        follows = apart.get(batch.run_id, previous)
+        position = positions[batch] if named else loaded.get(_content(batches[batch]), follows)
         places[batch] = (position, not named, index)
     return places
 

@@ -17,7 +17,13 @@ from kn.engine.packages.bundle import PACKAGE_BATCH, PACKAGE_MIME
 from kn.engine.packages.reports import remove_withdrawn_reports
 from kn.engine.packages.runner import replay_package
 from kn.engine.profile import http_profile
-from kn.engine.replay_order import Journaled, as_loaded, journaled_batches, recorded_positions
+from kn.engine.replay_order import (
+    Journaled,
+    as_loaded,
+    journaled_batches,
+    recorded_positions,
+    repeating_captures,
+)
 from kn.engine.snapshot import restore_snapshot
 from kn.identity.journal import Journal
 
@@ -44,7 +50,8 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
     journal = Journal(data_dir)
     journaled = journaled_batches(captures, journal)
     seen: set[BatchKey] = set()
-    for capture in as_loaded(captures, recorded_positions(journal)):
+    repeating = repeating_captures(journal)
+    for capture in as_loaded(captures, recorded_positions(journal), repeating):
         if capture.batch not in seen and restore_batch(
             connection, data_dir, contracts, archive, capture, journaled.get(capture.batch)
         ):

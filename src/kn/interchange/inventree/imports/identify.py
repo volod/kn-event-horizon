@@ -114,7 +114,7 @@ class Resolver:
     def resolve(self, claimant: Claimant) -> Resolved | str:
         """The object's KN ID, or the reason why it has none yet."""
         profile = self.profiles[claimant.class_id]
-        plain = _observation(claimant)
+        plain = observation_of(claimant)
         keyed = plain
         if claimant.natural is not None:
             keyed = plain.model_copy(update={"authoritative": (claimant.natural.key,)})
@@ -244,7 +244,7 @@ class Resolver:
         store.apply(self.connection, self.journal, write)
 
 
-def _observation(claimant: Claimant) -> Observation:
+def observation_of(claimant: Claimant) -> Observation:
     capture = claimant.capture
     return Observation(
         record=claimant.record,

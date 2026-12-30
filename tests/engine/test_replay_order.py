@@ -119,3 +119,34 @@ def test_tied_batches_that_the_journal_does_not_name_are_reported(
     caplog.clear()
     assert _order(tied, {"b": 1}) == ["b", "a", "c"]
     assert not caplog.records
+
+
+def test_no_batch_follows_one_that_only_repeats_a_withdrawn_one() -> None:
+    """A sweep used `repeat` after `second` was loaded, although it was captured before."""
+
+    def of_run(name: str, day: int, run: str, batch_id: str) -> Metadata:
+        item = _capture(name, day, run)
+        return cast(
+            Metadata,
+            SimpleNamespace(
+                **{**vars(item), "batch": item.batch.model_copy(update={"batch_id": batch_id})}
+            ),
+        )
+
+    captures = [
+        of_run("first", 1, "1", "page"),
+        of_run("repeat", 2, "2", "page"),
+        of_run("repeat-manifest", 2, "2", "z-manifest"),
+        # The journal does not name this batch, because it stated nothing. It was loaded.
+        of_run("empty", 3, "3", "page"),
+        of_run("second", 4, "4", "page"),
+    ]
+    recorded = {"first": 1, "second": 5, "repeat": 9}
+    ordered = as_loaded(captures, recorded, {"repeat"})
+    assert [item.record_id for item in ordered] == [
+        "first",
+        "empty",
+        "second",
+        "repeat",
+        "repeat-manifest",
+    ]

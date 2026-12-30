@@ -7,15 +7,16 @@ through the path of a rebuild, and its journal events name the sweep as their ac
 
 import logging
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
-from kn.archive.model import BatchKey, Manifest, Metadata
+from kn.archive.model import BatchKey, Manifest, Metadata, Tombstone
 from kn.contracts.model import Contract
 from kn.engine.attempts import reserve_idle_source
 from kn.engine.packages.bundle import PACKAGE_MIME
@@ -29,6 +30,8 @@ _LOG = logging.getLogger(__name__)
 
 type Content = frozenset[tuple[str, str]]
 type Copies = Mapping[BatchKey, list[Metadata]]
+# Loads one kept copy.
+type Load = Callable[[], object]
 
 
 def load_kept_copies(
@@ -36,22 +39,19 @@ def load_kept_copies(
 ) -> int:
     """Load one kept copy for each withdrawn page that has any. Return how many were loaded."""
     recorded = recorded_positions(Journal(data_dir))
-    gone: dict[str, set[BatchKey]] = defaultdict(set)
+    gone: dict[str, list[Tombstone]] = defaultdict(list)
     for stone in archive.tombstones():
         if stone.record_id in recorded:
-            gone[stone.batch.source_id].add(stone.batch)
+            gone[stone.batch.source_id].append(stone)
     count = 0
     for source, copies in sorted(_captures(archive, gone).items()):
-        found = _chosen(connection, data_dir, archive, source, gone[source], copies)
+        found = _chosen(connection, data_dir, archive, contracts, source, gone[source], copies)
         if found and not reserve_idle_source(connection, source):
             _LOG.info("a run of %s is open; the next sweep loads its kept copies", source)
             continue
-        for batch in found:
-            # The first capture that stands for the batch loads it whole.
-            count += any(
-                restore_batch(connection, data_dir, contracts, archive, item, "renewing")
-                for item in copies[batch]
-            )
+        for renew in found:
+            renew()
+        count += len(found)
     return count
 
 
@@ -69,17 +69,29 @@ def _chosen(
     connection: Connection,
     data_dir: Path,
     archive: Archive,
+    contracts: tuple[Contract, ...],
     source_id: str,
-    gone: Collection[BatchKey],
+    gone: Collection[Tombstone],
     copies: Copies,
-) -> list[BatchKey]:
-    """The batches of a source to load, in the order of their captures."""
+) -> list[Load]:
+    """The kept copies of a source to load, in the order of their captures."""
+
+    def whole(batch: BatchKey) -> None:
+        # The first capture that stands for the batch loads it whole.
+        any(
+            restore_batch(connection, data_dir, contracts, archive, item, "renewing")
+            for item in copies[batch]
+        )
+
     loaded = _loaded(connection, source_id)
     if all(batch.batch_id != INSTANCE_BATCH for batch in copies):
-        return _missing(archive, gone, copies, loaded)
+        batches = {stone.batch for stone in gone}
+        return [partial(whole, batch) for batch in _missing(archive, batches, copies, loaded)]
     from kn.interchange.inventree.imports.kept import kept_imports
 
-    return kept_imports(archive, data_dir, source_id, copies.keys() - loaded, loaded)
+    waiting = copies.keys() - loaded
+    kept = kept_imports(connection, data_dir, archive, contracts, source_id, waiting, loaded, gone)
+    return [item.repeat or partial(whole, item.key) for item in kept]
 
 
 def _loaded(connection: Connection, source_id: str) -> set[BatchKey]:

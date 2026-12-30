@@ -10,6 +10,7 @@ from sqlalchemy.engine import Connection
 
 from kn.db.rebuild import rebuild
 from tests.integration.harness import IntegrationDatabase
+from tests.integration.recapture_support import instance  # noqa: F401
 from tests.integration.review_support import review_database  # noqa: F401
 from tests.integration.worker_databases import TOKEN_VARIABLE
 from tests.interchange.inventree.import_support import (  # noqa: F401

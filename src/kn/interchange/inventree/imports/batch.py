@@ -27,6 +27,7 @@ from kn.archive.model import (
 from kn.contracts.model import canonical
 from kn.interchange.inventree.capture import RIGHTS, response_capture
 from kn.interchange.inventree.imports.acquire import Acquired, keeps_fields
+from kn.interchange.inventree.imports.gaps import Listing
 from kn.interchange.inventree.imports.pages import (
     Native,
     ObjectKey,
@@ -89,6 +90,11 @@ class Collected:
     @property
     def fetched_at(self) -> datetime:
         return self.manifest.fetched_at
+
+    def fetches(self) -> frozenset[str]:
+        """The fetches of the objects that this import states."""
+        read = (item for items in self.items.values() for item in items.values())
+        return frozenset(item.capture.fetch_id for item in (*read, *self.carried.values()))
 
     def withdrawn_since(self, archive: Archive) -> bool:
         """Whether a capture that this import read was withdrawn after the read."""
@@ -167,6 +173,16 @@ def read(archive: Archive, key: BatchKey) -> Collected:
         for capture, payload in archive.read_batch(key.model_copy(update={"batch_id": part})):
             _collect(collected, capture, payload)
     return collected
+
+
+def complete_listing(archive: Archive, key: BatchKey) -> Listing | None:
+    """What an archived import listed completely. Nothing is known when its manifest is withdrawn."""
+    found = next(iter(archive.read_batch(key)), None)
+    if found is None:
+        return None
+    collected, parts = _manifest(key, *found)
+    pages = (key.model_copy(update={"batch_id": part}) for part in parts)
+    return Listing(min(archive.batch(part).first_capture_at for part in pages), collected.complete)
 
 
 def _named(acquired: Acquired) -> Iterator[tuple[str, Reply]]:

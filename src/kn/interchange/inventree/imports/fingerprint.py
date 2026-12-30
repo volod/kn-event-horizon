@@ -76,7 +76,6 @@ def content_token(
             "adapter": collected.adapter.schema_digest,
             "records": records,
             "metadata": claimed,
-            "missing": sorted(collected.missing),
             "writes": writes,
             "crosswalks": [item.model_dump(mode="json") for item in crosswalks],
         }

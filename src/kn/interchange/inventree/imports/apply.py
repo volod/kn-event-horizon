@@ -40,6 +40,7 @@ from kn.interchange.inventree.imports.load import (
     unchanged,
 )
 from kn.interchange.inventree.imports.recapture import Recapture, recapture
+from kn.interchange.inventree.imports.repeated import recorded_repeats, repeats, state_again
 from kn.interchange.inventree.imports.report import (
     ImportReport,
     Previous,
@@ -97,6 +98,11 @@ class ImportRun:
         token = content_token(collected, current, crosswalks, digests)
         if batch_applied(self.connection, self.attempt.stream, collected.key):
             return self._finish("skipped", self.revision)
+        if self.attempt.restoring and (
+            again := recorded_repeats(Journal(self.data_dir).state(), collected)
+        ):
+            state_again(item, self.archive, contracts, repeats(item, again), restoring=True)
+            return self._repeat(last, previous, None)
         if self.attempt.restoring and self.journaled is None and not self._was_loaded(item):
             # The database never loaded it. A rebuild repeats the history and adds nothing.
             return self._repeat(last, previous, None)
@@ -152,7 +158,12 @@ class ImportRun:
         """The result of an import that says nothing new or is older than the last one."""
         assert self.checkpoint is not None
         collected = item.collected
-        repeated = self.checkpoint["cursor_token"] == token and not self._journaled(collected)
+        # A bound object that is gone is always news: its binding ends, so no later import asks for it.
+        repeated = (
+            self.checkpoint["cursor_token"] == token
+            and not collected.missing
+            and not self._journaled(collected)
+        )
         if repeated and previous is not None and not current.unplaced:
             report = unchanged(item, previous, self._recapture().needed)
             if report is not None:
