@@ -1,0 +1,245 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "06_Mission_Models",
+    "sheet_position": 7
+  },
+  "title": "How missions and services are organized today",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "ACCESS",
+        "label": "Access to space model",
+        "parent": null,
+        "definition": "How a payload gets to its orbit",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "ACCESS.DEDICATED",
+        "label": "Dedicated small launch",
+        "parent": "ACCESS",
+        "definition": "One customer sets orbit and date of a small vehicle",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "ACCESS.RIDESHARE",
+        "label": "Rideshare launch",
+        "parent": "ACCESS",
+        "definition": "Many payloads share one launch to a common orbit",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "ACCESS.TRANSFER",
+        "label": "Orbital transfer and last-mile delivery",
+        "parent": "ACCESS",
+        "definition": "A transfer vehicle carries payloads from the shared to the final orbit",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 4.2"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "ACCESS.REFUELED",
+        "label": "Refueled mission",
+        "parent": "ACCESS",
+        "definition": "A mission depends on propellant from other launches",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "ACCESS.RESPONSIVE",
+        "label": "Responsive launch",
+        "parent": "ACCESS",
+        "definition": "A launch on short notice for an urgent need",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "CONSTELLATION",
+        "label": "Constellation model",
+        "parent": null,
+        "definition": "A service from many spacecraft that are replaced continuously",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "CONSTELLATION.BROADBAND",
+        "label": "Low orbit broadband constellation",
+        "parent": "CONSTELLATION",
+        "definition": "Many satellites give continuous data service",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "CONSTELLATION.DEVICE",
+        "label": "Direct-to-device constellation",
+        "parent": "CONSTELLATION",
+        "definition": "A satellite service sold with or through mobile operators",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "CONSTELLATION.PROLIFERATED",
+        "label": "Proliferated government constellation",
+        "parent": "CONSTELLATION",
+        "definition": "A public user spreads a function over many low-cost spacecraft in regular tranches",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "CONSTELLATION.SOVEREIGN",
+        "label": "Sovereign constellation",
+        "parent": "CONSTELLATION",
+        "definition": "A state or a group of states controls its own service",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "CONSTELLATION.OBSERVATION",
+        "label": "Commercial observation constellation",
+        "parent": "CONSTELLATION",
+        "definition": "Frequent images or measurements are sold as data",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "SERVICE",
+        "label": "Purchased service model",
+        "parent": null,
+        "definition": "A customer buys an outcome instead of a spacecraft",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "SERVICE.HOSTED",
+        "label": "Hosted payload or orbital hosting",
+        "parent": "SERVICE",
+        "definition": "A payload uses the spacecraft of another operator",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 2"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "SERVICE.LUNAR_DELIVERY",
+        "label": "Commercial lunar delivery",
+        "parent": "SERVICE",
+        "definition": "A public customer buys transport of payloads to the Moon",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "SERVICE.LANDING",
+        "label": "Crew landing service",
+        "parent": "SERVICE",
+        "definition": "A public customer buys the landing of a crew",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "SERVICE.STATION",
+        "label": "Commercial space station",
+        "parent": "SERVICE",
+        "definition": "A private operator offers a crewed or visited platform",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "SERVICE.PRIVATE_CREW",
+        "label": "Private crew mission",
+        "parent": "SERVICE",
+        "definition": "A crew flies for a private customer",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "SERVICE.SERVICING",
+        "label": "Servicing as a service",
+        "parent": "SERVICE",
+        "definition": "A customer pays for inspection, relocation, refueling or removal",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 4.2"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "SERVICE.COMPUTE",
+        "label": "Computing service in orbit",
+        "parent": "SERVICE",
+        "definition": "A customer pays for processing on a spacecraft",
+        "reference": null
+      }
+    }
+  ]
+}

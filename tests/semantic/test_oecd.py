@@ -55,7 +55,11 @@ def test_original_product_identity_and_english_text_are_unchanged() -> None:
 
 def test_product_crosswalks_distinguish_equivalence_from_local_classification() -> None:
     snapshot = reviewed_snapshot()
-    rows = {row["source_id"]: row for row in snapshot.get("concept_mappings", [])}
+    rows = {
+        row["source_id"]: row
+        for row in snapshot.get("concept_mappings", [])
+        if row["id"].startswith("microelectronics.oecd_2024_crosswalk.")
+    }
     assert len(rows) == 69
     assert rows[PRODUCT + "L.MCU"]["mapping_type"] == "exactMatch"
     assert rows[PRODUCT + "L.MCU"]["target_id"] == PREFIX + "L.MCU"

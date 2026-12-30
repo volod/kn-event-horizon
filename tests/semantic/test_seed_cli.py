@@ -26,11 +26,11 @@ def test_seed_import_cli(machine: bool, tmp_path: Path, caplog: pytest.LogCaptur
     assert len(reports) == 1
     if machine:
         result = json.loads(caplog.records[-1].message)
-        assert result["rows"] == 1173 and result["status"] == "reconciled"
+        assert result["rows"] == 1620 and result["status"] == "reconciled"
         assert sum(result["counts"].values()) == result["rows"]
     else:
         assert caplog.records[-1].message == Translator().text(
-            "cli.seed_ok", rows=1173, report=str(reports[0])
+            "cli.seed_ok", rows=1620, report=str(reports[0])
         )
 
 
@@ -46,4 +46,4 @@ def test_reviewed_resources_load_outside_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    assert len(reviewed_snapshot()["terms"]) == 847
+    assert len(reviewed_snapshot()["terms"]) == 1418

@@ -1,0 +1,67 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "01_Entity_Classes",
+    "sheet_position": 2
+  },
+  "title": "Entity classes that the space ontology lacks",
+  "notes": [
+    "Additions only. Existing classes keep their meaning."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "entity_class",
+      "label": "Entity class",
+      "column": "B"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "C"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "D"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "SpaceObject",
+        "entity_class": "Space object",
+        "definition": "A cataloged object in space, such as debris, a rocket body or an object that is not identified. A known spacecraft keeps its Spacecraft object",
+        "reference": "SME 2011, section 7.5.1, printed page 140"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "MissionOrbit",
+        "entity_class": "Mission orbit",
+        "definition": "A planned or stated reference orbit with regime, altitude, inclination and purpose. It is neither a measured element set nor a constellation shell",
+        "reference": "SME 2011, section 10.1, printed page 235"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "OnOrbitEvent",
+        "entity_class": "On-orbit event",
+        "definition": "A dated event after launch, such as an anomaly, breakup, conjunction, maneuver, reentry or disposal, with its evidence",
+        "reference": "SME 2011, section 13.4.2, printed page 368"
+      }
+    }
+  ]
+}

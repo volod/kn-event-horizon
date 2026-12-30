@@ -1,0 +1,355 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "03_Mission_Architecture",
+    "sheet_position": 4
+  },
+  "title": "Mission architecture elements and mission communities",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "SUBJECT",
+        "label": "Mission subject",
+        "parent": null,
+        "definition": "What the payload senses or interacts with",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "SUBJECT.PASSIVE",
+        "label": "Passive subject",
+        "parent": "SUBJECT",
+        "definition": "A subject the mission cannot control, such as terrain, weather or a fire",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "SUBJECT.ACTIVE",
+        "label": "Active subject",
+        "parent": "SUBJECT",
+        "definition": "A subject with equipment the mission can specify, such as a user terminal",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "SPACE",
+        "label": "Space segment",
+        "parent": null,
+        "definition": "The spacecraft of a mission: payload and bus together",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "SPACE.PAYLOAD",
+        "label": "Payload element",
+        "parent": "SPACE",
+        "definition": "Equipment on board that observes the subject or provides its service",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "SPACE.BUS",
+        "label": "Spacecraft bus element",
+        "parent": "SPACE",
+        "definition": "The subsystems that support the payload",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "LAUNCH",
+        "label": "Launch segment",
+        "parent": null,
+        "definition": "Launch vehicle, upper stage, launch site and their interfaces and support equipment",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "ORBIT",
+        "label": "Orbit and constellation element",
+        "parent": null,
+        "definition": "The trajectories of the mission and the arrangement of its spacecraft",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "C3",
+        "label": "Command, control and communications architecture",
+        "parent": null,
+        "definition": "How mission data, commands and telemetry move between the elements",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "C3.STORE_FORWARD",
+        "label": "Store-and-forward architecture",
+        "parent": "C3",
+        "definition": "Data is held on board until a station is in view",
+        "reference": "SME 2011, section 4.2.1, printed page 66"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "C3.BENT_PIPE",
+        "label": "Bent-pipe architecture",
+        "parent": "C3",
+        "definition": "The spacecraft relays a signal without processing its content",
+        "reference": "SME 2011, section 16.1.6, printed page 460"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "C3.REGENERATIVE",
+        "label": "Regenerative architecture",
+        "parent": "C3",
+        "definition": "The spacecraft demodulates and processes a signal before it sends it on",
+        "reference": "SME 2011, section 16.1.6, printed page 460"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "C3.CROSSLINK",
+        "label": "Crosslinked architecture",
+        "parent": "C3",
+        "definition": "Spacecraft pass data to each other before it reaches the ground",
+        "reference": "SME 2011, section 16.1.2, printed page 457"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "GROUND",
+        "label": "Ground segment",
+        "parent": null,
+        "definition": "Fixed and mobile stations, control centers and the links between them",
+        "reference": "SME 2011, section 28.1, printed page 880"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "GROUND.STATION",
+        "label": "Station and antenna services",
+        "parent": "GROUND",
+        "definition": "Contact with the spacecraft for command, telemetry, tracking and data",
+        "reference": "SME 2011, section 28.1, printed page 880"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "GROUND.DATA",
+        "label": "Data accounting and distribution",
+        "parent": "GROUND",
+        "definition": "Capture, verification, storage and delivery of received data",
+        "reference": "SME 2011, section 28.2, printed page 892"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "OPS",
+        "label": "Mission operations element",
+        "parent": null,
+        "definition": "The people, software and procedures that run the mission",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "USER",
+        "label": "User segment",
+        "parent": null,
+        "definition": "The equipment and people that receive the product or service of the mission",
+        "reference": "SME 2011, section 16.1.3, printed page 458"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "CONCEPT",
+        "label": "Mission concept",
+        "parent": null,
+        "definition": "The way in which the chosen elements cooperate during the mission",
+        "reference": "SME 2011, section 4.2, printed page 66"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "CONCEPT.DATA_DELIVERY",
+        "label": "Data delivery concept",
+        "parent": "CONCEPT",
+        "definition": "The path of mission data from its source to its user, with the processing on the way",
+        "reference": "SME 2011, section 4.2.1, printed page 66"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "CONCEPT.TASKING",
+        "label": "Tasking, scheduling and control concept",
+        "parent": "CONCEPT",
+        "definition": "Who or what plans activities, on which time scale, and with how much autonomy",
+        "reference": "SME 2011, section 4.2.2, printed page 72"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "CONCEPT.TIMELINE",
+        "label": "Mission timeline concept",
+        "parent": "CONCEPT",
+        "definition": "The schedule from planning to end of life",
+        "reference": "SME 2011, section 4.2.3, printed page 74"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "COMMUNITY",
+        "label": "Mission community",
+        "parent": null,
+        "definition": "A group of missions with a common purpose and way of working",
+        "reference": "SME 2011, section 2.1, printed page 29"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "COMMUNITY.HUMAN",
+        "label": "Human spaceflight community",
+        "parent": "COMMUNITY",
+        "definition": "Missions that carry people",
+        "reference": "SME 2011, section 2.1.1, printed page 29"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "code": "COMMUNITY.INTERPLANETARY",
+        "label": "Interplanetary community",
+        "parent": "COMMUNITY",
+        "definition": "Missions beyond the Earth and Moon",
+        "reference": "SME 2011, section 2.1.2, printed page 31"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "code": "COMMUNITY.DEFENSE",
+        "label": "Defense and intelligence community",
+        "parent": "COMMUNITY",
+        "definition": "Missions for a military or intelligence user",
+        "reference": "SME 2011, section 2.1.3, printed page 33"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "code": "COMMUNITY.COMMERCIAL",
+        "label": "Commercial community",
+        "parent": "COMMUNITY",
+        "definition": "Missions financed to earn a return",
+        "reference": "SME 2011, section 2.1.4, printed page 34"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "code": "COMMUNITY.SCIENCE",
+        "label": "Science and applications community",
+        "parent": "COMMUNITY",
+        "definition": "Missions that gain or apply knowledge of the Earth and space",
+        "reference": "SME 2011, section 2.1.5, printed page 35"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "code": "COMMUNITY.EDUCATION",
+        "label": "Education community",
+        "parent": "COMMUNITY",
+        "definition": "Missions that teach and train",
+        "reference": "SME 2011, section 2.1.6, printed page 36"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "code": "COMMUNITY.LAUNCH",
+        "label": "Launch community",
+        "parent": "COMMUNITY",
+        "definition": "Providers of transport to space",
+        "reference": "SME 2011, section 2.1.7, printed page 37"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "code": "COMMUNITY.SMALLSAT",
+        "label": "Small satellite community",
+        "parent": "COMMUNITY",
+        "definition": "Missions built around low mass, cost and lead time",
+        "reference": "SME 2011, section 2.1.8, printed page 37"
+      }
+    }
+  ]
+}

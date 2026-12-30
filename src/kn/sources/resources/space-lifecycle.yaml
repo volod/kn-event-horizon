@@ -9,6 +9,651 @@ registrations:
   approver: source-owner
   reference: approve-satcom-source-0072
   date: '2026-12-05'
+- source_id: space:gcat
+  label: 'General Catalog of Artificial Space Objects (GCAT)'
+  priority: P1
+  cadence: Weekly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'TSV files'
+    access_terms: 'Open, CC BY 4.0 with citation'
+    primary_entity_coverage: 'Space objects, launches, orbits, owners, phases, reentry'
+    key_limitation: 'Independent research catalog, not an official register'
+    url: 'https://planet4589.org/space/gcat/'
+    checked: '2026-12-30, Release 1.8.9, data of 2026-12-29'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nssdca-master-catalog
+  label: 'NASA NSSDCA Master Catalog'
+  priority: P2
+  cadence: Monthly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML'
+    access_terms: 'Open'
+    primary_entity_coverage: 'Missions, spacecraft, experiments, investigators'
+    key_limitation: 'Temporarily out of service when checked, so terms and format are unconfirmed'
+    url: 'https://nssdc.gsfc.nasa.gov/nmc/'
+    checked: '2026-12-30, HTTP 503'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:ucs-satellite-database
+  label: 'UCS Satellite Database'
+  priority: P2
+  cadence: On change
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'Excel and text'
+    access_terms: 'Open download, terms to review'
+    primary_entity_coverage: 'Historical operational satellites with purpose, operator, contractor and orbit'
+    key_limitation: 'Updates paused. Data ends 2023-05-01, so use it for history only'
+    url: 'https://www.ucs.org/resources/satellite-database'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nanosats-database
+  label: 'Nanosats Database'
+  priority: P2
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML'
+    access_terms: 'Copyright notice, terms to review'
+    primary_entity_coverage: 'CubeSat and nanosatellite missions, companies and launch status'
+    key_limitation: 'Private compilation. No licence for reuse was found'
+    url: 'https://www.nanosats.eu/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-orbital-debris
+  label: 'NASA Orbital Debris Program Office'
+  priority: P1
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Breakups, debris counts, mitigation practice'
+    key_limitation: 'Newsletters and reports need document extraction'
+    url: 'https://orbitaldebris.jsc.nasa.gov/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:esa-space-environment-report
+  label: 'ESA Space Environment Report'
+  priority: P1
+  cadence: Yearly
+  access_notes:
+    knowledge_role: SURVEY
+    access_format: 'PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Object counts, fragmentation, disposal success by orbit regime'
+    key_limitation: 'Yearly aggregates. Do not mix them with catalog counts'
+    url: 'https://www.sdo.esoc.esa.int/environment_report/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:iadc-documents
+  label: 'IADC public documents'
+  priority: P2
+  cadence: Yearly
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'PDF'
+    access_terms: 'Automated request refused'
+    primary_entity_coverage: 'Debris mitigation guidelines and reports'
+    key_limitation: 'Needs manual capture or an approved access path'
+    url: 'https://www.iadc-home.org/documents_public'
+    checked: '2026-12-30, HTTP 403'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:ccsds-publications
+  label: 'CCSDS publications'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Space data and link standards with edition and status'
+    key_limitation: 'A standard is not evidence that a product implements it'
+    url: 'https://ccsds.org/publications/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:sana-registry
+  label: 'Space Assigned Numbers Authority registry'
+  priority: P2
+  cadence: Monthly
+  access_notes:
+    knowledge_role: REGISTER
+    access_format: 'HTML, other formats to verify'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Spacecraft identifiers, organizations and protocol registries of CCSDS'
+    key_limitation: 'Registration is not operational status'
+    url: 'https://sanaregistry.org/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:ecss-standards
+  label: 'ECSS active standards'
+  priority: P1
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'HTML and document files'
+    access_terms: 'License agreement applies to downloads, sign-in shown'
+    primary_entity_coverage: 'Space engineering, product assurance and management standards, glossary'
+    key_limitation: 'Metadata first. Review the license before any text is stored'
+    url: 'https://ecss.nl/standards/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-technical-standards
+  label: 'NASA Technical Standards System'
+  priority: P2
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, some documents restricted'
+    primary_entity_coverage: 'Agency standards with number, revision and status'
+    key_limitation: 'Restricted documents stay out of scope'
+    url: 'https://standards.nasa.gov/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-ntrs
+  label: 'NASA Technical Reports Server'
+  priority: P1
+  cadence: Weekly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'REST API'
+    access_terms: 'Open, rights stated per record'
+    primary_entity_coverage: 'Reports and papers with authors, centers and subjects'
+    key_limitation: 'Rights differ per record, so check each document'
+    url: 'https://ntrs.nasa.gov/'
+    checked: '2026-12-30, API documentation page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:smallsat-proceedings
+  label: 'Small Satellite Conference proceedings'
+  priority: P2
+  cadence: Yearly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, author rights'
+    primary_entity_coverage: 'Papers on small missions, components and lessons'
+    key_limitation: 'Author claims, not independent tests'
+    url: 'https://digitalcommons.usu.edu/smallsat/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-omniweb
+  label: 'NASA OMNIWeb'
+  priority: P2
+  cadence: Daily
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'Text files and forms'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Historical solar wind, geomagnetic and solar indices'
+    key_limitation: 'History only. SWPC stays the source of issued forecasts'
+    url: 'https://omniweb.gsfc.nasa.gov/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-donki
+  label: 'NASA DONKI space weather events'
+  priority: P2
+  cadence: Daily
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'JSON API'
+    access_terms: 'API key, limits to review'
+    primary_entity_coverage: 'Flares, ejections, particle events and their links'
+    key_limitation: 'The host did not answer when checked'
+    url: 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/'
+    checked: '2026-12-30, No response'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:igrf
+  label: 'International Geomagnetic Reference Field'
+  priority: P2
+  cadence: On new edition
+  access_notes:
+    knowledge_role: MODEL
+    access_format: 'Coefficient files'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Reference model of the main magnetic field'
+    key_limitation: 'A model edition, not an observation'
+    url: 'https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:spenvis
+  label: 'ESA SPENVIS'
+  priority: P2
+  cadence: Manual
+  access_notes:
+    knowledge_role: MODEL
+    access_format: 'Web models'
+    access_terms: 'Free, registration required'
+    primary_entity_coverage: 'Radiation, plasma, atmosphere and debris model results'
+    key_limitation: 'Interactive tool with rules of conduct. No automated collection'
+    url: 'https://www.spenvis.oma.be/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:esa-radiation-reports
+  label: 'ESA Radiation Test Database'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML list, PDF with login'
+    access_terms: 'List is public. Reports need registration'
+    primary_entity_coverage: 'Radiation tests of electronic parts by part, maker and effect'
+    key_limitation: 'Results apply to the tested lot. Shared with microelectronics'
+    url: 'https://esarad.esa.int/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-nepp
+  label: 'NASA Electronic Parts and Packaging Program'
+  priority: P1
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Part reliability and radiation reports'
+    key_limitation: 'Results apply to tested parts and conditions. Shared with microelectronics'
+    url: 'https://nepp.nasa.gov/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-outgassing
+  label: 'NASA GSFC Outgassing Database'
+  priority: P2
+  cadence: Yearly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML and data file, to verify'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Mass loss and condensable values of materials'
+    key_limitation: 'One test method. Not a material approval'
+    url: 'https://etd.gsfc.nasa.gov/capabilities/outgassing-database/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:jpl-horizons
+  label: 'JPL Horizons API'
+  priority: P2
+  cadence: On demand
+  access_notes:
+    knowledge_role: MODEL
+    access_format: 'JSON and text API'
+    access_terms: 'Open, limits to review'
+    primary_entity_coverage: 'Ephemerides of planets, moons and selected spacecraft'
+    key_limitation: 'Computed ephemerides. Never a mission status'
+    url: 'https://ssd-api.jpl.nasa.gov/doc/horizons.html'
+    checked: '2026-12-30, API version 1.3'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-near-space-network
+  label: 'NASA Near Space Network'
+  priority: P2
+  cadence: Yearly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Stations, relay services, bands and capabilities'
+    key_limitation: 'Public capability only, not schedules'
+    url: 'https://www.nasa.gov/near-space-network/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:unoosa-space-treaties
+  label: 'UNOOSA space treaties and status'
+  priority: P2
+  cadence: Yearly
+  access_notes:
+    knowledge_role: REGISTER
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Treaties, principles and parties by state'
+    key_limitation: 'A state party is not evidence of a licence'
+    url: 'https://www.unoosa.org/oosa/en/ourwork/spacelaw/treaties.html'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-software-catalog
+  label: 'NASA Software Catalog'
+  priority: P2
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML, API to verify'
+    access_terms: 'Open catalog, release class per item'
+    primary_entity_coverage: 'Engineering and operations software with release terms'
+    key_limitation: 'Many items are limited to some users'
+    url: 'https://software.nasa.gov/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-cost-handbook
+  label: 'NASA Cost Estimating Handbook'
+  priority: P2
+  cadence: On new edition
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Cost terms, methods and model references'
+    key_limitation: 'Method text, not mission cost data'
+    url: 'https://www.nasa.gov/ocfo/ppc-corner/nasa-cost-estimating-handbook-ceh/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0192
+  date: '2026-12-30'
+- source_id: space:nasa-isam-state-of-play
+  label: 'NASA ISAM State of Play'
+  priority: P1
+  cadence: Yearly
+  access_notes:
+    knowledge_role: SURVEY
+    access_format: 'PDF'
+    access_terms: 'Approved for public release'
+    primary_entity_coverage: 'Servicing, refueling, assembly and manufacturing activities with developer and state'
+    key_limitation: 'Yearly cut-off. Dates of planned missions age fast'
+    url: 'https://ntrs.nasa.gov/citations/20260008638'
+    checked: '2026-12-30, Edition 2026 opened'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:nasa-smallsat-state-of-the-art
+  label: 'NASA State-of-the-Art Small Spacecraft Technology'
+  priority: P1
+  cadence: Yearly
+  access_notes:
+    knowledge_role: SURVEY
+    access_format: 'PDF and HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Products and technologies of small spacecraft by subsystem with maturity'
+    key_limitation: 'Values come from vendors and are not verified by NASA. Cut-off 2026-04-01'
+    url: 'https://www.nasa.gov/smallsat-institute/sst-soa/'
+    checked: '2026-12-30, Edition 2026 opened'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:nasa-human-landing-system
+  label: 'NASA Human Landing System'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Lander program, providers, demonstrations and schedule'
+    key_limitation: 'Program view. A date is a plan'
+    url: 'https://www.nasa.gov/humans-in-space/human-landing-system/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:nasa-clps
+  label: 'NASA Commercial Lunar Payload Services'
+  priority: P2
+  cadence: Monthly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Deliveries, vendors and payloads to the Moon'
+    key_limitation: 'Covers NASA orders only'
+    url: 'https://www.nasa.gov/commercial-lunar-payload-services/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:nasa-oig-audits
+  label: 'NASA Office of Inspector General audits'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: RECORD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Independent findings on cost, schedule and technical risk of programs'
+    key_limitation: 'Published months after its data cut-off'
+    url: 'https://oig.nasa.gov/audits/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:faa-starship-project
+  label: 'FAA Starship stakeholder page'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: REGISTER
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Licences, environmental reviews and mishap status of Starship'
+    key_limitation: 'One vehicle. A licence is not evidence of a flight'
+    url: 'https://www.faa.gov/space/stakeholder_engagement/spacex_starship'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:fcc-space-licensing-rules
+  label: 'FCC space licensing rules (Part 25 and Part 100)'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: REGISTER
+    access_format: 'PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Rules and transition guidance for space and earth stations'
+    key_limitation: 'The guidance of 2026-10-07 says that Part 100 takes effect on a date still to be announced. Record both rule sets'
+    url: 'https://docs.fcc.gov/public/attachments/DA-26-1080A1.pdf'
+    checked: '2026-12-30, Guidance opened'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:eu-space-act-procedure
+  label: 'EU Space Act legislative procedure'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    knowledge_role: REGISTER
+    access_format: 'HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Stage, documents and votes of procedure 2025/0335(COD)'
+    key_limitation: 'A proposal is not law'
+    url: 'https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0335(COD)'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:esa-future-space-transportation
+  label: 'ESA Future Space Transportation'
+  priority: P2
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'European reuse, engine and launcher demonstrators'
+    key_limitation: 'Program view. A demonstrator is not a product'
+    url: 'https://www.esa.int/about-us/directorates/space-transportation/future-space-transportation'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:esa-zero-debris-charter
+  label: 'ESA Zero Debris Charter'
+  priority: P2
+  cadence: Yearly
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Debris targets and signatories'
+    key_limitation: 'A signature is a commitment, not compliance'
+    url: 'https://www.esa.int/articles/the-zero-debris-charter'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:nasa-npr-7123-1
+  label: 'NASA NPR 7123.1 systems engineering requirements'
+  priority: P2
+  cadence: On new edition
+  access_notes:
+    knowledge_role: STANDARD
+    access_format: 'HTML and PDF'
+    access_terms: 'Open'
+    primary_entity_coverage: 'Definitions of technology readiness levels and life cycle reviews'
+    key_limitation: 'Edition D is valid from 2023-07-05 to 2028-07-05'
+    url: 'https://nodis3.gsfc.nasa.gov/displayDir.cfm?t=NPR&c=7123&s=1D'
+    checked: '2026-12-30, Edition opened'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:us-space-development-agency
+  label: 'US Space Development Agency'
+  priority: P2
+  cadence: Monthly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Public tranches, suppliers and launches of a proliferated constellation'
+    key_limitation: 'Public statements only. No operational or sensitive detail is collected'
+    url: 'https://www.sda.mil/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:darpa-programs
+  label: 'DARPA programs'
+  priority: P2
+  cadence: Quarterly
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Open, terms to review'
+    primary_entity_coverage: 'Research goals in propulsion, servicing and lunar infrastructure'
+    key_limitation: 'Research goals are not products'
+    url: 'https://www.darpa.mil/research/programs'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:spacex-disclosures
+  label: 'SpaceX vehicle and update pages'
+  priority: P1
+  cadence: On change
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML with scripts'
+    access_terms: 'Terms to review before any use'
+    primary_entity_coverage: 'Vehicle versions, flights, declared performance and production'
+    key_limitation: 'The page has no text without scripts. Curated capture only after review'
+    url: 'https://www.spacex.com/vehicles/starship/'
+    checked: '2026-12-30, Reachable, no readable text'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:blue-origin-disclosures
+  label: 'Blue Origin news'
+  priority: P2
+  cadence: On change
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Terms to review before any use'
+    primary_entity_coverage: 'New Glenn, engine and lander statements'
+    key_limitation: 'The page limited an automated request, so use needs a manual capture'
+    url: 'https://www.blueorigin.com/news'
+    checked: '2026-12-30, HTTP 429'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:rocket-lab-disclosures
+  label: 'Rocket Lab updates'
+  priority: P2
+  cadence: On change
+  access_notes:
+    knowledge_role: PRIMARY
+    access_format: 'HTML'
+    access_terms: 'Terms to review before any use'
+    primary_entity_coverage: 'Electron, Neutron and spacecraft statements'
+    key_limitation: 'The page refused an automated request, so use needs a manual capture'
+    url: 'https://rocketlabcorp.com/updates/'
+    checked: '2026-12-30, HTTP 403'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:spacenews
+  label: 'SpaceNews'
+  priority: P2
+  cadence: Daily
+  access_notes:
+    knowledge_role: LEAD
+    access_format: 'HTML'
+    access_terms: 'Copyright, terms to review'
+    primary_entity_coverage: 'Dated reports on launches, contracts and policy'
+    key_limitation: 'A lead to a primary source. No article text is stored'
+    url: 'https://spacenews.com/'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
+- source_id: space:wikipedia-launch-lists
+  label: 'Wikipedia launch vehicle lists'
+  priority: P2
+  cadence: Weekly
+  access_notes:
+    knowledge_role: LEAD
+    access_format: 'HTML and API'
+    access_terms: 'CC BY-SA 4.0'
+    primary_entity_coverage: 'Flights by vehicle version, unit and recovery, with cited sources'
+    key_limitation: 'Anyone can edit it. It shows where to look and never supports a fact alone'
+    url: 'https://en.wikipedia.org/wiki/List_of_Starship_launches'
+    checked: '2026-12-30, Page reachable'
+  approver: agent-proposal
+  reference: record-0193
+  date: '2026-12-30'
 decisions:
 - source_id: space:satcom
   state: investigating

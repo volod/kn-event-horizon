@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kn.keys.registry import Digest
 from kn.semantic import ExternalReferences
+from kn.semantic.crosswalk import crosswalk_evidence
 from kn.semantic.structure import acyclic
 
 OECD_NAMESPACE = "oecd_2024"
@@ -98,6 +99,6 @@ def _check_decision(decision: Crosswalk, nodes: dict[str, FigureNode]) -> None:
 
 
 def publication_references(resources: Path) -> ExternalReferences:
-    """Resolve the actual packaged review artifact, never infer evidence from mapping claims."""
+    """Resolve the actual packaged review artifacts, never infer evidence from mapping claims."""
     _, evidence_id = read_reference(resources)
-    return ExternalReferences(evidence_ids=frozenset({evidence_id}))
+    return ExternalReferences(evidence_ids=frozenset({evidence_id, crosswalk_evidence(resources)}))

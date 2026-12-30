@@ -1,0 +1,465 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "03_Launch_Vehicle_Design",
+    "sheet_position": 4
+  },
+  "title": "Launch vehicle architecture, reuse and recovery",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "REUSE",
+        "label": "Reuse approach",
+        "parent": null,
+        "definition": "How much of a launch vehicle flies again. A design goal is kept apart from a demonstrated reuse",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "REUSE.EXPENDABLE",
+        "label": "Expendable vehicle",
+        "parent": "REUSE",
+        "definition": "No stage is meant to fly again",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "REUSE.PARTIAL",
+        "label": "Partly reusable vehicle",
+        "parent": "REUSE",
+        "definition": "At least one stage or major part flies again, and at least one is lost",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "REUSE.FULL",
+        "label": "Fully reusable vehicle",
+        "parent": "REUSE",
+        "definition": "Every stage is designed to return and fly again",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "RECOVERY",
+        "label": "Recovery method",
+        "parent": null,
+        "definition": "How a stage or vehicle returns for inspection or reuse",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "RECOVERY.SITE",
+        "label": "Return to launch site landing",
+        "parent": "RECOVERY",
+        "definition": "A powered vertical landing near the launch pad",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "RECOVERY.DOWNRANGE",
+        "label": "Downrange platform landing",
+        "parent": "RECOVERY",
+        "definition": "A powered vertical landing on a ship or a pad far from the launch site",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "RECOVERY.TOWER",
+        "label": "Tower catch",
+        "parent": "RECOVERY",
+        "definition": "Arms on a tower catch the descending vehicle, which then needs no landing legs",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "RECOVERY.NET",
+        "label": "Net or cable catch",
+        "parent": "RECOVERY",
+        "definition": "Tensioned cables on a ship or frame catch hooks on the descending stage",
+        "reference": "Wikipedia, Long March 10B (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "RECOVERY.PARACHUTE",
+        "label": "Parachute or parafoil recovery",
+        "parent": "RECOVERY",
+        "definition": "An unpowered descent under a canopy, to water, land or an aircraft",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "RECOVERY.RUNWAY",
+        "label": "Runway landing",
+        "parent": "RECOVERY",
+        "definition": "A winged or lifting vehicle lands horizontally",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "RECOVERY.PART",
+        "label": "Partial recovery",
+        "parent": "RECOVERY",
+        "definition": "Only a part, such as the engine section or fairing, is recovered",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "RECOVERY.NONE",
+        "label": "No recovery",
+        "parent": "RECOVERY",
+        "definition": "The stage is expended or breaks up on reentry",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "STAGE",
+        "label": "Stage role",
+        "parent": null,
+        "definition": "The function of a stage in the vehicle",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "STAGE.BOOSTER",
+        "label": "Booster or first stage",
+        "parent": "STAGE",
+        "definition": "The stage that lifts the vehicle from the pad",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "STAGE.SIDE",
+        "label": "Side booster",
+        "parent": "STAGE",
+        "definition": "A booster attached beside the core",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "STAGE.UPPER",
+        "label": "Upper stage",
+        "parent": "STAGE",
+        "definition": "A stage that completes the ascent to orbit",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "STAGE.SHIP",
+        "label": "Integrated upper stage and spacecraft",
+        "parent": "STAGE",
+        "definition": "An upper stage that also works in orbit and can return, such as a cargo, tanker, depot or lander version",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "STAGE.KICK",
+        "label": "Kick stage",
+        "parent": "STAGE",
+        "definition": "A small stage that places payloads in their final orbits",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "STAGING",
+        "label": "Staging method",
+        "parent": null,
+        "definition": "How stages separate and the next engine starts",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "STAGING.HOT",
+        "label": "Hot staging",
+        "parent": "STAGING",
+        "definition": "The upper stage starts its engines before separation",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "STAGING.COLD",
+        "label": "Separation before ignition",
+        "parent": "STAGING",
+        "definition": "The upper stage starts after the stages are apart",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "CYCLE",
+        "label": "Rocket engine cycle",
+        "parent": null,
+        "definition": "How an engine drives its propellants into the combustion chamber",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "CYCLE.PRESSURE",
+        "label": "Pressure-fed cycle",
+        "parent": "CYCLE",
+        "definition": "Tank pressure moves the propellants without pumps",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "code": "CYCLE.GAS_GENERATOR",
+        "label": "Gas generator cycle",
+        "parent": "CYCLE",
+        "definition": "A small burner drives the turbine and its gas is discarded",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "code": "CYCLE.STAGED",
+        "label": "Staged combustion cycle",
+        "parent": "CYCLE",
+        "definition": "The turbine gas from one preburner side enters the main chamber",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "code": "CYCLE.FULL_FLOW",
+        "label": "Full-flow staged combustion cycle",
+        "parent": "CYCLE",
+        "definition": "All of both propellants passes through fuel-rich and oxidizer-rich preburners before the main chamber",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "code": "CYCLE.EXPANDER",
+        "label": "Expander cycle",
+        "parent": "CYCLE",
+        "definition": "Fuel heated in the engine walls drives the turbine",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "code": "CYCLE.ELECTRIC_PUMP",
+        "label": "Electric pump-fed cycle",
+        "parent": "CYCLE",
+        "definition": "Batteries and motors drive the pumps",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "code": "CYCLE.DETONATION",
+        "label": "Rotating detonation engine",
+        "parent": "CYCLE",
+        "definition": "A continuous detonation wave burns the propellants",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "code": "PROPELLANT",
+        "label": "Launch propellant combination",
+        "parent": null,
+        "definition": "The fuel and oxidizer of a stage",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "code": "PROPELLANT.METHALOX",
+        "label": "Methane and liquid oxygen",
+        "parent": "PROPELLANT",
+        "definition": "A clean-burning pair that suits reuse and can be stored in orbit with cooling",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "code": "PROPELLANT.KEROLOX",
+        "label": "Kerosene and liquid oxygen",
+        "parent": "PROPELLANT",
+        "definition": "A dense pair whose soot adds work between flights",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "code": "PROPELLANT.HYDROLOX",
+        "label": "Hydrogen and liquid oxygen",
+        "parent": "PROPELLANT",
+        "definition": "A high-performance pair with large, very cold tanks",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "code": "PROPELLANT.STORABLE",
+        "label": "Storable launch propellants",
+        "parent": "PROPELLANT",
+        "definition": "Liquids that stay liquid at normal temperature and are mostly toxic",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 37,
+      "values": {
+        "code": "PROPELLANT.SOLID",
+        "label": "Solid launch propellant",
+        "parent": "PROPELLANT",
+        "definition": "A cast propellant for boosters and responsive vehicles",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 38,
+      "values": {
+        "code": "RETURN",
+        "label": "Return and reuse technology",
+        "parent": null,
+        "definition": "What lets a vehicle survive its return and fly again",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 39,
+      "values": {
+        "code": "RETURN.HEAT_SHIELD",
+        "label": "Reusable heat shield",
+        "parent": "RETURN",
+        "definition": "Tiles, metal or cooled surfaces that survive repeated reentry",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 40,
+      "values": {
+        "code": "RETURN.PROPULSIVE",
+        "label": "Propulsive descent",
+        "parent": "RETURN",
+        "definition": "Engine burns slow and steer the stage to its landing point",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 41,
+      "values": {
+        "code": "RETURN.CONTROL",
+        "label": "Aerodynamic descent control",
+        "parent": "RETURN",
+        "definition": "Fins or flaps steer the vehicle in the atmosphere",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 42,
+      "values": {
+        "code": "RETURN.REFURBISHMENT",
+        "label": "Inspection and refurbishment",
+        "parent": "RETURN",
+        "definition": "Work between two flights of one unit",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 43,
+      "values": {
+        "code": "SAFETY",
+        "label": "Autonomous flight safety",
+        "parent": null,
+        "definition": "Onboard equipment ends an unsafe flight without a command from the ground",
+        "reference": null
+      }
+    }
+  ]
+}

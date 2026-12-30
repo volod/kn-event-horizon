@@ -1,0 +1,776 @@
+{
+  "authored_on": "2026-12-30",
+  "format": "kn.semantic.space-crosswalk.v1",
+  "mapping_type": "analyst_crosswalk",
+  "mappings": [
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.PROPULSION",
+      "target_id": "space.esa_gpt_1_1.II.K"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.PROPULSION",
+      "target_id": "space.nasa_tx_2024.TX01"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.PROPULSION",
+      "target_id": "space.esa_tt_4_1.TD19"
+    },
+    {
+      "reason": "The other scheme joins attitude control with orbit control.",
+      "source_id": "space.spacecraft_subsystems.ADCS",
+      "target_id": "space.esa_gpt_1_1.II.A"
+    },
+    {
+      "reason": "The other scheme joins attitude control with orbit control.",
+      "source_id": "space.spacecraft_subsystems.ADCS",
+      "target_id": "space.nasa_tx_2024.TX17"
+    },
+    {
+      "reason": "The other scheme joins attitude control with orbit control.",
+      "source_id": "space.spacecraft_subsystems.ADCS",
+      "target_id": "space.esa_tt_4_1.TD05"
+    },
+    {
+      "reason": "The other scheme joins orbit control with attitude control or flight dynamics.",
+      "source_id": "space.spacecraft_subsystems.GNC",
+      "target_id": "space.nasa_tx_2024.TX17"
+    },
+    {
+      "reason": "The other scheme joins orbit control with attitude control or flight dynamics.",
+      "source_id": "space.spacecraft_subsystems.GNC",
+      "target_id": "space.esa_tt_4_1.TD10"
+    },
+    {
+      "reason": "Onboard data handling under another name.",
+      "source_id": "space.spacecraft_subsystems.CDH",
+      "target_id": "space.esa_gpt_1_1.II.F"
+    },
+    {
+      "reason": "Onboard data handling under another name.",
+      "source_id": "space.spacecraft_subsystems.CDH",
+      "target_id": "space.nasa_tx_2024.TX02"
+    },
+    {
+      "reason": "Onboard data handling under another name.",
+      "source_id": "space.spacecraft_subsystems.CDH",
+      "target_id": "space.esa_tt_4_1.TD01"
+    },
+    {
+      "reason": "Flight software is part of the other scheme's software group.",
+      "source_id": "space.spacecraft_subsystems.CDH.SOFTWARE",
+      "target_id": "space.esa_gpt_1_1.II.E"
+    },
+    {
+      "reason": "Flight software is part of the other scheme's software group.",
+      "source_id": "space.spacecraft_subsystems.CDH.SOFTWARE",
+      "target_id": "space.esa_tt_4_1.TD02"
+    },
+    {
+      "reason": "The other scheme also covers payload communications.",
+      "source_id": "space.spacecraft_subsystems.TTC",
+      "target_id": "space.esa_gpt_1_1.II.L"
+    },
+    {
+      "reason": "The other scheme also covers payload communications.",
+      "source_id": "space.spacecraft_subsystems.TTC",
+      "target_id": "space.nasa_tx_2024.TX05"
+    },
+    {
+      "reason": "The other scheme also covers payload communications.",
+      "source_id": "space.spacecraft_subsystems.TTC",
+      "target_id": "space.esa_tt_4_1.TD06"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.EPS",
+      "target_id": "space.esa_gpt_1_1.II.J"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.EPS",
+      "target_id": "space.nasa_tx_2024.TX03"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.EPS",
+      "target_id": "space.esa_tt_4_1.TD03"
+    },
+    {
+      "reason": "Structures and mechanisms are one subsystem here and can be separate there.",
+      "source_id": "space.spacecraft_subsystems.STRUCTURE",
+      "target_id": "space.esa_gpt_1_1.II.N"
+    },
+    {
+      "reason": "Structures and mechanisms are one subsystem here and can be separate there.",
+      "source_id": "space.spacecraft_subsystems.STRUCTURE",
+      "target_id": "space.esa_gpt_1_1.II.D"
+    },
+    {
+      "reason": "Structures and mechanisms are one subsystem here and can be separate there.",
+      "source_id": "space.spacecraft_subsystems.STRUCTURE",
+      "target_id": "space.nasa_tx_2024.TX12"
+    },
+    {
+      "reason": "Structures and mechanisms are one subsystem here and can be separate there.",
+      "source_id": "space.spacecraft_subsystems.STRUCTURE",
+      "target_id": "space.esa_tt_4_1.TD15"
+    },
+    {
+      "reason": "Structures and mechanisms are one subsystem here and can be separate there.",
+      "source_id": "space.spacecraft_subsystems.STRUCTURE",
+      "target_id": "space.esa_tt_4_1.TD20"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.THERMAL",
+      "target_id": "space.esa_gpt_1_1.II.O"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.THERMAL",
+      "target_id": "space.nasa_tx_2024.TX14"
+    },
+    {
+      "reason": "Same subsystem as a product group or technology area.",
+      "source_id": "space.spacecraft_subsystems.THERMAL",
+      "target_id": "space.esa_tt_4_1.TD21"
+    },
+    {
+      "reason": "Launch as a mission element, product segment, service or media topic.",
+      "source_id": "space.mission_architecture.LAUNCH",
+      "target_id": "space.esa_gpt_1_1.I"
+    },
+    {
+      "reason": "Launch as a mission element, product segment, service or media topic.",
+      "source_id": "space.mission_architecture.LAUNCH",
+      "target_id": "space.services.S01"
+    },
+    {
+      "reason": "Launch as a mission element, product segment, service or media topic.",
+      "source_id": "space.mission_architecture.LAUNCH",
+      "target_id": "gdelt.technology.TECH.SPACE.LAUNCH"
+    },
+    {
+      "reason": "Space segment as a mission element, product segment or media topic.",
+      "source_id": "space.mission_architecture.SPACE",
+      "target_id": "space.esa_gpt_1_1.II"
+    },
+    {
+      "reason": "Space segment as a mission element, product segment or media topic.",
+      "source_id": "space.mission_architecture.SPACE",
+      "target_id": "gdelt.technology.TECH.SPACE.SAT"
+    },
+    {
+      "reason": "Payload as a mission element or product group.",
+      "source_id": "space.mission_architecture.SPACE.PAYLOAD",
+      "target_id": "space.esa_gpt_1_1.II.I"
+    },
+    {
+      "reason": "Ground segment as a mission element, product segment, technology or media topic.",
+      "source_id": "space.mission_architecture.GROUND",
+      "target_id": "space.esa_gpt_1_1.IV"
+    },
+    {
+      "reason": "Ground segment as a mission element, product segment, technology or media topic.",
+      "source_id": "space.mission_architecture.GROUND",
+      "target_id": "space.esa_tt_4_1.TD12"
+    },
+    {
+      "reason": "Ground segment as a mission element, product segment, technology or media topic.",
+      "source_id": "space.mission_architecture.GROUND",
+      "target_id": "space.nasa_tx_2024.TX13"
+    },
+    {
+      "reason": "Ground segment as a mission element, product segment, technology or media topic.",
+      "source_id": "space.mission_architecture.GROUND",
+      "target_id": "gdelt.technology.TECH.SPACE.GROUND"
+    },
+    {
+      "reason": "Station contact as a function, product or service.",
+      "source_id": "space.mission_architecture.GROUND.STATION",
+      "target_id": "space.esa_gpt_1_1.IV.B"
+    },
+    {
+      "reason": "Station contact as a function, product or service.",
+      "source_id": "space.mission_architecture.GROUND.STATION",
+      "target_id": "space.esa_gpt_1_1.IV.GSAA"
+    },
+    {
+      "reason": "Station contact as a function, product or service.",
+      "source_id": "space.mission_architecture.GROUND.STATION",
+      "target_id": "space.services.S07"
+    },
+    {
+      "reason": "User terminals are the equipment of the user segment.",
+      "source_id": "space.mission_architecture.USER",
+      "target_id": "space.esa_gpt_1_1.IV.TERM"
+    },
+    {
+      "reason": "Mission communities refine the general space topic of media signals.",
+      "source_id": "space.mission_architecture.COMMUNITY",
+      "target_id": "gdelt.applications.APP.SPACE"
+    },
+    {
+      "reason": "Mission operations as a function, product, technology or service.",
+      "source_id": "space.mission_lifecycle.OPS",
+      "target_id": "space.esa_gpt_1_1.IV.A"
+    },
+    {
+      "reason": "Mission operations as a function, product, technology or service.",
+      "source_id": "space.mission_lifecycle.OPS",
+      "target_id": "space.esa_tt_4_1.TD09"
+    },
+    {
+      "reason": "Mission operations as a function, product, technology or service.",
+      "source_id": "space.mission_lifecycle.OPS",
+      "target_id": "space.services.S06"
+    },
+    {
+      "reason": "Integration and test as a phase, service or technology.",
+      "source_id": "space.mission_lifecycle.AIT",
+      "target_id": "space.services.S14"
+    },
+    {
+      "reason": "Integration and test as a phase, service or technology.",
+      "source_id": "space.mission_lifecycle.AIT",
+      "target_id": "space.esa_tt_4_1.TD08"
+    },
+    {
+      "reason": "End of mission is one means to limit debris.",
+      "source_id": "space.mission_lifecycle.END",
+      "target_id": "space.esa_tt_4_1.TD11"
+    },
+    {
+      "reason": "A communications payload enables the service and is not the service.",
+      "source_id": "space.payload_types.COMM",
+      "target_id": "space.services.S08"
+    },
+    {
+      "reason": "A navigation payload enables the service and is not the service.",
+      "source_id": "space.payload_types.NAV",
+      "target_id": "space.services.S11"
+    },
+    {
+      "reason": "A navigation payload enables the service and is not the service.",
+      "source_id": "space.payload_types.NAV",
+      "target_id": "space.esa_tt_4_1.TD10"
+    },
+    {
+      "reason": "An observation payload produces the data that the service or topic uses.",
+      "source_id": "space.payload_types.OBS",
+      "target_id": "space.services.S09"
+    },
+    {
+      "reason": "An observation payload produces the data that the service or topic uses.",
+      "source_id": "space.payload_types.OBS",
+      "target_id": "space.nasa_tx_2024.TX08"
+    },
+    {
+      "reason": "An observation payload produces the data that the service or topic uses.",
+      "source_id": "space.payload_types.OBS",
+      "target_id": "space.esa_tt_4_1.TD16"
+    },
+    {
+      "reason": "An observation payload produces the data that the service or topic uses.",
+      "source_id": "space.payload_types.OBS",
+      "target_id": "gdelt.technology.TECH.SPACE.EOSVC"
+    },
+    {
+      "reason": "The service reports this environment.",
+      "source_id": "space.space_environment.SOLAR",
+      "target_id": "space.services.S13"
+    },
+    {
+      "reason": "The environment sets the tolerance that parts need.",
+      "source_id": "space.space_environment.RADIATION",
+      "target_id": "space.esa_tt_4_1.TD04"
+    },
+    {
+      "reason": "The environment sets the tolerance that parts need.",
+      "source_id": "space.space_environment.RADIATION",
+      "target_id": "space.esa_tt_4_1.TD23"
+    },
+    {
+      "reason": "The environment sets the tolerance that parts need.",
+      "source_id": "space.space_environment.RADIATION",
+      "target_id": "microelectronics.technology.T.RADHARD"
+    },
+    {
+      "reason": "The environment sets the tolerance that parts need.",
+      "source_id": "space.space_environment.RADIATION",
+      "target_id": "microelectronics.applications.APP.X5"
+    },
+    {
+      "reason": "The hazard that the technology or service addresses.",
+      "source_id": "space.space_environment.DEBRIS",
+      "target_id": "space.esa_tt_4_1.TD11"
+    },
+    {
+      "reason": "The hazard that the technology or service addresses.",
+      "source_id": "space.space_environment.DEBRIS",
+      "target_id": "space.services.S12"
+    },
+    {
+      "reason": "Reliability is measured under different conditions in each domain.",
+      "source_id": "space.engineering_measures.RELIABILITY",
+      "target_id": "space.esa_tt_4_1.TD25"
+    },
+    {
+      "reason": "Reliability is measured under different conditions in each domain.",
+      "source_id": "space.engineering_measures.RELIABILITY",
+      "target_id": "microelectronics.ecs_sria_2026.ECS:2.4"
+    },
+    {
+      "reason": "Reliability is measured under different conditions in each domain.",
+      "source_id": "space.engineering_measures.RELIABILITY",
+      "target_id": "microelectronics.technology.T.SAFE"
+    },
+    {
+      "reason": "Device technology used in onboard computers.",
+      "source_id": "space.spacecraft_subsystems.CDH.PROCESSOR",
+      "target_id": "microelectronics.technology.T.FPGA"
+    },
+    {
+      "reason": "Device technology used in onboard computers.",
+      "source_id": "space.spacecraft_subsystems.CDH.PROCESSOR",
+      "target_id": "microelectronics.technology.T.MPU"
+    },
+    {
+      "reason": "Device technology used in onboard computers.",
+      "source_id": "space.spacecraft_subsystems.CDH.PROCESSOR",
+      "target_id": "microelectronics.technology.T.MCU"
+    },
+    {
+      "reason": "Device technology used in energy storage.",
+      "source_id": "space.spacecraft_subsystems.EPS.STORAGE",
+      "target_id": "microelectronics.technology.T.BAT"
+    },
+    {
+      "reason": "Device technology used in power control.",
+      "source_id": "space.spacecraft_subsystems.EPS.DISTRIBUTION",
+      "target_id": "microelectronics.technology.T.PM"
+    },
+    {
+      "reason": "Device technology used in power control.",
+      "source_id": "space.spacecraft_subsystems.EPS.DISTRIBUTION",
+      "target_id": "microelectronics.technology.T.WBG"
+    },
+    {
+      "reason": "Device technology used in attitude sensing.",
+      "source_id": "space.spacecraft_subsystems.ADCS.SENSORS",
+      "target_id": "microelectronics.technology.T.IMU"
+    },
+    {
+      "reason": "Device technology used in radio equipment.",
+      "source_id": "space.spacecraft_subsystems.TTC.TRANSPONDER",
+      "target_id": "microelectronics.technology.T.RF"
+    },
+    {
+      "reason": "Device technology used in visible imaging.",
+      "source_id": "space.payload_types.OBS.OPTICAL",
+      "target_id": "microelectronics.technology.T.CIS"
+    },
+    {
+      "reason": "Device technology used in infrared sensing.",
+      "source_id": "space.payload_types.OBS.INFRARED",
+      "target_id": "microelectronics.technology.T.IR"
+    },
+    {
+      "reason": "Similar principle. Ground radar devices are not space qualified by this link.",
+      "source_id": "space.payload_types.OBS.RADAR",
+      "target_id": "microelectronics.technology.T.RAD"
+    },
+    {
+      "reason": "The device side of satellite mobile links.",
+      "source_id": "space.payload_types.COMM.MOBILE",
+      "target_id": "microelectronics.technology.T.NTN"
+    },
+    {
+      "reason": "The device side of satellite mobile links.",
+      "source_id": "space.payload_types.COMM.MOBILE",
+      "target_id": "microelectronics.applications.APP.X4"
+    },
+    {
+      "reason": "The role that regulatory media signals often name.",
+      "source_id": "space.organization_roles.GOVERNMENT.REGULATOR",
+      "target_id": "gdelt.applications.APP.REG"
+    },
+    {
+      "reason": "Reuse describes how the launch segment or service works.",
+      "source_id": "space.launch_vehicle_design.REUSE",
+      "target_id": "space.mission_architecture.LAUNCH"
+    },
+    {
+      "reason": "Reuse describes how the launch segment or service works.",
+      "source_id": "space.launch_vehicle_design.REUSE",
+      "target_id": "space.services.S01"
+    },
+    {
+      "reason": "Stages are parts of the launch product segment.",
+      "source_id": "space.launch_vehicle_design.STAGE",
+      "target_id": "space.esa_gpt_1_1.I"
+    },
+    {
+      "reason": "Engine cycles refine liquid propulsion.",
+      "source_id": "space.launch_vehicle_design.CYCLE",
+      "target_id": "space.spacecraft_subsystems.PROPULSION.LIQUID"
+    },
+    {
+      "reason": "Engine cycles refine liquid propulsion.",
+      "source_id": "space.launch_vehicle_design.CYCLE",
+      "target_id": "space.esa_tt_4_1.TD19"
+    },
+    {
+      "reason": "Engine cycles refine liquid propulsion.",
+      "source_id": "space.launch_vehicle_design.CYCLE",
+      "target_id": "space.nasa_tx_2024.TX01"
+    },
+    {
+      "reason": "Return from space uses entry, descent and landing technology.",
+      "source_id": "space.launch_vehicle_design.RETURN",
+      "target_id": "space.nasa_tx_2024.TX09"
+    },
+    {
+      "reason": "Heat protection is part of thermal management.",
+      "source_id": "space.launch_vehicle_design.RETURN.HEAT_SHIELD",
+      "target_id": "space.nasa_tx_2024.TX14"
+    },
+    {
+      "reason": "Production method of the same structures and materials.",
+      "source_id": "space.production_methods.STRUCTURE",
+      "target_id": "space.nasa_tx_2024.TX12"
+    },
+    {
+      "reason": "Production method of the same structures and materials.",
+      "source_id": "space.production_methods.STRUCTURE",
+      "target_id": "space.esa_tt_4_1.TD24"
+    },
+    {
+      "reason": "Manufacturing in space is one part of the wider area.",
+      "source_id": "space.production_methods.IN_SPACE",
+      "target_id": "space.nasa_tx_2024.TX12"
+    },
+    {
+      "reason": "Series production uses these engineering services.",
+      "source_id": "space.production_methods.SERIES.SATELLITE",
+      "target_id": "space.services.S14"
+    },
+    {
+      "reason": "Series production uses these engineering services.",
+      "source_id": "space.production_methods.SERIES.SATELLITE",
+      "target_id": "space.services.S15"
+    },
+    {
+      "reason": "Screening answers the radiation question for commercial parts.",
+      "source_id": "space.production_methods.PARTS.COTS",
+      "target_id": "space.space_environment.RADIATION"
+    },
+    {
+      "reason": "Screening answers the radiation question for commercial parts.",
+      "source_id": "space.production_methods.PARTS.COTS",
+      "target_id": "microelectronics.technology.T.RADHARD"
+    },
+    {
+      "reason": "Laser links between spacecraft and the parts that they use.",
+      "source_id": "space.technology_tags.COMM.OPTICAL_ISL",
+      "target_id": "space.esa_gpt_1_1.II.G"
+    },
+    {
+      "reason": "Laser links between spacecraft and the parts that they use.",
+      "source_id": "space.technology_tags.COMM.OPTICAL_ISL",
+      "target_id": "space.mission_architecture.C3.CROSSLINK"
+    },
+    {
+      "reason": "Laser links between spacecraft and the parts that they use.",
+      "source_id": "space.technology_tags.COMM.OPTICAL_ISL",
+      "target_id": "microelectronics.technology.T.PIC"
+    },
+    {
+      "reason": "Laser links between spacecraft and the parts that they use.",
+      "source_id": "space.technology_tags.COMM.OPTICAL_ISL",
+      "target_id": "gdelt.technology.TECH.PHOTONICS"
+    },
+    {
+      "reason": "Steered arrays in terminals and payloads and their radio devices.",
+      "source_id": "space.technology_tags.COMM.PHASED_ARRAY",
+      "target_id": "space.esa_gpt_1_1.IV.TERM"
+    },
+    {
+      "reason": "Steered arrays in terminals and payloads and their radio devices.",
+      "source_id": "space.technology_tags.COMM.PHASED_ARRAY",
+      "target_id": "microelectronics.technology.T.RF"
+    },
+    {
+      "reason": "Satellite links to ordinary devices.",
+      "source_id": "space.technology_tags.COMM.D2D",
+      "target_id": "space.services.S08"
+    },
+    {
+      "reason": "Satellite links to ordinary devices.",
+      "source_id": "space.technology_tags.COMM.D2D",
+      "target_id": "microelectronics.technology.T.NTN"
+    },
+    {
+      "reason": "Satellite links to ordinary devices.",
+      "source_id": "space.technology_tags.COMM.D2D",
+      "target_id": "space.payload_types.COMM.MOBILE"
+    },
+    {
+      "reason": "Flexible payloads often process the signal on board.",
+      "source_id": "space.technology_tags.COMM.SOFTWARE_PAYLOAD",
+      "target_id": "space.mission_architecture.C3.REGENERATIVE"
+    },
+    {
+      "reason": "Flexible payloads often process the signal on board.",
+      "source_id": "space.technology_tags.COMM.SOFTWARE_PAYLOAD",
+      "target_id": "microelectronics.technology.T.FPGA"
+    },
+    {
+      "reason": "Computing on board or as a service.",
+      "source_id": "space.technology_tags.COMPUTE",
+      "target_id": "space.spacecraft_subsystems.CDH.PROCESSOR"
+    },
+    {
+      "reason": "Computing on board or as a service.",
+      "source_id": "space.technology_tags.COMPUTE",
+      "target_id": "space.services.S16"
+    },
+    {
+      "reason": "Computing on board or as a service.",
+      "source_id": "space.technology_tags.COMPUTE",
+      "target_id": "gdelt.technology.TECH.AI"
+    },
+    {
+      "reason": "Accelerators that run models on board.",
+      "source_id": "space.technology_tags.COMPUTE.EDGE_AI",
+      "target_id": "microelectronics.technology.T.NPU"
+    },
+    {
+      "reason": "Accelerators that run models on board.",
+      "source_id": "space.technology_tags.COMPUTE.EDGE_AI",
+      "target_id": "gdelt.technology.TECH.SEMI.AI"
+    },
+    {
+      "reason": "A refinement of electric propulsion by propellant.",
+      "source_id": "space.technology_tags.PROPULSION.ALT_ELECTRIC",
+      "target_id": "space.spacecraft_subsystems.PROPULSION.ELECTRIC"
+    },
+    {
+      "reason": "Servicing as a technology, service or robotics area.",
+      "source_id": "space.technology_tags.ISAM",
+      "target_id": "space.services.S04"
+    },
+    {
+      "reason": "Servicing as a technology, service or robotics area.",
+      "source_id": "space.technology_tags.ISAM",
+      "target_id": "space.nasa_tx_2024.TX04"
+    },
+    {
+      "reason": "A means against the debris hazard.",
+      "source_id": "space.technology_tags.ISAM.ADR",
+      "target_id": "space.esa_tt_4_1.TD11"
+    },
+    {
+      "reason": "A means against the debris hazard.",
+      "source_id": "space.technology_tags.ISAM.ADR",
+      "target_id": "space.space_environment.DEBRIS"
+    },
+    {
+      "reason": "Moving a spacecraft is also sold as transport.",
+      "source_id": "space.technology_tags.ISAM.RELOCATION",
+      "target_id": "space.services.S03"
+    },
+    {
+      "reason": "A refinement of power generation.",
+      "source_id": "space.technology_tags.POWER.FLEXIBLE_ARRAY",
+      "target_id": "space.spacecraft_subsystems.EPS.GENERATION"
+    },
+    {
+      "reason": "A new source for the same service.",
+      "source_id": "space.technology_tags.NAV.LEO_PNT",
+      "target_id": "space.services.S11"
+    },
+    {
+      "reason": "Autonomy that uses surveillance data.",
+      "source_id": "space.technology_tags.NAV.AUTONOMOUS",
+      "target_id": "space.nasa_tx_2024.TX10"
+    },
+    {
+      "reason": "Autonomy that uses surveillance data.",
+      "source_id": "space.technology_tags.NAV.AUTONOMOUS",
+      "target_id": "space.services.S12"
+    },
+    {
+      "reason": "Autonomy that uses surveillance data.",
+      "source_id": "space.technology_tags.NAV.AUTONOMOUS",
+      "target_id": "gdelt.technology.TECH.AUTONOMY"
+    },
+    {
+      "reason": "Radar payloads on small spacecraft and their data.",
+      "source_id": "space.technology_tags.SENSING.SMALL_SAR",
+      "target_id": "space.payload_types.OBS.RADAR"
+    },
+    {
+      "reason": "Radar payloads on small spacecraft and their data.",
+      "source_id": "space.technology_tags.SENSING.SMALL_SAR",
+      "target_id": "space.services.S09"
+    },
+    {
+      "reason": "Many-band imaging and its detectors.",
+      "source_id": "space.technology_tags.SENSING.HYPERSPECTRAL",
+      "target_id": "space.payload_types.OBS.SPECTRAL"
+    },
+    {
+      "reason": "Many-band imaging and its detectors.",
+      "source_id": "space.technology_tags.SENSING.HYPERSPECTRAL",
+      "target_id": "microelectronics.technology.T.IR"
+    },
+    {
+      "reason": "Design choices that make the end of mission safe.",
+      "source_id": "space.technology_tags.SUSTAINABILITY",
+      "target_id": "space.mission_lifecycle.END"
+    },
+    {
+      "reason": "Design choices that make the end of mission safe.",
+      "source_id": "space.technology_tags.SUSTAINABILITY",
+      "target_id": "space.esa_tt_4_1.TD11"
+    },
+    {
+      "reason": "The mission side of the rideshare service.",
+      "source_id": "space.mission_models.ACCESS.RIDESHARE",
+      "target_id": "space.services.S02"
+    },
+    {
+      "reason": "The mission side of the transport service.",
+      "source_id": "space.mission_models.ACCESS.TRANSFER",
+      "target_id": "space.services.S03"
+    },
+    {
+      "reason": "The business model of a constellation compared with its geometry and operation.",
+      "source_id": "space.mission_models.CONSTELLATION",
+      "target_id": "space.orbit_types.PATTERN"
+    },
+    {
+      "reason": "The business model of a constellation compared with its geometry and operation.",
+      "source_id": "space.mission_models.CONSTELLATION",
+      "target_id": "space.services.S05"
+    },
+    {
+      "reason": "The mission side of the servicing service.",
+      "source_id": "space.mission_models.SERVICE.SERVICING",
+      "target_id": "space.services.S04"
+    }
+  ],
+  "method": "authored space mission engineering crosswalk",
+  "pending": [
+    {
+      "reason": "Shared methods for fusion of motion and vision sensors.",
+      "source_id": "space.spacecraft_subsystems.ADCS.SENSORS",
+      "target_code": "RT.PER.FUS",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Computing under limits of power, mass and heat.",
+      "source_id": "space.spacecraft_subsystems.CDH.PROCESSOR",
+      "target_code": "RT.HW.EDGE",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Energy storage that sets operating time.",
+      "source_id": "space.spacecraft_subsystems.EPS.STORAGE",
+      "target_code": "RT.HW.BAT",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Risk methods are shared. Acceptance rules differ.",
+      "source_id": "space.engineering_measures.RISK",
+      "target_code": "RT.HRI.SAFE",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Array and beamforming technology.",
+      "source_id": "space.spacecraft_subsystems.TTC.ANTENNA",
+      "target_code": "DT.RF.BF",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Delivery over links that are not continuous.",
+      "source_id": "space.mission_architecture.C3.STORE_FORWARD",
+      "target_code": "DT.NET.DIL",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Satellite link as part of an edge network.",
+      "source_id": "space.payload_types.COMM.MOBILE",
+      "target_code": "DT.NET.NTN",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Processing near the sensor to reduce downlink.",
+      "source_id": "space.spacecraft_subsystems.CDH",
+      "target_code": "DT.EDGE.AI",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Mass and power limits of a platform.",
+      "source_id": "space.engineering_measures.BUDGET",
+      "target_code": "DT.EDGE.SWAP",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Digital twins of products and production.",
+      "source_id": "space.production_methods.PROCESS.DIGITAL",
+      "target_code": "RT.SIM.DT",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Handling of objects. Contact in free fall differs.",
+      "source_id": "space.technology_tags.ISAM.ROBOTICS",
+      "target_code": "RT.MAN.GRASP",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Planning and control methods.",
+      "source_id": "space.technology_tags.NAV.AUTONOMOUS",
+      "target_code": "RT.CTL.MPC",
+      "target_domain": "roboai",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "The same task on another platform.",
+      "source_id": "space.technology_tags.COMPUTE.EDGE_AI",
+      "target_code": "DT.EDGE.AI",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Placement of work between edge and center.",
+      "source_id": "space.technology_tags.COMPUTE.DATA_CENTER",
+      "target_code": "DT.DATA.CONT",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    },
+    {
+      "reason": "Shared antenna and signal methods.",
+      "source_id": "space.technology_tags.COMM.BEAMFORMING",
+      "target_code": "DT.RF.BF",
+      "target_domain": "distedge",
+      "target_sheet": "ontology_and_tags_v1/05_technology_tags.json"
+    }
+  ],
+  "record": "docs/impl/records/0192-adhoc-space-mission-engineering-vocabulary.md"
+}

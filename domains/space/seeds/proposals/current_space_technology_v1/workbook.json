@@ -1,0 +1,88 @@
+{
+  "format": "kn.seed-proposal.authored",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "proposal_set": "current_space_technology_v1",
+  "authoring": {
+    "method": "Authored directly as JSON by a coding agent at the project owner's request; no source workbook exists",
+    "authored_on": "2026-12-30",
+    "basis": "Public sources opened on 2026-12-30, named per row, and general domain knowledge. No source text or value is copied",
+    "record": "docs/impl/records/0193-adhoc-current-space-technology-vocabulary.md",
+    "layout": "Same sheet formats as converted workbooks. Row locators are stable authored rows; header row 1, records from row 2",
+    "encoding": "ASCII JSON"
+  },
+  "sheets": [
+    {
+      "sheet_name": "00_README",
+      "sheet_position": 1,
+      "file": "00_readme.json",
+      "format": "kn.seed-proposal.notes",
+      "sha256": "4a8f6502ddd237ffcb4512f15e7ae7775cc7b2b9c4471923af9501d653cb062e",
+      "row_count": 6
+    },
+    {
+      "sheet_name": "01_Entity_Classes",
+      "sheet_position": 2,
+      "file": "01_entity_classes.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "b30902624063a7ac6cef39cf9c1664469935817598d2ae3f4dc441d40ad7d637",
+      "record_count": 5
+    },
+    {
+      "sheet_name": "02_Relations",
+      "sheet_position": 3,
+      "file": "02_relations.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "0340dfc421c72b3fe35ae5fe5f67c3b6fc7363e3a9ff4a7435c3b2f672fcfcc6",
+      "record_count": 11
+    },
+    {
+      "sheet_name": "03_Launch_Vehicle_Design",
+      "sheet_position": 4,
+      "file": "03_launch_vehicle_design.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "952fe22d78014242689fcb42f1929729bd63c584f1167070070557d439127cf9",
+      "record_count": 42
+    },
+    {
+      "sheet_name": "04_Production_Methods",
+      "sheet_position": 5,
+      "file": "04_production_methods.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "65d33052e6957f5968b13b309fdebe3975a4179f587097e7083426ea0bcdaafd",
+      "record_count": 24
+    },
+    {
+      "sheet_name": "05_Technology_Tags",
+      "sheet_position": 6,
+      "file": "05_technology_tags.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "f2999d359643a5e0626f25d1278f7b199bd9e3b9945c750c6534e97b88b03935",
+      "record_count": 44
+    },
+    {
+      "sheet_name": "06_Mission_Models",
+      "sheet_position": 7,
+      "file": "06_mission_models.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "ce11c592c217bde42b9582a644bc057d6f287e143091d955ada9e1626470c640",
+      "record_count": 20
+    },
+    {
+      "sheet_name": "07_Milestone_Kinds",
+      "sheet_position": 8,
+      "file": "07_milestone_kinds.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "71bb8fe83398ac88b615f8af09b1e423740559a66046c1512af3733dbe9664b2",
+      "record_count": 20
+    },
+    {
+      "sheet_name": "08_Knowledge_Roles",
+      "sheet_position": 9,
+      "file": "08_knowledge_roles.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "7060faa14f47ea420b547681ddc21421dd3495c9a63be29c5c94f623bd84909a",
+      "record_count": 8
+    }
+  ]
+}

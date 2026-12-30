@@ -1,0 +1,245 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "07_Milestone_Kinds",
+    "sheet_position": 8
+  },
+  "title": "Kinds of dated technology milestones",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "GROUND",
+        "label": "Ground milestone",
+        "parent": null,
+        "definition": "A proof before flight",
+        "reference": "ECSS-E-HB-11A and NASA NPR 7123.1D"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "GROUND.QUALIFICATION",
+        "label": "Component or stage qualification",
+        "parent": "GROUND",
+        "definition": "A test series shows that a design meets its requirements",
+        "reference": "ECSS-E-HB-11A and NASA NPR 7123.1D"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "GROUND.STATIC_FIRE",
+        "label": "Static fire",
+        "parent": "GROUND",
+        "definition": "Engines run while the vehicle is held down",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "FLIGHT",
+        "label": "Flight milestone",
+        "parent": null,
+        "definition": "A proof in flight",
+        "reference": "ECSS-E-HB-11A and NASA NPR 7123.1D"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "FLIGHT.TEST",
+        "label": "Suborbital or development flight",
+        "parent": "FLIGHT",
+        "definition": "A flight whose purpose is to test the vehicle",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "FLIGHT.ORBIT",
+        "label": "Orbit reached",
+        "parent": "FLIGHT",
+        "definition": "A vehicle or stage enters orbit",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "FLIGHT.PAYLOAD",
+        "label": "Operational payload delivered",
+        "parent": "FLIGHT",
+        "definition": "A payload with a real user reaches its planned orbit",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "FLIGHT.CREW",
+        "label": "Crewed flight",
+        "parent": "FLIGHT",
+        "definition": "People fly on the vehicle",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "REUSE",
+        "label": "Reuse milestone",
+        "parent": null,
+        "definition": "A proof of recovery or repeated use",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "REUSE.RECOVERY",
+        "label": "Recovery of a unit",
+        "parent": "REUSE",
+        "definition": "A stage or vehicle returns intact enough for inspection",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "REUSE.REFLIGHT",
+        "label": "Flight of a recovered unit",
+        "parent": "REUSE",
+        "definition": "A recovered unit flies again. A recovery alone does not show this",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "OPERATION",
+        "label": "In-space operation milestone",
+        "parent": null,
+        "definition": "A proof of an operation between or on spacecraft",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "OPERATION.DOCKING",
+        "label": "Docking or capture",
+        "parent": "OPERATION",
+        "definition": "Two objects join in space",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.2"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "OPERATION.TRANSFER",
+        "label": "Propellant transfer",
+        "parent": "OPERATION",
+        "definition": "Propellant moves in space. The record states whether it moved inside one vehicle or between two",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "OPERATION.LANDING",
+        "label": "Landing on another body",
+        "parent": "OPERATION",
+        "definition": "A vehicle lands in a state that lets it work",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "BUSINESS",
+        "label": "Production or market milestone",
+        "parent": null,
+        "definition": "A proof of supply, approval or use",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "BUSINESS.SERIES",
+        "label": "Series production reached",
+        "parent": "BUSINESS",
+        "definition": "Units are delivered at a sustained rate",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "BUSINESS.LICENSE",
+        "label": "Licence or certification",
+        "parent": "BUSINESS",
+        "definition": "An authority permits a named activity or configuration",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "BUSINESS.SERVICE",
+        "label": "Commercial service start",
+        "parent": "BUSINESS",
+        "definition": "Customers use the service under normal terms",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "BUSINESS.RETIREMENT",
+        "label": "Retirement",
+        "parent": "BUSINESS",
+        "definition": "A version or product stops flying or being offered",
+        "reference": null
+      }
+    }
+  ]
+}

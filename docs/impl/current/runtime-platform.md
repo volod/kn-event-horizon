@@ -433,6 +433,8 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 
 ## Durable findings
 
+- A local database with older contracts makes `make db-up` and the local test targets fail with
+  `E_CONTRACT` and rule `contractDigest` or `contractBaseline`. It needs `make db-rebuild`.
 - Governance now runs after TCP server readiness. A failed policy or migration rolls back and
   makes `make db-up` fail; the running server can still be healthy. Retry `make db-upgrade` after
   fixing the cause. Readiness is not permission to load an unverified schema.

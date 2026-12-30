@@ -41,7 +41,7 @@ multilingual labels, nulls and a translation review reference alongside the revi
 All 143 tables must contain representative data. Every typed SATCOM row and original CSV cell must
 equal the source fixture, and every semantic field must equal the reviewed seed or native fixture
 value. The catalogue must match the reviewed seeds, including the 119 proposals and the
-SATCOM lifecycle registration. Canonical space fixtures supply one row of every
+lifecycle registrations. Canonical space fixtures supply one row of every
 `kn.space.model` table. The test reads every column and
 orders rows by the contract's primary keys. The two rebuilds must yield identical snapshots,
 including snapshot identifiers, semantic keys, review references, original human decision

@@ -11,6 +11,9 @@ CLASS_SHEETS = {
     "gdelt": "01_ontology",
 }
 
+# Classes of a later authored set. They extend the ontology sheet and never replace it.
+AUTHORED_CLASS_SHEET = "01_entity_classes"
+
 # Local classes needed by the SATCOM pilot and the space proposal's generic endpoints.
 SPACE_EXTENSIONS = {
     "Asset": "A physical or operational asset; no ownership or operation is implied.",
@@ -95,12 +98,14 @@ CARDINALITIES = {
 }
 
 
+def is_class_row(row: Proposal) -> bool:
+    return row.sheet == AUTHORED_CLASS_SHEET or (
+        row.workbook == "ontology_and_tags_v1" and row.sheet == CLASS_SHEETS[row.domain]
+    )
+
+
 def import_classes(builder: SeedBuilder, rows: list[Proposal]) -> None:
-    classes = [
-        row
-        for row in rows
-        if row.sheet == CLASS_SHEETS[row.domain] and row.workbook == "ontology_and_tags_v1"
-    ]
+    classes = [row for row in rows if is_class_row(row) and row.sheet != AUTHORED_CLASS_SHEET]
     for row in classes:
         values = row.values
         label = required_text(values, "class", "entity_class")
@@ -124,6 +129,17 @@ def import_classes(builder: SeedBuilder, rows: list[Proposal]) -> None:
                 code,
                 "kb_extension: " + definition,
                 classes[0],
+                origin="kb_extension",
+            )
+    for row in rows:
+        if row.sheet == AUTHORED_CLASS_SHEET:
+            builder.term(
+                "kb_extension",
+                required_text(row.values, "code"),
+                "entity_class",
+                required_text(row.values, "entity_class"),
+                required_text(row.values, "definition"),
+                row,
                 origin="kb_extension",
             )
 
@@ -176,7 +192,7 @@ def import_relation(builder: SeedBuilder, row: Proposal) -> tuple[list[str], str
         cardinality = {"one_to_many": "many_to_one", "many_to_one": "one_to_many"}.get(
             cardinality, cardinality
         )
-    inverse = INVERSES.get(canonical, "inverse of " + canonical)
+    inverse = values.get("inverse_label") or INVERSES.get(canonical, "inverse of " + canonical)
     result: list[str] = []
     existing = {term["id"] for term in builder.snapshot["terms"]}
     for source, target in product(sources, targets):

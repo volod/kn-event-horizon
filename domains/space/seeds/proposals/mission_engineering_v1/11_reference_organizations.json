@@ -1,0 +1,346 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "11_Reference_Organizations",
+    "sheet_position": 12
+  },
+  "title": "Public bodies of the space sector for identity review",
+  "notes": [
+    "Role codes belong to the organization_roles scheme.",
+    "Names and addresses are leads to check at identity review. Commercial suppliers are not listed."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "name",
+      "label": "Name",
+      "column": "A"
+    },
+    {
+      "key": "short_name",
+      "label": "Short name",
+      "column": "B"
+    },
+    {
+      "key": "jurisdiction",
+      "label": "Jurisdiction",
+      "column": "C"
+    },
+    {
+      "key": "roles",
+      "label": "Roles",
+      "column": "D"
+    },
+    {
+      "key": "url",
+      "label": "Public page",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "name": "National Aeronautics and Space Administration",
+        "short_name": "NASA",
+        "jurisdiction": "US",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.nasa.gov/"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "name": "European Space Agency",
+        "short_name": "ESA",
+        "jurisdiction": "International",
+        "roles": "GOVERNMENT.AGENCY; INTERGOVERNMENTAL",
+        "url": "https://www.esa.int/"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "name": "European Union Agency for the Space Programme",
+        "short_name": "EUSPA",
+        "jurisdiction": "EU",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.euspa.europa.eu/"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "name": "Japan Aerospace Exploration Agency",
+        "short_name": "JAXA",
+        "jurisdiction": "JP",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://global.jaxa.jp/"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "name": "Canadian Space Agency",
+        "short_name": "CSA",
+        "jurisdiction": "CA",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.asc-csa.gc.ca/"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "name": "Indian Space Research Organisation",
+        "short_name": "ISRO",
+        "jurisdiction": "IN",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.isro.gov.in/"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "name": "China National Space Administration",
+        "short_name": "CNSA",
+        "jurisdiction": "CN",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.cnsa.gov.cn/"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "name": "State Space Corporation Roscosmos",
+        "short_name": "Roscosmos",
+        "jurisdiction": "RU",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.roscosmos.ru/"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "name": "State Space Agency of Ukraine",
+        "short_name": "SSAU",
+        "jurisdiction": "UA",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.nkau.gov.ua/"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "name": "Centre National d'Etudes Spatiales",
+        "short_name": "CNES",
+        "jurisdiction": "FR",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://cnes.fr/"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "name": "German Aerospace Center",
+        "short_name": "DLR",
+        "jurisdiction": "DE",
+        "roles": "GOVERNMENT.AGENCY; KNOWLEDGE.UNIVERSITY",
+        "url": "https://www.dlr.de/"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "name": "Italian Space Agency",
+        "short_name": "ASI",
+        "jurisdiction": "IT",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.asi.it/"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "name": "UK Space Agency",
+        "short_name": "UKSA",
+        "jurisdiction": "GB",
+        "roles": "GOVERNMENT.AGENCY",
+        "url": "https://www.gov.uk/government/organisations/uk-space-agency"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "name": "National Oceanic and Atmospheric Administration",
+        "short_name": "NOAA",
+        "jurisdiction": "US",
+        "roles": "GOVERNMENT",
+        "url": "https://www.noaa.gov/"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "name": "Federal Aviation Administration, Office of Commercial Space Transportation",
+        "short_name": "FAA AST",
+        "jurisdiction": "US",
+        "roles": "GOVERNMENT.REGULATOR",
+        "url": "https://www.faa.gov/space"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "name": "Federal Communications Commission",
+        "short_name": "FCC",
+        "jurisdiction": "US",
+        "roles": "GOVERNMENT.SPECTRUM",
+        "url": "https://www.fcc.gov/"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "name": "United Nations Office for Outer Space Affairs",
+        "short_name": "UNOOSA",
+        "jurisdiction": "International",
+        "roles": "INTERGOVERNMENTAL",
+        "url": "https://www.unoosa.org/"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "name": "International Telecommunication Union",
+        "short_name": "ITU",
+        "jurisdiction": "International",
+        "roles": "INTERGOVERNMENTAL; KNOWLEDGE.STANDARDS",
+        "url": "https://www.itu.int/"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "name": "Inter-Agency Space Debris Coordination Committee",
+        "short_name": "IADC",
+        "jurisdiction": "International",
+        "roles": "INTERGOVERNMENTAL",
+        "url": "https://www.iadc-home.org/"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "name": "Committee on Earth Observation Satellites",
+        "short_name": "CEOS",
+        "jurisdiction": "International",
+        "roles": "INTERGOVERNMENTAL",
+        "url": "https://ceos.org/"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "name": "Consultative Committee for Space Data Systems",
+        "short_name": "CCSDS",
+        "jurisdiction": "International",
+        "roles": "KNOWLEDGE.STANDARDS",
+        "url": "https://ccsds.org/"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "name": "European Cooperation for Space Standardization",
+        "short_name": "ECSS",
+        "jurisdiction": "International",
+        "roles": "KNOWLEDGE.STANDARDS",
+        "url": "https://ecss.nl/"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "name": "International Organization for Standardization",
+        "short_name": "ISO",
+        "jurisdiction": "International",
+        "roles": "KNOWLEDGE.STANDARDS",
+        "url": "https://www.iso.org/"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "name": "Committee on Space Research",
+        "short_name": "COSPAR",
+        "jurisdiction": "International",
+        "roles": "KNOWLEDGE",
+        "url": "https://cosparhq.cnes.fr/"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "name": "American Institute of Aeronautics and Astronautics",
+        "short_name": "AIAA",
+        "jurisdiction": "US",
+        "roles": "KNOWLEDGE.SOCIETY; KNOWLEDGE.STANDARDS",
+        "url": "https://aiaa.org/"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "name": "American Astronautical Society",
+        "short_name": "AAS",
+        "jurisdiction": "US",
+        "roles": "KNOWLEDGE.SOCIETY",
+        "url": "https://astronautical.org/"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "name": "British Interplanetary Society",
+        "short_name": "BIS",
+        "jurisdiction": "GB",
+        "roles": "KNOWLEDGE.SOCIETY",
+        "url": "https://www.bis-space.com/"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "name": "International Astronautical Federation",
+        "short_name": "IAF",
+        "jurisdiction": "International",
+        "roles": "KNOWLEDGE.SOCIETY",
+        "url": "https://www.iafastro.org/"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "name": "Institute of Electrical and Electronics Engineers",
+        "short_name": "IEEE",
+        "jurisdiction": "US",
+        "roles": "KNOWLEDGE.SOCIETY; KNOWLEDGE.STANDARDS",
+        "url": "https://www.ieee.org/"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "name": "International Council on Systems Engineering",
+        "short_name": "INCOSE",
+        "jurisdiction": "US",
+        "roles": "KNOWLEDGE.SOCIETY",
+        "url": "https://www.incose.org/"
+      }
+    }
+  ]
+}

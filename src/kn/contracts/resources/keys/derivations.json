@@ -532,6 +532,11 @@
       "role": "version_digest"
     }
   ],
+  "kn.semantic.crosswalk:crosswalk_evidence": [
+    {
+      "role": "integrity_digest"
+    }
+  ],
   "kn.semantic.oecd_reference:read_reference": [
     {
       "role": "integrity_digest"

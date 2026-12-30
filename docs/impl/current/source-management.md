@@ -1,15 +1,19 @@
 # Source Management
 
-A [development rebuild or upgrade](data-contracts/rebuild.md) loads the reviewed source
-catalogue into `system.source_catalogue`. The proposal snapshots contribute 37 space, 65
-microelectronics, and 17 GDELT candidates with unverified access notes. The domain lifecycle
-files register additional sources and apply reviewed state changes. The space registry includes
-the [owner-approved SATCOM package](data-contracts.md#source-preservation-and-import) as an
-enabled, operator-initiated source. The microelectronics registry includes the owner's
+A [development rebuild or upgrade](data-contracts/rebuild.md) loads the reviewed source catalogue
+into `system.source_catalogue`. The proposal snapshots contribute 37 space, 65 microelectronics, and
+17 GDELT candidates with unverified access notes. The domain lifecycle files register additional
+sources and apply reviewed state changes. They also hold 43 space candidates for
+[engineering references](../../design/domains/space-engineering.md#sources) and
+[current technology](../../design/domains/space-technology.md#sources-of-current-facts). An agent
+registered them with the check result of each page and without any approval. Their `knowledge_role`
+says what each may be used for. The space registry includes the
+[owner-approved SATCOM package](data-contracts.md#source-preservation-and-import) as an enabled,
+operator-initiated source. The microelectronics registry includes the owner's
 `microelectronics:vl-itree` InvenTree instance as an enabled, operator-initiated source
 ([record 0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md)). Running a source
-requires a separately validated crawler profile and a matching deployed decision for enablement
-or bounded sampling.
+requires a separately validated crawler profile and a matching deployed decision for enablement or
+bounded sampling.
 
 ## List sources
 

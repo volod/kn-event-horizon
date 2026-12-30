@@ -130,5 +130,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0189 | `declared-order-results` | [Declared order results](0189-object-identity-declared-order-results.md) |
 | 0190 | `late-middle-versions` | [Late middle versions](0190-object-identity-late-middle-versions.md) |
 | 0191 | `database-role-separation` | [Database role separation](0191-runtime-platform-database-role-separation.md) |
+| 0192 | Direct request | [Space mission engineering vocabulary](0192-adhoc-space-mission-engineering-vocabulary.md) |
+| 0193 | Direct request | [Current space technology vocabulary](0193-adhoc-current-space-technology-vocabulary.md) |
 
-Next unused sequence is `0192`.
+Next unused sequence is `0194`.

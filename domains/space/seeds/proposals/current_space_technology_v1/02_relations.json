@@ -1,0 +1,203 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "02_Relations",
+    "sheet_position": 3
+  },
+  "title": "Typed relations of versions, units, tests and milestones",
+  "notes": [
+    "One canonical direction per relation, with an inverse label."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "relation",
+      "label": "Relation",
+      "column": "A"
+    },
+    {
+      "key": "from",
+      "label": "From",
+      "column": "B"
+    },
+    {
+      "key": "to",
+      "label": "To",
+      "column": "C"
+    },
+    {
+      "key": "cardinality",
+      "label": "Cardinality",
+      "column": "D"
+    },
+    {
+      "key": "inverse_label",
+      "label": "Inverse label",
+      "column": "E"
+    },
+    {
+      "key": "meaning",
+      "label": "Meaning",
+      "column": "F"
+    },
+    {
+      "key": "common_error_to_avoid",
+      "label": "Common error to avoid",
+      "column": "G"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "H"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "relation": "version_of",
+        "from": "DesignVersion",
+        "to": "Product / Launch Vehicle / SpacecraftModel / Component",
+        "cardinality": "N : 1",
+        "inverse_label": "has_version",
+        "meaning": "A named version belongs to a product or family",
+        "common_error_to_avoid": "A value of one version does not hold for the next",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "relation": "supersedes_version",
+        "from": "DesignVersion",
+        "to": "DesignVersion",
+        "cardinality": "N : N",
+        "inverse_label": "superseded_by_version",
+        "meaning": "A version replaces an earlier one",
+        "common_error_to_avoid": "An announced version has not replaced anything yet",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "relation": "built_to_version",
+        "from": "VehicleUnit / Spacecraft",
+        "to": "DesignVersion",
+        "cardinality": "N : 1",
+        "inverse_label": "version_of_unit",
+        "meaning": "A physical unit follows a design version",
+        "common_error_to_avoid": "A serial number does not prove the version",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "relation": "flew_on",
+        "from": "VehicleUnit",
+        "to": "Launch Event",
+        "cardinality": "N : N",
+        "inverse_label": "used_unit",
+        "meaning": "A physical unit flew on a launch",
+        "common_error_to_avoid": "A planned assignment is not a flight",
+        "reference": "Launch Library 2 API 2.3.0, landing types and launcher units"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "relation": "tests_item",
+        "from": "TestEvent",
+        "to": "DesignVersion / VehicleUnit / Launch Vehicle / Component",
+        "cardinality": "N : N",
+        "inverse_label": "tested_in",
+        "meaning": "A test examines a version, unit or part",
+        "common_error_to_avoid": "A passed objective does not mean that the whole test passed",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "relation": "implements_technology",
+        "from": "DesignVersion / Launch Vehicle / SpacecraftModel / Mission",
+        "to": "Technology",
+        "cardinality": "N : N",
+        "inverse_label": "technology_used_by",
+        "meaning": "A design or mission uses a technology",
+        "common_error_to_avoid": "An announced technology is not a flown one",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "relation": "demonstrates",
+        "from": "TechnologyMilestone",
+        "to": "Technology / DesignVersion",
+        "cardinality": "N : N",
+        "inverse_label": "demonstrated_by",
+        "meaning": "A milestone proves a technology or version",
+        "common_error_to_avoid": "A partial result is stated as partial",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "relation": "achieved_at",
+        "from": "TechnologyMilestone",
+        "to": "Launch Event / TestEvent / Mission",
+        "cardinality": "N : N",
+        "inverse_label": "had_milestone",
+        "meaning": "The event at which a milestone was reached or missed",
+        "common_error_to_avoid": "A date without an event is a statement, not a milestone",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "relation": "depends_on_technology",
+        "from": "Mission / Program",
+        "to": "Technology",
+        "cardinality": "N : N",
+        "inverse_label": "needed_by",
+        "meaning": "A mission or program cannot work without a technology",
+        "common_error_to_avoid": "A dependency does not say that the technology is ready",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.6"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "relation": "produced_at",
+        "from": "DesignVersion / VehicleUnit",
+        "to": "Facility",
+        "cardinality": "N : N",
+        "inverse_label": "produces_item",
+        "meaning": "A facility builds a version or unit",
+        "common_error_to_avoid": "Final assembly is not the origin of every part",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "relation": "observes_production",
+        "from": "ProductionObservation",
+        "to": "DesignVersion / Product / SpacecraftModel",
+        "cardinality": "N : 1",
+        "inverse_label": "production_observed_in",
+        "meaning": "A production statement concerns one item",
+        "common_error_to_avoid": "A target rate is not an achieved rate",
+        "reference": null
+      }
+    }
+  ]
+}

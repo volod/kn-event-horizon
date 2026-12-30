@@ -1,0 +1,335 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "05_Orbit_Types",
+    "sheet_position": 6
+  },
+  "title": "Orbit regimes, specialized orbits and orbit functions",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "REGIME",
+        "label": "Orbit regime",
+        "parent": null,
+        "definition": "Classification by distance from the central body. Boundary altitudes differ between sources and stay with each claim",
+        "reference": "SME 2011, section 9.3, printed page 208"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "REGIME.SUBORBITAL",
+        "label": "Suborbital trajectory",
+        "parent": "REGIME",
+        "definition": "A trajectory that meets the surface before one revolution",
+        "reference": "SME 2011, section 9.3, printed page 208"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "REGIME.LEO",
+        "label": "Low Earth orbit",
+        "parent": "REGIME",
+        "definition": "An orbit near the Earth, mostly below the inner radiation belt",
+        "reference": "SME 2011, section 9.3, printed page 208"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "REGIME.MEO",
+        "label": "Medium Earth orbit",
+        "parent": "REGIME",
+        "definition": "An orbit between low Earth and geosynchronous altitude",
+        "reference": "SME 2011, section 9.3, printed page 208"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "REGIME.HEO",
+        "label": "Highly elliptical orbit",
+        "parent": "REGIME",
+        "definition": "An orbit with a low perigee and a high apogee",
+        "reference": "SME 2011, section 9.3, printed page 208"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "REGIME.GEO",
+        "label": "Geosynchronous regime",
+        "parent": "REGIME",
+        "definition": "Orbits with a period of one sidereal day and their neighborhood",
+        "reference": "SME 2011, section 9.5.1, printed page 218"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "REGIME.CISLUNAR",
+        "label": "Lunar and Lagrange point regime",
+        "parent": "REGIME",
+        "definition": "Trajectories at or near lunar distance or a Lagrange point",
+        "reference": "SME 2011, section 9.3, printed page 208"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "REGIME.INTERPLANETARY",
+        "label": "Interplanetary trajectory",
+        "parent": "REGIME",
+        "definition": "A trajectory about the Sun between planets",
+        "reference": "SME 2011, section 10.7, printed page 278"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "SPECIAL",
+        "label": "Specialized orbit",
+        "parent": null,
+        "definition": "An orbit chosen for one useful dynamic property",
+        "reference": "SME 2011, section 10.4.2, printed page 259"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "SPECIAL.GEOSTATIONARY",
+        "label": "Geostationary orbit",
+        "parent": "SPECIAL",
+        "definition": "A circular equatorial geosynchronous orbit that stays over one longitude",
+        "reference": "SME 2011, section 9.5.1, printed page 218"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "SPECIAL.SSO",
+        "label": "Sun-synchronous orbit",
+        "parent": "SPECIAL",
+        "definition": "An orbit whose plane keeps a near constant angle to the Sun",
+        "reference": "SME 2011, section 9.5.3, printed page 221"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "SPECIAL.MOLNIYA",
+        "label": "Molniya orbit",
+        "parent": "SPECIAL",
+        "definition": "A half-day elliptical orbit at critical inclination that dwells at high latitude",
+        "reference": "SME 2011, section 9.5.4, printed page 223"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "SPECIAL.FROZEN",
+        "label": "Frozen orbit",
+        "parent": "SPECIAL",
+        "definition": "An orbit whose eccentricity and perigee stay nearly fixed",
+        "reference": "SME 2011, section 10.4.25, printed page 263"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "SPECIAL.REPEAT",
+        "label": "Repeating ground track orbit",
+        "parent": "SPECIAL",
+        "definition": "An orbit that passes over the same ground points at a fixed interval",
+        "reference": "SME 2011, section 9.5.2, printed page 220"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "SPECIAL.LAGRANGE",
+        "label": "Lagrange point orbit",
+        "parent": "SPECIAL",
+        "definition": "An orbit about a balance point of two bodies",
+        "reference": "SME 2011, section 10.5, printed page 265"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "FUNCTION",
+        "label": "Orbit function",
+        "parent": null,
+        "definition": "The purpose of an orbit in the mission timeline",
+        "reference": "SME 2011, section 10.1, printed page 235"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "FUNCTION.PARKING",
+        "label": "Parking orbit",
+        "parent": "FUNCTION",
+        "definition": "A temporary orbit between mission phases",
+        "reference": "SME 2011, section 10.5.1, printed page 267"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "FUNCTION.TRANSFER",
+        "label": "Transfer orbit",
+        "parent": "FUNCTION",
+        "definition": "A trajectory that moves a spacecraft between two orbits",
+        "reference": "SME 2011, section 9.6.1, printed page 226"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "FUNCTION.OPERATIONAL",
+        "label": "Operational orbit",
+        "parent": "FUNCTION",
+        "definition": "The orbit in which the mission does its work",
+        "reference": "SME 2011, section 10.1, printed page 235"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "FUNCTION.DISPOSAL",
+        "label": "Disposal orbit",
+        "parent": "FUNCTION",
+        "definition": "The orbit in which a spacecraft is left or decays at end of life",
+        "reference": "SME 2011, section 30.3, printed page 941"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "PATTERN",
+        "label": "Constellation pattern",
+        "parent": null,
+        "definition": "How the spacecraft of a constellation are placed",
+        "reference": "SME 2011, section 10.6.2, printed page 271"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "PATTERN.WALKER",
+        "label": "Walker pattern",
+        "parent": "PATTERN",
+        "definition": "Evenly spaced circular orbits of one inclination and altitude",
+        "reference": "SME 2011, section 10.6.2, printed page 271"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "PATTERN.STREETS",
+        "label": "Streets of coverage pattern",
+        "parent": "PATTERN",
+        "definition": "Near-polar planes whose coverage swaths overlap",
+        "reference": "SME 2011, section 10.6.2, printed page 271"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "PATTERN.FORMATION",
+        "label": "Formation or cluster",
+        "parent": "PATTERN",
+        "definition": "Spacecraft that hold positions relative to each other",
+        "reference": "SME 2011, section 8.5, printed page 185"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "code": "MANEUVER",
+        "label": "Orbit maneuver",
+        "parent": null,
+        "definition": "A planned change of an orbit",
+        "reference": "SME 2011, section 9.6.1, printed page 226"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "code": "MANEUVER.PLANE",
+        "label": "Plane change",
+        "parent": "MANEUVER",
+        "definition": "A change of the orbit plane, costly in velocity",
+        "reference": "SME 2011, section 9.6.2, printed page 229"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "code": "MANEUVER.PHASING",
+        "label": "Phasing maneuver",
+        "parent": "MANEUVER",
+        "definition": "A change of the position along the orbit",
+        "reference": "SME 2011, section 9.6.2, printed page 229"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "code": "MANEUVER.STATIONKEEPING",
+        "label": "Stationkeeping",
+        "parent": "MANEUVER",
+        "definition": "Small corrections that keep the assigned orbit or slot",
+        "reference": "SME 2011, section 9.5.1, printed page 218"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "code": "MANEUVER.DISPOSAL",
+        "label": "Disposal maneuver",
+        "parent": "MANEUVER",
+        "definition": "A deorbit or re-orbit at end of life",
+        "reference": "SME 2011, section 9.6.4, printed page 232"
+      }
+    }
+  ]
+}

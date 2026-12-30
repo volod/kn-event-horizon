@@ -9,6 +9,7 @@ from alembic.config import Config
 from sqlalchemy.engine import Connection
 
 from kn.contracts import Contract
+from kn.contracts.diagnostics import ContractError
 from kn.contracts.model import canonical
 from kn.contracts.registry import marker_table, registered_contracts, validate_registry
 from kn.db.catalog import PG_EXTENSION
@@ -100,15 +101,19 @@ def verify_contracts(connection: Connection, contracts: Sequence[Contract] | Non
     deployed = deployment(contracts)
     marker = marker_table()
     if not sa.inspect(connection).has_table(marker.name, schema=marker.schema):
-        raise ValueError(
-            "contract baseline changed; use an explicit development rebuild and backfill"
+        raise ContractError(
+            (),
+            "contractBaseline",
+            "contract baseline changed; use an explicit development rebuild and backfill",
         )
     installed = {
         row["contract_id"]: dict(row) for row in connection.execute(sa.select(marker)).mappings()
     }
     if installed != {contract.contract_id: _contract_marker(contract) for contract in deployed}:
-        raise ValueError(
-            "contract digest drift; rebuild development data or apply a release migration"
+        raise ContractError(
+            (),
+            "contractDigest",
+            "contract digest drift; rebuild development data or apply a release migration",
         )
     verify_structure(connection, deployed)
     verify_registered_tables(connection, deployed)

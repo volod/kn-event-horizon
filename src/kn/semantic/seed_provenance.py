@@ -35,14 +35,24 @@ def _reviewed_labels(snapshot: dict[str, Any]) -> None:
             raise ValueError("proposal content requires its English preferred label")
 
 
+def _origin_keys(source: dict[str, Any]) -> tuple[str, str]:
+    """A converted row names its workbook; an authored row names its proposal set and record."""
+    if "proposal_set" not in source:
+        return "workbook_file", "workbook_sha256"
+    if {"workbook_file", "workbook_sha256"} & source.keys():
+        raise ValueError("authored provenance has no source workbook")
+    return "proposal_set", "record"
+
+
 def _validate_locator(source: object) -> None:
     if not isinstance(source, dict):
         raise ValueError("reviewed provenance requires a source locator object")
-    for key in ("file", "sheet", "workbook_file", "sha256", "workbook_sha256"):
+    origin = _origin_keys(source)
+    for key in ("file", "sheet", "sha256", *origin):
         required = source.get(key)
         if not isinstance(required, str) or not required.strip():
             raise ValueError("reviewed provenance requires source file, digest, sheet, and row")
-    for key in ("sha256", "workbook_sha256"):
+    for key in {"sha256", "workbook_sha256"} & {"sha256", *origin}:
         if DIGEST_TEXT.fullmatch(source[key]) is None:
             raise ValueError("reviewed provenance requires SHA-256 digests")
     if type(source.get("row")) is not int or source["row"] < 1:

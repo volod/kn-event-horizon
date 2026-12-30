@@ -1,0 +1,62 @@
+{
+  "format": "kn.seed-proposal.notes",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "00_README",
+    "sheet_position": 1
+  },
+  "rows": [
+    {
+      "source_row": 1,
+      "cells": {
+        "A": "Title",
+        "B": "Space mission engineering vocabulary (space, v1)"
+      }
+    },
+    {
+      "source_row": 2,
+      "cells": {
+        "A": "Status",
+        "B": "Unreviewed proposal authored by a coding agent at the project owner's request. It imports as unverified analyst vocabulary."
+      }
+    },
+    {
+      "source_row": 3,
+      "cells": {
+        "A": "Basis",
+        "B": "The structure of the owner's private copy of Space Mission Engineering: The New SMAD (Wertz, Everett and Puschell, editors, 2011, ISBN 9781881883159), cited as SME 2011, and general domain knowledge."
+      }
+    },
+    {
+      "source_row": 4,
+      "cells": {
+        "A": "Rights",
+        "B": "The book is local-only. Labels are common technical terms and every definition is original wording. No text, table, figure or value of the book or its companion site is copied. A locator names a section and its printed page."
+      }
+    },
+    {
+      "source_row": 5,
+      "cells": {
+        "A": "Axes",
+        "B": "Eight independent concept schemes. A scheme never replaces the ESA, NASA or EUSPA axes. The packaged crosswalk links them."
+      }
+    },
+    {
+      "source_row": 6,
+      "cells": {
+        "A": "Currency",
+        "B": "The book is from 2011. Launchers, prices, organizations, standards and performance values change, so none of them is taken from it."
+      }
+    },
+    {
+      "source_row": 7,
+      "cells": {
+        "A": "Organizations",
+        "B": "Sheet 11 lists public bodies as leads for identity review. The import creates no entity from it."
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "08_Knowledge_Roles",
+    "sheet_position": 9
+  },
+  "title": "Role of a source in the knowledge base",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "STRUCTURE",
+        "label": "Structural reference",
+        "parent": null,
+        "definition": "A work that shapes terms and structure. It never supplies a current fact",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "STANDARD",
+        "label": "Standard or guideline",
+        "parent": null,
+        "definition": "A normative text with an edition",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "REGISTER",
+        "label": "Official register or rule",
+        "parent": null,
+        "definition": "A record or rule published by the responsible authority",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "PRIMARY",
+        "label": "First-party disclosure",
+        "parent": null,
+        "definition": "A statement by the organization that makes, runs or buys the item. It is declared, not independently measured",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "RECORD",
+        "label": "Independent record",
+        "parent": null,
+        "definition": "A maintained catalog or audit by a party that does not make the item",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "SURVEY",
+        "label": "Dated survey",
+        "parent": null,
+        "definition": "A periodic overview with a cut-off date",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "MODEL",
+        "label": "Model or tool",
+        "parent": null,
+        "definition": "A source of computed values or methods",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "LEAD",
+        "label": "Lead",
+        "parent": null,
+        "definition": "News or an encyclopedia that shows where to look. It never supports a fact alone",
+        "reference": null
+      }
+    }
+  ]
+}

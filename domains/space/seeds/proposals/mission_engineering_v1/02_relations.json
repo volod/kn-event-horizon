@@ -1,0 +1,242 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "mission_engineering_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "02_Relations",
+    "sheet_position": 3
+  },
+  "title": "Typed relations between mission elements",
+  "notes": [
+    "One canonical direction per relation, with an inverse label."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "relation",
+      "label": "Relation",
+      "column": "A"
+    },
+    {
+      "key": "from",
+      "label": "From",
+      "column": "B"
+    },
+    {
+      "key": "to",
+      "label": "To",
+      "column": "C"
+    },
+    {
+      "key": "cardinality",
+      "label": "Cardinality",
+      "column": "D"
+    },
+    {
+      "key": "inverse_label",
+      "label": "Inverse label",
+      "column": "E"
+    },
+    {
+      "key": "meaning",
+      "label": "Meaning",
+      "column": "F"
+    },
+    {
+      "key": "common_error_to_avoid",
+      "label": "Common error to avoid",
+      "column": "G"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "H"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "relation": "sponsors_mission",
+        "from": "Organization",
+        "to": "Mission",
+        "cardinality": "N : N",
+        "inverse_label": "sponsored_by",
+        "meaning": "Funds or commissions a mission",
+        "common_error_to_avoid": "A sponsor is not necessarily the operator or owner",
+        "reference": "SME 2011, section 3.4.1, printed page 52"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "relation": "operates_mission",
+        "from": "Organization",
+        "to": "Mission",
+        "cardinality": "N : N",
+        "inverse_label": "mission_operated_by",
+        "meaning": "Runs the operations of a mission",
+        "common_error_to_avoid": "Spacecraft manufacturer is not evidence of mission operation",
+        "reference": "SME 2011, section 29.1, printed page 909"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "relation": "flies_spacecraft",
+        "from": "Mission",
+        "to": "Spacecraft",
+        "cardinality": "N : N",
+        "inverse_label": "flown_for_mission",
+        "meaning": "A mission uses a physical spacecraft",
+        "common_error_to_avoid": "A spacecraft can serve several missions, and a hosted payload has its own",
+        "reference": "SME 2011, section 4.1, printed page 61"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "relation": "targets_orbit",
+        "from": "Mission / Launch Event",
+        "to": "MissionOrbit",
+        "cardinality": "N : N",
+        "inverse_label": "orbit_target_of",
+        "meaning": "The stated orbit that a mission or launch aims for",
+        "common_error_to_avoid": "A target orbit is not an achieved orbit",
+        "reference": "SME 2011, section 10.1, printed page 235"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "relation": "flies_in_orbit",
+        "from": "Spacecraft / Constellation",
+        "to": "MissionOrbit",
+        "cardinality": "N : N",
+        "inverse_label": "orbit_of",
+        "meaning": "The stated operational orbit of a spacecraft or constellation",
+        "common_error_to_avoid": "A reference orbit is not a current position or a coverage claim",
+        "reference": "SME 2011, section 10.1, printed page 235"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "relation": "uses_launch_vehicle",
+        "from": "Launch Event",
+        "to": "Launch Vehicle",
+        "cardinality": "N : 1",
+        "inverse_label": "vehicle_of",
+        "meaning": "The vehicle flown at a launch",
+        "common_error_to_avoid": "Keep the flown configuration apart from the vehicle family",
+        "reference": "SME 2011, section 26.1, printed page 829"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "relation": "launched_from",
+        "from": "Launch Event",
+        "to": "Facility",
+        "cardinality": "N : 1",
+        "inverse_label": "launch_site_of",
+        "meaning": "The site or pad of a launch",
+        "common_error_to_avoid": "A launch provider's home country is not the launch site",
+        "reference": "SME 2011, section 27.1, printed page 861"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "relation": "supported_by_station",
+        "from": "Mission",
+        "to": "Ground Station",
+        "cardinality": "N : N",
+        "inverse_label": "supports_mission",
+        "meaning": "A station gives a mission contact time",
+        "common_error_to_avoid": "A station in view is not evidence of a contract",
+        "reference": "SME 2011, section 28.1, printed page 880"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "relation": "part_of_network",
+        "from": "Ground Station",
+        "to": "Network",
+        "cardinality": "N : N",
+        "inverse_label": "includes_station",
+        "meaning": "A station belongs to a ground network",
+        "common_error_to_avoid": "Network membership can end, so keep its validity",
+        "reference": "SME 2011, section 28.1, printed page 880"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "relation": "instance_of_model",
+        "from": "Spacecraft",
+        "to": "SpacecraftModel",
+        "cardinality": "N : 1",
+        "inverse_label": "model_of",
+        "meaning": "A physical spacecraft built to a model",
+        "common_error_to_avoid": "A bus name is not a complete spacecraft model",
+        "reference": "SME 2011, section 14.4, printed page 411"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "relation": "contains_component",
+        "from": "Spacecraft / SpacecraftModel",
+        "to": "Component",
+        "cardinality": "N : N",
+        "inverse_label": "component_of",
+        "meaning": "A subsystem or component is part of a spacecraft or model",
+        "common_error_to_avoid": "Supplier heritage is not evidence of use on this spacecraft",
+        "reference": "SME 2011, section 14.4, printed page 411"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "relation": "originates_from",
+        "from": "SpaceObject",
+        "to": "Launch Event",
+        "cardinality": "N : 1",
+        "inverse_label": "left_objects",
+        "meaning": "The launch that put an object in space",
+        "common_error_to_avoid": "A parent launch is not an owner or a cause",
+        "reference": "SME 2011, section 7.5.1, printed page 140"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "relation": "created_by_event",
+        "from": "SpaceObject",
+        "to": "OnOrbitEvent",
+        "cardinality": "N : 1",
+        "inverse_label": "created_object",
+        "meaning": "The breakup or release that made an object",
+        "common_error_to_avoid": "Attribution can change as a catalog is revised",
+        "reference": "SME 2011, section 7.5.1, printed page 140"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "relation": "affects_object",
+        "from": "OnOrbitEvent",
+        "to": "Spacecraft / SpaceObject",
+        "cardinality": "N : N",
+        "inverse_label": "affected_by",
+        "meaning": "An event involved an object",
+        "common_error_to_avoid": "Involvement is not evidence of cause or loss of mission",
+        "reference": "SME 2011, section 13.4.2, printed page 368"
+      }
+    }
+  ]
+}

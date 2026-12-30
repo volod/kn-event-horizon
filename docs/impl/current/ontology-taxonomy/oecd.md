@@ -78,13 +78,13 @@ entity and claim evidence remains the responsibility of its owning engines.
 
 ## Verification
 
-- `make seed-check`: deterministic staging, all 1,173 original proposal rows reconciled, and new
+- `make seed-check`: deterministic staging, all 1,620 original proposal rows reconciled, and new
   concept/mapping IDs included in their originating rows without changing status counts.
 - `make ci`: independent 29-node/25-edge Figure 9 fixture, preservation of all original product
   rows, source label alternatives, each mapping class, explicit unmapped cases, evidence resolution,
   malformed references, changed review bytes and source disagreements.
-- `make test-integration`: all 847 terms and 69 mappings round-trip, four verified schemes remain
-  distinct, and two rebuilds plus an idempotent load reproduce the same content.
+- `make test-integration`: all 1,418 terms and the 69 product mappings round-trip, four verified
+  schemes remain distinct, and two rebuilds plus an idempotent load reproduce the same content.
 - `make build`: packages the reviewed transcription, decisions and scheme verification metadata.
 
 [Task record 0023](../../records/0023-ontology-taxonomy-oecd-official-product-scheme.md) records the

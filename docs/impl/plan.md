@@ -1076,24 +1076,27 @@ places.
   the [distributed edge design](../design/domains/distedge.md), and the
   [authoring record](records/0082-adhoc-roboai-distedge-domains.md).
 - User-visible outcome: Rebuild loads reviewed `roboai` and `distedge` vocabulary, verification,
-  and source catalogue seeds, and the reconciliation classifies all nine proposal sets. One domain
+  and source catalogue seeds, and the reconciliation classifies every proposal set. One domain
   registry replaces the separate domain lists in the proposal reader, seed decisions, source seed
   loader, and the `system.source_catalogue` domain values.
-- Scope boundary: Reader support for the `kn.seed-proposal.authored` manifest, import decisions
-  for every authored sheet, reviewed seeds, publication verification or recorded unverified
-  reasons for the named official schemes, and catalogue rows that stay `candidate`. Facet,
-  standard-reference, maturity-ladder and content-boundary rows may stay `needs_mapping` with a
-  reason for their domain contract task. No source is investigated or enabled.
+- Scope boundary: The
+  [authored manifest reader](current/ontology-taxonomy/seeds.md#review-boundary-and-provenance) is
+  available. Import decisions for every authored sheet, reviewed seeds, publication verification or
+  recorded unverified reasons for the named official schemes, and catalogue rows that stay
+  `candidate`. Facet, standard-reference, maturity-ladder and content-boundary rows may stay
+  `needs_mapping` with a reason for their domain contract task. No source is investigated or
+  enabled.
 - Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
   `domains/distedge/seeds/`, `contracts/core/`, `tests/semantic/`, `tests/sources/`,
   `$DATA_DIR/seed-import/<run-id>/`.
 - Execution path: Add failing reader, reconciliation and catalogue tests for both domains, then
-  generalize the domain registry, write the import decisions, stage with `make seed-import`, review
-  and promote the reviewed files, and rerun `make seed-check` and a rebuild.
-- Acceptance gates: Every authored row has a status and reason. An authored manifest with a changed
-  sheet digest, a missing sheet, or a workbook digest is refused. Identifiers are stable across two
+  generalize the domain registry, write the import decisions, move the `pending` links of
+  `src/kn/semantic/resources/space_crosswalk.json` to its `mappings`, stage with `make seed-import`,
+  review and promote the reviewed files, and rerun `make seed-check` and a rebuild.
+- Acceptance gates: Every authored row has a status and reason. No link of the space crosswalk
+  stays pending. Identifiers are stable across two
   runs and never collide with the converted domains. The catalogue holds the 70 new candidates with
-  native IDs. The three original domains' reviewed seeds are byte-identical. `make ci` passes.
+  native IDs. The reviewed seeds of the other domains are byte-identical. `make ci` passes.
 - Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md) and
   [Source management](current/source-management.md).
 
@@ -1261,6 +1264,35 @@ so a portfolio cannot name what fills a category.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
+#### space-technology-records
+
+The vocabulary has design versions, vehicle units, tests, milestones and production rates, but no
+table stores them. A fact about one block of a vehicle can only be stored for the whole family.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Discovered in: [Record 0193](records/0193-adhoc-current-space-technology-vocabulary.md), T-2 and T-3
+- Requires: `space-portfolio-contracts`
+- Dependencies: The [current technology design](../design/domains/space-technology.md). Observed:
+  `recovery_mode` and `reuse_capability` in `space.odcs.json` are free text.
+- User-visible outcome: A vehicle, engine or product shows its versions, units, tests, milestones
+  and production statements, each with date and evidence, and a program shows the unproved
+  technologies that it depends on.
+- Scope boundary: Tables for the five classes and their relations. The recovery method and reuse approach
+  become concepts of `space.launch_vehicle_design`. No source is added, and no value is taken from an
+  owner-provided reference work.
+- Data and artifact paths: `domains/space/contracts/space.odcs.json`, `src/kn/domains/space/`,
+  `src/kn/keys/kinds/space.py`, `tests/domains/space/`, `tests/integration/`.
+- Execution path: Write failing row, key and read tests with a synthetic reusable vehicle of two versions,
+  then extend the contract and the reads.
+- Acceptance gates: A recovery never shows as a reflight. A target rate never shows as an achieved
+  rate. A value of one version never shows for another. A partial objective keeps the flight result
+  apart. A transfer inside one vehicle does not prove a transfer between two. An unknown recovery
+  method is refused with its value. Two rebuilds are identical. `make ci` passes.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
 #### space-program-contracts
 
 A program record holds only a name, a lifecycle and a native ID, so its end result, parts, parties and
@@ -1414,7 +1446,8 @@ Dashboards and later sources build on these records, so plans and facts must sta
 - Agent status: CLEAR
 - Requires: `owner-document-citations`, `space-portfolio-vocabulary`,
   `parameter-version-and-missing-value`, `space-product-attributes`,
-  `space-portfolio-contracts`, `space-program-contracts`, `space-request-contracts`,
+  `space-portfolio-contracts`, `space-technology-records`, `space-program-contracts`,
+  `space-request-contracts`,
   `space-portfolio-reads`, `space-hsn-document`, `program-dossier-profile`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -4710,13 +4743,93 @@ UNOOSA registration and ITU filing evidence would add registration and intent fa
   pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+#### space-reference-source-terms-review (optional)
+
+The catalogue has 43 unreviewed candidates for space objects, debris, standards, environment, parts,
+current vehicles, programs and rules, and nobody knows yet which of them KN may use.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Research: yes
+- Discovered in: [Record 0192](records/0192-adhoc-space-mission-engineering-vocabulary.md), D-1 and D-4,
+  and [record 0193](records/0193-adhoc-current-space-technology-vocabulary.md), T-1
+- Requires: `space-elt-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Public terms of the [engineering](../design/domains/space-engineering.md#sources)
+  and [current technology](../design/domains/space-technology.md#sources-of-current-facts)
+  candidates. Some did not answer, refused an automated request or need a login.
+- User-visible outcome: A terms dossier per source with licence, limits, format, permitted access
+  and a proposed request budget, in the order GCAT, manufacturer pages, NASA program and audit
+  pages, ISAM State of Play, FAA and FCC, then the others. The catalogue state becomes
+  `investigating` or `rejected`.
+- Scope boundary: Documentation pages only; no data endpoint is called. A source without a consumer in
+  KN is rejected with that reason instead of kept.
+- Data and artifact paths: `domains/space/sources/dossiers/`,
+  `src/kn/sources/resources/space-lifecycle.yaml`, and the task record.
+- Execution path: Follow the dossier template. Try the unreachable pages again and record the result.
+- Acceptance gates: Every one of the 43 sources has a dossier or a recorded rejection. A dossier
+  names the KN class that the source fills and confirms or corrects its `knowledge_role`.
+  Prohibitive terms are a valid negative result.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-source-launch-library-units (optional)
+
+Launch Library 2 lists single boosters with their flights and landings, but the first import loads only
+launches, vehicle configurations, agencies and pads.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Discovered in: [Record 0193](records/0193-adhoc-current-space-technology-vocabulary.md), T-4
+- Requires: `space-elt-implementation-audit`, `space-programs-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: The authorized request budget for Launch Library 2. Its `launchers` and `landings` lists
+  exist, and its landing types have no tower or net catch.
+- User-visible outcome: Each booster shows its flights, landing attempts and results, and the count of
+  reflights of a vehicle follows from its units.
+- Scope boundary: The two lists and their links to launches. The budget stays shared with the existing
+  source. A landing type without a match goes to review with its original value.
+- Data and artifact paths: `domains/space/sources/launch_library.yaml`,
+  `src/kn/domains/space/launch_library.py`, `tests/fixtures/space/launch_library/`.
+- Execution path: Follow the onboarding workflow with a bounded sample and sanitized fixtures.
+- Acceptance gates: A planned assignment never counts as a flight. A placeholder unit creates no
+  object. An attempted landing keeps its result. A rerun creates no duplicates, and all earlier
+  suites pass.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-mission-records (optional)
+
+The vocabulary has classes for cataloged objects, reference orbits and on-orbit events, but no table
+stores them, and 30 reference organizations wait for an identity decision.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Discovered in: [Record 0192](records/0192-adhoc-space-mission-engineering-vocabulary.md), D-2 and D-3
+- Requires: `space-reference-source-terms-review`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: The [mission engineering vocabulary](../design/domains/space-engineering.md) and one
+  reviewed source that fills each new table.
+- User-visible outcome: A mission shows its spacecraft, reference orbit, launch, stations and events
+  with evidence, and each reference organization is one KN object with its roles.
+- Scope boundary: Tables for `SpaceObject`, `MissionOrbit` and `OnOrbitEvent`, and their relations.
+  A class that no reviewed source fills gets no table. No position, prediction or conjunction
+  screening.
+- Data and artifact paths: `domains/space/contracts/space.odcs.json`, `src/kn/domains/space/`,
+  `tests/domains/space/`, `tests/integration/`.
+- Execution path: Add failing contract and fixture tests, extend the contract, then load the organizations
+  through identity decisions.
+- Acceptance gates: A rocket body never becomes a spacecraft. A planned orbit never becomes an element
+  set. A breakup keeps the edition of the catalog that attributes it. Every reference organization is
+  matched, created or rejected with a reason. Two rebuilds are identical. `make ci` passes.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
 #### space-extensions-implementation-audit (optional)
 
 Verify the additional space sources handoff against its specification and the next consumer.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-space-track`, `space-source-regulatory-registers`
+- Requires: `space-source-space-track`, `space-source-regulatory-registers`,
+  `space-reference-source-terms-review`, `space-source-launch-library-units`, `space-mission-records`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).

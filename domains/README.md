@@ -28,6 +28,11 @@ the JSON. The [seed reconciliation guide](../docs/impl/current/ontology-taxonomy
 
 ## Authored proposals
 
+`space/seeds/proposals/mission_engineering_v1/` and `current_space_technology_v1/` extend the converted
+space proposals with the [mission engineering vocabulary](../docs/design/domains/space-engineering.md) and
+[current space technology](../docs/design/domains/space-technology.md). Both are part of the reviewed space
+seed. The first follows an older reference for structure only; the second adds what that reference lacks. Its links to other schemes are in `space/seeds/crosswalk.json`.
+
 `roboai/seeds/proposals/` and `distedge/seeds/proposals/` each hold `ontology_and_tags_v1/` and
 `data_sources_v1/`. No owner workbook exists for them: a coding agent authored them as JSON at the
 owner's request, without fetching any source. They use the same sheet formats and the same
@@ -70,8 +75,8 @@ and authored JSON. Verification against an official vocabulary remains a separat
 `<domain>/seeds/semantic.json` links to the packaged reviewed snapshot and term provenance.
 `make seed-import` stages a new conversion and all-row reconciliation under
 `$DATA_DIR/seed-import/<run-id>/`; `make seed-check` compares it with the reviewed files and example
-fixture. Both read the three converted domains; the authored domains join with their import. Rebuilds load only these reviewed files. Each `<domain>/seeds/verification.json` records
-publication evidence or a local-vocabulary decision. Four schemes or scoped subsets verify; twelve schemes
+fixture. Both read `space`, `gdelt` and `microelectronics`; `roboai` and `distedge` join with their import. Rebuilds load only these reviewed files. Each `<domain>/seeds/verification.json` records
+publication evidence or a local-vocabulary decision. Four schemes or scoped subsets verify; twenty-six schemes
 remain unverified with reasons. Examples remain fixtures only.
 See the [seed reference](../docs/impl/current/ontology-taxonomy/seeds.md) for review,
 identifiers, unmapped rows and verification.

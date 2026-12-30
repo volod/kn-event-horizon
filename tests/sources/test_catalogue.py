@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from kn.contracts.diagnostics import ContractError
+from kn.semantic.seeds import reviewed_snapshot
 from kn.sources.seeds import read_seed, reviewed_catalogue
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,3 +102,29 @@ def test_malformed_seeds_have_a_row_or_field_reason(
         read_seed("gdelt", target)
     assert error.value.rule == rule
     assert error.value.path == f"$/gdelt{location}"
+
+
+def test_registered_space_leads_stay_unapproved_candidates() -> None:
+    rows = [
+        row
+        for row in reviewed_catalogue(validate_profiles=False)
+        if row["registration_json"]
+        and json.loads(row["registration_json"])["approver"] == "agent-proposal"
+    ]
+    assert len(rows) == 43
+    roles = {
+        row["id"].removeprefix("space.knowledge_roles.")
+        for row in reviewed_snapshot()["concepts"]
+        if row["scheme_id"] == "space.knowledge_roles.scheme"
+    }
+    for row in rows:
+        assert (row["domain"], row["lifecycle_state"]) == ("space", "candidate")
+        assert row["lifecycle_decisions_json"] == "[]"
+        notes = json.loads(row["access_notes_json"])
+        # A structural reference shapes the vocabulary and never becomes a source.
+        assert notes["knowledge_role"] in roles - {"STRUCTURE"}
+        assert notes["url"].startswith("https://") and notes["access_terms"] and notes["checked"]
+    # The owner keeps the reference book and its companion site out of the shared catalogue.
+    assert not any(
+        "smad" in row["source_id"] for row in reviewed_catalogue(validate_profiles=False)
+    )

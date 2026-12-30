@@ -33,8 +33,10 @@ an opportunity is a verified contract. The workbook remains archived with its fo
 
 ## Classification axes
 
-The seed proposals in `domains/space/seeds/proposals/` use three independent axes plus the
-ontology:
+The two converted proposal sets in `domains/space/seeds/proposals/` use three independent axes plus the
+ontology. The [mission engineering vocabulary](space-engineering.md) and
+[current space technology](space-technology.md) add 14 schemes, eight classes and 25 relations
+beside them:
 
 | Axis | Proposal sheet | Use | Verification |
 | --- | --- | --- | --- |
@@ -223,7 +225,9 @@ schedules below are proposals to verify, not permissions.
 Wider catalogue sources (Copernicus STAC, NASA CMR, TechPort, CORDIS, TED, USAspending,
 SAM.gov, EPO OPS, SatNOGS) remain candidates. Commercial databases (Space Insider, Novaspace,
 Seradata) and web-only references (Gunter's Space Page, Orbital Radar) stay catalogue entries
-unless the owner provides a licence or approves an analyst workflow.
+unless the owner provides a licence or approves an analyst workflow. Another 43 candidates are
+listed with the [mission engineering vocabulary](space-engineering.md#sources) and
+[current space technology](space-technology.md#sources-of-current-facts).
 
 Live acceptance needs actual permitted samples for launches, catalog snapshots, and at least two
 provider disclosure scopes. Synthetic records alone never pass it.

@@ -35,7 +35,7 @@ def test_every_scheme_is_validated_and_summarized(tmp_path: Path) -> None:
     fake_jena(tmp_path)
     summary, failed = skos_reference.check(ROOT, tmp_path, run_with(0, ""))
     document = json.loads(summary.read_text())
-    assert failed == [] and len(document["schemes"]) == 16
+    assert failed == [] and len(document["schemes"]) == 30
     assert document["tool"] == "Apache Jena RIOT 6.3.0"
     assert document["runtime"].startswith("Eclipse Temurin JRE 21.")
     assert summary.parent.parent == tmp_path / "skos-reference"
@@ -47,7 +47,7 @@ def test_an_error_or_a_warning_fails_the_check(
 ) -> None:
     fake_jena(tmp_path)
     _, failed = skos_reference.check(ROOT, tmp_path, run_with(returncode, stderr))
-    assert len(failed) == 16 and failed[0]["messages"] == stderr
+    assert len(failed) == 30 and failed[0]["messages"] == stderr
 
 
 @pytest.mark.parametrize("names", [(), ("apache_jena",), ("temurin_jre",)])

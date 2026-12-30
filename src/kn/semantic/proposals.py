@@ -1,4 +1,4 @@
-"""Read lossless workbook proposals with checked manifests and durable row locators."""
+"""Read converted and authored proposals with checked manifests and durable row locators."""
 
 import hashlib
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 DOMAINS = ("space", "gdelt", "microelectronics")
+AUTHORED_FORMAT = "kn.seed-proposal.authored"
 
 
 @dataclass(frozen=True)
@@ -42,14 +43,39 @@ def _workbook(root: Path, domain: str, manifest: Path) -> list[Proposal]:
     actual = {path.name for path in manifest.parent.glob("*.json") if path != manifest}
     if len(expected) != len(sheets) or expected != actual or document["domain"] != domain:
         raise ValueError("proposal manifest file set or domain mismatch")
+    origin = _origin(manifest, document)
     result: list[Proposal] = []
     for sheet in sheets:
-        result.extend(_sheet(root, domain, manifest, document, sheet))
+        result.extend(_sheet(root, domain, manifest, origin, sheet))
     return result
 
 
+def _origin(manifest: Path, document: dict[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
+    """What each sheet must state about its source, and what each row keeps in its provenance.
+
+    An authored set has no workbook, so it names its set and task record and never claims a digest.
+    """
+    if document.get("format") != AUTHORED_FORMAT:
+        workbook = {key: document["workbook"][key] for key in ("file_name", "sha256")}
+        return workbook, {
+            "workbook_file": workbook["file_name"],
+            "workbook_sha256": workbook["sha256"],
+        }
+    name, record = document["proposal_set"], document["authoring"]["record"]
+    if "workbook" in document or name != manifest.parent.name or not record:
+        raise ValueError("authored proposal names its set and record, and no workbook")
+    return (
+        {"proposal_set": name, "authoring": "agent_authored"},
+        {"proposal_set": name, "record": record},
+    )
+
+
 def _sheet(
-    root: Path, domain: str, manifest: Path, document: dict[str, Any], sheet: dict[str, Any]
+    root: Path,
+    domain: str,
+    manifest: Path,
+    origin: tuple[dict[str, str], dict[str, str]],
+    sheet: dict[str, Any],
 ) -> list[Proposal]:
     path = manifest.parent / sheet["file"]
     if path.parent != manifest.parent or path.is_symlink():
@@ -60,8 +86,9 @@ def _sheet(
     if digest != sheet["sha256"] or data["status"] != "unreviewed_proposal":
         raise ValueError("proposal checksum or status mismatch")
     source = data["source"]
-    if any(source[key] != document["workbook"][key] for key in ("file_name", "sha256")):
-        raise ValueError("proposal workbook provenance mismatch")
+    stated, kept = origin
+    if any(source.get(key) != value for key, value in stated.items()):
+        raise ValueError("proposal source provenance mismatch")
     if (source["sheet_name"], source["sheet_position"]) != (
         sheet["sheet_name"],
         sheet["sheet_position"],
@@ -80,8 +107,7 @@ def _sheet(
         provenance = {
             "file": path.relative_to(root).as_posix(),
             "sha256": digest,
-            "workbook_file": document["workbook"]["file_name"],
-            "workbook_sha256": document["workbook"]["sha256"],
+            **kept,
             "sheet": sheet["sheet_name"],
             "row": number,
         }

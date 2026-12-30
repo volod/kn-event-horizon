@@ -1,0 +1,285 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "space",
+  "source": {
+    "proposal_set": "current_space_technology_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "04_Production_Methods",
+    "sheet_position": 5
+  },
+  "title": "Development and production methods for space systems",
+  "notes": [
+    "Codes are local. A dot joins a child to its parent."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "column": "B"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "C"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "D"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "STRUCTURE",
+        "label": "Structure production",
+        "parent": null,
+        "definition": "How tanks, bodies and frames are made",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "STRUCTURE.STEEL",
+        "label": "Stainless steel tank construction",
+        "parent": "STRUCTURE",
+        "definition": "Coil or plate is formed and welded into rings, domes and tanks",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "STRUCTURE.ALUMINUM",
+        "label": "Aluminum alloy tank construction",
+        "parent": "STRUCTURE",
+        "definition": "Machined or formed alloy panels are joined, often by friction stir welding",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "STRUCTURE.COMPOSITE",
+        "label": "Composite construction",
+        "parent": "STRUCTURE",
+        "definition": "Fiber and resin are laid or wound and then cured",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "STRUCTURE.AUTOMATED_WELD",
+        "label": "Automated welding and inspection",
+        "parent": "STRUCTURE",
+        "definition": "Robots weld and check joints in series production",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "ADDITIVE",
+        "label": "Additive manufacturing",
+        "parent": null,
+        "definition": "Parts are built up in layers from metal or polymer",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 6"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "ADDITIVE.ENGINE",
+        "label": "Additively manufactured engine part",
+        "parent": "ADDITIVE",
+        "definition": "Chambers, injectors, pumps and manifolds are printed to cut part count and lead time",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "ADDITIVE.STRUCTURE",
+        "label": "Additively manufactured structure",
+        "parent": "ADDITIVE",
+        "definition": "Brackets, frames or tanks are printed",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 6"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "SERIES",
+        "label": "Series production",
+        "parent": null,
+        "definition": "Many equal units are built on a line with stable methods",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "SERIES.VEHICLE",
+        "label": "Series production of launch vehicles",
+        "parent": "SERIES",
+        "definition": "Stages and engines are built at a planned rate",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "SERIES.SATELLITE",
+        "label": "Series production of satellites",
+        "parent": "SERIES",
+        "definition": "Satellites are built and tested at high rate with sample-based checks",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "SERIES.STACKABLE",
+        "label": "Flat or stackable satellite design",
+        "parent": "SERIES",
+        "definition": "The satellite shape is chosen for dense packing and simple release",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "SERIES.VERTICAL",
+        "label": "Vertical integration",
+        "parent": "SERIES",
+        "definition": "One company makes most of the parts of its product",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "PARTS",
+        "label": "Parts approach",
+        "parent": null,
+        "definition": "How electronic and mechanical parts are chosen and qualified",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "PARTS.COTS",
+        "label": "Commercial parts with screening",
+        "parent": "PARTS",
+        "definition": "Commercial parts are tested for the mission instead of bought as space grade",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "PARTS.STANDARD",
+        "label": "Standard interface or form factor",
+        "parent": "PARTS",
+        "definition": "A shared interface or size lets products be exchanged",
+        "reference": "NASA State-of-the-Art Small Spacecraft Technology 2026, chapter 6"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "PROCESS",
+        "label": "Development process",
+        "parent": null,
+        "definition": "How a design becomes a proven product",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "PROCESS.ITERATIVE",
+        "label": "Iterative flight testing",
+        "parent": "PROCESS",
+        "definition": "Prototypes fly early, failures are expected and each version changes the design",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "PROCESS.SEQUENTIAL",
+        "label": "Sequential qualification",
+        "parent": "PROCESS",
+        "definition": "Analysis, reviews and ground tests finish before the first flight",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "PROCESS.DIGITAL",
+        "label": "Model-based engineering and digital twin",
+        "parent": "PROCESS",
+        "definition": "Linked models hold the design, its verification and the state of each unit",
+        "reference": null
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "PROCESS.BLOCK",
+        "label": "Block upgrade",
+        "parent": "PROCESS",
+        "definition": "Changes are collected into a named version of a product",
+        "reference": "Wikipedia, List of Starship launches (lead, opened 2026-12-30)"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "code": "IN_SPACE",
+        "label": "Manufacturing in space",
+        "parent": null,
+        "definition": "Parts, structures or materials are made in orbit or on a surface",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.7"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "code": "IN_SPACE.STRUCTURE",
+        "label": "Structures made and assembled in space",
+        "parent": "IN_SPACE",
+        "definition": "Large structures are built after launch",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.7"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "code": "IN_SPACE.GOODS",
+        "label": "Goods made in microgravity",
+        "parent": "IN_SPACE",
+        "definition": "Products are made in orbit for use on Earth or in space",
+        "reference": "NASA 2026 ISAM State of Play (NTRS 20260008638), section 3.9"
+      }
+    }
+  ]
+}

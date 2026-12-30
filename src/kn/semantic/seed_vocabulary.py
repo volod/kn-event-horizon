@@ -85,6 +85,42 @@ RECIPES = {
         "service_extension",
     ),
 }
+# Authored space sets share one layout. Each lists its schemes in sheet order, after the notes, class
+# and relation sheets, and the sheet name gives the namespace.
+AUTHORED_SCHEMES = {
+    "mission_engineering_v1": (
+        "mission_architecture",
+        "spacecraft_subsystems",
+        "orbit_types",
+        "mission_lifecycle",
+        "payload_types",
+        "space_environment",
+        "engineering_measures",
+        "organization_roles",
+    ),
+    "current_space_technology_v1": (
+        "launch_vehicle_design",
+        "production_methods",
+        "technology_tags",
+        "mission_models",
+        "milestone_kinds",
+        "knowledge_roles",
+    ),
+}
+FIRST_SCHEME_SHEET = 3
+RECIPES.update(
+    {
+        ("space", f"{number:02}_{namespace}"): (
+            namespace,
+            "code",
+            "label",
+            "parent",
+            "kb_extension",
+        )
+        for namespaces in AUTHORED_SCHEMES.values()
+        for number, namespace in enumerate(namespaces, start=FIRST_SCHEME_SHEET)
+    }
+)
 
 
 def import_concepts(builder: SeedBuilder, row: Proposal) -> list[str]:
