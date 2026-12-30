@@ -1,18 +1,17 @@
 """Typed field values, provenance instants and verification stamps."""
 
 import re
-from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
-from kn.contracts.field_exports import DATE_PATTERN, TIMESTAMP_PATTERN
+from kn.contracts.field_exports import DATE_PATTERN
 from kn.contracts.model import canonical
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.model import _redacted
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, exact
 from kn.identity.model import uuid7
-from kn.instants import utc
+from kn.instants import rfc3339, utc
 from kn.interchange.errors import problem
 from kn.interchange.model import FieldSpec
 from kn.keys.forms import KN_ID_PATTERN, KeyFormError
@@ -21,7 +20,6 @@ from kn.keys.typed import CLAIM_FORM
 from kn.partial_dates import is_partial_date
 
 _COMPLETE = re.compile(DATE_PATTERN)
-_INSTANT = re.compile(TIMESTAMP_PATTERN)
 _KN_ID = re.compile(KN_ID_PATTERN)
 # kn-ontology derives a key from at most 65,536 bytes. The parts of an evidence key that a package
 # does not state need less than the rest.
@@ -34,10 +32,10 @@ def instant_problems(
 ) -> list[ContractError]:
     """Reject a timestamp the pattern accepts but the calendar cannot place in UTC."""
     hint = "use a UTC timestamp with an explicit offset"
-    if not isinstance(value, str) or _INSTANT.fullmatch(value) is None:
+    if not isinstance(value, str):
         return [problem(path, rule, hint)]
     try:
-        utc(datetime.fromisoformat(value))
+        utc(value)
     except ValueError:
         return [problem(path, rule, hint)]
     return []
@@ -56,7 +54,7 @@ def validity_problems(value: dict[str, Any], path: Location) -> list[ContractErr
         isinstance(start, str)
         and isinstance(end, str)
         and not found
-        and datetime.fromisoformat(start) >= datetime.fromisoformat(end)
+        and rfc3339(start) >= rfc3339(end)
     ):
         found.append(problem(path, "validity", "use a half-open validity interval"))
     return found
@@ -91,7 +89,7 @@ def key_problems(value: dict[str, Any], path: Location) -> list[ContractError]:
 
     A reader that stores the provenance as evidence could not derive the key of that evidence.
     """
-    fetched = datetime.fromisoformat(value["fetched_at"])
+    fetched = rfc3339(value["fetched_at"])
     if not in_key_range(fetched):
         hint = "use a capture time from 1970-01-01 to 2149-06-06"
         return [problem((*path, "fetched_at"), "key.day", hint)]

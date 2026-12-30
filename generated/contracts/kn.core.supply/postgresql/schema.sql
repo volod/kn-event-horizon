@@ -21,7 +21,7 @@ CREATE TABLE supply.compliance_declarations (
 	CONSTRAINT ck_compliance_declarations_rohs_status_enum CHECK (rohs_status IN ('compliant', 'compliant_with_exemption', 'not_compliant', 'unknown')),
 	CONSTRAINT ck_compliance_declarations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_compliance_declarations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
-	CONSTRAINT ck_compliance_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
+	CONSTRAINT ck_compliance_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed')),
 	CONSTRAINT ck_compliance_declarations_one_declaration_presence CHECK (num_nonnulls(rohs_status, reach_svhc, halogen_free, lead_free, conflict_minerals_report, material_declaration) = 1)
 );
 
@@ -63,11 +63,11 @@ CREATE TABLE supply.document_references (
 	CONSTRAINT pk_document_references PRIMARY KEY (kn_id),
 	CONSTRAINT ck_document_references_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_document_references_kind_enum CHECK (kind IN ('datasheet', 'errata', 'application_note', 'reference_manual', 'user_manual', 'pcn', 'pdn', 'cad_symbol', 'footprint', 'model_3d', 'compliance_declaration', 'certificate', 'handling_instructions', 'product_page', 'flyer', 'other')),
-	CONSTRAINT ck_document_references_published_on_precision CHECK (published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_document_references_published_on_precision CHECK (published_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_document_references_sha256_key CHECK (sha256 IS NULL OR (octet_length(sha256) = 32) IS true),
 	CONSTRAINT ck_document_references_notice_kind_enum CHECK (notice_kind IN ('pcn', 'pdn', 'eol')),
-	CONSTRAINT ck_document_references_notice_published_on_precision CHECK (notice_published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_document_references_notice_effective_on_precision CHECK (notice_effective_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_document_references_notice_published_on_precision CHECK (notice_published_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_document_references_notice_effective_on_precision CHECK (notice_effective_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_document_references_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true),
 	CONSTRAINT ck_document_references_notice_presence CHECK (num_nonnulls(notice_id, notice_kind) IN (0, 2))
 );
@@ -109,14 +109,14 @@ CREATE TABLE supply.lifecycle_declarations (
 	CONSTRAINT ck_lifecycle_declarations_declaration_id_key CHECK ((get_byte(uuid_send(declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(declaration_id), 0) << 4) | (get_byte(uuid_send(declaration_id), 1) >> 4) IN (548)) IS true),
 	CONSTRAINT ck_lifecycle_declarations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_lifecycle_declarations_status_enum CHECK (status IN ('research', 'announced', 'preview', 'sampling', 'active', 'nrnd', 'last_time_buy', 'end_of_life', 'obsolete')),
-	CONSTRAINT ck_lifecycle_declarations_effective_date_precision CHECK (effective_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_lifecycle_declarations_last_time_buy_date_precision CHECK (last_time_buy_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_lifecycle_declarations_last_ship_date_precision CHECK (last_ship_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
-	CONSTRAINT ck_lifecycle_declarations_longevity_end_date_precision CHECK (longevity_end_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_lifecycle_declarations_effective_date_precision CHECK (effective_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_lifecycle_declarations_last_time_buy_date_precision CHECK (last_time_buy_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_lifecycle_declarations_last_ship_date_precision CHECK (last_ship_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
+	CONSTRAINT ck_lifecycle_declarations_longevity_end_date_precision CHECK (longevity_end_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_lifecycle_declarations_notice_kn_id_key CHECK (notice_kn_id IS NULL OR (get_byte(uuid_send(notice_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(notice_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_lifecycle_declarations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_lifecycle_declarations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
-	CONSTRAINT ck_lifecycle_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
+	CONSTRAINT ck_lifecycle_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'reported'))
 );
 
 CREATE TABLE supply.manufacturer_parts (
@@ -232,10 +232,10 @@ CREATE TABLE supply.organization_control (
 	CONSTRAINT ck_organization_control_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_organization_control_parent_kn_id_key CHECK ((get_byte(uuid_send(parent_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(parent_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_organization_control_control_type_enum CHECK (control_type IN ('direct_parent', 'ultimate_parent', 'controlling_interest')),
-	CONSTRAINT ck_organization_control_as_of_precision CHECK (as_of ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_organization_control_as_of_precision CHECK (as_of ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_organization_control_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_organization_control_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
-	CONSTRAINT ck_organization_control_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
+	CONSTRAINT ck_organization_control_assertion_type_enum CHECK (assertion_type IN ('declared'))
 );
 
 CREATE TABLE supply.organization_roles (
@@ -381,7 +381,7 @@ CREATE TABLE supply.stock_observations (
 	CONSTRAINT ck_stock_observations_stock_id_key CHECK ((get_byte(uuid_send(stock_id), 8) & 192 = 128 AND get_byte(uuid_send(stock_id), 6) >> 4 = 8 AND (get_byte(uuid_send(stock_id), 0) << 4) | (get_byte(uuid_send(stock_id), 1) >> 4) IN (545)) IS true),
 	CONSTRAINT ck_stock_observations_offer_kn_id_key CHECK ((get_byte(uuid_send(offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(offer_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_stock_observations_kind_enum CHECK (kind IN ('on_hand', 'factory', 'on_order')),
-	CONSTRAINT ck_stock_observations_expected_on_precision CHECK (expected_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_stock_observations_expected_on_precision CHECK (expected_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'),
 	CONSTRAINT ck_stock_observations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_stock_observations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_stock_observations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
@@ -450,7 +450,7 @@ CREATE TABLE supply.trade_declarations (
 	CONSTRAINT ck_trade_declarations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_trade_declarations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_trade_declarations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
-	CONSTRAINT ck_trade_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
+	CONSTRAINT ck_trade_declarations_assertion_type_enum CHECK (assertion_type IN ('declared')),
 	CONSTRAINT ck_trade_declarations_one_declaration_presence CHECK (num_nonnulls(country_of_origin, export_classification, tariff_code) = 1)
 );
 

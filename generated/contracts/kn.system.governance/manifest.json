@@ -8,7 +8,7 @@
     "jsonschema/installed_contracts.json": "122cf136578982fc31eb64058a4f6c53c5604d0f60075333f0d8f66125701824",
     "postgresql/metadata.json": "453196e16125a30fef6de14a2d0c11d191a2fe55b234d378351f2a27641ac416",
     "postgresql/schema.sql": "6a3e73baaea56c6b82905063aacc70a8c4e3f9ea4f817b2fd111dcdd2287584a",
-    "pydantic/models.py": "ee58a09f4586c7569859bfd063f2dbce3ffb1010e92fe13f8ae82ac7601ddfa0",
+    "pydantic/models.py": "9f54d48870f12dbf4573a4c4896bce8de8d471e84b14a7acb9935c81be7bbd84",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
   "contract_digest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9"

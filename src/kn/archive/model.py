@@ -14,12 +14,20 @@ from pydantic import (
     ConfigDict,
     Field,
     ValidationError,
+    ValidationInfo,
 )
 
-from kn.instants import stated
+from kn.instants import rfc3339, stated
 from kn.keys.registry import Digest
 
+
+def _json_time(value: object, info: ValidationInfo) -> object:
+    """Read the text of a JSON document; a strict model still refuses text from Python."""
+    return rfc3339(value) if info.mode == "json" and isinstance(value, str) else value
+
+
 Backend = Literal["warc", "blob"]
+Moment = Annotated[AwareDatetime, BeforeValidator(_json_time), AfterValidator(stated)]
 Kind = Literal["response", "resource", "revisit", "blob"]
 Headers = tuple[tuple[str, str], ...]
 Segment = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
@@ -31,7 +39,6 @@ RecordID = Annotated[str, Field(pattern=r"^urn:uuid:[0-9a-f]{8}-(?:[0-9a-f]{4}-)
 ByteCount = Annotated[int, Field(ge=0)]
 Position = Annotated[int, Field(ge=0)]
 Status = Annotated[int, Field(ge=100, le=599)]
-Moment = Annotated[AwareDatetime, AfterValidator(stated)]
 
 MIB = 1024 * 1024
 MAX_WARC_BODY = 16 * MIB

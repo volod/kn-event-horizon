@@ -2,7 +2,6 @@
 
 import json
 import re
-from datetime import datetime
 from functools import cache
 from importlib.resources import files
 from typing import Any
@@ -15,9 +14,6 @@ from kn.instants import utc
 
 _RETRY_CLASSES = ("transient", "rate_limit", "permanent", "none")
 _FORMATS = FormatChecker()
-_TIMESTAMP = re.compile(
-    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})"
-)
 _INVALID_URI = re.compile(r"[^!-~]|[\\\"<>^`{|}]|%(?![0-9a-fA-F]{2})")
 
 
@@ -27,12 +23,9 @@ class CrawlerConfigError(ContractError):
 
 @_FORMATS.checks("date-time", raises=ValueError)
 def valid_offset_timestamp(value: object) -> bool:
-    if not isinstance(value, str):
-        return True
-    if not _TIMESTAMP.fullmatch(value):
-        return False
-    utc(datetime.fromisoformat(value))
-    return value.endswith("Z") or int(value[-2:]) < 60
+    if isinstance(value, str):
+        utc(value)
+    return True
 
 
 @_FORMATS.checks("uri", raises=ValueError)

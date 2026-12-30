@@ -152,18 +152,21 @@ repeated rule names fail compilation; tables without rules keep their previous a
 
 Pydantic models forbid extra fields and coercion, preserve exact `Decimal`, require aware
 UTC-capable timestamps, bound integers to the `BIGINT` range, and retain nullable versus required
-fields. Date values remain native dates; partial dates remain strings. SQL uses
+fields. Date values remain native dates; partial dates remain strings that name a date of the calendar.
+Timestamp text has the form that JSON Schema accepts. SQL uses
 `NUMERIC(precision,scale)` and `TIMESTAMP WITH TIME ZONE`; wire decimal values remain strings.
 Geometry validation occurs in PostGIS; portable models carry WKT strings and spatial metadata.
 Python keywords and Pydantic attribute names use field aliases. Private module imports prevent
 column names such as `date` and `str` from shadowing Python types.
 
 JSON Schema wire validation accepts only values that PostgreSQL stores unchanged. Integers have the
-`BIGINT` range. A `NUMERIC(p,s)` string has at most `p - s` integer digits and `s` fractional digits,
-ignoring leading and trailing zeros as PostgreSQL and Pydantic do, because PostgreSQL silently
-rounds extra fractional digits. Dates match `YYYY-MM-DD`. Timestamps need an explicit offset (`Z` or
-`+hh:mm`) and at most six fractional digits; PostgreSQL would read a naive timestamp in the session
-time zone. These are patterns, because `format` is only an annotation in JSON Schema 2020-12.
+`BIGINT` range. A `NUMERIC(p,s)` string has at most `p - s` integer digits and `s` fractional
+digits, ignoring leading and trailing zeros as PostgreSQL and Pydantic do, because PostgreSQL
+silently rounds extra fractional digits. Dates match `YYYY-MM-DD`. Partial dates match the calendar,
+with the same [pattern](../data-contracts.md#stated-values-in-every-layer) as the PostgreSQL check.
+Timestamps need an explicit offset (`Z` or `+hh:mm`, with minutes below 60) and at most six
+fractional digits; PostgreSQL would read a naive timestamp in the session time zone. These are
+patterns, because `format` is only an annotation in JSON Schema 2020-12.
 
 ODCS `physicalType` is accepted only on a column with a `kn.key` role, where it selects the
 [native key form](keys.md#generated-native-forms).

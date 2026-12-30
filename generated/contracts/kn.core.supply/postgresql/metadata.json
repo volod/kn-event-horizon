@@ -1,12 +1,12 @@
 {
-  "contract_digest": "62e40857acc06a50dbd50106208f57cf9b0df92cd813e15ebf05f1e2f7884907",
+  "contract_digest": "ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f",
   "contract_version": "1.0.0",
   "schema": "supply",
   "tables": {
     "compliance_declarations": {
       "checks": [
         {
-          "expression": "supply.compliance_declarations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "expression": "supply.compliance_declarations.assertion_type IN ('declared', 'observed')",
           "name": "ck_compliance_declarations_assertion_type_enum"
         },
         {
@@ -266,7 +266,7 @@
           "name": "ck_document_references_kn_id_key"
         },
         {
-          "expression": "supply.document_references.notice_effective_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.document_references.notice_effective_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_document_references_notice_effective_on_precision"
         },
         {
@@ -278,11 +278,11 @@
           "name": "ck_document_references_notice_presence"
         },
         {
-          "expression": "supply.document_references.notice_published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.document_references.notice_published_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_document_references_notice_published_on_precision"
         },
         {
-          "expression": "supply.document_references.published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.document_references.published_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_document_references_published_on_precision"
         },
         {
@@ -501,7 +501,7 @@
     "lifecycle_declarations": {
       "checks": [
         {
-          "expression": "supply.lifecycle_declarations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "expression": "supply.lifecycle_declarations.assertion_type IN ('declared', 'reported')",
           "name": "ck_lifecycle_declarations_assertion_type_enum"
         },
         {
@@ -509,7 +509,7 @@
           "name": "ck_lifecycle_declarations_declaration_id_key"
         },
         {
-          "expression": "supply.lifecycle_declarations.effective_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.lifecycle_declarations.effective_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_lifecycle_declarations_effective_date_precision"
         },
         {
@@ -517,15 +517,15 @@
           "name": "ck_lifecycle_declarations_evidence_id_key"
         },
         {
-          "expression": "supply.lifecycle_declarations.last_ship_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.lifecycle_declarations.last_ship_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_lifecycle_declarations_last_ship_date_precision"
         },
         {
-          "expression": "supply.lifecycle_declarations.last_time_buy_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.lifecycle_declarations.last_time_buy_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_lifecycle_declarations_last_time_buy_date_precision"
         },
         {
-          "expression": "supply.lifecycle_declarations.longevity_end_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.lifecycle_declarations.longevity_end_date ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_lifecycle_declarations_longevity_end_date_precision"
         },
         {
@@ -1179,11 +1179,11 @@
     "organization_control": {
       "checks": [
         {
-          "expression": "supply.organization_control.as_of ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.organization_control.as_of ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_organization_control_as_of_precision"
         },
         {
-          "expression": "supply.organization_control.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "expression": "supply.organization_control.assertion_type IN ('declared')",
           "name": "ck_organization_control_assertion_type_enum"
         },
         {
@@ -1973,7 +1973,7 @@
           "name": "ck_stock_observations_evidence_id_key"
         },
         {
-          "expression": "supply.stock_observations.expected_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "expression": "supply.stock_observations.expected_on ~ '^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$'",
           "name": "ck_stock_observations_expected_on_precision"
         },
         {
@@ -2336,7 +2336,7 @@
     "trade_declarations": {
       "checks": [
         {
-          "expression": "supply.trade_declarations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "expression": "supply.trade_declarations.assertion_type IN ('declared')",
           "name": "ck_trade_declarations_assertion_type_enum"
         },
         {

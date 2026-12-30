@@ -1,7 +1,6 @@
 """Admit the HTTP snapshot profiles supported by this engine."""
 
 from dataclasses import dataclass, replace
-from datetime import datetime
 from functools import cache
 from typing import Any, Never, Protocol
 
@@ -14,6 +13,7 @@ from kn.engine.mapping.rules import MappingRules, compile_mapping
 from kn.engine.outcomes import RunFailure
 from kn.engine.quality.rules import QualityRules
 from kn.engine.sampling import SamplingDecision
+from kn.instants import rfc3339
 from kn.review.model import digest
 from kn.sources.config.schema import CrawlerConfigError
 
@@ -126,7 +126,7 @@ def _sampling_decision(config: dict[str, Any]) -> SamplingDecision | None:
     decision = SamplingDecision(
         key=digest((config["identity"]["source_id"], approval["reference"])),
         scope_digest=digest((approval, config["access"], config["raw"], config["rights"])),
-        expires_at=datetime.fromisoformat(limits["expires_at"]),
+        expires_at=rfc3339(limits["expires_at"]),
         max_requests=limits["max_requests"],
         max_bytes=limits["max_bytes"],
     )

@@ -133,8 +133,13 @@ metadata with audience filtering.
 
 ## Stated timestamps
 
-`kn.instants.utc` is the one rule for a timestamp that an input states: it has an explicit UTC offset,
-and its UTC value lies between the first instant of year 1 and the last of year 9999. PostgreSQL also
+`kn.instants` is the one rule for a timestamp that an input states: it has an explicit UTC offset of
+whole minutes below 60, at most six fraction digits, and a UTC value between the first instant of
+year 1 and the last of year 9999. `TIMESTAMP_PATTERN` is the text form in every contract, and typed
+rows, package cells, generated models and JSON Schema accept exactly this form. Source records, the
+`updated` fields of InvenTree and `kn raw` options may use another ISO 8601 form, which `read` accepts
+under the same limits. A seventh fraction digit is refused, also when it is zero, because Python,
+Pydantic and PostgreSQL would drop or round it without an error. PostgreSQL also
 stores times outside that range, but psycopg cannot load them, so each input refuses them first:
 
 | Input | Refusal |
@@ -154,6 +159,18 @@ server, the database or the role sets. In another zone psycopg cannot load a tim
 is outside the calendar, so an SQL client outside KN chooses its own zone. Package cells, archive
 documents and row models keep the stated offset. JSON Schema cannot express the range, so a consumer
 that validates only with the generated schema checks it separately.
+
+## Stated values in every layer
+
+`tests/contracts/stored_values.py` lists values with their one answer. `tests/contracts/test_stored_values.py`
+checks it for the typed rows, package cells, readers, generated models and JSON Schema, and
+`tests/integration/test_stored_values.py` for rows that SQL writes without the typed rows.
+
+- `kn.partial_dates.PARTIAL_DATE` is the rule for a partial date: a year, a year and month, or a full
+  date that the calendar has, without year 0000. It is one pattern, so the PostgreSQL check, the JSON
+  Schema, the Pydantic model and the Python readers cannot differ.
+- The `kn.enum` of a column is the rule for its values. The typed supply declarations read their admitted
+  assertion types from it.
 
 ## Identifying decimals
 
@@ -335,15 +352,20 @@ compiles through `kn.interchange` to JSON Schema only, as described in
 
 Each entry names the open task that owns it.
 
-- A timestamp cell of a source package and a generated row model drop digits below a microsecond, while
-  the JSON Schema of the field refuses them. No registered package dataset has a timestamp column.
-  The planned task `stored-value-guards` owns this.
+- `kn db verify`, `kn db upgrade` and the catalog check of a rebuild compare check constraints by name.
+  When the compiler changes the expression of a check and the contract stays the same, an installed
+  database keeps the old check and still verifies. A development rebuild replaces it. The planned task
+  `release-migration-mode` owns this.
 
 ## Boundaries
 
 KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
 environment.
 
+- PostgreSQL rounds a text literal with more than six fraction digits while it becomes a `timestamptz`,
+  before any check runs. KN sends datetimes and refuses such text at each input, so only a SQL client
+  outside KN meets this. The owner chose this over timestamps stored as text
+  ([record 0194](../records/0194-data-contracts-stored-value-guards.md)).
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
   installations and wheels deploy the same bytes. Reviewed space copies under
   `domains/space/contracts/` stay identical to those packaged bytes. The registry still loads

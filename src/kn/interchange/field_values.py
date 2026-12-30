@@ -10,7 +10,7 @@ from kn.evidence.records import Time
 from kn.evidence.values import BooleanValue, DateValue, Missing, NumberValue, ObjectValue, TextValue
 from kn.evidence.vocabulary import MissingReason
 from kn.identity.tracking.delivery import Statement
-from kn.instants import utc
+from kn.instants import read, utc
 from kn.interchange.claim_reference import locator
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.model import FieldSpec
@@ -40,7 +40,7 @@ def field_statement(field: dict[str, Any], spec: FieldSpec) -> Statement | None:
 
 def fetched_at(value: str) -> datetime:
     """A UTC timestamp from a package provenance or manifest."""
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    parsed = read(value)
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise InterchangeError([problem(("fetched_at",), "provenance", "use a UTC timestamp")])
     return parsed

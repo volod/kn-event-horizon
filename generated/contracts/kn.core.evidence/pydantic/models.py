@@ -2,9 +2,24 @@
 import builtins as _kn_builtins
 import datetime as _kn_datetime
 import decimal as _kn_decimal
+import re as _kn_re
 import typing as _kn_typing
 
 import pydantic as _kn_pydantic
+
+
+def _kn_exact(value: object, info: _kn_pydantic.ValidationInfo) -> object:
+    if info.mode != 'json' or not isinstance(value, str):
+        return value
+    if not _kn_re.fullmatch(
+        '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$',
+        value,
+    ):
+        raise ValueError(
+            'use an exact timestamp with an explicit UTC offset and at most '
+            '6 fraction digits'
+        )
+    return _kn_datetime.datetime.fromisoformat(value.upper())
 
 
 def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
@@ -18,7 +33,9 @@ def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
 
 
 _KnInstant = _kn_typing.Annotated[
-    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)
+    _kn_pydantic.AwareDatetime,
+    _kn_pydantic.BeforeValidator(_kn_exact),
+    _kn_pydantic.AfterValidator(_kn_instant),
 ]
 
 
@@ -123,7 +140,7 @@ class Claims(_kn_pydantic.BaseModel):
     value_language: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='value_language', description='BCP-47 tag of value_text; und when unknown', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_language'}})
     value_number: _kn_typing.Annotated[_kn_decimal.Decimal, _kn_pydantic.Field(max_digits=38, decimal_places=18, allow_inf_nan=False)] | None = _kn_pydantic.Field(default=None, alias='value_number', description='Exact normalized decimal value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_number'}})
     value_boolean: _kn_builtins.bool | None = _kn_pydantic.Field(default=None, alias='value_boolean', description='Normalized boolean value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_boolean'}})
-    value_date: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.Field(pattern='^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')] | None = _kn_pydantic.Field(default=None, alias='value_date', description='Partial ISO date value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_date', 'partialDate': True}})
+    value_date: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.Field(pattern='^(?:(?:[0-9]{3}[1-9]|[0-9]{2}[1-9]0|[0-9][1-9]00|[1-9]000)(?:-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|1[0-9]|2[0-8]))?|(?:0[13-9]|1[0-2])-(?:29|30)|(?:0[13578]|1[02])-31))?|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$')] | None = _kn_pydantic.Field(default=None, alias='value_date', description='Partial ISO date value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_date', 'partialDate': True}})
     value_concept: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='value_concept', description='Qualified semantic concept ID value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_concept', 'key': {'role': 'logical_id'}}})
     value_kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] | None = _kn_pydantic.Field(default=None, alias='value_kn_id', description='KN ID of a referenced object', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.value_kn_id', 'key': {'role': 'opaque_id', 'unlinked': 'other_contract'}}})
     missing_reason: _kn_typing.Literal['source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable'] | None = _kn_pydantic.Field(default=None, alias='missing_reason', description='Why no value is stated; exclusive with every value', json_schema_extra={'x-kn': {'enum': ['source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable'], 'fieldId': 'evidence.claims.missing_reason'}})

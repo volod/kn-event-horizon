@@ -2,10 +2,10 @@
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
 from decimal import Decimal
 from urllib.parse import urlsplit
 
+from kn.instants import rfc3339
 from kn.keys.registry import DIGEST_TEXT
 from kn.semantic.structure import Snapshot, indexed, refuse
 
@@ -128,11 +128,7 @@ def _external(data: Snapshot, references: ExternalReferences) -> None:
                 "resolve the entity in the identity registry",
             )
         start, end = row.get("valid_from"), row.get("valid_to")
-        if (
-            start
-            and end
-            and datetime.fromisoformat(start.upper()) >= datetime.fromisoformat(end.upper())
-        ):
+        if start and end and rfc3339(start) >= rfc3339(end):
             refuse(
                 ("entity_tags", index), "validity", "keep half-open validity intervals increasing"
             )

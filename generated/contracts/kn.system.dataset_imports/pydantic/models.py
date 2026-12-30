@@ -2,6 +2,7 @@
 import builtins as _kn_builtins
 import datetime as _kn_datetime
 import decimal as _kn_decimal
+import re as _kn_re
 import typing as _kn_typing
 
 import pydantic as _kn_pydantic

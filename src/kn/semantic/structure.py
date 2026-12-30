@@ -1,6 +1,5 @@
 """Contract-derived row, key and reference checks for complete semantic snapshots."""
 
-from datetime import datetime
 from functools import cache
 from typing import Any, Never
 
@@ -32,7 +31,7 @@ def refuse(path: Location, rule: str, hint: str) -> Never:
 def _timestamp_format(value: object) -> bool:
     # jsonschema's optional RFC3339 dependency is deliberately not needed at runtime.
     if isinstance(value, str):
-        utc(datetime.fromisoformat(value.upper()))
+        utc(value)
     return True
 
 

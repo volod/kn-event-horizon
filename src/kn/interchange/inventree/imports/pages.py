@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from kn.instants import utc
+from kn.instants import read, utc
 from kn.interchange.inventree.mapping import KEY
 from kn.interchange.inventree.session import InstanceError
 
@@ -62,7 +62,7 @@ def updated_at(value: object) -> datetime | None:
     if not isinstance(value, str) or not value.strip():
         return None
     try:
-        parsed = datetime.fromisoformat(value.strip())
+        parsed = read(value.strip())
         return utc(parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed)
     except ValueError:
         return None

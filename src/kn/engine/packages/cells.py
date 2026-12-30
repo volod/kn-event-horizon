@@ -5,8 +5,8 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from kn.contracts.model import Field, Table
-from kn.contracts.sqlalchemy import PARTIAL_DATE
-from kn.instants import stated
+from kn.instants import rfc3339, stated
+from kn.partial_dates import is_partial_date
 
 Cell = str | int | bool | Decimal | date | datetime | None
 Row = dict[str, Cell]
@@ -24,8 +24,8 @@ def cell(field: Field, value: str) -> Cell:
         return None
     if field.enum and value not in field.enum:
         raise ValueError("value is outside the contract enum")
-    if field.partial_date:
-        _partial_date(value)
+    if field.partial_date and not is_partial_date(value):
+        raise ValueError("expected year, year-month, or full ISO calendar date")
     match field.logical_type:
         case "integer":
             if not INTEGER.fullmatch(value) or not MIN_INTEGER <= int(value) <= MAX_INTEGER:
@@ -42,19 +42,9 @@ def cell(field: Field, value: str) -> Cell:
                 raise ValueError("expected an ISO calendar date")
             return date.fromisoformat(value)
         case "timestamp":
-            return _timestamp(value)
+            return stated(rfc3339(value))
         case _:
             return value
-
-
-def _timestamp(value: str) -> datetime:
-    return stated(datetime.fromisoformat(value))
-
-
-def _partial_date(value: str) -> None:
-    if not re.fullmatch(PARTIAL_DATE, value):
-        raise ValueError("expected year, year-month, or full ISO calendar date")
-    date.fromisoformat(value + {4: "-01-01", 7: "-01", 10: ""}[len(value)])
 
 
 def _decimal(field: Field, value: str) -> Decimal:

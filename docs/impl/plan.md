@@ -38,33 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### stored-value-guards
-
-PostgreSQL and the generated models accept some values that the typed writers refuse, so a second
-writer could store them unnoticed.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-109, L-112
-  and L-132
-- Dependencies: Observed: the check of a partial date tests only its shape, so SQL can store
-  `2026-13`, which the typed values refuse. The assertion type of `trade_declarations`,
-  `compliance_declarations`, `lifecycle_declarations` and `organization_control` has no check. A timestamp
-  below a microsecond loses digits in a source package and in a generated row model, while the JSON
-  Schema of the field refuses it.
-- User-visible outcome: One value is accepted or refused in the same way by the typed rows, the
-  generated models and the database.
-- Scope boundary: Partial dates, the assertion types of declarations, and timestamp precision. The checks
-  come from the contracts. No check is written by hand for one table.
-- Data and artifact paths: `src/kn/contracts/`, `contracts/core/`, `generated/`, `src/kn/supply/`,
-  `tests/contracts/`, `tests/integration/`.
-- Execution path: Add one table of values and layers as a failing test. Then derive each check from the
-  contract, with `kn.partial_dates` as the rule for dates, and regenerate the artifacts.
-- Acceptance gates: Every layer gives the same answer for each value of the table, also for 29
-  February, year 0000 and seven fraction digits. No timestamp loses a digit without an error. The generated
-  artifacts match the contracts, and two rebuilds are identical. `make ci` and `make ci-local` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 #### inventree-read-corrections
 
 Three cases let the InvenTree read import miss an owner's edit, store a wrong time or repeat work
@@ -296,8 +269,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `stored-value-guards`,
-  `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
+- Requires: `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
   `unchanged-page-replay`, `identity-attribute-suppression`, `inventree-company-roles`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -4570,6 +4542,11 @@ After release approval, schema change must preserve data instead of rebuilding.
   [Record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-2:
   every Alembic run changes the grants of existing tables before its revisions, so a revision that
   then alters a table can deadlock with an `ANALYZE` of it.
+  [Record 0194](records/0194-data-contracts-stored-value-guards.md), discovered work D-4:
+  `verify_structure` and `verify_compiled_catalog` compare check constraints by name, and the
+  installed marker holds only the contract digest. After the partial-date check of `evidence.claims`
+  was replaced by its old expression under the same name, both still passed. A compiler change that
+  leaves the contract alone therefore never reaches an installed database.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
   rebuild are active. The interchange contract is frozen at `1.0.0`.
@@ -4580,7 +4557,8 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Acceptance gates: An empty-database migration and an additive `1.0.0` -> `1.1.0` change preserve
   records, identifiers, and provenance. A breaking change without a plan is refused. Rebuild is
   refused when released. A migration that alters a table finishes when an `ANALYZE` of that table
-  starts after the grants.
+  starts after the grants. A database with another expression under the name of a compiled check is
+  refused by `kn db verify`, and a compiler change without a contract change needs a migration.
 - Documentation target: A new `current/release.md` page listed in the
   [areas index](current.md#areas).
 

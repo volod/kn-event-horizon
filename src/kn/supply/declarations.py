@@ -40,7 +40,6 @@ class LifecycleDeclaration(Declared):
     TABLE: ClassVar[str] = "lifecycle_declarations"
     KEY: ClassVar[str] = "declaration_id"
     LABEL: ClassVar[str] = "lifecycle"
-    DECLARED: ClassVar[frozenset[str]] = frozenset({"declared", "reported"})
     subject_kn_id: KnId
     status: LifecycleStatus
     effective_date: PartialDate | None = None
@@ -77,7 +76,6 @@ class ComplianceDeclaration(Declared):
     TABLE: ClassVar[str] = "compliance_declarations"
     KEY: ClassVar[str] = "declaration_id"
     LABEL: ClassVar[str] = "compliance"
-    DECLARED: ClassVar[frozenset[str]] = frozenset({"declared", "observed"})
     subject_kn_id: KnId
     jurisdiction: Country | None = None
     rohs_status: RohsStatus | None = None

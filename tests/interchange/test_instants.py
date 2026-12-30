@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from kn.contracts.field_exports import TIMESTAMP_PATTERN
+from kn.instants import TIMESTAMP_PATTERN
 from kn.interchange import InterchangeError, load, validate
 from kn.interchange.export.package import verify_bytes
 from kn.interchange.inventree.imports.pages import updated_at

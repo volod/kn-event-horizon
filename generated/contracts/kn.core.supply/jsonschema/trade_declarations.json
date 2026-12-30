@@ -46,18 +46,12 @@
   "properties": {
     "assertion_type": {
       "enum": [
-        "declared",
-        "observed",
-        "derived",
-        "reported"
+        "declared"
       ],
       "type": "string",
       "x-kn": {
         "enum": [
-          "declared",
-          "observed",
-          "derived",
-          "reported"
+          "declared"
         ],
         "fieldId": "supply.trade_declarations.assertion_type"
       }
@@ -168,7 +162,7 @@
     },
     "observed_at": {
       "format": "date-time",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.trade_declarations.observed_at"
@@ -176,7 +170,7 @@
     },
     "recorded_at": {
       "format": "date-time",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.trade_declarations.recorded_at"
