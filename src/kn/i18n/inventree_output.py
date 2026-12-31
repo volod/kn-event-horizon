@@ -44,11 +44,13 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
 
 def _applied(translator: Translator, result: dict[str, object]) -> str:
     """The counts of an apply, then what it left alone because InvenTree changed since the plan."""
-    changed, left = result["changed"], result["left"]
-    assert isinstance(changed, list) and isinstance(left, list)
+    changed, left, gone = result["changed"], result["left"], result["gone"]
+    assert isinstance(changed, list) and isinstance(left, list) and isinstance(gone, list)
     kept = (translator.text("cli.inventree_kept", **item) for item in changed)
     unwritten = (translator.text("cli.inventree_left", **item) for item in left)
-    return "\n".join((translator.text("cli.inventree_applied", **result), *kept, *unwritten))
+    deleted = (translator.text("cli.inventree_gone", **item) for item in gone)
+    applied = translator.text("cli.inventree_applied", **result)
+    return "\n".join((applied, *kept, *unwritten, *deleted))
 
 
 def _shown(result: dict[str, object]) -> dict[str, object]:

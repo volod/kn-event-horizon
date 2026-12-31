@@ -2,16 +2,18 @@
 
 A second apply finds the receipts and sends nothing. A counterpart edit is observed and
 reviewed; it is not written over. A field that changed since the plan is left alone and reported
-(`stale`), and so is a part whose company lost its role (`unflagged`). An apply that stopped
-resumes (`place`).
+(`stale`), and so are a part whose company lost its role (`unflagged`) and an observation that was
+deleted since then (`gone`). An apply that stopped resumes (`place`).
 """
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from kn.evidence.reviews import ReviewItem
+from kn.interchange.inventree.export.errors import GoneError
+from kn.interchange.inventree.export.gone import REPLACED, Gone
 from kn.interchange.inventree.export.model import (
     ExportPlan,
     FieldChange,
@@ -54,6 +56,16 @@ class ApplyResult:
     skipped: int
     changed: tuple[ChangedField, ...] = ()
     left: tuple[LeftObject, ...] = ()
+    gone: tuple[LeftObject, ...] = ()
+
+
+@dataclass(slots=True)
+class _Done:
+    """What the field writes of one apply have come to so far."""
+
+    receipts: list[Receipt] = field(default_factory=list)
+    changed: list[ChangedField] = field(default_factory=list)
+    skipped: int = 0
 
 
 class _Calls:
@@ -91,43 +103,66 @@ def apply_plan(
     owned = {(row.resource, row.field_id) for row in owners if row.owner == "kn"}
     keys = _shared(writer, bound_keys(session))
     claims = _conflicts(plan, session, keys, at, origin)
-    receipts: list[Receipt] = []
-    changed: list[ChangedField] = []
-    skipped = 0
-    unflagged = Unflagged(writer, adapter, keys)
+    done = _Done()
+    unflagged, gone = Unflagged(writer, adapter, keys), Gone(writer, keys)
     for item in plan.objects:
         require_current()
-        if unflagged.leaves(item):
+        if unflagged.leaves(item) or gone.leaves(item):
             continue
         placed = place(item, session, writer, adapter, keys, owned, at, origin)
         unflagged.placed(item, placed)
-        for field in item.fields:
-            write = _write(placed.binding, field, at)
-            found = _standing(session, writer, placed, item, field, write, unflagged)
-            if found == "held":
-                skipped += 1
-                continue
-            if found == "changed":
-                changed.append(changed_field(item, placed, field))
-                continue
-            calls = _Calls(writer, value_text(field.after))
-            receipts.append(session.perform(calls, write))
-    changed.extend(item for item in unflagged.changed if item not in changed)
+        gone.placed(item, placed)
+        try:
+            _fields(item, placed, session, writer, unflagged, at, done)
+        except GoneError:
+            if item.resource not in REPLACED:
+                raise
+            gone.leave(item)
+    done.changed.extend(item for item in unflagged.changed if item not in done.changed)
     opened = opened_conflicts(plan.conflicts, plan.instance, at)
     # The journal comes first: a rebuild opens the items again from it.
     record_reviews(open_conflicts(session.journal, opened))
     logger.info(
-        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s left=%s",
+        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s left=%s gone=%s",
         plan.plan_id,
-        len(receipts),
+        len(done.receipts),
         claims,
-        skipped,
-        len(changed),
+        done.skipped,
+        len(done.changed),
         len(unflagged.left),
+        len(gone.left),
     )
     return ApplyResult(
-        plan.plan_id, tuple(receipts), claims, skipped, tuple(changed), tuple(unflagged.left)
+        plan.plan_id,
+        tuple(done.receipts),
+        claims,
+        done.skipped,
+        tuple(done.changed),
+        tuple(unflagged.left),
+        tuple(gone.left),
     )
+
+
+def _fields(
+    item: ObjectChange,
+    placed: Placed,
+    session: Session,
+    writer: Writer,
+    unflagged: Unflagged,
+    at: datetime,
+    done: _Done,
+) -> None:
+    """Send the planned fields of one object, except those that need no write or have changed."""
+    for change in item.fields:
+        write = _write(placed.binding, change, at)
+        found = _standing(session, writer, placed, item, change, write, unflagged)
+        if found == "held":
+            done.skipped += 1
+        elif found == "changed":
+            done.changed.append(changed_field(item, placed, change))
+        else:
+            calls = _Calls(writer, value_text(change.after))
+            done.receipts.append(session.perform(calls, write))
 
 
 def _shared(

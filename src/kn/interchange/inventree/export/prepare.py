@@ -101,6 +101,7 @@ def apply_export(root: Path, data_dir: Path, plan_id: str) -> dict[str, object]:
     return {
         "changed": [asdict(item) for item in result.changed],
         "claims": result.claims,
+        "gone": [asdict(item) for item in result.gone],
         "left": [asdict(item) for item in result.left],
         "plan_id": result.plan_id,
         "receipts": len(result.receipts),

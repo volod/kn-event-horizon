@@ -1,6 +1,7 @@
 """Live writes against the seeded InvenTree test stack. `make test-inventree` starts it."""
 
 import os
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,7 +12,7 @@ from kn.interchange.export.model import ObservationSnapshot, Reading, Snapshot
 from kn.interchange.inventree.client import Client, ClientError, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.choose import collect
-from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.export.errors import ExportError, GoneError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.remote import (
@@ -19,6 +20,7 @@ from kn.interchange.inventree.export.remote import (
     counterpart_objects,
     with_metadata,
 )
+from kn.interchange.inventree.imports.pages import parse
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection
 from kn.interchange.sync.sent import sent_values
@@ -28,6 +30,7 @@ from tests.interchange.inventree.test_write_export import (
     NAME,
     ORIGIN,
     _adapter,
+    _binding,
     _company_plan,
     _plan,
     _session,
@@ -38,6 +41,8 @@ from tests.interchange.ledger_fixture import kn
 pytestmark = pytest.mark.inventree
 ROLE = "organization.role"
 _PARTS = "/api/company/part/manufacturer/"
+# A key that the test stack never gives.
+_NO_KEY = "999999999"
 _URL = "KN_TEST_INVENTREE_URL"
 _CA = "KN_TEST_INVENTREE_CA_FILE"
 _VIEW = "KN_TEST_INVENTREE_TOKEN_FILE"
@@ -162,6 +167,61 @@ def test_live_parameter_details_read_back_and_a_second_plan_writes_nothing(tmp_p
     ]
     result = _apply_live(tmp_path, changed, _SEED)
     assert [item.outcome for item in result.receipts] == ["read_back_equal"]
+
+
+def test_a_live_parameter_and_its_template_replace_the_ones_that_are_gone(tmp_path: Path) -> None:
+    """The seed account may not delete, so the ledger names keys that InvenTree does not have."""
+    name = f"KN export {uuid4().hex[:12]}"
+    company = company_object(kn("b1"), Reading(NAME, "added", name, True, rights="permitted"))
+    readings = tuple(
+        Reading(field_id, "added", value, True, rights="permitted")
+        for field_id, value in (
+            ("parameter.native_name", name),
+            ("parameter.raw_value", "5"),
+            ("parameter.qualifier", "absolute_maximum"),
+        )
+    )
+    observed = ObservationSnapshot(
+        "core.parameter_observation", company.kn_id, company.class_id, readings
+    )
+    snapshot = Snapshot("2026-06-15T00:00:00Z", (company,), (observed,))
+
+    def planned() -> ExportPlan:
+        with Connection(_instance(_SEED)) as connection:
+            remotes = counterpart_objects(connection, _adapter())
+        rows, sent = _session(tmp_path).rows(), sent_values(_session(tmp_path).journal.read())
+        return _plan(snapshot, bindings=rows.bindings, remotes=remotes, last_writes=sent)
+
+    for item in planned().objects:
+        if item.resource != "company":
+            binding = _binding(item.resource, item.class_id, item.kn_id, _NO_KEY)
+            kn_id = item.kn_id or None
+            _session(tmp_path).bind(replace(binding, series=item.series, kn_id=kn_id))
+    plan = planned()
+    replaced = {item.resource: item.counterpart_key for item in plan.objects}
+    assert replaced == {"company": None, "parameter": _NO_KEY, "parameter_template": _NO_KEY}
+    result = _apply_live(tmp_path, plan, _SEED)
+    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
+    assert (result.gone, result.changed, result.skipped) == ((), (), 0)
+    rows = _session(tmp_path).rows().bindings
+    assert sum(row.status == "counterpart_missing" for row in rows) == 2
+    assert sum(row.ended_at is None for row in rows) == 3
+    assert _apply_live(tmp_path, plan, _SEED).receipts == ()
+    again = planned()
+    assert (again.objects, again.conflicts, again.blocked) == ((), (), ())
+
+
+def test_the_live_instance_answers_404_for_what_is_gone() -> None:
+    with Connection(_instance(_SEED)) as connection:
+        writer = HttpWriter(connection, _adapter())
+        for resource in ("supplier_price_break", "parameter", "parameter_template"):
+            mapping = _adapter().resource(resource)
+            assert mapping is not None
+            page = parse(connection.get(mapping.endpoint, {"limit": 1, "offset": 0}).body)
+            assert writer.exists(resource, str(page.items[0]["pk"]))
+            assert not writer.exists(resource, _NO_KEY)
+        with pytest.raises(GoneError):
+            writer.current("parameter", _NO_KEY, "parameter.max", "null")
 
 
 def _live_plan(data_dir: Path, name: str, role: object, *, create: bool = False) -> ExportPlan:

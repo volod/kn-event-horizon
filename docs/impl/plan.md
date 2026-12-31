@@ -38,36 +38,38 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-gone-observations
+#### exchange-ledger-history
 
-A price break, parameter or template that was deleted in InvenTree is planned as a create, but apply
-never creates it, or stops.
+After KN has written one field twice, or has recorded an owner edit of a field that it wrote, every
+later import of that InvenTree and every rebuild stops.
 
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Discovered in: [Record 0204](records/0204-inventree-exchange-inventree-company-roles.md), D-5
-- Dependencies: Observed with the scripted write site and a price break that KN had written:
-  - After its deletion each plan lists a create. Apply finds the old binding, sends nothing and counts
-    the fields as skipped, so the price break is never there again and nothing says so.
-  - When the KN price has changed, the same apply ends with `payload_invalid` and HTTP 404, and each
-    repeat stops at the same object.
-  - An import marks no binding of these resources as `counterpart_missing`. For the others it does,
-    and a plan blocks them until then.
-- User-visible outcome: A deleted price break, parameter or template is created again by an approved
-  plan, or the plan lists it as blocked with the reason.
-- Scope boundary: Bindings of `supplier_price_break`, `parameter` and `parameter_template` whose object
-  is gone. No deletion in InvenTree and no change for the other resources.
-- Data and artifact paths: `src/kn/interchange/inventree/export/build.py`,
-  `src/kn/interchange/inventree/export/place.py`, `src/kn/interchange/sync/session.py`,
-  `tests/interchange/inventree/`.
-- Execution path: Add both observed cases as failing tests, and the same for a parameter and its
-  template. Then settle which step ends the old binding, so that the create gets a new one, and what
-  an apply that stops between the two steps finds.
-- Acceptance gates: Each of the three resources is there again after one plan and apply, with one active
-  binding, or is blocked with its reason. No case ends an apply, and no apply reports a create that it
-  did not send. A stopped apply resumes without a second object. A second apply sends nothing.
-  `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+- Discovered in: [Record 0209](records/0209-inventree-exchange-inventree-gone-observations.md), D-1
+- Dependencies: `kn.interchange.ledger.relations._receipt` requires each receipt to equal the
+  `field_sync` row of its field. The journal keeps every receipt, but the fold keeps only the last sync
+  row. Observed with the scripted write site and one company:
+  - Two applies with the names `A` and `B`, or one apply and then an owner edit that the next apply
+    records, give `$/receipts/0/base: version: keep the stored base comparison version`.
+  - `kn.interchange.inventree.imports.ledger.record` then refuses each import, also one without a
+    change, and `kn.interchange.ledger.project`, which a rebuild calls, refuses the whole journal.
+  - After one apply both pass. No test has a second write or an edit before an import or a rebuild.
+- User-visible outcome: An import and a rebuild accept every ledger that plans, applies and imports
+  wrote.
+- Scope boundary: The comparison of receipts with sync rows, the replay of a sync row that changed since
+  an earlier replay, and the stated replay rule. No change of the journal lines, and a receipt that
+  was changed by hand is still refused.
+- Data and artifact paths: `src/kn/interchange/ledger/relations.py`,
+  `src/kn/interchange/ledger/store.py`, `src/kn/interchange/sync/fold.py`, `tests/interchange/`,
+  `tests/integration/`.
+- Execution path: Add both observed histories as failing tests, over an import and a rebuild. Then settle
+  what a receipt is compared with: the sync row that was appended together with it, or the last one only
+  while it is the newest. Remove the workaround in `_bindings` of `test_gone_observations.py`.
+- Acceptance gates: After two writes of one field, a recorded owner edit, a decision about it and a
+  replaced price break, an import succeeds, a repeated one adds nothing, and two rebuilds are equal.
+  A receipt that disagrees with its own sync row is refused with rule `version`. `make ci`,
+  `make test-inventree` and the changed database tests pass.
+- Documentation target: [Data interchange](current/data-interchange.md).
 
 #### inventree-parameter-templates
 
@@ -84,6 +86,10 @@ an apply.
     with the same template and object. Both answers are HTTP 400, which ends an apply.
   - The planner never looks for a template of the owner. By the code, the `NOT_OURS` block for it in
     `export/build.py` is not reached.
+  - InvenTree compares template names without case (`ParameterTemplate.validate_unique` in 1.7.6).
+  - The same happens when the owner deletes a template of KN and enters one with its name and another
+    unit or model type ([record 0209](records/0209-inventree-exchange-inventree-gone-observations.md),
+    D-4). One with the same name, unit and model type is bound.
   - A limit and a range of one field on one company, with different conditions, are two creates with
     one template. The scripted write site accepts both.
   - When `parameter.field_id` names the template, `parameter.native_name` is not sent, and neither the
@@ -95,12 +101,12 @@ an apply.
 - Data and artifact paths: `src/kn/interchange/inventree/export/`,
   `interchange/inventree/profiles/api-570.yaml`, `tests/interchange/inventree/`.
 - Execution path: Let the scripted write site refuse both duplicates, and add the cases as failing tests.
-  Check on the test stack whether the case of a template name matters. Then settle which reading takes
+  Then settle which reading takes
   the one place, and let the plan block the others.
-- Acceptance gates: An owner's template with the same name and two readings of one parameter end no
-  apply, and the plan names each reading that is left out. The chosen reading is the same in each plan.
-  The report states what happens to the native name. A second plan writes nothing. `make ci` and
-  `make test-inventree` pass.
+- Acceptance gates: An owner's template with the same name, also in place of a deleted one of KN and
+  in another case, and two readings of one parameter end no apply, and the plan names each reading
+  that is left out. The chosen reading is the same in each plan. The report states what happens to
+  the native name. A second plan writes nothing. `make ci` and `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
 #### inventree-edited-limits
@@ -201,7 +207,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-gone-observations`, `inventree-parameter-templates`,
+- Requires: `exchange-ledger-history`, `inventree-parameter-templates`,
   `inventree-edited-limits`, `set-field-exports`, `empty-page-rebuild`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

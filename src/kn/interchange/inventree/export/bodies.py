@@ -40,15 +40,17 @@ def parents(
     ready: Ready,
     objects: list[ObjectChange],
     roles: Roles | None,
+    bound: Bound,
 ) -> str | None:
     """Why a parent of an object is missing, or none. It creates the parents that it may.
 
     A manufacturer or supplier part needs an internal part. The flag creates that part. The role of
     the company is asked for last, so that only a part to write asks for it. `roles` is None for an
-    object that InvenTree already has: its company is no longer checked.
+    object that InvenTree already has: its company is no longer checked. A parent that is `bound` and
+    not ready is gone from InvenTree, and no other one is created until an import ends its binding.
     """
     if group.resource == "manufacturer_part":
-        return _ensure_part(group, export_profile, identities, ready, objects, roles)
+        return _ensure_part(group, export_profile, identities, ready, objects, roles, bound)
     if group.resource == "supplier_part":
         return _supplier_lacks(
             group.kn_id, identities, ready, group.class_id, export_profile, roles
@@ -57,7 +59,7 @@ def parents(
         return None if (group.subject_resource, group.kn_id, "") in ready else NO_OWNER
     if group.resource in {"supplier_price_break", "parameter"}:
         return _ensure_supplier(
-            group.kn_id, adapter, identities, ready, objects, export_profile, roles
+            group.kn_id, adapter, identities, ready, objects, export_profile, roles, bound
         )
     return None
 
@@ -128,11 +130,14 @@ def _ensure_part(
     ready: Ready,
     objects: list[ObjectChange],
     roles: Roles | None,
+    bound: Bound,
 ) -> str | None:
     kn_id = group.kn_id
     key = ("part", kn_id, "")
     if key not in ready and not export_profile.create_parts:
         return NO_PART
+    if key not in ready and key in bound:
+        return NO_OWNER
     identity = identities.get((group.class_id, kn_id), {})
     reason = _unflagged(roles, "part.manufacturer", identity)
     if reason is not None or key in ready:
@@ -163,6 +168,7 @@ def _ensure_supplier(
     objects: list[ObjectChange],
     export_profile: ExportProfile,
     roles: Roles | None,
+    bound: Bound,
 ) -> str | None:
     """A price break belongs to a supplier part. Create that part from its identity when needed."""
     key = ("supplier_part", kn_id, "")
@@ -174,6 +180,8 @@ def _ensure_supplier(
     reason = _supplier_lacks(kn_id, identities, ready, mapping.class_id, export_profile, roles)
     if reason is not None:
         return reason
+    if key in bound:
+        return NO_OWNER
     group = Group("supplier_part", mapping.class_id, kn_id, "", (), "")
     objects.append(
         ObjectChange(

@@ -22,6 +22,12 @@ TOKEN = "inv-write-token"
 _METADATA = "/api/metadata/"
 _PARAMETERS = "/api/parameter/"
 _COMPANIES = "/api/company/"
+_BREAKS = "/api/company/price-break/"
+# What each of these names, which InvenTree refuses when it is not there and deletes together with it.
+_PARENTS = {
+    _BREAKS: ("part", "/api/company/part/"),
+    _PARAMETERS: ("template", "/api/parameter/template/"),
+}
 # The company that a part names, and the flag without which InvenTree does not find that company.
 _FLAGGED = {
     "/api/company/part/manufacturer/": ("manufacturer", "is_manufacturer"),
@@ -68,6 +74,15 @@ class WriteSite:
     def created(self, endpoint: str) -> list[Json]:
         return list(self.objects[endpoint].values())
 
+    def delete(self, endpoint: str, key: int) -> None:
+        """The owner deletes an object, and InvenTree what belongs to it."""
+        del self.objects[endpoint][key]
+        self.metadata.pop((str(self.endpoints[endpoint]), key), None)
+        for child, (native, parent) in _PARENTS.items():
+            if parent == endpoint:
+                for pk in [pk for pk, row in self.objects[child].items() if row[native] == key]:
+                    self.delete(child, pk)
+
     def __call__(self, request: httpx.Request) -> httpx.Response:
         method, path = request.method, request.url.path
         self.requests.append((method, path))
@@ -98,6 +113,8 @@ class WriteSite:
             return _json({"data": ["Not a valid string."]}, 400)
         if writes and (refused := self._unflagged(endpoint, _body(request))):
             return _json(refused, 400)
+        if method == "POST" and (refused := self._misplaced(endpoint, _body(request))):
+            return _json(refused, 400)
         if key is None and method == "GET":
             return self._list(rows, dict(parse_qsl(request.url.query.decode("ascii"))))
         if key is None and method == "POST":
@@ -117,6 +134,16 @@ class WriteSite:
         if native not in body or self.objects[_COMPANIES].get(body[native], {}).get(flag) is True:
             return None
         return {native: [f'Invalid pk "{body[native]}" - object does not exist.']}
+
+    def _misplaced(self, endpoint: str, body: Json) -> Json | None:
+        """A create without its parent, or a second price break of one part and quantity."""
+        native, parent = _PARENTS.get(endpoint, ("", ""))
+        if native and body.get(native) not in self.objects[parent]:
+            return {native: [f'Invalid pk "{body.get(native)}" - object does not exist.']}
+        same = {name: _text(body.get(name)) for name in ("part", "quantity")}
+        if endpoint == _BREAKS and any(_matches(row, same) for row in self.created(_BREAKS)):
+            return {"non_field_errors": ["The fields part, quantity must make a unique set."]}
+        return None
 
     def _stored(self, body: Json, endpoint: str) -> Json:
         if endpoint == _PARAMETERS and "data" in body:
@@ -139,6 +166,9 @@ class WriteSite:
     def _metadata(self, method: str, path: str, request: httpx.Request) -> httpx.Response:
         model, key = path.removeprefix(_METADATA).strip("/").split("/")
         slot = (model, int(key))
+        endpoint = next(path for path, name in self.endpoints.items() if name == model)
+        if slot[1] not in self.objects[endpoint]:
+            return _json({"detail": "Not found."}, 404)
         if method == "PATCH":
             # InvenTree merges the keys of a call. A JSON store keeps a number as a number: only a
             # decimal column answers with text.

@@ -4,7 +4,7 @@ import json
 from decimal import Decimal
 
 from kn.contracts.model import decimal_text
-from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.export.errors import ExportError, GoneError
 from kn.interchange.inventree.export.remote import (
     METADATA_PATH,
     metadata_fields,
@@ -21,6 +21,7 @@ from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.keys import value_text
 
 _PAGE = 100
+_ABSENT = 404
 KeyMap = dict[tuple[str, str, str], str]
 
 
@@ -84,6 +85,13 @@ class HttpWriter:
         kn_id = self._kn(link.resource, link.key)
         # The plan shows the counterpart key of an object that this apply may have bound since.
         return stated if kn_id is None or stated == shown else value_text(kn_id)
+
+    def exists(self, resource: str, key: str) -> bool:
+        try:
+            self._submit("GET", f"{self._mapping(resource).endpoint}{key}/")
+        except GoneError:
+            return False
+        return True
 
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         """Objects that the create `body` may have made: equal list filters, and no other KN ID."""
@@ -169,6 +177,8 @@ class HttpWriter:
         try:
             reply = self._connection.submit(method, path, body)
         except InstanceError as error:
+            if error.http_status == _ABSENT:
+                raise GoneError(error.code, error.hint) from error
             raise ExportError(error.code, error.hint) from error
         payload = document(reply.body) if reply.body else {}
         if not isinstance(payload, dict):

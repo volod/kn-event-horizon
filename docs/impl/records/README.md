@@ -147,5 +147,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0206 | `merge-read-count-check` | [Merge read count check](0206-object-identity-merge-read-count-check.md) |
 | 0207 | `failed-package-rebuild` | [Failed package rebuild](0207-ingestion-engine-failed-package-rebuild.md) |
 | 0208 | `failed-first-load-rebuild` | [Failed first load rebuild](0208-ingestion-engine-failed-first-load-rebuild.md) |
+| 0209 | `inventree-gone-observations` | [InvenTree observations that are gone](0209-inventree-exchange-inventree-gone-observations.md) |
 
-Next unused sequence is `0209`.
+Next unused sequence is `0210`.

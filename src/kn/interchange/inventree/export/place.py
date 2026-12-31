@@ -2,6 +2,10 @@
 
 A create is recorded before it is sent (`creates`). After a stop, the object that the create may
 have made is found by its natural key and bound, so an apply resumes without a second object.
+
+A create can replace an object that InvenTree no longer has. Its binding ends first. After a stop the
+object has no binding, and the create goes on like any other one. The owner may have entered the same
+object again, so apply looks for one before it creates.
 """
 
 import logging
@@ -40,6 +44,9 @@ class Writer(Protocol):
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         """The JSON value of the whole field, in the form in which a plan shows it as `shown`."""
 
+    def exists(self, resource: str, key: str) -> bool:
+        """Whether the counterpart still has the object. A failed read is no answer."""
+
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         """Keys of objects that the create `body` may have made, not bound to another KN ID."""
 
@@ -66,6 +73,8 @@ def place(
     origin: str,
 ) -> Placed:
     existing = _stored(session, item)
+    if existing is not None and _ends(item, existing, session, writer, at):
+        existing = None
     if existing is not None:
         keys[object_key(item)] = existing.counterpart_key
         return Placed(existing, False)
@@ -83,13 +92,31 @@ def place(
     return Placed(binding, created)
 
 
+def _ends(
+    item: ObjectChange, existing: Binding, session: Session, writer: Writer, at: datetime
+) -> bool:
+    """End the binding that the plan replaces, unless its object is there after all."""
+    if item.action != "create" or existing.counterpart_key != item.counterpart_key:
+        return False
+    if writer.exists(item.resource, existing.counterpart_key):
+        return False
+    # Recorded first: whenever this binding has ended, the create looks for an object before it sends.
+    _log(session).begin(item.resource, item.kn_id, item.series)
+    session.end(existing, at)
+    return True
+
+
+def _log(session: Session) -> CreateLog:
+    return CreateLog(session.journal.path.parent)
+
+
 def _create(
     item: ObjectChange, body: dict[str, object], session: Session, writer: Writer
 ) -> tuple[str, bool]:
     """Send a create once. After a stop, the object it may have made is found and taken.
 
     The key of the object, and whether this call created it."""
-    log = CreateLog(session.journal.path.parent)
+    log = _log(session)
     if not log.started(item.resource, item.kn_id, item.series):
         log.begin(item.resource, item.kn_id, item.series)
         return writer.create(item.resource, body), True
@@ -225,6 +252,12 @@ def bound_keys(session: Session) -> dict[tuple[str, str, str], str]:
         for item in session.rows().bindings
         if item.ended_at is None
     }
+
+
+def is_placed(item: ObjectChange, keys: dict[tuple[str, str, str], str]) -> bool:
+    """Whether the object is bound, and not to the gone object that its create replaces."""
+    key = keys.get(object_key(item))
+    return key is not None and (item.action != "create" or key != item.counterpart_key)
 
 
 def object_key(item: ObjectChange) -> tuple[str, str, str]:

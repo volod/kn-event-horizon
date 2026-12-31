@@ -3,7 +3,8 @@
 An object KN has not written is created. A field KN wrote is updated when KN is the side that
 changed. A counterpart edit of a KN-owned field is a conflict: apply records the claim and does
 not overwrite it. After a review, the plan leaves an accepted edit alone and offers the KN value
-in place of a rejected one. Nothing is deleted.
+in place of a rejected one. A price break, a parameter or a template that InvenTree no longer has is
+created again. Nothing is deleted.
 """
 
 from collections.abc import Mapping
@@ -29,9 +30,11 @@ from kn.interchange.inventree.export.choose import (
     undecided,
 )
 from kn.interchange.inventree.export.compare import Compared, change, differences
+from kn.interchange.inventree.export.gone import REPLACED, checks
 from kn.interchange.inventree.export.grouping import groups_of, order_key
 from kn.interchange.inventree.export.model import (
     GONE,
+    KNOWN_HERE,
     NO_OBJECT,
     NOT_OURS,
     WAITING,
@@ -64,8 +67,6 @@ from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.sent import SentValues
 
 _CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
-# An import never ends the binding of these when they disappear.
-_UNMARKED = frozenset({"supplier_price_break", "parameter", "parameter_template"})
 METADATA_CALLS = 2
 _KN_RANK = "first_party"
 _OWNER_RANK = "owner_entered"
@@ -154,7 +155,7 @@ def build_plan(
         stopped,
         _losses(adapter, contract),
         excluded,
-        estimate_for(ordered, held, metadata, checked_companies(adapter, ordered)),
+        estimate_for(ordered, held, metadata, checked_companies(adapter, ordered), checks(ordered)),
         undecided(snapshot, adapter),
         claims=_claims(chosen, named, (*ordered, *held)),
     )
@@ -221,21 +222,30 @@ def _read_here(
 ) -> bool:
     """An observation that KN only knows from this InvenTree. It is there already, or its owner
     removed it, and an import binds none, so nothing else tells it from a new one."""
-    sources = {item.source_id for item in (*group.fields, *group.template_fields)}
     return (
         contract.classes_by_id[group.class_id].kind == "observation"
         and (group.resource, group.kn_id, group.series) not in bound
-        and compared.source is not None
-        and sources == {compared.source}
+        and _stated_here(group, compared)
     )
+
+
+def _stated_here(group: Group, compared: Compared) -> bool:
+    """Whether KN has every value of the object from this InvenTree."""
+    sources = {item.source_id for item in (*group.fields, *group.template_fields)}
+    return compared.source is not None and sources == {compared.source}
 
 
 def _gone(binding: Binding, remotes: dict[tuple[str, str], Remote]) -> bool:
-    """InvenTree no longer has the object, and the next import ends its binding."""
-    return (
-        binding.resource not in _UNMARKED
-        and (binding.resource, binding.counterpart_key) not in remotes
-    )
+    """InvenTree no longer has the object."""
+    return (binding.resource, binding.counterpart_key) not in remotes
+
+
+def _lost(group: Group, compared: Compared) -> str | None:
+    """Why an object that InvenTree no longer has is not created again, or none when it is."""
+    if group.resource not in REPLACED:
+        return GONE
+    # Its owner entered the values and removed them.
+    return KNOWN_HERE if group.kn_id and _stated_here(group, compared) else None
 
 
 def _flagged(
@@ -297,8 +307,9 @@ def _place(
         return
     key = (group.resource, group.kn_id, group.series)
     binding = inputs.bound.get(key)
-    if binding is not None and _gone(binding, remotes):
-        built.blocked.append(Blocked(*key, GONE))
+    gone = binding is not None and _gone(binding, remotes)
+    if gone and (lost := _lost(group, compared)) is not None:
+        built.blocked.append(Blocked(*key, lost))
         return
     remote = _remote(group, mapping, binding, remotes, identities)
     if remote is not None and binding is None:
@@ -312,7 +323,7 @@ def _place(
         built.blocked.append(Blocked(*key, reason))
         return
     if remote is None:
-        _create(group, mapping, identities, built, adapter)
+        _create(group, mapping, identities, built, adapter, binding)
         return
     if mapping.capabilities.scope in _CREATED and binding is None:
         built.blocked.append(Blocked(*key, NOT_OURS))
@@ -335,6 +346,7 @@ def _held_back(
         built.ready,
         built.objects,
         built.roles if remote is None else None,
+        inputs.bound,
     )
 
 
@@ -414,7 +426,9 @@ def _create(
     identities: Identities,
     built: _Built,
     adapter: InventreeProfile,
+    gone: Binding | None,
 ) -> None:
+    """Plan a new object, also in place of a bound one that InvenTree no longer has."""
     if not mapping.capabilities.create and group.resource not in {"part", "part_category"}:
         return
     group, stated = _without_roles(group)
@@ -430,7 +444,7 @@ def _create(
             group.kn_id,
             group.series,
             "create",
-            None,
+            None if gone is None else gone.counterpart_key,
             fields,
             wire(group, identities, adapter),
             rights(group),

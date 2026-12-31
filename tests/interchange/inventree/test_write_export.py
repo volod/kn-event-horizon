@@ -79,6 +79,9 @@ class Memory(Writer):
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         return self._values.get((resource, key, field_id), "null")
 
+    def exists(self, resource: str, key: str) -> bool:
+        return True
+
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         return ()
 

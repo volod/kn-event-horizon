@@ -8,7 +8,7 @@ import json
 from dataclasses import dataclass, field
 
 from kn.interchange.inventree.export.model import ObjectChange
-from kn.interchange.inventree.export.place import Placed, Writer, object_key
+from kn.interchange.inventree.export.place import Placed, Writer, is_placed, object_key
 from kn.interchange.inventree.export.roles import COMPANY, ROLE, named_companies, needed_role
 from kn.interchange.inventree.export.shapes import members
 from kn.interchange.inventree.export.stale import ChangedField
@@ -45,7 +45,7 @@ class Unflagged:
 
     def leaves(self, item: ObjectChange) -> bool:
         """Whether a new object cannot be created: its company or its parent is not there for it."""
-        if item.action != "create" or object_key(item) in self.keys:
+        if item.action != "create" or is_placed(item, self.keys):
             return False
         if not self._waits(item) and not any(
             self.lost(reference, kn_id) for reference, kn_id in named_companies(self.adapter, item)

@@ -475,7 +475,27 @@ counterpart owns it, the price break is blocked, the reason names the missing fi
 updates its other fields.
 
 A company, part, manufacturer part or supplier part that InvenTree no longer has is blocked, with what
-refers to it, until the next import ends its binding.
+refers to it, until the next import ends its binding. What belongs to it, such as the price breaks of
+the supplier part, is blocked with `missing owner`.
+
+**Deleted price breaks, parameters and templates.** An import does not look for these, so the plan does.
+It lists a deleted one as a create, whose `counterpart_key` names the object that it replaces. InvenTree
+deletes the parameters of a template together with it, so the plan then creates the template and each
+parameter. One that KN knows only from this instance is blocked with
+`InvenTree no longer has this object, and KN has its values only from there`.
+
+Apply reads the old object first. When the answer is HTTP 404, apply records the create, ends the
+old binding as `counterpart_missing`, looks for an object that the owner entered in its place, and
+creates one only when there is none. An object that it finds is bound and keeps its values: a
+different one is listed under `changed`, and the next plan lists it as a conflict. When the old
+object is there after all, its binding stays. An apply that stops at any point resumes with one
+object, and so does a new plan. When one of these is deleted after the plan was made, apply leaves
+it out, and a new parameter of a deleted template too. It continues with the other objects and
+prints
+`not written, it or its template was deleted since the plan; make a new plan: <resource> <KN ID> <series>`.
+The JSON output lists them under `gone`. The estimate counts two requests for each replaced object
+and one for each existing template that a new parameter names. Another object that is deleted after
+the plan still ends the apply with `payload_invalid`, and the next plan blocks it.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
 values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
@@ -579,7 +599,8 @@ conditions.
 `grouping.py` (the values of one object), `apply.py` (writes and read-back), `stale.py` (the check
 before an update), `place.py` (bind or create each object), `creates.py` (the create log),
 `pacing.py` (rate limit and budget), and `http.py` (the calls), `compare.py` (one field against
-InvenTree), `roles.py` (the flags that parts need) and `unflagged.py` (parts that apply leaves out).
+InvenTree), `roles.py` (the flags that parts need), `unflagged.py` (parts that apply leaves out) and
+`gone.py` (what the owner deleted). `test_gone_observations.py` covers the deleted observations.
 `test_company_roles.py` covers each role case, and
 `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
@@ -600,7 +621,8 @@ reply and a refused create, each resumed without a second object; 409 and 400; r
 name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
 `test_write_export_live.py` creates companies on the test stack with the seed token, checks the
 read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
-and the refused view-only token. It runs with `make test-inventree`.
+the refused view-only token, and a parameter and a template in place of keys that InvenTree does not
+have. It runs with `make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
 [record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md). KN held 0 objects
@@ -830,9 +852,9 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
-- A price break, a parameter or a template that was deleted in InvenTree is planned as a create that
-  apply does not send, and a changed value ends the apply. The planned task `inventree-gone-observations`
-  owns this.
+- After KN wrote one field of an object twice, or recorded an owner edit of a field that it wrote, the
+  next import and a rebuild refuse the exchange ledger. The planned task `exchange-ledger-history` owns
+  this.
 - KN sends one role of an organization that has several, unless a part needs the other flag. The planned
   task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned

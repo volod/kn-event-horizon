@@ -1,5 +1,7 @@
 """Record bindings, ownership and comparisons in one counterpart journal."""
 
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from kn.contracts.diagnostics import ContractError
@@ -36,6 +38,7 @@ from kn.interchange.sync.model import (
     Write,
 )
 
+_GONE = "counterpart_missing"
 _LOST = canonical({"reason": "counterpart_lost"})
 
 
@@ -83,6 +86,15 @@ class Session:
             if _blocked(binding, current):
                 raise refuse("duplicate_binding", "keep one active binding")
             locked.append((("binding", binding),))
+
+    def end(self, binding: Binding, at: datetime) -> None:
+        """Record that the counterpart no longer has the object of an active binding."""
+        self._same_counterpart(binding.counterpart_id)
+        with self.journal.locked() as locked:
+            if binding.ended_at is not None or binding not in fold(locked.events).bindings:
+                raise refuse("reference", "cite an active binding")
+            ended = replace(binding, status=_GONE, ended_at=max(at, binding.bound_at))
+            locked.append((("binding", ended),))
 
     def own(self, owner: FieldOwner) -> None:
         """Record the single owner of one field of one resource. A second owner is refused."""

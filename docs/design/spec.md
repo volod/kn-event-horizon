@@ -1905,7 +1905,8 @@ then by a natural key (MPN and manufacturer, supplier and SKU, or a document's U
 match. Imported values change
 KN objects only through their update policies. A bound InvenTree object that disappears marks its
 binding `counterpart_missing`, and the report names it. KN does not delete its own object, and it
-does not recreate the InvenTree object without an approved plan.
+does not recreate the InvenTree object without an approved plan. The binding of a price break, a
+parameter or a parameter template ends when an approved plan replaces the deleted object.
 
 **Export.** `kn inventree plan --instance <id> --profile <id>` writes a dry-run plan. The plan lists
 creates and updates per object and field, with before and after values, owners, conflicts, the

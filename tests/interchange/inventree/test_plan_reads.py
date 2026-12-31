@@ -114,6 +114,7 @@ def test_the_command_names_each_field_that_it_kept(owner: Owner) -> None:
     result: dict[str, object] = {
         "changed": [{**kept, "kn_id": kn("b1"), "series": ""}],
         "claims": 0,
+        "gone": [],
         "left": [{"kn_id": kn("b2"), "resource": "manufacturer_part", "series": ""}],
         "plan_id": "p",
         "receipts": 2,
