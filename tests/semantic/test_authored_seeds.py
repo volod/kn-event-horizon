@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -140,20 +139,6 @@ def test_authored_schemes_classes_and_relations_are_loaded() -> None:
     assert all(terms[row["id"]]["definition"] for row in concepts)
 
 
-def test_reference_organizations_wait_for_identity_review() -> None:
-    report = reconcile(ROOT).report
-    rows = [row for row in report if row["provenance"]["sheet"] == "11_Reference_Organizations"]
-    assert rows
-    assert {row["status"] for row in rows} == {"needs_mapping"}
-    assert all("identity" in row["reason"] and not row["term_ids"] for row in rows)
-    roles = {row["id"] for row in reviewed_snapshot()["concepts"]}
-    for row in rows:
-        assert all(
-            f"space.organization_roles.{code.strip()}" in roles
-            for code in row["values"]["roles"].split(";")
-        )
-
-
 def test_crosswalk_links_loaded_concepts_with_packaged_evidence() -> None:
     rows = crosswalk_snapshot(RESOURCES)["concept_mappings"]
     concepts = {row["id"] for row in reviewed_snapshot()["concepts"]}
@@ -220,10 +205,3 @@ def test_invalid_crosswalk_is_refused(tmp_path: Path, damage: str) -> None:
     path.write_bytes(encoded(data))
     with pytest.raises((ValueError, ContractError)):
         reviewed_snapshot(resources)
-
-
-def test_current_technology_definitions_state_no_dated_fact() -> None:
-    # A date, a serial number or a flight count belongs to a record with a source.
-    rows = [row for row in read_proposals(ROOT) if row.workbook == TECHNOLOGY_SET]
-    texts = [row.values["definition"] for row in rows if row.values.get("definition")]
-    assert texts and not any(re.search(r"\d", text) for text in texts)

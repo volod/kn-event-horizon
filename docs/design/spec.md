@@ -1802,12 +1802,16 @@ Ownership is declared per counterpart resource, and no field of a resource has t
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no
-claim. Equality allows for the counterpart's representation: a number with other trailing zeros,
-in another unit of the same quantity, or rounded to the scale the adapter profile declares for that
+claim. Equality allows for the counterpart's representation: a number with other trailing zeros, in
+another unit of the same quantity, or rounded to the scale the adapter profile declares for that
 counterpart field, and text whose whitespace the counterpart trimmed or collapsed, are the same
 value. A read-back after a write uses the same equality. Only values that differ from KN's last
-write are counterpart claims, at the counterpart's
-source rank. KN's own exports therefore never come back as owner entries that would freeze them.
+write are counterpart claims, at the counterpart's source rank. KN's own exports therefore never
+come back as owner entries that would freeze them. One exception holds for a parameter for which KN
+wrote a detail: a qualifier, conditions or a limit. The value and its details are one reading. When
+the counterpart changed the value, the details that it shows beside the value are claims as well,
+also those that equal KN's last write. When the value is KN's last write again, that reading ends:
+the value and each detail that is KN's are claims no more.
 
 A three-way comparison of base, KN current, and counterpart current gives:
 

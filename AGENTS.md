@@ -45,7 +45,10 @@ Tool-specific files contain only integration-specific routing.
 
 ## Tests and quality
 
-- Add or update tests with every behavior change. A bug fix includes a failing regression case.
+- Test only data integrity and public contracts, as
+  [what deserves a test](docs/guide/development.md#what-deserves-a-test) defines. When a change
+  affects one of them, add or update its test. A bug fix there extends the test of the broken rule,
+  which must fail before the fix. Add no test for coverage, obvious code or implementation details.
 - Keep tests deterministic and network-free unless a task explicitly declares an external run.
 - Before merge, `make ci` checks format, lint, typing, tests, complexity, shell scripts,
   Markdown lint, documentation links, and spec-plan integrity.

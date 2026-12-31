@@ -290,8 +290,7 @@ The human lines of `kn space satcom fetch`, `validate` and `import` show the fir
 of the snapshot's `import_id`, such as `SATCOM 4f0c2a9e71d3: imported; archive PATH`. A printed
 staging or archive path keeps its full form, even where the archive directory is named by the full
 identity. `--json` output, manifests and stored rows keep the full 64-character value, and no
-command takes a package identity as input. `tests/i18n/test_package_identity_display.py` holds the
-regressions ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
+command takes a package identity as input ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
 
 The source runner preserves every declared member byte for byte in the committed raw
 archive. The profile includes the workbook, PDF, dictionaries, validation report and
@@ -408,10 +407,7 @@ environment.
   calendar for stated timestamps. `tests/integration/test_ingestion_state.py` reads them back from
   PostgreSQL.
 - `tests/integration/test_session_time_zone.py`: a KN session reads both ends of the calendar with
-  `PGTZ` east and west of UTC. `tests/contracts/test_statements.py` finds a session that another
-  module opens.
-- `tests/contracts/test_statements.py`: typed platform statements, and no SQL string in production
-  code.
+  `PGTZ` east and west of UTC.
 - `tests/contracts/test_lint.py` and `test_document.py`: every extension family, invalid fixtures,
   schema tampering, compiler refusal of lint-only metadata, and safe YAML/JSON failure paths.
 - `make contract-toolchain-check`: isolated pinned external linter and export probe, separate from

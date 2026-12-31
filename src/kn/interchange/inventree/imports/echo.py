@@ -6,6 +6,7 @@ statement: the owner changed the field after that write and then set it back. Th
 later claim shows it, and leaving the field out would keep the owner's withdrawn value.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -15,7 +16,7 @@ from kn.identity.tracking.slots import Fields, baseline
 from kn.interchange.inventree.imports.wire import Wire
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.echo import echoes
-from kn.interchange.sync.sent import SentValues
+from kn.interchange.sync.sent import Sent, SentValues
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,13 +38,27 @@ class Echoes:
         value: Wire,
         scale: int | None,
         history: Fields,
+        claimed_as: str | None = None,
     ) -> bool:
+        """`claimed_as` is the field of the claims, when it is not the one that KN wrote."""
         return any(
-            sent.value is not None  # An empty field is a statement: the owner can clear one.
-            and not self._claimed_after(history, field_id, sent.recorded_at)
-            and self._reads_as(sent.value, field_id, value, scale)
-            for sent in self.writes.get((resource, key, field_id), ())
+            not self._claimed_after(history, claimed_as or field_id, sent.recorded_at)
+            for sent in self._written(resource, key, field_id, value, scale)
         )
+
+    def is_written(
+        self, resource: str, key: str, field_id: str, value: Wire, scale: int | None
+    ) -> bool:
+        """Whether a value reads as a last write of KN, whatever the owner stated since."""
+        return any(True for _ in self._written(resource, key, field_id, value, scale))
+
+    def _written(
+        self, resource: str, key: str, field_id: str, value: Wire, scale: int | None
+    ) -> Iterator[Sent]:
+        for sent in self.writes.get((resource, key, field_id), ()):
+            # An empty field is a statement: the owner can clear one.
+            if sent.value is not None and self._reads_as(sent.value, field_id, value, scale):
+                yield sent
 
     def _reads_as(self, written: object, field_id: str, value: Wire, scale: int | None) -> bool:
         spec = self.contract.fields_by_id[field_id]

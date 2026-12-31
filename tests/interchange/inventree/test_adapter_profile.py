@@ -7,18 +7,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
-from kn.contracts.diagnostics import ContractError
 from kn.contracts.document import read_document
 from kn.interchange.errors import InterchangeError
 from kn.interchange.inventree.openapi import RESOURCES
 from kn.interchange.inventree.profile_checks import check_profile
-from kn.interchange.inventree.profiles import PROFILES, InventreeProfile, load_profile
+from kn.interchange.inventree.profiles import PROFILES, InventreeProfile
 from kn.interchange.ledger.model import FieldOwner
 from kn.interchange.load import load
 from kn.interchange.sync.session import Session
-from kn.supply.contract import policies, supply_contract
 from kn.supply.coverage import COVERAGE_PATH
 from kn.supply.coverage import load as load_coverage
 from tests.interchange.inventree.snapshot_edits import ROOT, Json, target, target_profile
@@ -291,33 +288,6 @@ def test_each_planted_mistake_is_reported(name: str) -> None:
     assert (path, rule) in {(item.path, item.rule) for item in error.value.diagnostics}
 
 
-@pytest.mark.parametrize(
-    ("resource", "edit"),
-    [
-        ("company", {"classes": []}),
-        ("company", {"model": None}),
-        ("company", {"binding": "ledger"}),
-        ("tag", {"binding": "ledger"}),
-        ("tag", {"cursor": {"strategy": "full_listing", "field": "updated"}}),
-        ("supplier_price_break", {"metadata": ["price.tax_basis"]}),
-        ("supplier_price_break", {"subject": {"native": "part"}}),
-        ("parameter", {"subject": {"native": "model_id", "type_native": "model_type"}}),
-        ("company", {"colour": "red"}),
-    ],
-)
-def test_an_inconsistent_mapping_is_refused_when_loaded(
-    tmp_path: Path, resource: str, edit: Json
-) -> None:
-    value = _document()
-    _resource(value, resource).update(edit)
-    path = tmp_path / f"{value['profile_id']}.yaml"
-    path.write_text(yaml.safe_dump(value), encoding="ascii")
-    with pytest.raises(ContractError) as error:
-        load_profile(path)
-    # The location names the resource, so a long profile can be repaired.
-    assert error.value.path.startswith("$/resources/")
-
-
 def _channel() -> dict[str, set[str]]:
     """The field IDs that the supply matrix gives to each native field of InvenTree."""
     coverage = load_coverage(ROOT / COVERAGE_PATH)
@@ -335,16 +305,6 @@ def test_the_profile_agrees_with_the_supply_matrix() -> None:
         for native in natives:
             mapped = {item.field_id for item in resource.mappings if item.native == native}
             assert mapped <= channel[f"{component}.{native}"] <= mapped | constants, native
-
-
-def test_a_parameter_never_holds_a_set_of_values() -> None:
-    """InvenTree keeps one parameter for each object and template."""
-    contract = supply_contract()
-    kept = {field_id for item in target_profile().resources for field_id in item.parameters}
-    declared = policies(contract)
-    assert kept
-    for field_id in kept:
-        assert declared[field_id].mode != "accumulate", field_id
 
 
 def test_a_declared_scale_is_the_scale_of_the_api() -> None:
@@ -379,37 +339,3 @@ def test_the_ledger_accepts_every_default_owner(tmp_path: Path) -> None:
     # The owner's internal part and the availability of an offer have no row to write by.
     assert not {"part", "tag", "part_category"} & {item.resource for item in owners}
     assert not any(isinstance(i, FieldOwner) and i.field_id.startswith("stock.") for i in owners)
-
-
-def test_categories_and_tags_are_semantic_reads() -> None:
-    profile = target_profile()
-    part = profile.resource("part")
-    category = profile.resource("part_category")
-    tag = profile.resource("tag")
-    offer = profile.resource("supplier_part")
-    assert part is not None and category is not None and tag is not None and offer is not None
-    assert part.semantic == ("category", "tags")
-    assert category.semantic == (
-        "name",
-        "description",
-        "parent",
-        "level",
-        "pathstring",
-        "structural",
-    )
-    assert tag.semantic == ("name", "slug")
-    assert offer.semantic == ("tags",)
-    unmapped = {
-        name for resource in profile.resources for item in resource.unmapped for name in item.native
-    }
-    assert "category" not in unmapped
-    assert not any(
-        item.resource in {"part_category", "tag"} and item.unmapped for item in profile.resources
-    )
-
-
-def test_the_profile_marks_what_a_schema_diff_cannot_check() -> None:
-    assert target_profile().undeclared == (
-        "supplier_part.available",
-        "supplier_part.availability_updated",
-    )

@@ -12,7 +12,6 @@ from sqlalchemy.engine import Connection, Engine
 
 from kn.db import rebuild as module
 from kn.db.connection import read_transaction
-from kn.db.platform import LOCK_NAMESPACE
 from kn.engine.attempts import source_lock
 from kn.identity import store as identity_store
 from kn.identity.journal import Journal
@@ -27,7 +26,6 @@ from tests.integration.reader_commands import (
     after_first_read,
     configured,
     prepare_rows,
-    review_decide,
     source_status,
 )
 from tests.integration.stated_records import organization
@@ -306,23 +304,3 @@ def test_readers_and_a_source_run_share_the_platform_lock(rebuilt: Engine, tmp_p
     with read_transaction(rebuilt) as reader, rebuilt.connect() as connection:
         read_snapshot(reader, "internal")
         _engine_run(connection, tmp_path, lambda: None)
-
-
-def test_a_failed_reader_and_an_open_prompt_hold_no_lock(rebuilt: Engine, tmp_path: Path) -> None:
-    free: list[bool | None] = []
-    # A session of its own: the pool would lend the session of the reader, which is never refused.
-    with rebuilt.connect() as outsider:
-
-        def probe() -> None:
-            with outsider.begin():
-                lock = sa.func.pg_try_advisory_xact_lock(LOCK_NAMESPACE, 0)
-                free.append(outsider.scalar(sa.select(lock)))
-
-        with read_transaction(rebuilt):
-            probe()
-        with pytest.raises(sa.exc.ProgrammingError), read_transaction(rebuilt) as connection:
-            connection.execute(sa.text("SELECT * FROM identity.no_such_table"))
-        probe()
-        with configured(rebuilt, tmp_path):
-            review_decide(rebuilt, tmp_path, probe)
-    assert free == [False, True, True]

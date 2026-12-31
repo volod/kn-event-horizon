@@ -8,13 +8,11 @@ from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any
 
-import pytest
-
 from kn.evidence.model import Claim
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Context, Reviews
-from kn.evidence.records import Time
 from kn.evidence.selection import Selection, Subject, select
+from tests.every_case import every_case
 from tests.evidence.selection_fixtures import (
     AGGREGATOR,
     AGGREGATOR_TWO,
@@ -32,12 +30,10 @@ from tests.evidence.selection_fixtures import (
 from tests.key_schemes import ORIGINAL, SCHEMES, archive_id, keys_from
 
 TOLERANT = {"valueTolerance": 1}
-RANDOM_SETS = 60
+RANDOM_SETS = 120
 EMPTIED_SHARE = 0.25
 LATER = T0 + timedelta(days=1)
 type Named = Mapping[str, Claim]
-
-pytestmark = pytest.mark.parametrize("scheme", SCHEMES)
 
 
 def say(scheme: str, source: str, value: Any, record: str = "1", **changes: Any) -> Claim:
@@ -81,6 +77,7 @@ def _labelled(claims: Named, selection: Selection) -> dict[str, Any]:
     }
 
 
+@every_case("scheme", SCHEMES)
 def test_an_accumulated_tolerance_chain_groups_from_the_lowest_value(scheme: str) -> None:
     with keys_from(scheme):
         claims = {
@@ -96,6 +93,7 @@ def test_an_accumulated_tolerance_chain_groups_from_the_lowest_value(scheme: str
     }
 
 
+@every_case("scheme", SCHEMES)
 def test_an_equal_rank_tolerance_chain_conflicts(scheme: str) -> None:
     with keys_from(scheme):
         claims = {
@@ -108,6 +106,7 @@ def test_an_equal_rank_tolerance_chain_conflicts(scheme: str) -> None:
     assert (found["winner"].source_id, found["runner_up"].source_id) == (MAKER_TWO, MAKER_THREE)
 
 
+@every_case("scheme", SCHEMES)
 def test_a_stronger_middle_value_takes_the_lower_neighbour(scheme: str) -> None:
     with keys_from(scheme):
         claims = {
@@ -124,6 +123,7 @@ def test_a_stronger_middle_value_takes_the_lower_neighbour(scheme: str) -> None:
     }
 
 
+@every_case("scheme", SCHEMES)
 def test_equal_support_is_cited_by_value_source_observation_and_journal(scheme: str) -> None:
     with keys_from(scheme):
         close = {"high": say(scheme, MAKER, "11"), "low": say(scheme, MAKER_TWO, "10")}
@@ -141,6 +141,7 @@ def test_equal_support_is_cited_by_value_source_observation_and_journal(scheme: 
         assert summary(records, policy(), context)["selected"] == "b"
 
 
+@every_case("scheme", SCHEMES)
 def test_a_locator_that_holds_a_producer_key_never_decides(scheme: str) -> None:
     """The package import cites the producer's claim key in the locator."""
     with keys_from(scheme):
@@ -154,6 +155,7 @@ def test_a_locator_that_holds_a_producer_key_never_decides(scheme: str) -> None:
         assert summary(claims, policy(), context)["selected"] == "first"
 
 
+@every_case("scheme", SCHEMES)
 def test_equal_members_of_one_version_are_cited_by_locator(scheme: str) -> None:
     ids = [f"kn:0190a5f0-0000-7000-8000-{number:012x}" for number in (7, 8)]
     random.Random(scheme).shuffle(ids)
@@ -167,26 +169,7 @@ def test_equal_members_of_one_version_are_cited_by_locator(scheme: str) -> None:
         assert summary(claims, policy(mode="accumulate"), context)["selected"] == "/a"
 
 
-def test_an_evidence_class_that_no_criterion_ranks_still_orders(scheme: str) -> None:
-    rule = policy(priorityCriteria=["source_rank", "data_time"])
-    with keys_from(scheme):
-        claims = {
-            level: say(scheme, MAKER, "10", level, evidence_class=level)
-            for level in ("secondary", "primary")
-        }
-        assert summary(claims, rule)["selected"] == "primary"
-
-
-def test_equal_claims_outside_the_journal_are_cited_by_what_they_state(scheme: str) -> None:
-    with keys_from(scheme):
-        early, late = (Time(at=T0 - timedelta(days=day), precision="day") for day in (9, 2))
-        claims = {
-            "late": say(scheme, MAKER, "10", "1", published=late),
-            "early": say(scheme, MAKER, "10", "2", published=early),
-        }
-        assert summary(claims, policy())["selected"] == "early"
-
-
+@every_case("scheme", SCHEMES)
 def test_different_objects_conflict_whatever_their_ids(scheme: str) -> None:
     ids = [f"kn:0190a5f0-0000-7000-8000-{number:012x}" for number in (7, 8)]
     random.Random(scheme).shuffle(ids)
@@ -202,6 +185,7 @@ def test_different_objects_conflict_whatever_their_ids(scheme: str) -> None:
             assert found["runner_up"].source_id == MAKER_TWO
 
 
+@every_case("scheme", SCHEMES)
 def test_tied_fixed_values_show_the_declared_first_holder(scheme: str) -> None:
     with keys_from(scheme):
         claims = {
@@ -223,24 +207,7 @@ def test_tied_fixed_values_show_the_declared_first_holder(scheme: str) -> None:
         assert found["unresolved"] == "conflict" and found["winner"].source_id == MAKER_TWO
 
 
-def test_the_strongest_empty_claim_explains_a_cleared_or_held_field(scheme: str) -> None:
-    with keys_from(scheme):
-        first, second = say(scheme, AGGREGATOR, "10"), say(scheme, MAKER, "20")
-        claims = {
-            "weak": first,
-            "strong": second,
-            "weak-empty": emptied(first, LATER),
-            "strong-empty": emptied(second, LATER),
-        }
-        cleared = summary(claims, policy(emptyValueHandling="allow_clear"))
-        held = summary(claims, policy())
-    assert cleared["unresolved"] == "cleared" and cleared["winner"].source_id == MAKER
-    assert held["items"][("empty_claim", "outranking_empty_claim")] == [
-        "strong-empty",
-        "weak-empty",
-    ]
-
-
+@every_case("scheme", SCHEMES)
 def test_branched_corrections_at_one_time_give_one_successor_set(scheme: str) -> None:
     with keys_from(scheme):
         base = say(scheme, MAKER, "1", valid=T0)
@@ -272,6 +239,7 @@ def test_branched_corrections_at_one_time_give_one_successor_set(scheme: str) ->
         assert [at(day) for day in (15, 30, 50)] == ["base", "early", "late"]
 
 
+@every_case("scheme", SCHEMES)
 def test_one_source_with_two_newest_values_conflicts(scheme: str) -> None:
     with keys_from(scheme):
         claims = {
@@ -288,8 +256,10 @@ def test_one_source_with_two_newest_values_conflicts(scheme: str) -> None:
     assert newest["selected"] == "low" and newest["why"][1] == "data_time"
 
 
-def test_random_claim_sets_do_not_depend_on_keys(scheme: str) -> None:
+def test_random_claim_sets_do_not_depend_on_keys() -> None:
+    schemes = [scheme for scheme in SCHEMES if scheme != ORIGINAL]
     for seed in range(RANDOM_SETS):
+        scheme = schemes[seed % len(schemes)]
         with keys_from(ORIGINAL):
             expected = _random_outcome(ORIGINAL, seed)
         with keys_from(scheme):

@@ -1,4 +1,4 @@
-"""One declared key gives the same native form in SQL, JSON Schema, Avro, Pydantic and search."""
+"""One declared key gives the same native form in SQL, JSON Schema, Avro and Pydantic."""
 
 import json
 import re
@@ -15,7 +15,7 @@ from kn.contracts.registry import registered_contracts
 from kn.contracts.schemas import RESOURCES
 from kn.keys.kinds import RECIPES
 from kn.keys.registry import key_space
-from tests.contracts.key_fixture import column, content, document, evidence, load
+from tests.contracts.key_fixture import column, content, document, load
 
 VECTORS = json.loads((RESOURCES / "keys/kn-vectors.json").read_text(encoding="ascii"))
 EVIDENCE = VECTORS["evidence"]["positive"][0]["key"]
@@ -74,11 +74,6 @@ def test_avro_names_a_fixed_type_once_and_then_refers_to_it(compiled: dict[str, 
     assert [item["name"] for item in record["fetch_id"]] == ["archive_id", "stagedfetch"]
 
 
-def test_search_keeps_a_key_whole(compiled: dict[str, str]) -> None:
-    mapping = json.loads(compiled["elasticsearch/claims.json"])["properties"]
-    assert {mapping[name]["type"] for name in ("claim_key", "supersedes", "kn_id")} == {"keyword"}
-
-
 def test_the_generated_model_accepts_only_the_declared_kinds(compiled: dict[str, str]) -> None:
     space: dict[str, Any] = {"__name__": "generated_keys"}
     exec(compile(compiled["pydantic/models.py"], "models.py", "exec"), space)
@@ -117,18 +112,6 @@ def test_a_derived_key_outside_the_primary_key_arbitrates_a_conflict(tmp_path: P
     assert [(item["columns"], item["deferrable"]) for item in table["unique_keys"]] == [
         (["relation_key"], False)
     ]
-
-
-def test_a_column_without_a_physical_type_keeps_its_text_form(tmp_path: Path) -> None:
-    fields = evidence()
-    for field in fields:
-        field.pop("physicalType")
-    compiled = artifacts(load(tmp_path, document(evidence_records=fields)))
-    assert "UUID" not in compiled["postgresql/schema.sql"]
-    assert "CHECK" not in compiled["postgresql/schema.sql"]
-    schema = json.loads(compiled["jsonschema/evidence_records.json"])["properties"]
-    assert schema["evidence_id"]["type"] == "string"
-    assert "pattern" not in schema["evidence_id"]
 
 
 def test_a_new_descriptive_column_leaves_every_key_unchanged(tmp_path: Path) -> None:

@@ -16,7 +16,7 @@ from kn.interchange.inventree.export.choose import collect
 from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
-from kn.interchange.inventree.export.model import PROBE_REQUESTS, ExportPlan
+from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.remote import (
     changed_metadata,
@@ -205,15 +205,6 @@ def test_the_value_that_kn_would_send_needs_no_write_and_no_report(owner: Owner)
     assert (after.objects, after.conflicts) == ((), ())
 
 
-def test_a_flag_is_compared_as_the_plan_shows_it(owner: Owner) -> None:
-    owner.apply(owner.plan(_kn(_company(name="A", role="manufacturer"))))
-    wanted = _kn(_company(name="A", role="distributor"))
-    plan = owner.plan(wanted)
-    assert plan.objects[0].fields[0].before == "manufacturer"
-    assert _written(owner.apply(plan)) == {ROLE}
-    assert owner.row()["is_supplier"] is True
-
-
 def test_a_flag_that_the_owner_clears_after_the_plan_stays_clear(owner: Owner) -> None:
     owner.apply(owner.plan(_kn(_company(name="A", role="manufacturer"))))
     wanted = _kn(_company(name="A", role="distributor"))
@@ -328,18 +319,6 @@ def test_an_edit_between_a_stopped_create_and_its_resume_stays(owner: Owner) -> 
     result = owner.apply(plan)
     assert owner.row()["website"] == "https://owner.example"
     assert [item[1] for item in _fields(result)] == [WEBSITE]
-
-
-@pytest.mark.parametrize("shape", ["create", "update"])
-def test_the_estimate_counts_every_request_of_an_apply(owner: Owner, shape: str) -> None:
-    snapshot = _described("first")
-    if shape == "update":
-        owner.apply(owner.plan(snapshot))
-        snapshot = _described("second")
-    plan = owner.plan(snapshot)
-    owner.site.requests.clear()
-    assert owner.apply(plan).receipts
-    assert plan.estimate["total"] == len(owner.site.requests) + PROBE_REQUESTS
 
 
 def _described(text: str) -> Snapshot:

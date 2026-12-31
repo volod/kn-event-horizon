@@ -12,7 +12,6 @@ from kn.evidence import vocabulary
 from kn.evidence.policy import (
     EVIDENCE_ORDER,
     RANK_ORDER,
-    Criteria,
     PriorityCriterion,
     UpdatePolicy,
 )
@@ -43,11 +42,6 @@ def test_orders_and_vocabularies_match_the_update_policy_extension(
     assert _extension(member) == values
 
 
-def test_rank_and_evidence_orders_are_highest_first() -> None:
-    assert RANK_ORDER[0] == "owner_entered" and RANK_ORDER[-1] == "unranked"
-    assert EVIDENCE_ORDER[0] == "primary" and EVIDENCE_ORDER[-1] == "extracted_candidate"
-
-
 def test_a_field_policy_is_read_with_a_stable_digest(tmp_path: Path) -> None:
     path, refs = semantic_fixture(tmp_path, "kn.updatePolicy")
     contract = load_contract(path, references=refs)
@@ -68,25 +62,6 @@ def test_a_field_policy_is_read_with_a_stable_digest(tmp_path: Path) -> None:
 def test_invalid_policies_are_refused(change: dict[str, Any]) -> None:
     with pytest.raises(pydantic.ValidationError):
         UpdatePolicy.model_validate({**EXAMPLES["kn.updatePolicy"], **change})
-
-
-def test_criteria_need_a_ranked_source_and_an_exact_time() -> None:
-    with pytest.raises(pydantic.ValidationError, match="UTC offset"):
-        Criteria(
-            source_id="space:x",
-            source_rank="first_party",
-            evidence_class="primary",
-            data_time="2026-01-01T00:00:00",
-        )
-    with pytest.raises(pydantic.ValidationError):
-        Criteria(source_id="space:x", source_rank="vendor", evidence_class="primary")
-
-
-def test_high_impact_is_optional_and_part_of_the_digest() -> None:
-    declared = UpdatePolicy.model_validate(EXAMPLES["kn.updatePolicy"])
-    assert declared.high_impact is False
-    marked = UpdatePolicy.model_validate({**EXAMPLES["kn.updatePolicy"], "highImpact": True})
-    assert marked.high_impact and marked.digest != declared.digest
 
 
 def test_the_reviewed_rank_table_ranks_unlisted_sources_unranked() -> None:

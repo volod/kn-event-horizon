@@ -139,28 +139,6 @@ def supply_package(contract: InterchangeContract) -> SupplyPackage:
     )
 
 
-def part_delta(
-    records: tuple[dict[str, Any], ...] | list[dict[str, Any]], fetched_at: str
-) -> dict[str, Any]:
-    """A later package that restates only the part's short description."""
-    part = next(
-        record
-        for record in records
-        if record.get("class") == "core.manufacturer_part" and record.get("kn_id") == PART
-    )
-    field = next(item for item in part["fields"] if item["field_id"] == "part.description_short")
-    provenance = dict(field["provenance"])
-    provenance["fetched_at"] = fetched_at
-    provenance["claim_key"] = sample_key("claim", "delta")
-    updated = {
-        "change": "emptied",
-        "field_id": field["field_id"],
-        "missing_reason": "source_empty",
-        "provenance": provenance,
-    }
-    return {**part, "fields": [updated]}
-
-
 def _columns(contract: InterchangeContract) -> dict[tuple[str, str], FieldSpec]:
     found: dict[tuple[str, str], FieldSpec] = {}
     missing: list[str] = []

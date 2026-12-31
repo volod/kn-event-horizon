@@ -6,9 +6,7 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from kn.interchange.ledger import apply, project
 from kn.interchange.ledger.contract import ledger_tables
-from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.model import Binding, FieldOwner
 from kn.interchange.ledger.series import observation_series
 from kn.interchange.load import load
@@ -134,24 +132,3 @@ def test_an_import_and_two_rebuilds_accept_repeated_writes_and_edits(instance: I
         (LONG, '"Edited"'): "counterpart_changed",
         (PRICE, '"0.55"'): "in_sync",
     }
-
-
-@FULL
-def test_a_changed_sync_row_is_loaded_only_by_a_rebuild(instance: Instance) -> None:
-    instance.run()
-    kn, part = _Kn(instance), _part(instance)
-    kn.write(part, LONG, None, "A")
-    rebuild_all(instance.engine, instance.profile.data_dir)
-    kn.write(part, LONG, "A", "B")
-    batch = project(current_ledger(instance.profile), load(ROOT))
-    before = _stored(instance.engine)
-    with (
-        pytest.raises(LedgerError) as error,
-        instance.engine.begin() as connection,
-    ):
-        apply(connection, batch)
-    assert error.value.rule == "idempotency"
-    assert _stored(instance.engine) == before
-    rebuild_all(instance.engine, instance.profile.data_dir)
-    (row,) = _stored(instance.engine)["field_sync"]
-    assert row["counterpart_value"] == '"B"'

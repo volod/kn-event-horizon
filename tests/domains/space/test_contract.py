@@ -72,16 +72,6 @@ def test_planned_actual_catalog_and_tariff_amounts_use_separate_fields() -> None
     assert {"norad_id", "cospar_id"} <= craft
 
 
-def test_design_minimum_fields_and_set_projection_provenance() -> None:
-    tables = {table.name: {field.name for field in table.fields} for table in TABLES}
-    assert "dimensions" in tables["spacecraft_model"]
-    assert "dimensions" in tables["terminal_model"]
-    assert "service_tags" in tables["constellation"]
-    assert "enabling_constellations" in tables["service"]
-    for name in ("organization_alias", "organization_role", "spacecraft_identifier"):
-        assert {"projected_at", "fact_digest"} <= tables[name]
-
-
 def test_canonical_observations_do_not_claim_satcom_lineage() -> None:
     contract = space_contract()
     for table in contract.tables:

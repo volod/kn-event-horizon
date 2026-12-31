@@ -168,33 +168,6 @@ def test_check_detects_file_set_manifest_and_symlink_drift(tmp_path: Path, mutat
         compile_contract(contract, output, check=True)
 
 
-def test_recompile_removes_previously_managed_stale_artifacts(tmp_path: Path) -> None:
-    from dataclasses import replace
-
-    contract = load_contract(SATCOM_CONTRACT)
-    compile_contract(contract, tmp_path)
-    next_contract = replace(contract, tables=contract.tables[:1])
-    compile_contract(next_contract, tmp_path)
-    compile_contract(next_contract, tmp_path, check=True)
-
-
-def test_repeated_composite_reference_produces_one_constraint(tmp_path: Path) -> None:
-    from kn.contracts.sqlalchemy import metadata
-
-    data = compiler_document()
-    table = data["schema"][0]
-    table["customProperties"] = []
-    fields = table["properties"]
-    fields[1]["logicalType"] = "integer"
-    fields[1]["required"] = fields[1]["primaryKey"] = True
-    fields[1]["customProperties"] = fields[1]["customProperties"][:1]
-    ref = {"table": "select", "fields": ["id", "coverage"], "targetFields": ["id", "coverage"]}
-    for field in fields:
-        field["customProperties"].append({"property": "kn.foreignKey", "value": ref})
-    contract = load_contract(write_document(tmp_path, data))
-    assert len(metadata(contract).tables["space.select"].foreign_key_constraints) == 1
-
-
 def test_artifact_digests_are_identical_in_independent_processes() -> None:
     import os
     import subprocess

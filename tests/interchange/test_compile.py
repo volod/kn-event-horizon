@@ -1,12 +1,10 @@
-"""The interchange contract compiles to JSON Schema and stays out of the storage compiler."""
+"""The interchange contract compiles to JSON Schema."""
 
-import ast
 from pathlib import Path
 
 import pytest
 
 from kn.contracts.diagnostics import ContractError
-from kn.contracts.loader import load_contract
 from kn.interchange import compile_contract, load
 from kn.interchange.schema import DRAFT
 
@@ -40,24 +38,6 @@ def test_output_is_json_schema_without_ddl() -> None:
     assert f'"$schema": "{DRAFT}"' in text
     assert contract.digest in text
     assert "CREATE TABLE" not in text
-
-
-def test_storage_compiler_rejects_the_interchange_contract() -> None:
-    with pytest.raises(ContractError, match="physicalType table"):
-        load_contract(SOURCE)
-
-
-def test_runtime_package_does_not_import_supply() -> None:
-    for path in (ROOT / "src" / "kn" / "interchange").glob("*.py"):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        modules = [node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
-        modules.extend(
-            alias.name
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Import)
-            for alias in node.names
-        )
-        assert all(not module.startswith("kn.supply") for module in modules)
 
 
 def _files(root: Path) -> dict[str, bytes]:

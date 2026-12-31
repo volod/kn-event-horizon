@@ -20,6 +20,7 @@ from kn.interchange.package_records import record_key
 from kn.interchange.package_ties import refuse_ties
 from kn.interchange.schema import compile_schemas
 from kn.interchange.validate import validate
+from tests.every_case import every_case
 from tests.interchange.builders import (
     OFFER,
     ORG,
@@ -129,7 +130,7 @@ def _readings(statements: list[Statement]) -> list[tuple[object, object]]:
     return sorted(found, key=lambda item: json.dumps(item[0]))
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_each_reading_is_exported_under_its_own_conditions(scheme: str) -> None:
     with keys_from(scheme):
         assert _readings(

@@ -6,25 +6,20 @@ expected outcomes are literal: they are part of the key-independent baseline of 
 
 import hashlib
 import itertools
-import random
 
 import pytest
 
 from kn.identity.calibration.evaluate import evaluate_class
-from kn.identity.calibration.folds import grouped_folds
-from kn.identity.calibration.measure import threshold
-from kn.identity.calibration.model import FOLD_COUNT, Sample
-from kn.identity.calibration.pairs import components, latest, pair_sets
+from kn.identity.calibration.model import Sample
 from kn.identity.calibration.run import load_profiles
 from kn.identity.events import Event
-from kn.identity.matching.observe import Key
 from kn.identity.matching.registry import current_attributes
-from kn.identity.matching.resolve import _best, resolve
-from kn.identity.matching.scoring import prepare
+from kn.identity.matching.resolve import resolve
 from kn.identity.model import Attribute, Link, Merge, Mint, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State, replay
 from kn.quality.project_root import discover_project_root
+from tests.every_case import every_case
 from tests.identity.calibration_fixtures import lei
 from tests.identity.fixtures import NOW, A, B, fixture_lei
 from tests.identity.test_matching import calibrated, observation, profile
@@ -79,7 +74,7 @@ def _object(config: Profile, records: list[tuple[str, dict[str, str]]]) -> State
 # Compared values sort the country before the tax ID, and an agreement before a disagreement. So the
 # record that disagrees sorts first in one case and last in the other.
 @pytest.mark.parametrize("discriminating", ["organization.tax_id", "organization.country"])
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_an_equal_view_that_disagrees_on_a_discriminator_prevents_a_link(
     scheme: str, discriminating: str
 ) -> None:
@@ -100,7 +95,7 @@ def test_an_equal_view_that_disagrees_on_a_discriminator_prevents_a_link(
             assert outcomes[discriminating] == "disagree"
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_equal_views_show_the_same_operands(scheme: str) -> None:
     """Two domains that both disagree, and support that is otherwise equal."""
     with keys_from(scheme):
@@ -114,34 +109,6 @@ def test_equal_views_show_the_same_operands(scheme: str) -> None:
         (candidate,) = resolve(_object(config, records), config, incoming).candidates
         shown = {item.field_id: item.right for item in candidate.features}
         assert shown["organization.domain"] == "fixture-beta.com"
-
-
-@pytest.mark.parametrize("scheme", SCHEMES)
-def test_every_equally_scored_candidate_counts_in_a_threshold_measure(scheme: str) -> None:
-    with keys_from(scheme):
-        config = calibrated(profile())
-        rows = latest(
-            Sample(
-                entity_class=config.entity_class,
-                record=SourceKey(source="fixture:package", key=archive_id(scheme, name)),
-                version="1",
-                observed_at=NOW,
-                attributes={"organization.domain": "fixture-alpha.com", "organization.name": name},
-            )
-            for name in ("Alpha", "Bravo", "Delta")
-        )
-        named = {item.attributes["organization.name"]: item.record_id for item in rows}
-        pairs = {
-            tuple(sorted((named[left], named[right]))): match
-            for left, right, match in (
-                ("Alpha", "Bravo", True),
-                ("Alpha", "Delta", False),
-                ("Bravo", "Delta", False),
-            )
-        }
-        score = threshold(rows, config, 0.0, pairs)
-        assert (score.predicted, score.recall) == (3, 1.0)
-        assert score.precision == pytest.approx(1 / 3)
 
 
 def _proven_samples(scheme: str, *, blocked: bool) -> list[Sample]:
@@ -177,203 +144,8 @@ def test_a_calibration_report_is_equal_under_every_key_scheme(blocked: bool) -> 
     assert all(report == reports[0] for report in reports)
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
-def test_folds_follow_what_the_samples_state(scheme: str) -> None:
-    samples = _proven_samples(scheme, blocked=True)
-    rows = latest(samples)
-    folds = grouped_folds(rows, components(rows))
-    chosen = [folds[item.record_id] for item in samples]
-    original = _proven_samples(SCHEMES[0], blocked=True)
-    known = latest(original)
-    expected = grouped_folds(known, components(known))
-    assert chosen == [expected[item.record_id] for item in original]
-    assert all(chosen[index] == chosen[index + 1] for index in range(0, 20, 2))
-    assert len(set(chosen)) > 1
-
-
-@pytest.mark.parametrize("scheme", SCHEMES)
-def test_records_that_state_the_same_follow_their_groups(scheme: str) -> None:
-    """The first record's fourth neighbour is in its group, whichever of two equal keys sorts first."""
-
-    def sample(
-        name: str, country: str, group: str | None = None, *, proven: bool = False
-    ) -> Sample:
-        record = SourceKey(source="fixture:package", key=archive_id(scheme, name))
-        return Sample(
-            entity_class="core.organization",
-            record=record,
-            version="1",
-            observed_at=NOW,
-            attributes={"organization.country": country},
-            authoritative=(lei(fixture_lei(int(group))),) if proven else (),
-            same_as=None if proven or group is None else anchors[group].record_id,
-        )
-
-    anchors: dict[str, Sample] = {}
-    anchors["1"] = sample("first", "DE", "1", proven=True)
-    anchors["2"] = sample("last", "US", "2", proven=True)
-    others = [sample(country, country) for country in ("ES", "FR", "GB")]
-    equal = [sample(f"equal-{group}", "IT", group) for group in ("1", "2")]
-    found = pair_sets([*anchors.values(), *others, *equal], profile())
-    assert (len(found.positive), len(found.negative), found.unknown) == (2, 0, 16)
-
-
-def _gtin(group: int) -> str:
-    body = f"{group:07d}"
-    total = sum(
-        int(digit) * weight for digit, weight in zip(body, (3, 1, 3, 1, 3, 1, 3), strict=True)
-    )
-    return body + str(-total % 10)
-
-
-def _parts(seed: int, makers: list[str]) -> list[Sample]:
-    """Pairs with a shared GTIN; an inventory states the maker of a part as a KN ID."""
-    drawn = random.Random(seed)
-    result = []
-    for index in range(30):
-        group = index // 2
-        number = f"MPN{group // 4 if drawn.random() < 0.5 else group}"
-        attributes = {
-            "part.manufacturer": makers[group % len(makers)],
-            "part.mpn": number,
-            "part.package_code": drawn.choice(["SOT-23", "QFN", "DIP"]),
-        }
-        proven = drawn.random() < 0.8
-        result.append(
-            Sample(
-                entity_class="core.manufacturer_part",
-                record=SourceKey(source="inventree:fixture", key=f"manufacturer_part:{index}"),
-                version="1",
-                observed_at=NOW,
-                attributes=attributes,
-                authoritative=(Key(namespace="part.gtin", issuer="gs1", value=_gtin(group)),)
-                if proven
-                else (),
-            )
-        )
-    return result
-
-
 def _minted(name: str) -> str:
     return f"kn:019b76da-a800-7000-8000-{hashlib.sha256(name.encode()).hexdigest()[:12]}"
-
-
-@pytest.mark.parametrize("blocked", [True, False])
-@pytest.mark.parametrize("seed", range(6))
-def test_a_report_does_not_depend_on_the_kn_ids_that_records_state(
-    seed: int, blocked: bool
-) -> None:
-    config = load_profiles(discover_project_root())["core.manufacturer_part"]
-    if not blocked:
-        config = config.model_copy(update={"blocking_keys": (("part.gtin",),)})
-    reports = [
-        evaluate_class(
-            _parts(seed, [_minted(f"{journal}/{maker}") for maker in range(3)]), config
-        ).as_json()
-        for journal in range(8)
-    ]
-    assert reports[0]["positive_pairs"]
-    assert all(report == reports[0] for report in reports)
-
-
-def test_kn_ids_in_proofs_and_record_keys_do_not_change_a_report() -> None:
-    """Package records whose keys and authoritative values both hold a KN ID, without a block."""
-    config = load_profiles(discover_project_root())["core.manufacturer_part"]
-    config = config.model_copy(update={"blocking_keys": (("part.gtin",),)})
-
-    def samples(journal: int) -> list[Sample]:
-        return [
-            Sample(
-                entity_class=config.entity_class,
-                record=SourceKey(source="fixture:package", key=_minted(f"{journal}/{index}")),
-                version="1",
-                observed_at=NOW,
-                attributes={
-                    "part.manufacturer": _minted(f"{journal}/maker-{index % 3}"),
-                    "part.package_code": "QFN",
-                },
-                authoritative=(
-                    Key(
-                        namespace="fixture.part",
-                        issuer="fixture",
-                        value=_minted(f"{journal}/proof-{index // 2}"),
-                    ),
-                ),
-            )
-            for index in range(20)
-        ]
-
-    reports = [evaluate_class(samples(journal), config).as_json() for journal in range(8)]
-    assert reports[0]["positive_pairs"] == 10 and reports[0]["negative_pairs"]
-    assert all(report == reports[0] for report in reports)
-
-
-def test_groups_that_state_the_same_spread_over_the_folds() -> None:
-    samples = [
-        Sample(
-            entity_class="core.orderable_variant",
-            record=SourceKey(source="inventree:fixture", key=f"variant:{index}"),
-            version="1",
-            observed_at=NOW,
-            attributes={
-                "variant.part": _minted(f"part-{index // 2}"),
-                "variant.packaging": "reel",
-            },
-            authoritative=(
-                Key(
-                    namespace="variant.packaging",
-                    issuer=_minted(f"part-{index // 2}"),
-                    value="reel",
-                ),
-            ),
-        )
-        for index in range(40)
-    ]
-    rows = latest(samples)
-    folds = grouped_folds(rows, components(rows))
-    chosen = [folds[item.record_id] for item in samples]
-    assert chosen[::2] == chosen[1::2]
-    assert {chosen.count(fold) for fold in range(FOLD_COUNT)} == {40 // FOLD_COUNT}
-
-
-@pytest.mark.parametrize("swapped", [False, True])
-def test_equal_views_that_differ_in_a_kn_id_show_the_first_recorded_one(swapped: bool) -> None:
-    config = load_profiles(discover_project_root())["core.product_model"]
-    families = [_minted("one"), _minted("two")]
-    if swapped:
-        families.reverse()
-    shared = {"model.manufacturer": _minted("maker"), "model.name": "Fixture Model"}
-    records = [
-        (key, {**shared, "model.family": family})
-        for key, family in zip(("b", "a"), families, strict=True)
-    ]
-    reading = {**shared, "model.family": _minted("three")}
-    incoming = observation(reading)
-    (candidate,) = resolve(_object(config, records), config, incoming).candidates
-    shown = {item.field_id: item.right for item in candidate.features}
-    assert shown["model.family"] == families[0]
-
-
-@pytest.mark.parametrize("swapped", [False, True])
-def test_a_kn_id_that_a_profile_writes_in_upper_case_takes_no_part(swapped: bool) -> None:
-    path = discover_project_root() / "domains/space/contracts/match-profiles"
-    config = Profile.model_validate_json((path / "space_terminal_model.json").read_bytes())
-    maker, model = "space.terminal_model.manufacturer_kn_id", "space.terminal_model.model_or_mpn"
-    makers = [_minted("one"), _minted("two")]
-    if swapped:
-        makers.reverse()
-    records = [
-        (key, {model: "Fixture", maker: stated})
-        for key, stated in zip(("b", "a"), makers, strict=True)
-    ]
-    incoming = observation({model: "Fixture", maker: _minted("three")})
-    views = [prepare(config, fields) for _, fields in records]
-    left = prepare(config, {item.field_id: item.value for item in incoming.attributes})
-    for order in (views, views[::-1]):
-        best = _best(config, A, left, order)
-        assert best is not None
-        shown = {item.field_id: item.right for item in best.features}
-        assert shown[maker] == order[0][maker].normalized
 
 
 def test_the_first_journaled_record_is_shown_after_a_merge() -> None:

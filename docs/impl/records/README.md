@@ -150,5 +150,8 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0209 | `inventree-gone-observations` | [InvenTree observations that are gone](0209-inventree-exchange-inventree-gone-observations.md) |
 | 0210 | `exchange-ledger-history` | [Exchange ledger history](0210-data-interchange-exchange-ledger-history.md) |
 | 0211 | `inventree-parameter-templates` | [InvenTree parameter templates](0211-inventree-exchange-inventree-parameter-templates.md) |
+| 0212 | `inventree-edited-limits` | [InvenTree edited limits](0212-inventree-exchange-inventree-edited-limits.md) |
+| 0213 | Direct request | [Test suite reduction](0213-adhoc-test-suite-reduction.md) |
+| 0214 | Direct request | [Test rule for agents](0214-adhoc-test-rule-for-agents.md) |
 
-Next unused sequence is `0212`.
+Next unused sequence is `0215`.

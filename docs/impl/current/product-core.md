@@ -45,7 +45,7 @@ The README and the `pyproject.toml` description use the same project description
 | Task brief | `make plan-task TASK=<id>` | the task, its group, dependencies and specification section |
 | Task prompt | `make -s plan-prompt` | one line that names the next agent task and `make plan-task` |
 | Plan diff | `make plan-diff BASE=HEAD~1` | task counts and the tasks removed, added and changed |
-| API and command tests | `make test` | `tests/test_metadata.py` and `tests/test_cli.py` pass |
+| Command tests | `make test` | `tests/i18n/test_cli.py` and `tests/test_installed_commands.py` pass |
 | Distribution build | `make build` | `kn_event_horizon-<version>.tar.gz` and a `py3-none-any` wheel |
 
 The plan command reads prerequisites across wrapped lines. The

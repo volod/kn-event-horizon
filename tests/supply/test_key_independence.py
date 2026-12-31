@@ -6,19 +6,16 @@ The expected outcomes are literal: they are the key-independent baseline of reco
 from datetime import timedelta
 from decimal import Decimal
 
-import pytest
-
 from kn.review.model import digest
 from kn.supply.declarations import TradeDeclaration, declared_origin
 from kn.supply.observations import PriceBreak
 from kn.supply.series import default_freshness, label
+from tests.every_case import every_case
 from tests.key_schemes import SCHEMES, archive_id, keys_from
 from tests.sample_keys import sample_key
 from tests.supply.fixtures import MAKER_SOURCE, REEL, T0, price, provenance
 
 SOON = T0 + timedelta(hours=1)
-
-pytestmark = pytest.mark.parametrize("scheme", SCHEMES)
 
 
 def quoted(scheme: str, amount: str, version: str, **changes: object) -> PriceBreak:
@@ -42,6 +39,7 @@ def origin(scheme: str, country: str, version: str, hours: int = 0) -> TradeDecl
     )
 
 
+@every_case("scheme", SCHEMES)
 def test_different_readings_at_the_newest_time_conflict(scheme: str) -> None:
     with keys_from(scheme):
         old = quoted(scheme, "5.00", "0", observed_at=T0 - timedelta(hours=1))
@@ -60,6 +58,7 @@ def test_different_readings_at_the_newest_time_conflict(scheme: str) -> None:
         assert list(found.values()).count("superseded") == len(rows) - 1
 
 
+@every_case("scheme", SCHEMES)
 def test_equal_readings_at_the_newest_time_share_one_label(scheme: str) -> None:
     with keys_from(scheme):
         rows = [quoted(scheme, "4.21", version) for version in ("1", "2")]
@@ -68,6 +67,7 @@ def test_equal_readings_at_the_newest_time_share_one_label(scheme: str) -> None:
         assert [item.label for item in label(rows, late)] == ["stale", "stale"]
 
 
+@every_case("scheme", SCHEMES)
 def test_different_origins_declared_at_the_newest_time_conflict(scheme: str) -> None:
     with keys_from(scheme):
         tied = [origin(scheme, "MY", "1"), origin(scheme, "CN", "2")]

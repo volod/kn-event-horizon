@@ -11,7 +11,6 @@ from kn.evidence.store import record
 from kn.review import operator
 from kn.review.journal import Journal
 from kn.review.store import decision_table
-from tests.evidence.fixtures import claim, fact
 from tests.identity.test_identity_operator import Session
 from tests.instants import OUTSIDE
 from tests.integration.test_review_queue import prepare
@@ -109,16 +108,6 @@ def test_cli_prepares_reviews_accepts_and_revokes_a_field(
         assert cli.main(["review", "list", "--target", str(query), "--json"]) == 0
         assert json.loads(caplog.records[-1].message)["human_verified_at"] is None
         assert len(Journal(tmp_path, "fixture").read()) == 2
-
-
-def test_overrides_lists_flags_even_after_the_review_item_is_settled(rebuild_connection, tmp_path):
-    connection = rebuild_connection
-    resolver, _ = prepare(connection, tmp_path)
-    value = claim()
-    record(connection, [value, fact(value, owner_override=True)])
-    result = operator.listing(connection, tmp_path, resolver, overrides=True)
-    assert len(result["overrides"]) == 1
-    assert result["overrides"][0]["owner_override"] is True
 
 
 def test_ordinary_import_review_and_read(

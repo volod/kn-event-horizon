@@ -38,32 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-edited-limits
-
-An owner corrects the value of a limit in InvenTree, and KN then holds it as a plain value.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0205](records/0205-inventree-exchange-inventree-parameter-details.md), D-6
-- Dependencies: The owner chose a task of its own for this. Observed: KN wrote `10000` with the
-  qualifier `absolute_maximum`, and the owner changed the value to `12000`. The import claims the value,
-  its name and its unit. The qualifier and the conditions beside it equal KN's last write, so they are
-  echoes and give no claim. The next plan lists the edit as a conflict.
-- User-visible outcome: A value that the owner changed keeps the qualifier, conditions and limits that
-  InvenTree shows beside it.
-- Scope boundary: The details of a parameter whose value is a claim of the owner. The echo rule stays
-  for every other field, and for a parameter that the owner did not change.
-- Data and artifact paths: `docs/design/spec.md`, `src/kn/interchange/inventree/imports/`,
-  `tests/interchange/inventree/`, `tests/integration/test_inventree_parameter_details.py`.
-- Execution path: State the exception in the echo rule of the specification. Add the observed case as
-  a failing test. Then settle how an import knows the details when their turn comes in a later run than
-  the changed value.
-- Acceptance gates: After the edit the observation of the owner has the new value with the qualifier
-  and the conditions. An unchanged parameter still gives no claim. When the owner sets KN's value
-  back, no detail stays behind as an owner claim. A repeated import adds nothing and a rebuild is
-  equal. `make ci`, `make test-inventree` and the changed database tests pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### set-field-exports
 
 An organization that is a manufacturer and a distributor leaves KN with one of the two roles, and
@@ -161,14 +135,47 @@ One object that InvenTree refuses ends an apply, and the objects after it are ne
   `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### inventree-partial-edits
+
+An owner who edits only one part of a price or of a parameter that KN wrote gives KN a fragment of
+it, or nothing.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0212](records/0212-inventree-exchange-inventree-edited-limits.md), D-1 and D-3
+- Dependencies: Both findings have one cause: an observation is one reading, and the echo rule decides
+  each field alone. The exception in the echo rule covers only a changed value of a parameter. Observed:
+  - KN wrote `10000` with the qualifier `absolute_maximum`, and the owner changed only the qualifier.
+    KN then holds the new qualifier without a value, a name or a unit, because those are echoes.
+  - KN wrote a price break for the quantity 1, and the owner changed the quantity to 77. The price
+    is an echo, so `_fragment` in `imports/claims.py` returns nothing. The import has the status
+    `success`, 0 claims and no report.
+- User-visible outcome: An owner's edit of any part of a price or a parameter reaches KN as one complete
+  reading.
+- Scope boundary: Observations of `parameter` and `supplier_price_break` that KN wrote. The echo rule
+  stays for the fields of objects, and for an observation that the owner did not change.
+- Data and artifact paths: `docs/design/spec.md`, `src/kn/interchange/inventree/imports/`,
+  `tests/integration/test_inventree_edited_limits.py`,
+  `tests/integration/test_inventree_parameter_details.py`.
+- Execution path: List each part that an owner can edit and set back with the promised result. Widen
+  the exception in the specification from the value to the whole observation. Add both cases as
+  failing tests. A changed detail is read in the turn of the parameter, so settle how a later import
+  without that turn still knows that the value belongs to it.
+- Acceptance gates: After an edit of only a detail, the observation of the owner has the value, the
+  name, the unit and every detail. After an edit of only the quantity or the currency of a price
+  break, KN has the price with the new condition. When the owner sets KN's part back, no claim of
+  the observation stays. An unchanged observation gives no claim. A repeated import adds nothing and
+  a rebuild is equal. `make ci`, `make test-inventree` and the changed database tests pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-edited-limits`, `set-field-exports`, `empty-page-rebuild`,
-  `inventree-refused-objects`
+- Requires: `set-field-exports`, `empty-page-rebuild`, `inventree-refused-objects`,
+  `inventree-partial-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.
@@ -4299,7 +4306,9 @@ and the scale test of replay has neither history.
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
 - Discovered in: [Record 0145](records/0145-object-identity-replay-scale-variance.md), D-1
-- Dependencies: The counters in `tests/identity/work_counter.py`. Observed on `replay`:
+- Dependencies: None. The counters and the scale test that found this left the suite with
+  [record 0213](records/0213-adhoc-test-suite-reduction.md) and stay in Git at revision
+  `3e5d7da` (`tests/identity/work_counter.py`). Observed on `replay`:
   - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
     1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
   - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
@@ -4313,12 +4322,13 @@ and the scale test of replay has neither history.
 - Scope boundary: Replay and projection of merge chains and of repeated links of one record.
   Redirects still resolve in one step, and as-of lookups, rows and event content do not change.
 - Data and artifact paths: `src/kn/identity/state.py`, `src/kn/identity/transitions.py`,
-  `tests/identity/test_replay_scale.py`, and the task record.
-- Execution path: Add both histories to the scale test as failing cases. Keep the active link of a
-  record in an index. Then avoid the rewrite of all earlier redirects at each merge, or record the
-  longest chain that KN supports with its cost as a known limitation.
-- Acceptance gates: The relink history stays below the existing limit in each phase and fails without
-  the fix. The merge chain does too, or its limitation names a measured bound. Identity rows of
+  and the task record.
+- Execution path: Measure both histories before and after with a script outside the suite. Keep the
+  active link of a record in an index. Then avoid the rewrite of all earlier redirects at each
+  merge, or record the longest chain that KN supports with its cost as a known limitation.
+- Acceptance gates: The record shows that four times the relinks take less than eight times the
+  replay time, and more without the fix. The merge chain does too, or its limitation names a measured
+  bound. Identity rows of
   every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
 - Documentation target: [Object identity](current/object-identity.md).
 

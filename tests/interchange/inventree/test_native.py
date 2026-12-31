@@ -1,4 +1,4 @@
-"""Native category and tag identifiers stay stable, and labels stay unique in a scheme."""
+"""Native category and tag identifiers stay stable."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -106,32 +106,6 @@ def test_category_identifiers_follow_the_instance_and_the_primary_key() -> None:
     assert [row["id"] for row in again["concepts"]] == [row["id"] for row in snapshot["concepts"]]
 
 
-def test_repeated_tag_names_use_the_slug() -> None:
-    collected = _collected(
-        {},
-        {
-            "1": {"pk": 1, "name": "eval", "slug": "eval-a"},
-            "2": {"pk": 2, "name": "eval", "slug": "eval-b"},
-        },
-    )
-    labels = {row["term_id"]: row["label"] for row in native_snapshot(collected)["labels"]}
-    assert labels[concept_id(SOURCE, TAGS, "1")] == "eval-a"
-    assert labels[concept_id(SOURCE, TAGS, "2")] == "eval-b"
-
-
-def test_repeated_category_names_use_the_path_string() -> None:
-    collected = _collected(
-        {
-            "1": {"pk": 1, "name": "Passives", "parent": None, "pathstring": "A/Passives"},
-            "2": {"pk": 2, "name": "Passives", "parent": None, "pathstring": "B/Passives"},
-        },
-        {},
-    )
-    labels = {row["term_id"]: row["label"] for row in native_snapshot(collected)["labels"]}
-    assert labels[concept_id(SOURCE, CATEGORIES, "1")] == "A/Passives"
-    assert labels[concept_id(SOURCE, CATEGORIES, "2")] == "B/Passives"
-
-
 def test_a_vanished_category_stays_as_a_deprecated_concept() -> None:
     first = native_snapshot(
         _collected({"1": {"pk": 1, "name": "KN Seed", "parent": None, "pathstring": "KN Seed"}}, {})
@@ -140,10 +114,6 @@ def test_a_vanished_category_stays_as_a_deprecated_concept() -> None:
     gone = concept_id(SOURCE, CATEGORIES, "1")
     status = next(row["status"] for row in second["terms"] if row["id"] == gone)
     assert status == "deprecated"
-
-
-def test_the_reviewed_crosswalk_file_maps_nothing_until_a_row_is_added() -> None:
-    assert load_crosswalks(ROOT, "vl-itree") == ()
 
 
 def test_a_reviewed_row_is_loaded_only_for_its_instance(tmp_path: Path) -> None:

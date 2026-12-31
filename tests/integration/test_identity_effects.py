@@ -4,15 +4,12 @@ These are the cells of the effects table in the specification that need claims. 
 and imports of the same changes are in `test_identity_bindings.py`.
 """
 
-import re
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
@@ -333,65 +330,3 @@ def test_an_interrupted_change_leaves_the_old_data_and_the_next_write_finishes_i
     _change(loaded, value)
     assert evidence_rows(loaded.connection) == settled, "a repeated request changes nothing"
     loaded.rebuilds_give(settled)
-
-
-READ_SCHEMAS = "('evidence', 'review')"
-# Rows of each page, so that every table looks large whatever ANALYZE or autovacuum left.
-DENSE = 1_000_000
-UNRELATED = (10, 60)
-
-
-def _evidence_reads(connection: Connection) -> Counter[str]:
-    """The live rows that this transaction read, by table.
-
-    A count of index entries also holds rows that earlier tests rolled back, and it depends on the
-    plan whether a scan returns those.
-    """
-    query = (
-        "SELECT relname, seq_tup_read + coalesce(idx_tup_fetch, 0) FROM pg_stat_xact_all_tables "
-        f"WHERE schemaname IN {READ_SCHEMAS}"
-    )
-    return Counter({name: count for name, count in connection.exec_driver_sql(query)})
-
-
-def _plan_as_large(connection: Connection) -> None:
-    """In an almost empty table a scan of a whole index costs as little as a lookup."""
-    connection.exec_driver_sql("SET LOCAL enable_seqscan = off")
-    connection.exec_driver_sql(
-        f"UPDATE pg_class SET reltuples = {DENSE}, relpages = 1 FROM pg_namespace AS n "
-        f"WHERE n.oid = relnamespace AND n.nspname IN {READ_SCHEMAS} AND relkind = 'r'"
-    )
-
-
-@pytest.mark.parametrize("analyzed", [(), (0,), (1,), (0, 1)])
-def test_a_merge_reads_only_what_the_two_objects_touch(
-    loaded: StatedSource, analyzed: tuple[int, ...]
-) -> None:
-    """The order of a join can add a row or two. A read of every row adds each unrelated object."""
-    connection, journal = loaded.connection, Journal(loaded.data)
-    work = []
-    for number, unrelated in enumerate(UNRELATED):
-        ids = [f"kn:019b76da-a800-7000-8{number + 1:03x}-{i:012x}" for i in range(unrelated + 2)]
-        loaded.load(*(_named(kn_id, f"Name {kn_id[-4:]}", FIRST) for kn_id in ids))
-        if number in analyzed:
-            for table in evidence_tables().values():
-                connection.exec_driver_sql(f"ANALYZE {table.fullname}")
-        _plan_as_large(connection)
-        statements: Counter[str] = Counter()
-
-        def count(*args: object, seen: Counter[str] = statements) -> None:
-            # The number of a savepoint differs at each run.
-            seen[re.sub(r"sa_savepoint_\d+", "sa_savepoint", str(args[2]))] += 1
-
-        before = _evidence_reads(connection)
-        sa.event.listen(connection, "before_cursor_execute", count)
-        _change(loaded, Merge(kn_id=ids[0], survivor=ids[1]), f"merge-{number}")
-        sa.event.remove(connection, "before_cursor_execute", count)
-        work.append((statements, _evidence_reads(connection) - before))
-    assert journal.state().resolve(ids[0]) == (ids[1],)
-    (few, reads), (many, more) = work
-    assert few == many
-    grown = more - reads
-    assert max(grown.values(), default=0) < UNRELATED[1] - UNRELATED[0], grown
-    # With many facts PostgreSQL joins a query inside a statement by a scan of the whole table.
-    assert not [text for text in many if "evidence." in text and "(SELECT" in text]

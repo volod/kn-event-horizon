@@ -70,7 +70,3 @@ def test_cursors_page_numbers_and_offsets() -> None:
     assert start.endswith("limit=2&offset=0")
     assert offset.next(POLICY, ENDPOINT, start, 2, b"", lambda _: 2).endswith("offset=4")
     assert offset.next(POLICY, ENDPOINT, start, 3, b"", lambda _: 0) is None
-
-
-def test_an_unpaginated_profile_declares_no_pagination() -> None:
-    assert Pagination.from_access({}) is None

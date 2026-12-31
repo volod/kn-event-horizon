@@ -1,6 +1,5 @@
 """Unsafe, ambiguous, oversized, and malformed inputs fail before interpretation."""
 
-import json
 from pathlib import Path
 
 import pytest
@@ -53,16 +52,6 @@ def test_document_size_is_bounded_before_parsing(
         document.read_document(path)
 
 
-def test_document_depth_is_bounded_before_schema_validation(tmp_path: Path) -> None:
-    value: object = "id"
-    for _ in range(40):
-        value = {"nested": value}
-    path = tmp_path / "contract.json"
-    path.write_text(json.dumps(value))
-    with pytest.raises(ContractError, match="depth"):
-        document.read_document(path)
-
-
 @pytest.mark.parametrize(
     "text", ['{"name": "a\\u0000b"}', '{"a\\u0000b": 1}', 'name: "a\\0b"', '{"list": ["\\u0000"]}']
 )
@@ -78,11 +67,3 @@ def test_nul_characters_are_refused_because_postgresql_text_cannot_hold_them(
 def test_parse_json_rejects_duplicate_keys() -> None:
     with pytest.raises(ContractError, match="duplicate"):
         document.parse_json('{"id": "a", "id": "b"}')
-
-
-def test_the_root_hint_fits_contracts_and_reference_catalogs(tmp_path: Path) -> None:
-    path = tmp_path / "references.json"
-    path.write_text("[]")
-    with pytest.raises(ContractError) as error:
-        document.read_document(path)
-    assert "contract" not in error.value.hint

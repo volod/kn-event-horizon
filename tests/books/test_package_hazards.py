@@ -12,7 +12,6 @@ from kn.books.importer import import_book_package
 from tests.books.conftest import (
     edit_json,
     refusal,
-    rewrite_member,
     with_reviewed_label,
     write_source,
 )
@@ -71,19 +70,6 @@ def test_the_staged_import_checks_the_expected_document_count(
 ) -> None:
     source = write_source(tmp_path / "source", quality__expected_volume={"min": 1, "max": 4})
     assert refusal(fixture_zip, source, tmp_path) == ("document_count", "manifest.json")
-
-
-def test_a_label_after_a_rejected_concept_is_not_its_duplicate(
-    package_dir: Path, source: Path, tmp_path: Path
-) -> None:
-    def reject_first_bus(record: Record) -> None:
-        next(item for item in record["concepts"] if item["label"] == "Bus")["evidence"] = []
-
-    edit_json(package_dir, ONTOLOGY, reject_first_bus)
-    result = import_book_package(package_dir, source, tmp_path / "data")
-    rows = json.loads(Path(result["report"]).read_bytes())["rows"]
-    buses = [row for row in rows if row["kind"] == "concept" and row["label"] == "Bus"]
-    assert [row["status"] for row in buses] == ["rejected", "accepted"]
 
 
 def test_a_reviewed_vocabulary_change_classifies_again(
@@ -172,46 +158,4 @@ def test_a_row_id_that_no_proposal_key_can_hold_is_refused(
     package_dir: Path, source: Path, tmp_path: Path, member: str, dataset: str, field: str
 ) -> None:
     edit_json(package_dir, member, lambda record: _long(record, dataset, field))
-    assert refusal(package_dir, source, tmp_path) == ("member_shape", member)
-
-
-def test_a_long_skos_concept_id_names_the_skos_member(
-    package_dir: Path, source: Path, tmp_path: Path
-) -> None:
-    concept = json.loads((package_dir / ONTOLOGY).read_bytes())["concepts"][0]["concept_id"]
-    text = (package_dir / SKOS).read_text(encoding="utf-8")
-    assert concept in text
-    changed = text.replace(concept, concept + "x" * 66_000)
-    rewrite_member(package_dir, SKOS, changed.encode("utf-8"))
-    assert refusal(package_dir, source, tmp_path) == ("member_shape", SKOS)
-
-
-def _node_without_label(record: Record) -> None:
-    del next(node for node in record["nodes"] if node["kind"] == "entity")["label"]
-
-
-def _edge_without_relation(record: Record) -> None:
-    del next(edge for edge in record["edges"] if edge["kind"] == "asserted")["relation"]
-
-
-def _mapping_without_score(record: Record) -> None:
-    del record["mappings"][0]["score"]
-
-
-@pytest.mark.parametrize(
-    ("member", "change"),
-    [
-        ("ontology/graph.json", _node_without_label),
-        ("ontology/graph.json", _edge_without_relation),
-        ("ontology/mappings.json", _mapping_without_score),
-    ],
-)
-def test_a_malformed_row_names_its_own_member(
-    package_dir: Path,
-    source: Path,
-    tmp_path: Path,
-    member: str,
-    change: Callable[[Record], None],
-) -> None:
-    edit_json(package_dir, member, change)
     assert refusal(package_dir, source, tmp_path) == ("member_shape", member)

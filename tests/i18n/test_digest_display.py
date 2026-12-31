@@ -3,7 +3,6 @@
 import json
 import logging
 import re
-import shutil
 from pathlib import Path
 
 import pytest
@@ -76,20 +75,6 @@ def _main(caplog: pytest.LogCaptureFixture, arguments: list[str]) -> tuple[int, 
     return status, caplog.records[-1].message
 
 
-def test_display_digest_is_the_first_twelve_hex_characters() -> None:
-    assert DISPLAY_DIGEST_LENGTH == 12
-    assert display_digest(PROBE_DIGEST) == "ca276b5dae77"
-
-
-@pytest.mark.parametrize(
-    "value",
-    [PROBE_DIGEST[:12], PROBE_DIGEST.upper(), PROBE_DIGEST + "0", "", None, "g" * 64],
-)
-def test_display_digest_refuses_a_non_digest(value: object) -> None:
-    with pytest.raises(ValueError, match="full lowercase SHA-256 digest"):
-        display_digest(value)
-
-
 @pytest.mark.parametrize("locale", LOCALES)
 def test_contract_lines_carry_no_digest_and_json_keeps_it(
     locale: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
@@ -104,25 +89,6 @@ def test_contract_lines_carry_no_digest_and_json_keeps_it(
     assert human.splitlines() == [
         f"Contract {item['contract_id']} {item['version']}" for item in contracts
     ]
-
-
-def test_a_contract_edit_does_not_change_its_human_line(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    source = tmp_path / "source-catalogue.odcs.json"
-    shutil.copy(ROOT / "contracts/core/system/source-catalogue.odcs.json", source)
-    before = [
-        _main(caplog, [*options, "contract", "lint", str(source)]) for options in ([], ["--json"])
-    ]
-    data = json.loads(source.read_text(encoding="utf-8"))
-    data["name"] += " edited"
-    source.write_text(json.dumps(data), encoding="utf-8")
-    after = [
-        _main(caplog, [*options, "contract", "lint", str(source)]) for options in ([], ["--json"])
-    ]
-    assert before[0] == after[0] == (0, "Contract kn.system.source_catalogue 1.0.0")
-    digests = [json.loads(machine)["digest"] for _status, machine in (before[1], after[1])]
-    assert digests[0] != digests[1] and all(FULL_DIGEST.fullmatch(item) for item in digests)
 
 
 @pytest.mark.parametrize("locale", LOCALES)

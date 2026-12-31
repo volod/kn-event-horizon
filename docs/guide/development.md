@@ -65,6 +65,30 @@ and showing that a representative defect still fails it.
 | Group audit | `make ci-release` on the audited inputs and the group's own boundary checks |
 | Release | `make ci-release` plus installation, upgrade, recovery and environment evidence |
 
+### What deserves a test
+
+A test protects one of two things:
+
+- **Data integrity:** idempotence, replay and rebuild, rollback, concurrency, constraints, keys,
+  provenance, rights, secrets, and the data of an owner in another system.
+- **A public contract:** what the specification promises, commands with their JSON and error codes,
+  configuration, storage, package and exchange formats.
+
+Do not test how the code does it: private helpers, the order of calls, the text of a message, the
+shape of the source, obvious code, or the tooling of this repository. Test one rule once, at the
+level where it is promised. When behavior goes away, its tests go too. Run all key schemes or arrival
+orders of one rule in one test with `tests/every_case.py`.
+
+A bug fix follows the same rule:
+
+- **The bug breaks data integrity or a public contract.** Start with a regression test that fails:
+  extend the test of the broken rule, or add a case when no test covers that rule.
+- **Any other bug.** Add no test. Reproduce the bug before the fix, repeat the same steps after it, and
+  record both results.
+
+This also applies where a guide, a plan task or an acceptance gate asks for a failing regression test
+for every fix: a fix of the second kind meets it with the recorded reproduction.
+
 ### How a task selects tests
 
 `make test-task` runs the tests without the static checks. `make ci-task` adds static checks and
@@ -78,11 +102,11 @@ collects candidate files without starting services. It uses pytest markers after
 to run ordinary changed tests and the required service cases once. Heavy tests in changed files run
 separately. A missing case or a skipped required test fails the gate.
 
-Use the selection as a minimum. Run the actual regression even when its file did not change. For
-persistence, permissions or concurrency, verify the smallest real failure across that boundary.
-Update the map when ownership changes. Unmapped inputs, shared fixtures, deleted tests, migrations,
-shared contracts, journals and an empty diff select every unit test and every named transaction case.
-The other service tests run in the group gate, at the group audit.
+Use the selection as a minimum. Run the regression test or the reproduction of the bug even when its
+file did not change. For persistence, permissions or concurrency, verify the smallest real failure
+across that boundary. Update the map when ownership changes. Unmapped inputs, shared fixtures,
+deleted tests, migrations, shared contracts, journals and an empty diff select every unit test and
+every named transaction case. The other service tests run in the group gate, at the group audit.
 
 `make ci-local` records a successful run in `$DATA_DIR/cache/full-suite.json`, outside Git.
 `make plan-status` reports whether the pass covers current inputs. The digest includes new files and
@@ -111,8 +135,9 @@ signing off a release. Record versions and actual outcomes, including every unre
 Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory. Judge the
 time in one process (`PYTEST_WORKERS=0`): parallel workers stretch each other's calls, so the
 report of slow tests without the marker appears only in single-process runs. Mark a test `serial`
-when it measures time; it then runs alone, after the other tests. Check scale with work counts where
-possible: they do not depend on the computer.
+when it measures time; it then runs alone, after the other tests. Where the
+specification promises a scale or a budget, check it with work counts if possible: they do not depend
+on the computer.
 
 Every tier runs in parallel processes (pytest-xdist). The worker count follows the computer at hand:
 the CPUs, the available memory (or the room under a cgroup memory limit), and for database runs the
@@ -181,47 +206,10 @@ formats, diagnostic rules, and manual review.
 
 `make quality` adds branch coverage and source/wheel builds. Run it before release or after changing
 project infrastructure. `make coverage` measures the unit and database integration tests together,
-without the `heavy` ones, and requires 90%. It uses the database like the local tiers.
+without the `heavy` ones, and requires 70%. It is a guard against a lost suite, not a goal: do not
+add a test for its percentage. It uses the database like the local tiers.
 `make quality-report` reports files over the 250-line soft limit without turning cohesion into a
 numeric failure.
-
-### A work count test fails
-
-The identity write and replay checks use worker-local counts. Their timing log is diagnostic, so
-they can run on a worker alongside tests in other processes. Keep the entire failure of
-`tests/integration/test_identity_write_scale.py` in the task record. Do not raise a limit or retry
-until green.
-
-1. Identify the failed check. The heavy check compares warm submits. Its log includes one ordinary
-   warm submit per size with wall and client CPU time for context. The regular check also plants
-   faults. If a plant reports no growth, check the measurement and the plant before investigating
-   the write. The plant counts are the reads above an ordinary submit of that size.
-2. For growth, start with the named small and large submits and their phases. Compare the other
-   samples within each size. For `rows`, `scans` or `blocks`, inspect the listed relations and SQL
-   inventory, including foreign key checks. An unchanged query can scan more rows. Check the plan
-   and old row versions, especially of `projection_checkpoint`. Up to twice the blocks is allowed
-   for index depth. A decrease alone is expected with a cheaper plan.
-3. For `steps` or `elements`, inspect the named functions or collections. Check for lazy
-   initialization and differences between the proxy and the real collection. Native serialization of
-   guarded state or another connection means the measurement cannot cover that operation. Inspect
-   its traceback. A missing warm cache means the sample was not a warm write. For `file_bytes`,
-   trace reads on the submitting thread, starting with the journal. Linux `/proc/thread-self/io`
-   counts other descriptors too. Missing proc access or no available `sys.monitoring` slot is an
-   instrumentation failure.
-4. Reproduce once in isolation using
-   `make test-integration TESTS=tests/integration/test_identity_write_scale.py PYTEST_WORKERS=0` or,
-   for the heavy check,
-   `make test-heavy TESTS="tests/integration/test_identity_write_scale.py -rP"`. Verify the
-   operation on ordinary data before attributing a difference to production. Add a failing
-   regression and fix the cause in the write or the test.
-5. For `tests/identity/test_replay_scale.py`, the report names the phase, replay or projection, and
-   its largest sources at both sizes. A source that grows about sixteen times holds the repeated work.
-   An `Unobserved` message means that the code no longer uses the watched input, state or rows:
-   correct the measurement first. Reproduce with
-   `make test-heavy TESTS="tests/identity/test_replay_scale.py -rP"`.
-6. A passing second run leaves the first failure open. Preserve its evidence. If the cause remains
-   unknown or lies outside this task, record [discovered work](planning-workflow.md#discovered-work)
-   with the message and give it an owner in the plan.
 
 ## Direct uv commands
 
@@ -460,9 +448,7 @@ rendered document shows them. The link check uses it for headings, so a link to 
 is a missing anchor. The plan, specification, register and index checks use it to skip fenced
 headings, fields and rows. Fenced text still counts as the content of a register part.
 
-Fixtures in `tests/quality/` exercise the failure cases of every check, including invalid task
-graphs, cross-lane scheduling, and refused register shapes, rather than only asserting that the
-repository passes.
+These checks have no tests. When you change one, plant the defect that it reports and see it fail.
 
 ## Agent instructions
 

@@ -6,7 +6,7 @@ import pytest
 
 from kn.interchange.inventree import session
 from kn.interchange.inventree.export.errors import ExportError
-from kn.interchange.inventree.export.pacing import Pacing, pacing
+from kn.interchange.inventree.export.pacing import Pacing
 from kn.interchange.inventree.session import InstanceError
 from tests.interchange.inventree.test_write_failures import COMPANIES, _apply, _company, site
 from tests.interchange.inventree.write_site import WriteSite
@@ -47,16 +47,6 @@ def test_a_throttled_apply_waits_as_asked_and_completes(
     assert sum(clock.slept) >= 10
 
 
-def test_a_pause_longer_than_the_limit_ends_the_apply(
-    tmp_path: Path, site: WriteSite, clock: Clock
-) -> None:
-    site.fail("POST", COMPANIES, 429, headers={"Retry-After": "3600"})
-    with pytest.raises(ExportError) as stopped:
-        _apply(tmp_path, _company(name="KN Long Pause"), Pacing(100, 10, 1.0, clock))
-    assert stopped.value.reason == "rate_limited"
-    assert site.created(COMPANIES) == []
-
-
 def test_a_create_that_may_have_landed_is_never_sent_twice(
     tmp_path: Path, site: WriteSite, clock: Clock
 ) -> None:
@@ -88,17 +78,3 @@ def test_the_rate_limit_and_the_budget_hold(clock: Clock) -> None:
     with pytest.raises(InstanceError) as spent:
         pace.reserve()
     assert spent.value.code == "budget_exhausted"
-
-
-def test_the_pace_comes_from_the_instance_profile() -> None:
-    config = {
-        "access": {
-            "request_budget": {"max_requests": 40},
-            "rate_limit": {"requests": 2, "per_seconds": 1},
-        }
-    }
-    pace = pacing(config)
-    assert (pace.max_requests, pace.requests, pace.per_seconds) == (40, 2, 1.0)
-    with pytest.raises(ExportError) as missing:
-        pacing({"access": {}})
-    assert missing.value.reason == "configuration"

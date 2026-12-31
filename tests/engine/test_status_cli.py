@@ -107,29 +107,6 @@ def test_cli_reads_actual_snapshot_results_without_fetching(
     assert site.requests == 2
 
 
-def test_selecting_a_stream_checks_the_deployed_catalogue(
-    engine: sa.Engine,
-    profile: ProfileFile,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    monkeypatch.setattr(status, "engine_from_env", lambda: engine)
-    other = json.loads(logged_status(profile, caplog, "--json", "--scope", "other"))
-    assert (other["source_status"]["state"], other["source_status"]["scope"]) == (
-        "never_run",
-        "other",
-    )
-    backfill = json.loads(logged_status(profile, caplog, "--json", "--backfill"))
-    assert (
-        backfill["source_status"]["cursor_namespace"]
-        == (profile.config["cursor"]["backfill_namespace"])
-    )
-    profile.config["identity"]["source_id"] = "space:unlisted-fixture"
-    profile.save()
-    missing = json.loads(logged_status(profile, caplog, "--json", exit_code=1))["error"]
-    assert (missing["code"], missing["rule"]) == ("E_SOURCE_CONFIG", "catalogueReference")
-
-
 def test_status_goldens_and_thresholds(
     engine: sa.Engine,
     profile: ProfileFile,

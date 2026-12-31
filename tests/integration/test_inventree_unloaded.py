@@ -2,14 +2,10 @@
 
 import pytest
 
-from kn.archive import Archive
-from kn.engine.outcomes import RunFailure
 from kn.identity.model import Merge, Retire
-from kn.interchange.inventree.imports import apply
 from tests.integration.recapture_support import Instance
-from tests.interchange.inventree.import_support import claims, rebuild_all, run
+from tests.interchange.inventree.import_support import rebuild_all
 
-OFFERS = "/api/company/part/"
 OFFER = "supplier_part:6"
 PRICES = ("supplier_price_break:9", "supplier_price_break:10")
 PAGE = 2
@@ -29,26 +25,6 @@ def _delete_offer(instance: Instance) -> None:
 def _change_offer(instance: Instance, packaging: str, day: int) -> None:
     changed = instance.site.one("supplier_part", 2)
     changed.update(packaging=packaging, updated=f"2026-12-{day} 10:00")
-
-
-def _fail_to_load(instance: Instance, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A run that stops between its archive and its load."""
-
-    def refuse(_archive: Archive, _source_id: str) -> None:
-        raise RunFailure("integrity_lost")
-
-    with monkeypatch.context() as patch:
-        patch.setattr(apply, "check_retained_source", refuse)
-        assert run(instance.profile, instance.caplog, exit_code=1)["status"] == "failed"
-
-
-def _uses_cursor(instance: Instance) -> bool:
-    """Whether the next run asks for the changed offers only."""
-    before = len(instance.site.requests)
-    instance.run()
-    listings = [item for item in instance.site.requests[before:] if item.url.path == OFFERS]
-    assert listings
-    return all("ordering" in item.url.params for item in listings)
 
 
 def test_a_deleted_offer_keeps_its_values_while_an_unloaded_import_states_them(
@@ -80,31 +56,6 @@ def test_a_deleted_offer_keeps_its_values_while_an_unloaded_import_states_them(
     instance.sweep(until=2)
     assert not any(instance.stated(key) for key in before)
     instance.rebuilds_give_the_same()
-
-
-def test_an_unloaded_import_with_other_content_adds_nothing(
-    instance: Instance, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    instance.run()
-    offer = instance.site.one("supplier_part", 6)
-    offer.update(pack_quantity="10", updated="2026-12-20 10:00")
-    _fail_to_load(instance, monkeypatch)
-    _delete_offer(instance)
-    instance.run()
-    instance.sweep(until=1)
-    assert instance.stated(OFFER) == {}
-    # The import states the prices as the withdrawn one did.
-    assert all(map(instance.stated, PRICES))
-    instance.rebuilds_give_the_same()
-
-
-def test_a_run_after_a_deletion_was_noticed_adds_nothing(instance: Instance) -> None:
-    instance.run()
-    _delete_offer(instance)
-    assert instance.run()["exchange"]["counterpart_missing"] == [OFFER]
-    files = instance.journal(), instance.ledger()
-    assert instance.run()["status"] == "not_modified"
-    assert (instance.journal(), instance.ledger()) == files
 
 
 def test_an_earlier_value_stays_with_the_newest_unloaded_import(instance: Instance) -> None:
@@ -150,50 +101,4 @@ def test_an_identity_change_after_the_unloaded_import(instance: Instance, change
         assert instance.stated(OFFER) == expected
     else:
         assert instance.stated(OFFER) == {}
-    instance.rebuilds_give_the_same()
-
-
-def test_one_complete_listing_ends_the_search_for_a_deleted_offer(
-    instance: Instance, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    if instance.profile.config["cursor"]["strategy"] == "snapshot_hash":
-        return
-    _short_pages(instance)
-    instance.run()
-    offer = instance.site.one("supplier_part", 6)
-    prices = [instance.site.one("supplier_price_break", key) for key in (9, 10)]
-    _delete_offer(instance)
-    assert _uses_cursor(instance)
-    instance.sweep(until=2)
-    assert not instance.stated(OFFER)
-    # A run that loaded nothing ends no search, although it listed every offer.
-    _fail_to_load(instance, monkeypatch)
-    assert not _uses_cursor(instance)
-    assert _uses_cursor(instance)
-    assert _uses_cursor(instance)
-    instance.rebuilds_give_the_same()
-    instance.site.objects["supplier_part"].append({**offer, "updated": "2026-12-20 10:00"})
-    instance.site.objects["supplier_price_break"].extend(prices)
-    assert _uses_cursor(instance)
-    assert instance.stated(OFFER)
-    instance.rebuilds_give_the_same()
-
-
-def test_one_complete_listing_ends_the_search_for_a_lost_part_of_an_offer(
-    instance: Instance,
-) -> None:
-    if instance.profile.config["cursor"]["strategy"] == "snapshot_hash":
-        return
-    _short_pages(instance)
-    offer = instance.site.one("supplier_part", 6)
-    offer.update(available=40.0, availability_updated="2026-12-16 08:30")
-    instance.run()
-    assert instance.stated(f"{OFFER}/stock")
-    offer.update(available=0.0, availability_updated=None, updated="2026-12-20 10:00")
-    instance.run()
-    instance.sweep(until=2)
-    assert claims(instance.engine) == []
-    assert not _uses_cursor(instance)
-    assert instance.stated(OFFER) and not instance.stated(f"{OFFER}/stock")
-    assert _uses_cursor(instance)
     instance.rebuilds_give_the_same()

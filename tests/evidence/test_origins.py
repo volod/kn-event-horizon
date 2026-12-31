@@ -3,8 +3,6 @@
 from datetime import datetime, timedelta
 from itertools import permutations
 
-import pytest
-
 from kn.evidence.model import Claim
 from kn.evidence.origins import Origins, OriginSnapshot
 from kn.evidence.projection import history
@@ -111,23 +109,6 @@ def test_copy_verification_is_independent_of_arrival_order() -> None:
     assert states == {(independent.key, "corroborated")}
 
 
-def test_ranking_still_uses_source_ids_when_origins_are_grouped() -> None:
-    copy = stated(AGGREGATOR, "1300", evidence_class="secondary")
-    other = stated(AGGREGATOR_TWO, "1300", evidence_class="secondary")
-    maker = stated(MAKER, "1250")
-    selection = choose([copy, other, maker], context=grouped(copy, other))
-    assert selection is not None
-    assert selection.fact.claim_key == maker.key
-    assert selection.fact.deciding_criterion == "source_rank"
-    assert selection.fact.verification_state == "unreviewed"
-    older = stated(AGGREGATOR, "1300", evidence_class="secondary", valid=T0 - timedelta(days=30))
-    newer = stated(AGGREGATOR_TWO, "1250", evidence_class="secondary", valid=T0 - timedelta(days=1))
-    conflicted = choose([older, newer], context=grouped(older, newer))
-    assert conflicted is not None
-    assert conflicted.fact.unresolved_reason == "conflict"
-    assert conflicted.fact.deciding_criterion == "tie"
-
-
 def test_an_origin_group_recorded_later_does_not_rewrite_earlier_versions() -> None:
     first = stated(AGGREGATOR, "1250", evidence_class="secondary", at=T0)
     second = stated(AGGREGATOR_TWO, "1250", evidence_class="secondary", at=T0 + STEP)
@@ -148,48 +129,6 @@ def test_an_origin_group_recorded_later_does_not_rewrite_earlier_versions() -> N
     assert versions[1].fact.knowledge_to == grouped_at
     assert versions[2].fact.verification_state == "unreviewed"
     assert versions[2].fact.knowledge_to is None
-
-
-def test_an_unknown_origin_assignment_does_not_change_selection() -> None:
-    maker = stated(MAKER, "1250")
-    other = stated(MAKER_TWO, "1250")
-    context = Context(
-        ranks=RANKS,
-        origins=Origins(assigned={"0" * 64: GROUP}, recorded={"0" * 64: T0}),
-    )
-    selection = choose([maker, other], context=context)
-    assert selection is not None
-    assert selection.fact.verification_state == "corroborated"
-
-
-def test_an_empty_origin_group_id_is_refused() -> None:
-    with pytest.raises(ValueError, match="origin group"):
-        Origins(assigned={"a" * 64: ""}, recorded={"a" * 64: T0})
-
-
-def test_origin_groups_survive_a_repeated_selection() -> None:
-    first, second = copies()
-    context = grouped(first, second)
-    once = choose([first, second], context=context)
-    twice = choose([second, first], context=context)
-    assert once is not None and twice is not None
-    assert once.fact.claim_key == twice.fact.claim_key
-    assert once.fact.verification_state == twice.fact.verification_state == "unreviewed"
-
-
-def test_grouping_one_copy_does_not_collapse_an_ungrouped_outlet() -> None:
-    first, second = copies()
-    selection = choose([first, second], context=grouped(first))
-    assert selection is not None
-    assert selection.fact.verification_state == "corroborated"
-
-
-def test_a_same_source_repeat_joins_a_grouped_copy() -> None:
-    first, second = copies()
-    repeat = stated(AGGREGATOR, "1250", record="2", evidence_class="secondary")
-    selection = choose([first, second, repeat], context=grouped(first, second))
-    assert selection is not None
-    assert selection.fact.verification_state == "unreviewed"
 
 
 def test_revoking_an_origin_group_restores_corroboration() -> None:

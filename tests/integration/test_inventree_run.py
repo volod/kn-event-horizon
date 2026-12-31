@@ -1,6 +1,5 @@
 """What an instance run refuses, how it fails, and how it reads only what changed."""
 
-import json
 import ssl
 from collections.abc import Callable
 from typing import Any
@@ -9,14 +8,12 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
-from kn.cli import main
 from kn.contracts.diagnostics import ContractError
 from kn.engine.state import ATTEMPTS, CHECKPOINTS, HTTP_REQUESTS, state_table
 from kn.evidence import ranking
 from kn.interchange.inventree.imports import load as import_load
 from kn.interchange.ledger.errors import LedgerError
 from tests.interchange.inventree.import_support import (
-    INSTANCE,
     ProfileFile,
     claims,
     current_ledger,
@@ -188,18 +185,6 @@ def test_a_refused_ledger_batch_leaves_the_attempt_for_the_next_run(
     assert result["run_id"] == attempt["run_id"]
 
 
-def test_small_pages_give_the_same_import(
-    instance_profile: ProfileFile, instance_site: InstanceSite, imported: Runner
-) -> None:
-    instance_profile.config["access"]["pagination"]["page_size"] = 2
-    instance_profile.save()
-    result = imported()
-    assert (result["status"], result["claim_count"]) == ("success", 130)
-    assert instance_site.paths()["/api/company/price-break/"] == 5
-    queries = {tuple(sorted(r.url.params)) for r in instance_site.requests if r.url.params}
-    assert queries == {("limit", "offset"), ("limit", "offset", "tags")}
-
-
 def test_an_update_cursor_reads_only_what_changed(
     import_engine: sa.Engine,
     instance_profile: ProfileFile,
@@ -241,18 +226,3 @@ def test_an_update_cursor_reads_only_what_changed(
     }
     instance_profile.save()
     assert imported()["exchange"]["counterpart_missing"] == ["supplier_part:1"]
-
-
-def test_the_text_output_names_what_needs_attention(
-    instance_profile: ProfileFile,
-    instance_site: InstanceSite,
-    imported: Runner,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    imported()
-    instance_site.delete("part", 4)
-    assert main(["source", "run", str(instance_profile.path)]) == 0
-    text = caplog.records[-1].message
-    assert "counterpart missing: part:4" in text
-    assert f"exchange/{INSTANCE}/" in text
-    assert json.dumps(text).isascii()

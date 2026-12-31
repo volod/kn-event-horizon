@@ -196,15 +196,6 @@ def test_a_restricted_excerpt_is_withheld_from_permitted_evidence(fixture: Fixtu
     assert next(row for row in internal["evidence"] if row["evidence_id"] == key)["excerpt"]
 
 
-def test_a_qualified_identifier_names_its_holder(fixture: Fixture) -> None:
-    assert view(fixture, QUALIFIED)["kn_id"] == X1
-    for reference in ("inventree:vl-itree:part:43", "unknown", "kn:not-a-uuid"):
-        with pytest.raises(ValueError):
-            view(fixture, reference)
-    with pytest.raises(ValueError, match="unknown KN ID"):
-        view(fixture, "kn:019b76da-a800-7000-8000-0000000000ff")
-
-
 def test_broken_references_are_reported_as_gaps(fixture: Fixture) -> None:
     rows = fixture.rows
     claims, facts = rows.tables["claims"], rows.tables["canonical_facts"]

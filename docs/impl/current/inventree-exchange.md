@@ -323,10 +323,18 @@ parameter are about the object that it describes, with the condition `parameter`
 owner's qualifier and value are one observation. The numbers inside `parameter.conditions` compare by
 value, and one that a float cannot hold exactly is kept as text.
 
-A value that reads back as KN's last write for that field, from the ledger writes recorded by the time
-of the import, is an echo and gives no claim. The last write of an apply that stopped may be in place
-or not, so the value of the write before it is an echo too. A value that the owner set back to KN's value
-after a claim of their own is a claim.
+A value that reads back as KN's last write for that field, from the ledger writes recorded by the
+time of the import, is an echo and gives no claim. The last write of an apply that stopped may be in
+place or not, so the value of the write before it is an echo too. A value that the owner set back to
+KN's value after a claim of their own is a claim. The same rule holds for a field that KN wrote as a
+parameter of its object, such as `compliance.rohs_status`.
+
+A parameter for which KN wrote a detail is the exception, because a limit without its qualifier
+reads as a plain value. The listed value decides in each import. While it is not KN's, every detail
+beside it is a claim, so the owner's `12000` keeps `absolute_maximum` and the conditions. When it is
+KN's again, the import empties what the parameter stated, and each detail that is KN's too, so only
+KN's own limit is left. A detail that the owner changed stays a claim. An empty value takes no
+detail with it.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
 matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. Those
@@ -631,9 +639,10 @@ role case, and `tests/integration/test_inventree_company_roles.py` what imports 
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
 covers complete and incomplete price breaks. `test_parameter_details.py` covers the details of a
-parameter, and `tests/integration/test_inventree_parameter_details.py` their echoes and the edits of
-an owner. `test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value,
-a concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
+parameter, `tests/integration/test_inventree_parameter_details.py` their echoes and the edits of an
+owner, and `tests/integration/test_inventree_edited_limits.py` a changed value with its details.
+`test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value, a
+concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
 commands. `test_plan_objects.py` checks the owner keys, template links, read-back and second apply,
 blocked creates and continued reviews. See
 [record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live parameter
@@ -884,8 +893,10 @@ Each entry names the open task that owns it.
 - A template with a unit that InvenTree does not know, such as `VAC`, and any other single object
   that InvenTree refuses with HTTP 400, ends the apply. The objects after it are not written. The
   planned task `inventree-refused-objects` owns this.
-- An owner who changes only the value of a limit that KN wrote gives KN a plain value, because the
-  qualifier beside it is an echo. The planned task `inventree-edited-limits` owns this.
+- An owner who changes only a detail of a parameter that KN wrote, such as its qualifier, gives KN that
+  detail without the value, the name and the unit, because those are echoes. A change of only the
+  quantity or the currency of a price break that KN wrote gives no claim and no report. The planned task
+  `inventree-partial-edits` owns both.
 
 ## Boundaries
 
@@ -893,7 +904,9 @@ KN intends these. It refuses or reports the case, or the entry states a cost or 
 environment.
 
 - An owner's edit in the metadata of a bound object is imported within the number of runs that
-  `metadata_reads.runs` states, not at once. One request for each object would exceed the budget.
+  `metadata_reads.runs` states, not at once. One request for each object would exceed the budget. The
+  same number of runs holds for the details beside a changed value of a limit. Until their turn, KN has
+  the new value without them.
 - A parameter whose reading KN no longer has stays in InvenTree, because KN deletes nothing there. A
   new reading of the same field, for example with other conditions, is blocked in each plan until
   the owner deletes that parameter.

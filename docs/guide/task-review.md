@@ -69,7 +69,8 @@ script or a failing test, with its output.
 
 - `blocker`: the group cannot be accepted, for example a missed gate or lost data.
 - `major`: a wrong result, a broken promise or an unusable failure path within the group's scope.
-- `minor`: a limited defect that does not break a promise, or a weak test over correct behavior.
+- `minor`: a limited defect that does not break a promise, or a weak test of a rule that
+  [deserves a test](development.md#what-deserves-a-test).
   A missing test for an acceptance gate is a `blocker`.
 
 Mark a suspicion that you could not reproduce `unverified`. End with one verdict: `pass` when no
@@ -78,8 +79,8 @@ name the checks and commands that support it.
 
 ## Handle the findings
 
-- Reproduce each finding. Fix every `blocker` and `major` finding, starting from a failing
-  regression test.
+- Reproduce each finding. Fix every `blocker` and `major` finding under the
+  [bug fix rule](development.md#what-deserves-a-test).
 - Fix and verify a `minor` finding or link its owning plan task. Apply the
   [discovered work rules](planning-workflow.md#discovered-work) to findings outside the contract as
   well.

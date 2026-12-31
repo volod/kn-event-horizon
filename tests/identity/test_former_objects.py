@@ -11,7 +11,6 @@ from kn.identity.model import (
     Merge,
     Mint,
     Payload,
-    Reclassify,
     Restore,
     Retire,
     SourceKey,
@@ -82,16 +81,6 @@ def test_a_person_chooses_between_the_successors_of_a_split() -> None:
     assert {item.kn_id for item in match.candidates} == {B, C}
 
 
-def test_a_record_of_a_reclassified_object_stays_with_it() -> None:
-    state = _state(*_linked(), Reclassify(kn_id=A, added=OPERATOR, ended=ORGANIZATION))
-    assert _outcome(state) == ("link", "existing_link", A)
-
-
-def test_a_record_that_changes_its_own_class_stays_with_its_object() -> None:
-    state = _state(_mint(A, OPERATOR), Link(record=RECORD, kn_id=A, method="review_decision"))
-    assert _outcome(state) == ("link", "existing_link", A)
-
-
 def test_a_record_that_a_person_unlinked_belongs_to_no_object() -> None:
     state = _state(*_linked(), Unlink(record=RECORD, kn_id=A))
     assert record_owners(state, RECORD) == ()
@@ -129,32 +118,3 @@ def test_the_latest_choice_after_a_split_owns_the_earlier_claims() -> None:
     assert _claim_owner(*split, first, Retire(kn_id=B)) == B
     again = Link(record=RECORD, kn_id=C, method="review_decision")
     assert _claim_owner(*split, *undone, again) == C
-
-
-def test_a_link_that_ended_before_the_split_is_no_choice() -> None:
-    """The record was moved away from B, before or after it stated the claim about A."""
-
-    def link(kn_id: str) -> Link:
-        return Link(record=RECORD, kn_id=kn_id, method="review_decision")
-
-    def unlink(kn_id: str) -> Unlink:
-        return Unlink(record=RECORD, kn_id=kn_id)
-
-    known = (_mint(A), _mint(B), _mint(C))
-    before = (*known, link(B), unlink(B), link(A))
-    between = (*known, link(A), unlink(A), link(B), unlink(B), link(A))
-    for moved in (before, between):
-        assert _claim_owner(*moved, *SPLIT) is None
-        assert _claim_owner(*moved, *SPLIT, link(C)) == C
-    # A record that B still holds at the split belongs to B.
-    assert _claim_owner(*known, link(A), unlink(A), link(B), *SPLIT) == B
-
-
-def test_a_link_to_an_object_that_became_a_successor_later_is_no_choice() -> None:
-    other = "kn:019b76da-a800-7000-8000-0000000000d1"
-    link = Link(record=RECORD, kn_id=other, method="review_decision")
-    unlink = Unlink(record=RECORD, kn_id=other)
-    split = (*_linked(), _mint(B), _mint(C), _mint(other), *SPLIT)
-    merge = Merge(kn_id=B, survivor=other)
-    assert _claim_owner(*split, link, unlink, merge) is None
-    assert _claim_owner(*split, merge, link, unlink) == other

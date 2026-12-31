@@ -5,10 +5,8 @@ Each part number is searched in the bytes of the package, whose members are stor
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
 
 import pytest
-import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
@@ -221,23 +219,3 @@ def test_an_identifier_stays_while_one_readable_capture_states_it(pages: Pages) 
     assert LEI.encode() not in left and b"Registered" not in left
     assert _losses(left, owner) == {("core.organization", "unrepresentable", NO_KEY)}
     _rebuilds_give(pages, OPEN, SHARED)
-
-
-def test_an_export_reads_the_evidence_of_all_objects_at_once(pages: Pages) -> None:
-    def reads() -> int:
-        found: list[str] = []
-
-        def count(*args: Any) -> None:
-            found.append(args[2])
-
-        sa.event.listen(pages.connection, "before_cursor_execute", count)
-        read_snapshot(pages.connection, "internal")
-        sa.event.remove(pages.connection, "before_cursor_execute", count)
-        return len(found)
-
-    before = reads()
-    for number in range(1, 6):
-        _load(
-            pages, f"MPN-{number}", number, kn_id=f"kn:019b76da-a800-7000-8000-00000000010{number}"
-        )
-    assert reads() == before

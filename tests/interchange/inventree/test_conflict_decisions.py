@@ -209,14 +209,6 @@ def test_the_same_edit_after_a_later_write_is_another_question(exchange: Exchang
     assert [value for *_, value in exchange.writer.writes] == [value_text(KN)] * 3
 
 
-def test_a_kn_value_that_returns_is_sent_each_time(tmp_path: Path) -> None:
-    exchange = Exchange(tmp_path)
-    for value in ("KN Renamed", KN, "KN Renamed"):
-        exchange.kn = value
-        assert len(exchange.apply(exchange.plan()).receipts) == 1
-        assert exchange.counterpart == value
-
-
 def test_a_revoked_or_disputed_decision_opens_the_conflict_again(exchange: Exchange) -> None:
     item = exchange.conflict()
     accepted = exchange.decide(item, "accept")
@@ -304,12 +296,3 @@ def test_decisions_recorded_together_keep_the_kn_value_whatever_their_keys(
             (verdict,) = verdicts(events).values()
             assert (verdict.decision_id, verdict.accepted) == (rejected.decision_id, False)
     assert orders == {True, False}
-
-
-def test_a_revoked_decision_leaves_the_one_about_the_other_item(exchange: Exchange) -> None:
-    tied, edited = _both_kinds(exchange.conflict())
-    kept = exchange.decide(tied, "accept")
-    dropped = exchange.decide(edited, "accept")
-    revoked = exchange.decide(edited, "revoke", dropped)
-    (verdict,) = verdicts((kept, dropped, revoked)).values()
-    assert (verdict.decision_id, verdict.accepted) == (kept.decision_id, True)

@@ -86,12 +86,6 @@ def test_long_derived_names_fit_postgresql_and_agree_with_metadata(tmp_path: Pat
     assert len({check["name"] for check in checks}) == len(checks) == 2
 
 
-def test_table_named_like_another_primary_key_index_is_refused(tmp_path: Path) -> None:
-    data = contract_with(("foo", [field("id", key=True)]), ("pk_foo", [field("id", key=True)]))
-    with pytest.raises(ContractError, match="name"):
-        load_contract(write_document(tmp_path, data))
-
-
 def test_references_that_derive_one_constraint_name_are_refused(tmp_path: Path) -> None:
     # Both references would be named fk_child_a_b: (a, b) to parent and (a_b) to single.
     composite = {"table": "parent", "fields": ["a", "b"], "targetFields": ["a", "b"]}
@@ -104,12 +98,3 @@ def test_references_that_derive_one_constraint_name_are_refused(tmp_path: Path) 
     data["schema"][1]["properties"].append(field("a_b", foreignKey=single))
     with pytest.raises(ContractError, match="name"):
         load_contract(write_document(tmp_path, data))
-
-
-def test_one_identifier_rule_serves_the_loader_registry_and_physical_names() -> None:
-    from kn.contracts import loader, physical
-    from kn.contracts.schemas import pinned_schemas
-
-    _, registry = pinned_schemas()
-    assert registry["properties"]["kn.storageSchema"]["pattern"] == physical.IDENTIFIER.pattern
-    assert loader.IDENTIFIER is physical.IDENTIFIER

@@ -61,11 +61,6 @@ def test_every_timestamp_of_a_package_document_is_checked(name: str, value: str)
         assert value not in str(caught.value)
 
 
-def test_the_fixtures_state_every_kind_of_timestamp() -> None:
-    found = {path[-1] for _schema, body in DOCUMENTS.values() for path in _places(body)}
-    assert found == {"as_of", "fetched_at", "human_verified_at", "valid_from", "value"}
-
-
 @pytest.mark.parametrize("value", OUTSIDE)
 def test_the_end_of_a_validity_interval_is_checked(value: str) -> None:
     path = ("fields", 1, "validity")

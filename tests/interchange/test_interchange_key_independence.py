@@ -32,6 +32,7 @@ from kn.interchange.model import CONTRACT_VERSION
 from kn.interchange.package_ties import refuse_ties
 from kn.quality.project_root import discover_project_root
 from kn.review import model
+from tests.every_case import every_case
 from tests.interchange.builders import (
     OFFER,
     ORG,
@@ -107,7 +108,7 @@ def _statements(kn_id: str, class_id: str, stated: Sequence[Stated]) -> list[Sta
     return sorted(found, key=lambda item: str((item.reading.provenance or {})["claim_key"]))
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize(
     ("stated", "expected"),
     [
@@ -168,7 +169,7 @@ def test_statements_of_one_time_export_one_value_or_a_conflict(
     assert lost == ([(DISPUTED, OFFER, PRICE)] if expected is None else [])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_a_relation_with_two_targets_of_one_time_is_a_conflict(scheme: str) -> None:
     target = "substitute.target_part"
     stated: list[Stated] = [
@@ -184,7 +185,7 @@ def test_a_relation_with_two_targets_of_one_time_is_a_conflict(scheme: str) -> N
     assert [(item.reason, item.field_id) for item in omissions] == [(DISPUTED, target)]
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_a_survivor_exports_the_identity_attribute_journaled_last(scheme: str) -> None:
     record = SourceKey(source="fixture", key="absorbed")
     with keys_from(scheme):
@@ -272,7 +273,7 @@ def _part(readings: dict[str, tuple[str, dict[str, Any] | None]]) -> Snapshot:
     return Snapshot(AS_OF, (part,))
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize(
     ("readings", "expected", "left"),
     [
@@ -361,7 +362,7 @@ def test_a_parameter_template_takes_no_rights_from_one_of_its_parts() -> None:
     assert rights("permitted", "permitted") == ["permitted"]
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_original_and_imported_conditions_name_one_exported_record(scheme: str) -> None:
     """An import stores the digest of a condition set that the wire cannot carry."""
     original = {"price.quantity": "1"}
@@ -493,7 +494,7 @@ def _stock(
     }
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize(
     ("first", "second"), [(40, 50), (NOT_FOUND, NOT_APPLICABLE)], ids=["values", "reasons"]
 )

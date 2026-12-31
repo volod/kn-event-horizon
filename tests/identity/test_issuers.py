@@ -5,8 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from kn.identity.calibration.model import Sample
-from kn.identity.calibration.pairs import components, masked_attributes
 from kn.identity.journal import Journal
 from kn.identity.lineage import target
 from kn.identity.matching.observe import Key, Observation
@@ -56,22 +54,6 @@ def test_each_issuer_of_a_private_value_has_its_own_object() -> None:
 def test_one_identifier_has_one_holder_at_a_time(namespace: str, issuer: str) -> None:
     with pytest.raises(ValueError, match="validity overlaps"):
         _state(_held(A, namespace, "one"), _held(B, namespace, issuer))
-
-
-@pytest.mark.parametrize(("namespace", "groups"), [(PUBLIC, 1), (PRIVATE, 2)])
-def test_calibration_pairs_follow_the_same_rule(namespace: str, groups: int) -> None:
-    samples = tuple(
-        Sample(
-            record=SourceKey(source=issuer, key="1"),
-            entity_class="core.organization",
-            version="1",
-            observed_at=NOW,
-            attributes={},
-            authoritative=(Key(namespace=namespace, issuer=issuer, value=LEI),),
-        )
-        for issuer in ("one", "two")
-    )
-    assert len(set(components(samples).values())) == groups
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -139,25 +121,3 @@ def test_malformed_public_keys_are_refused(namespace: str, value: str) -> None:
 def test_a_private_namespace_is_never_guessed_from_its_suffix() -> None:
     key = Key(namespace="vendor.lei", issuer="First", value=" Abc ")
     assert key.parts == ("vendor.lei", "First", " Abc ")
-
-
-@pytest.mark.parametrize("entity", ["manufacturer_part", "orderable_variant"])
-def test_gtin_pairs_hide_their_proof_under_every_name(entity: str) -> None:
-    config = profile(f"core.{entity}")
-    field = "part.gtin" if entity == "manufacturer_part" else "variant.gtin"
-    samples = tuple(
-        Sample(
-            record=SourceKey(source=issuer, key="1"),
-            entity_class=config.entity_class,
-            version="1",
-            observed_at=NOW,
-            attributes={field: value},
-            authoritative=(Key(namespace=name, issuer=issuer, value=value),),
-        )
-        for name, issuer, value in (
-            (field, "local", "4006381333931"),
-            ("gtin", "other", "04006381333931"),
-        )
-    )
-    assert all(masked_attributes(config, sample) == {} for sample in samples)
-    assert len(set(components(samples).values())) == 1

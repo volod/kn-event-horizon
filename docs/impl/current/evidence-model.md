@@ -123,7 +123,7 @@ A reader that asks which claim comes after or before another one counts these pl
 - `kn.evidence.withdrawn.places` is the SQL relation of all claims and places. `claims_as_of` and the
   [export](data-interchange.md) read it.
 
-`tests/evidence/test_place_readers.py` fails when another module reads `supersedes` or `precedes`.
+No other module may read `supersedes` or `precedes`.
 
 | Case | Result, at once and after a rebuild |
 | --- | --- |
@@ -721,11 +721,11 @@ environment.
   dimension and curve texts, condition comparisons, observation keys, InvenTree wire values and
   echo results for two values that differ past the 28th digit, and that results past the claim
   scale or with a hostile exponent are refused.
-- `tests/evidence/test_tolerance_comparison.py`, `tests/interchange/test_echo_precision.py` and
-  `tests/contracts/test_tolerance.py` check at precisions 1, 6, 28 and 60 that tolerance agreement,
-  selection and declared-scale echoes give the exact answer, that values exactly at the tolerance
-  or half a unit away still agree, that hostile exponents and a scale of 2000000 decide in bounded
-  work, and that a tolerance outside the decimal exponent range is refused.
+- `tests/interchange/test_echo_precision.py` and `tests/contracts/test_tolerance.py` check at
+  precisions 1, 6, 28 and 60 that tolerance agreement and declared-scale echoes give the exact
+  answer, that values exactly at the tolerance or half a unit away still agree, that hostile
+  exponents and a scale of 2000000 decide in bounded work, and that a tolerance outside the decimal
+  exponent range is refused.
 - `tests/identity/test_tracked_claims.py` projects a newer tracked revision by `valid_from` and
   `published`, checks the union of members across records and replays a pre-change v1 journal.
   `tests/integration/test_tracked_claim_projection.py` verifies SQL round trips, rollback retry,

@@ -5,22 +5,16 @@ The expected outcomes are literal: they are the key-independent baseline of reco
 
 from datetime import timedelta
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from kn.identity.calibration.inventree import _latest_imports
-from kn.identity.calibration.model import Sample
-from kn.identity.calibration.pairs import latest
-from kn.identity.calibration.samples import samples_from_state
 from kn.identity.tracking.changes import prepare
 from kn.identity.tracking.delivery import Delivery, Statement
-from kn.interchange.inventree.imports.batch import IMPORT_BATCH
+from tests.every_case import every_case
 from tests.identity.tracking_fixtures import (
     PACKAGE,
     PRICE,
-    RECORD,
     T0,
     MemoryClaims,
     delivery,
@@ -34,8 +28,6 @@ from tests.key_schemes import SCHEMES, archive_id, keys_from
 
 NOON = T0 + timedelta(hours=4)
 
-pytestmark = pytest.mark.parametrize("scheme", SCHEMES)
-
 
 def fetched(scheme: str, name: str, *statements: Statement, **changes: Any) -> Delivery:
     fetch = archive_id(scheme, name)
@@ -43,6 +35,7 @@ def fetched(scheme: str, name: str, *statements: Statement, **changes: Any) -> D
     return delivery(*statements, fetch=1, **data)
 
 
+@every_case("scheme", SCHEMES)
 def test_simultaneous_unversioned_fetches_follow_journal_order(scheme: str, tmp_path: Path) -> None:
     with keys_from(scheme):
         journal, _ = linked_journal(tmp_path)
@@ -69,6 +62,7 @@ def test_simultaneous_unversioned_fetches_follow_journal_order(scheme: str, tmp_
         assert track(journal, claims, sequence[1])[1] == ()
 
 
+@every_case("scheme", SCHEMES)
 def test_an_interrupted_simultaneous_fetch_is_finished(scheme: str, tmp_path: Path) -> None:
     with keys_from(scheme):
         journal, _ = linked_journal(tmp_path)
@@ -83,6 +77,7 @@ def test_an_interrupted_simultaneous_fetch_is_finished(scheme: str, tmp_path: Pa
         assert _chain(claims) == ["1.10", "1.20"]
 
 
+@every_case("scheme", SCHEMES)
 def test_source_versions_at_one_time_keep_their_declared_order(scheme: str, tmp_path: Path) -> None:
     with keys_from(scheme):
         updated = {"ordering": "updated", "source_updated_at": T0}
@@ -99,6 +94,7 @@ def test_source_versions_at_one_time_keep_their_declared_order(scheme: str, tmp_
         assert claims.current()[PRICE].original_value == "1.20"
 
 
+@every_case("scheme", SCHEMES)
 def test_set_members_and_scalars_compare_the_same_way(scheme: str, tmp_path: Path) -> None:
     with keys_from(scheme):
         journal, _ = linked_journal(tmp_path)
@@ -118,53 +114,7 @@ def test_set_members_and_scalars_compare_the_same_way(scheme: str, tmp_path: Pat
         assert claims.current()[PACKAGE].change_kind == "changed"
 
 
-def test_the_calibration_sample_names_the_latest_journaled_version(
-    scheme: str, tmp_path: Path
-) -> None:
-    with keys_from(scheme):
-        journal, _ = linked_journal(tmp_path)
-        claims = MemoryClaims()
-        for name in ("a", "b", "c"):
-            track(journal, claims, fetched(scheme, name, price(f"1.{ord(name)}")))
-        (sample,) = samples_from_state(journal.state())
-        assert sample.record == RECORD and sample.version == archive_id(scheme, "c")
-
-
-def test_calibration_takes_the_last_listed_sample_and_the_last_import(scheme: str) -> None:
-    samples = [
-        Sample(
-            entity_class="core.organization",
-            record=RECORD,
-            version=archive_id(scheme, name),
-            observed_at=NOON,
-            attributes={"organization.name": name},
-        )
-        for name in ("first", "second", "third")
-    ]
-    (chosen,) = latest(samples)
-    assert chosen.attributes == {"organization.name": "third"}
-
-    def manifest(run: str, start: int, end: int) -> tuple[Path, Any]:
-        batch = SimpleNamespace(
-            batch_id=IMPORT_BATCH, source_id="inventree:a", run_id=archive_id(scheme, run)
-        )
-        times = {
-            "first_capture_at": NOON + timedelta(minutes=start),
-            "last_capture_at": NOON + timedelta(minutes=end),
-        }
-        return Path(run), SimpleNamespace(batch=batch, **times)
-
-    early, late = manifest("early", 0, 9), manifest("late", 5, 9)
-    for found in ([early, late], [late, early]):
-        assert _latest_imports(found, None) == {"inventree:a": archive_id(scheme, "late")}
-    with pytest.raises(ValueError, match="share their capture times"):
-        _latest_imports([late, manifest("twin", 5, 9)], None)
-    # Older imports that tie decide nothing, wherever the listing puts them.
-    newest, twins = manifest("newest", 6, 10), [late, manifest("twin", 5, 9)]
-    for found in ([newest, *twins], [*twins, newest]):
-        assert _latest_imports(found, None) == {"inventree:a": archive_id(scheme, "newest")}
-
-
+@every_case("scheme", SCHEMES)
 def test_two_stored_claims_for_one_field_are_refused(scheme: str, tmp_path: Path) -> None:
     with keys_from(scheme):
         journal, _ = linked_journal(tmp_path)

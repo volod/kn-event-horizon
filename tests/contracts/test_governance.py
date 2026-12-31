@@ -67,21 +67,6 @@ def test_password_file_connection_hides_credentials(
         engine_from_env()
 
 
-def test_rebuild_command_guard_precedes_engine_creation(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from unittest.mock import MagicMock
-
-    from kn import operations
-    from kn.cli import main
-
-    monkeypatch.setenv("KN_ENVIRONMENT", "released")
-    engine = MagicMock(side_effect=AssertionError("database accessed"))
-    monkeypatch.setattr(operations, "engine_from_env", engine)
-    assert main(["db", "rebuild"]) == 1
-    engine.assert_not_called()
-
-
 def test_rebuild_requires_caller_transaction(monkeypatch: pytest.MonkeyPatch) -> None:
     from unittest.mock import MagicMock
 
@@ -105,21 +90,6 @@ def test_a_changed_key_registry_is_reported_by_name(
     monkeypatch.setattr(cli, "_run", refuse)
     assert cli.main(["--json", "db", "rebuild"]) == 1
     assert '"code": "E_KEY_REGISTRY"' in caplog.records[-1].message
-
-
-def test_rebuild_refusal_names_the_guard(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    from kn.cli import main
-    from kn.i18n import Translator
-
-    monkeypatch.setenv("KN_ENVIRONMENT", "released")
-    assert main(["db", "rebuild"]) == 1
-    assert caplog.records[-1].message == Translator().text("cli.rebuild_refused")
-    assert "KN_ENVIRONMENT=development" in caplog.records[-1].message
-    caplog.clear()
-    assert main(["--json", "db", "rebuild"]) == 1
-    assert '"code": "E_INPUT"' in caplog.records[-1].message
 
 
 @pytest.mark.parametrize(

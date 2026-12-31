@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from kn import cli
 from kn.contracts import load_contract
 from kn.contracts.compiler import compile_contract
 from kn.contracts.diagnostics import ContractError
@@ -52,42 +51,6 @@ def test_native_models_preserve_exact_types_and_reject_lossy_values() -> None:
             model(**{**values, "value_num": invalid})
     with pytest.raises(ValidationError):
         model(**{**values, "fact_date": "November"})
-
-
-def test_models_handle_python_reserved_names_dates_and_timestamp(tmp_path: Path) -> None:
-    data = compiler_document()
-    table = data["schema"][0]
-    table["customProperties"] = []
-    table["properties"] = table["properties"][:1]
-    for name, logical in [
-        ("class", "string"),
-        ("date", "date"),
-        ("str", "string"),
-        ("model_dump", "timestamp"),
-    ]:
-        table["properties"].append(
-            {
-                "name": name,
-                "logicalType": logical,
-                "required": True,
-                "customProperties": [{"property": "kn.fieldId", "value": f"example.{name}"}],
-            }
-        )
-    contract = load_contract(write_document(tmp_path, data))
-    namespace: dict = {}
-    exec(compile(artifacts(contract)["pydantic/models.py"], "models.py", "exec"), namespace)
-    model = namespace["Select"]
-    values = {
-        "id": 0,
-        "class": "value",
-        "date": date(2026, 1, 1),
-        "str": "text",
-        "model_dump": datetime(2026, 1, 1, tzinfo=UTC),
-    }
-    assert model(**values).model_dump(by_alias=True) == values
-    with pytest.raises(ValidationError):
-        model(**{**values, "model_dump": values["model_dump"].replace(tzinfo=None)})
-    assert "TIMESTAMP WITH TIME ZONE" in artifacts(contract)["postgresql/schema.sql"]
 
 
 def _generated(contract_id: str, model: str) -> Any:
@@ -150,25 +113,6 @@ def test_invalid_physical_intent_is_refused(tmp_path: Path, mutation: str) -> No
         )
     with pytest.raises(ContractError):
         load_contract(write_document(tmp_path, data))
-
-
-def test_each_contract_checks_its_own_default_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    assert cli.main(["contract", "compile"]) == 0
-    data = compiler_document()
-    data["schema"][0]["customProperties"] = []
-    contract = load_contract(write_document(tmp_path, data))
-    with pytest.raises(ContractError, match="drift"):
-        compile_contract(contract, check=True)
-    compile_contract(contract)
-    compile_contract(contract, check=True)
-    compile_contract(load_contract(SATCOM_CONTRACT), check=True)
-    assert {path.name for path in (tmp_path / "generated" / "contracts").iterdir()} == {
-        contract.contract_id,
-        *(registered.contract_id for registered in registered_contracts()),
-    }
 
 
 def test_canonical_outputs_ignore_object_key_order_and_bind_reference_payload(
@@ -241,27 +185,3 @@ def test_additive_evolution_refuses_unimplemented_new_metadata(change: str) -> N
     current = replace(current, tables=(table, *current.tables[1:]))
     with pytest.raises(ValueError, match="reviewed"):
         additions(previous, current)
-
-
-def single_table(tmp_path: Path, name: str) -> Path:
-    data = compiler_document()
-    table = data["schema"][0]
-    table["name"] = name
-    table["customProperties"] = []
-    table["properties"] = table["properties"][:1]
-    return write_document(tmp_path, data)
-
-
-@pytest.mark.parametrize("name", ["none", "true", "false", "string", "long", "null"])
-def test_names_reserved_by_generated_python_or_avro_are_refused(tmp_path: Path, name: str) -> None:
-    # None, True, and False are Python keywords; Avro forbids naming a record after a primitive.
-    with pytest.raises(ContractError, match="reserved"):
-        artifacts(load_contract(single_table(tmp_path, name)))
-
-
-@pytest.mark.parametrize("name", ["field", "decimal", "literal", "base_model", "config_dict"])
-def test_names_of_privately_imported_symbols_compile(tmp_path: Path, name: str) -> None:
-    result = artifacts(load_contract(single_table(tmp_path, name)))
-    namespace: dict = {}
-    exec(compile(result["pydantic/models.py"], "models.py", "exec"), namespace)
-    assert namespace["".join(part.capitalize() for part in name.split("_"))](id=1).id == 1

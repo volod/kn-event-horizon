@@ -7,8 +7,9 @@ import pytest
 
 from kn.archive import Archive, catalog, writer
 from kn.archive.ledger_model import CaptureScope
-from kn.archive.model import ArchiveError, BatchKey
+from kn.archive.model import BatchKey
 from tests.archive.fixtures import AT, LIMITS, batch, capture
+from tests.every_case import every_case
 from tests.key_schemes import SCHEMES, archive_id
 
 _LATER = AT + timedelta(hours=1)
@@ -38,7 +39,7 @@ def _committed(root: Path) -> Archive:
     return archive
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_archive_and_ledger_replay_in_the_declared_order(
     scheme: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -58,22 +59,3 @@ def test_archive_and_ledger_replay_in_the_declared_order(
     # A scoped reindex merges the rows it keeps with the rows it reads again.
     ledger.reindex(CaptureScope(source_id="space:alpha", since=_LATER))
     assert [row.record_id for row in ledger.query()] == [item.record_id for item in replayed]
-
-
-def test_an_index_of_the_previous_layout_is_refused_until_a_full_reindex(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from kn.archive import ledger_parquet
-    from kn.archive.ledger import FetchLedger
-
-    archive = _committed(tmp_path / "archive")
-    ledger = FetchLedger(archive.root, tmp_path / "index")
-    schema = ledger_parquet._SCHEMA
-    previous = schema.remove(schema.get_field_index("position"))
-    with monkeypatch.context() as patch:
-        patch.setattr(ledger_parquet, "_SCHEMA", previous)
-        ledger.reindex()
-    with pytest.raises(ArchiveError, match="index_schema"):
-        list(ledger.query())
-    ledger.reindex()
-    assert len(list(ledger.query())) == len(EXPECTED)

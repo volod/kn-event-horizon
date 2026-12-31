@@ -12,7 +12,7 @@ FULL = (
 )
 UNITS = {
     "src/kn/quality/": "tests/quality",
-    "src/kn/metadata.py": "tests/test_metadata.py",
+    "src/kn/metadata.py": "tests/i18n",
     "src/kn/i18n/": "tests/i18n",
     "locales/": "tests/i18n",
 }

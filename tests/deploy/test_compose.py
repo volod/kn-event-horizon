@@ -7,9 +7,6 @@ from typing import Any
 import pytest
 import yaml
 
-from kn.db.platform import SCHEMAS
-from tests.worker_sizing import CONNECTION_RESERVE, CONNECTIONS_PER_WORKER, LOCKS_PER_WORKER
-
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy"
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -23,19 +20,6 @@ DATABASE_PORT = {
     "protocol": "tcp",
 }
 BRIDGE = "com.docker.network.bridge."
-# The server keeps PostgreSQL's default connection limit.
-DEFAULT_MAX_CONNECTIONS = 100
-# KN_DB_MAX_CONNECTIONS in scripts/shared/common.sh
-LARGEST_MAX_CONNECTIONS = 800
-CORE_SCHEMAS = {
-    "system",
-    "semantic",
-    "identity",
-    "evidence",
-    "supply",
-    "interchange",
-    "analytics",
-}
 
 
 def _load(name: str) -> dict[str, Any]:
@@ -92,21 +76,6 @@ def test_only_the_database_publishes_a_port_and_only_on_loopback() -> None:
     assert published == {"postgres": [DATABASE_PORT]}
 
 
-def test_only_publishing_services_join_the_loopback_network() -> None:
-    publishing = {name for name, service in SERVICES.items() if "ports" in service}
-    joined = {name for name, service in SERVICES.items() if LOOPBACK_NETWORK in service["networks"]}
-    assert joined == publishing
-
-
-def test_loopback_network_binds_to_loopback_without_source_nat() -> None:
-    network = COMPOSE["networks"][LOOPBACK_NETWORK]
-    assert network.get("internal", False) is False, "Docker publishes no port on internal networks"
-    assert network["enable_ipv6"] is False
-    options = network["driver_opts"]
-    assert options[f"{BRIDGE}host_binding_ipv4"] == LOOPBACK
-    assert options[f"{BRIDGE}enable_ip_masquerade"] == "false"
-
-
 def test_every_other_network_is_internal_and_unreachable_from_the_host() -> None:
     networks = COMPOSE["networks"]
     used = {network for service in SERVICES.values() for network in service["networks"]}
@@ -117,13 +86,6 @@ def test_every_other_network_is_internal_and_unreachable_from_the_host() -> None
         assert network["internal"] is True, name
         assert network["enable_ipv6"] is False, name
         assert network["driver_opts"][f"{BRIDGE}gateway_mode_ipv4"] == "isolated", name
-
-
-def test_the_database_resolves_no_external_name() -> None:
-    # Docker's embedded resolver forwards names it does not know to the host's resolvers, past the
-    # disabled source NAT. A resolver on the container's own loopback answers nothing, while
-    # service names on the stack networks still resolve.
-    assert SERVICES["postgres"]["dns"] == [LOOPBACK]
 
 
 @pytest.mark.parametrize("name", sorted(SERVICES))
@@ -159,30 +121,3 @@ def test_database_volume_lives_under_data_dir_and_is_never_created_by_docker() -
     init = volumes["/docker-entrypoint-initdb.d"]
     assert (DEPLOY / init["source"]).resolve() == DEPLOY / "postgres" / "initdb"
     assert init["read_only"] is True
-
-
-def test_bootstrap_and_probe_cover_core_schemas_and_every_domain_package() -> None:
-    # The engine acceptance harness owns this test-only package and uses a scratch database.
-    domains = {path.name for path in (ROOT / "domains").iterdir() if path.is_dir()} - {"fixture"}
-    expected = CORE_SCHEMAS | domains
-    assert set(SCHEMAS) == expected
-
-
-def test_initialization_disables_vendor_sql_and_governance_owns_ddl() -> None:
-    scripts = sorted(path.name for path in (DEPLOY / "postgres" / "initdb").iterdir())
-    assert scripts == [".gitkeep"]
-    assert not list(DEPLOY.rglob("*.sql"))
-
-
-def test_the_lock_table_fits_a_rebuild_per_parallel_test_worker() -> None:
-    # Every parallel test worker may hold a development rebuild, which locks every KN table in one
-    # transaction; the default of 64 locks per connection fits one rebuild in the whole server.
-    command = SERVICES["postgres"]["command"]
-    assert command[0] == "postgres"
-    settings = dict(item.split("=", 1) for item in command[2::2])
-    assert command[1::2] == ["-c"] * len(settings)
-    assert settings["max_connections"] == "${KN_POSTGRES_MAX_CONNECTIONS:-100}"
-    locks = int(settings["max_locks_per_transaction"])
-    for connections in range(DEFAULT_MAX_CONNECTIONS, LARGEST_MAX_CONNECTIONS + 1):
-        workers = (connections - CONNECTION_RESERVE) // CONNECTIONS_PER_WORKER
-        assert locks * connections >= workers * LOCKS_PER_WORKER

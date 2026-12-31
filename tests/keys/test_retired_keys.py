@@ -98,18 +98,11 @@ def test_a_review_command_with_a_retired_item_key_names_the_form(
     assert "reviewitem" in error["hint"] and RETIRED not in error["hint"]
 
 
-KN = "kn:019b76da-a800-7000-8000-0000000000a4"
-DETAILS = ("--request-id", "r1", "--performed-at", FETCHED, "--reason", "Checked")
-
-
 @pytest.mark.parametrize(
     "arguments",
     [
         ("identity", "show", RETIRED),
-        ("identity", "resolve", RETIRED),
-        ("identity", "history", RETIRED),
         ("lineage", RETIRED),
-        ("lineage", "kn:" + RETIRED),
     ],
 )
 def test_a_lookup_by_a_retired_key_names_the_form(
@@ -123,42 +116,3 @@ def test_a_lookup_by_a_retired_key_names_the_form(
     assert main(["--json", *arguments]) == 1
     error = json.loads(caplog.records[-1].message)["error"]
     assert (error["code"], error["hint"]) == ("E_KEY_FORM", "use the text form of a KN ID")
-
-
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        ("retire", RETIRED),
-        ("restore", RETIRED),
-        ("merge", KN, RETIRED),
-        ("merge", RETIRED, KN),
-        ("split", RETIRED, KN),
-        ("split", KN, RETIRED),
-        ("split", KN, KN, "--assign", f"{RETIRED}={RETIRED}"),
-        ("reclassify", RETIRED, "--add", "core.product_model"),
-    ],
-)
-def test_an_identity_change_with_a_retired_key_names_the_form(
-    arguments: tuple[str, ...],
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    monkeypatch.delenv("KN_DATABASE_URL", raising=False)
-    monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    assert main(["--json", "identity", *arguments, *DETAILS, "--evidence", "fixture"]) == 1
-    error = json.loads(caplog.records[-1].message)["error"]
-    assert error["code"] == "E_KEY_FORM"
-    assert RETIRED not in error["hint"]
-
-
-def test_a_review_selection_of_a_retired_key_names_the_form(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.delenv("KN_DATABASE_URL", raising=False)
-    monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    arguments = ["--json", "review", "decide", "--domain", "fixture", "--item", ITEM]
-    arguments += ["--select", RETIRED, "--outcome", "accept", *DETAILS, "--evidence", "fixture"]
-    assert main(arguments) == 1
-    error = json.loads(caplog.records[-1].message)["error"]
-    assert error["code"] == "E_KEY_FORM" and "claim key" in error["hint"]

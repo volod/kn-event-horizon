@@ -6,12 +6,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from kn.evidence.values import Missing, TextValue
 from kn.identity.events import event
 from kn.identity.model import ChangeSet, FieldChange, Seen, Unlink
 from kn.identity.state import replay
 from kn.identity.tracking import mapping
-from kn.identity.tracking.delivery import Statement
 from kn.identity.tracking.slots import baseline
 from kn.review.model import digest
 from tests.identity.tracking_fixtures import (
@@ -107,18 +105,6 @@ def test_deliveries_refuse_unusable_inputs(changes, error) -> None:
         delivery(fetch=1, **changes)
 
 
-def test_statements_leave_empty_values_to_tracking() -> None:
-    with pytest.raises(ValidationError, match="null value"):
-        Statement(field_id=PRICE, value=Missing(reason="source_empty"), locator="/p")
-    with pytest.raises(ValidationError, match="blank text"):
-        Statement(field_id=PRICE, value=TextValue(text=" ", language="und"), locator="/p")
-    # A stated, disclosed absence is a value; only tracking records `source_empty`.
-    assert Statement(field_id=PRICE, value=Missing(reason="not_disclosed"), locator="/p")
-    empty = Statement(field_id=PRICE, original_value="", locator="/p")
-    assert empty.digest == Statement(field_id=PRICE, original_value="n/a", locator="/q").digest
-    assert empty.digest != price("1").digest != price("1.0").digest
-
-
 A, B = digest("a"), digest("b")
 
 
@@ -140,21 +126,6 @@ A, B = digest("a"), digest("b")
 def test_field_changes_refuse_inconsistent_hashes(change, previous, current) -> None:
     with pytest.raises(ValidationError, match="inconsistent hashes"):
         FieldChange(field_id=PRICE, change=change, previous_hash=previous, current_hash=current)
-
-
-@pytest.mark.parametrize(
-    "change,previous,current",
-    [("unchanged", A, A), ("not_stated", A, None), ("outdated", None, B)],
-)
-def test_a_newer_reading_is_stated_again_only_after_a_late_claim(change, previous, current) -> None:
-    hashes = {"previous_hash": previous, "current_hash": current}
-    with pytest.raises(ValidationError, match="only after a late claim"):
-        FieldChange(field_id=PRICE, change=change, restated_by=(A,), **hashes)
-
-
-def test_an_observation_states_its_reading_again_once() -> None:
-    with pytest.raises(ValidationError, match="again once"):
-        FieldChange(field_id=PRICE, change="added", current_hash=B, restated_by=(A, A))
 
 
 def _append(events, payload):
@@ -317,3 +288,18 @@ def test_a_version_names_each_field_that_it_leaves_empty(tmp_path: Path) -> None
         with pytest.raises(ValidationError, match="blanks must name each stated set"):
             type(version).model_validate(data)
     assert delivery(price("1"), fetch=1).version_payload(parent_link_id=None).blanks is None
+
+
+@pytest.mark.parametrize(
+    "change,previous,current",
+    [("unchanged", A, A), ("not_stated", A, None), ("outdated", None, B)],
+)
+def test_a_newer_reading_is_stated_again_only_after_a_late_claim(change, previous, current) -> None:
+    hashes = {"previous_hash": previous, "current_hash": current}
+    with pytest.raises(ValidationError, match="only after a late claim"):
+        FieldChange(field_id=PRICE, change=change, restated_by=(A,), **hashes)
+
+
+def test_an_observation_states_its_reading_again_once() -> None:
+    with pytest.raises(ValidationError, match="again once"):
+        FieldChange(field_id=PRICE, change="added", current_hash=B, restated_by=(A, A))

@@ -16,8 +16,11 @@ from kn.interchange.field_values import typed_value
 from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.carried import (
     PARAMETER_CONDITION,
+    RAW_VALUE,
     carried,
+    has_details,
     template_name,
+    value_mapping,
 )
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key
@@ -46,7 +49,6 @@ PRICE = "price.unit_price"
 PRICE_CONDITIONS = ("price.quantity", "price.currency", "price.customer_class")
 STOCK = "stock.quantity"
 STOCK_CONDITIONS = ("stock.kind",)
-RAW_VALUE = "parameter.raw_value"
 UNIT_MISMATCH = "unit_mismatch"
 
 
@@ -166,7 +168,7 @@ class ClaimBuilder:
             template = templates[str(item.native["template"])]
             record = source_key(self._source, PARAMETER, item.key)
             if name in self._mapping(resource).parameters:
-                reading = self._carried_field(item, name, template)
+                reading = self._carried_field(item, name, template, record)
                 conditions = {}
             else:
                 reading = self._parameter(item, template, name, record)
@@ -186,8 +188,13 @@ class ClaimBuilder:
             self.builder.report.ignore(item.resource, item.key, UPDATED, reason)
             return None
 
-    def _carried_field(self, item: Item, field_id: str, template: Item) -> Reading | None:
+    def _carried_field(
+        self, item: Item, field_id: str, template: Item, record: SourceKey
+    ) -> Reading | None:
         """A field of the object itself that InvenTree can only hold as a parameter."""
+        value = value_mapping(self._mapping(PARAMETER))
+        if self.builder.echoed_as(item, value, record, field_id):
+            return None
         spec = self.builder.contract.fields_by_id[field_id]
         data, units = item.native.get("data"), template.native.get("units")
         try:
@@ -204,8 +211,9 @@ class ClaimBuilder:
         self, item: Item, template: Item, name: str, record: SourceKey
     ) -> Reading | None:
         """A parameter under its own name, and under a dictionary ID when name and unit agree."""
-        values = [m for m in self._mapping(PARAMETER).fields if m.field_id == RAW_VALUE]
-        reading = self.builder.read(item, values, record)
+        if (ended := self._ended(item, record)) is not None:
+            return ended
+        reading = self.builder.read(item, [value_mapping(self._mapping(PARAMETER))], record)
         if RAW_VALUE in reading.echoed:
             return None
         reading.stated.append(Stated("parameter.native_name", name, f"{item.pointer}/template"))
@@ -224,6 +232,16 @@ class ClaimBuilder:
                 stated = Stated("parameter.field_id", name, f"{item.pointer}/template")
                 reading.stated.append(stated)
         return reading
+
+    def _ended(self, item: Item, record: SourceKey) -> Reading | None:
+        """The end of an owner's reading, when KN's value is back in a parameter with details of KN. A
+        plain value of the owner beside KN's limit would be wrong."""
+        mapping = self._mapping(PARAMETER)
+        if not has_details(mapping, item, self.builder.echoes.writes):
+            return None
+        if self.builder.author(item, value_mapping(mapping)) != "kn":
+            return None
+        return self.builder.ended(item, record)
 
     def _fragments(self, resource: str) -> Iterator[tuple[Item, str, Resolved]]:
         """The observations of a resource with the object each one describes."""

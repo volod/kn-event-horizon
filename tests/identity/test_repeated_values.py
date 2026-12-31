@@ -16,6 +16,7 @@ from kn.evidence.values import Missing
 from kn.identity.events import Event
 from kn.identity.model import SourceKey
 from kn.identity.tracking.delivery import Delivery, Statement
+from tests.every_case import every_case
 from tests.evidence.selection_fixtures import DISTRIBUTOR, MAKER, RANKS, policy
 from tests.identity.test_late_versions import Draft
 from tests.identity.tracking_fixtures import (
@@ -35,7 +36,11 @@ ARRIVAL = T0 + 100 * HOUR
 OURS = SourceKey(source=MAKER, key="OFFER-1")
 OTHER = SourceKey(source=DISTRIBUTOR, key="OFFER-2")
 SAYS = ("same", "other", "omits", "empties")
-VERSIONS = tuple(product(SAYS, repeat=3))
+# The value beside each other statement, and again after it.
+VERSIONS = (
+    *(says for says in product(SAYS, repeat=2) if "same" in says),
+    *(("same", word, "same") for word in SAYS),
+)
 MODES = {
     "latest": {"mode": "latest_observed", "timeBasis": "observed"},
     "priority": {
@@ -112,15 +117,18 @@ def _text(item: Claim) -> str | None:
     return None if isinstance(item.value, Missing) else item.original_value
 
 
-def _agree(linked: tuple[Event, ...], items: Sequence[Delivery], rule: UpdatePolicy) -> None:
-    expected = _result(_arrive(linked, items), rule)
+def _agree(linked: tuple[Event, ...], items: Sequence[Delivery]) -> None:
+    """Every order of arrival gives the result of the first one under each update policy."""
+    found = []
     for order in permutations(items):
-        assert _result(_arrive(linked, order), rule) == expected, [item.fetch_id for item in order]
+        claims = _arrive(linked, order)
+        found.append({name: _result(claims, policy(**mode)) for name, mode in MODES.items()})
+        assert found[-1] == found[0], [item.fetch_id for item in order]
 
 
-@pytest.mark.parametrize(("says", "mode"), tuple(product(VERSIONS, MODES)))
+@every_case("says", VERSIONS)
 def test_a_repeated_value_wins_or_loses_against_another_source_in_every_order(
-    linked: tuple[Event, ...], says: tuple[str, ...], mode: str
+    linked: tuple[Event, ...], says: tuple[str, ...]
 ) -> None:
     """Our source states versions at 1, 3 and 5 o'clock and the other source one at 4 o'clock."""
     items = [
@@ -128,19 +136,18 @@ def test_a_repeated_value_wins_or_loses_against_another_source_in_every_order(
         for number, word in enumerate(says, 1)
     ]
     items.append(_version(OTHER, 4, 1, price("2")))
-    _agree(linked, sorted(items, key=lambda item: item.fetched_at), policy(**MODES[mode]))
+    _agree(linked, sorted(items, key=lambda item: item.fetched_at))
 
 
-@pytest.mark.parametrize("mode", MODES)
-@pytest.mark.parametrize("says", ("omits", "same", "other", "empties"))
+@every_case("says", ("omits", "same", "other", "empties"))
 def test_a_sighting_counts_like_a_version_in_every_order(
-    linked: tuple[Event, ...], says: str, mode: str
+    linked: tuple[Event, ...], says: str
 ) -> None:
     """Our source shows its first version again at 5 o'clock, after the other one at 4 o'clock."""
     first = _version(OURS, 1, 1, *_said("same", 1))
     again = _version(OURS, 5, 1, *_said("same", 1))
     items = [first, _version(OURS, 3, 2, *_said(says, 2)), _version(OTHER, 4, 1, price("2")), again]
-    _agree(linked, items, policy(**MODES[mode]))
+    _agree(linked, items)
 
 
 def test_a_repeat_of_the_selected_value_opens_no_fact_version(linked: tuple[Event, ...]) -> None:

@@ -31,11 +31,6 @@ def test_review_cli_golden(case, monkeypatch, caplog):
     assert caplog.records[-1].message == case["output"]
 
 
-def test_review_parser_requires_scope_and_refuses_reviewer_injection():
-    with pytest.raises(SystemExit):
-        cli.build_parser().parse_args(["review", "decide", "--reviewer", "human:fake"])
-
-
 def test_only_an_identity_item_accepts_a_kn_id_as_its_choice():
     operator._check_forms(sample_key("idreview"), KN_ID)
     with pytest.raises(KeyFormError):

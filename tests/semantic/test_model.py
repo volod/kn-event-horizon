@@ -116,29 +116,6 @@ def test_missing_subtype_is_rejected(model: Snapshot) -> None:
         validate_model(model, REFERENCES)
 
 
-def test_deep_primary_hierarchy_does_not_recurse(model: Snapshot) -> None:
-    parent = model["concepts"][0]["id"]
-    for index in range(1500):
-        ident = f"space.demo.deep{index}"
-        model["terms"].append(
-            dict(
-                id=ident,
-                namespace_id="space.demo",
-                code=f"deep{index}",
-                kind="concept",
-                status="active",
-                definition="Deep hierarchy fixture",
-            )
-        )
-        model["concepts"].append(dict(id=ident, scheme_id="space.demo.scheme", parent_id=parent))
-        model["labels"].extend(
-            dict(term_id=ident, locale=locale, label=f"deep {index} {locale}")
-            for locale in ("en", "uk")
-        )
-        parent = ident
-    validate_model(model, REFERENCES)
-
-
 def test_codes_and_labels_can_repeat_across_domain_namespaces(model: Snapshot) -> None:
     import json
 

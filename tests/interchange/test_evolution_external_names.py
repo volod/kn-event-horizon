@@ -3,7 +3,7 @@
 from typing import Any
 
 from kn.interchange.evolution.facts import diff_schemas
-from kn.interchange.evolution.facts_model import AdapterProfile, ApiField, ApiFilter, SchemaSnapshot
+from kn.interchange.evolution.facts_model import AdapterProfile, SchemaSnapshot
 
 _PROFILE = AdapterProfile.model_validate(
     {
@@ -86,15 +86,3 @@ def test_a_mapped_filter_that_loses_a_value_or_changes_type_is_breaking() -> Non
     assert _changes(retyped) == [("part.list.filter.ordering", "filter_retyped")]
     widened = _snapshot(fields, fields, {"name": "ordering", "enum": ["name", "updated", "units"]})
     assert _changes(widened) == []
-
-
-def test_a_field_or_filter_without_an_id_takes_its_name_however_it_is_built() -> None:
-    assert ApiField(name="units", type="string").id == "units"
-    assert ApiFilter(name="search").id == "search"
-    assert ApiField.model_validate({"name": "units", "type": "string"}).id == "units"
-    assert ApiField(name="units", type="string", id="stable").id == "stable"
-
-
-def test_a_new_field_that_every_response_has_needs_no_review() -> None:
-    listed = [_field("name"), _field("units"), _field("count", required=True)]
-    assert _changes(_snapshot(listed, [_field("name"), _field("units")])) == []

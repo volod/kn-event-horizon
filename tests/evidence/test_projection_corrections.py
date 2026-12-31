@@ -1,17 +1,12 @@
-"""Corrections and retractions across condition sets, and replay only when a subject can change."""
+"""Corrections and retractions across condition sets."""
 
 from datetime import datetime, timedelta
 from typing import Any
 
-import pytest
-
-from kn.evidence import projection
 from kn.evidence.model import Claim
 from kn.evidence.projection import history, subjects, successors
-from kn.evidence.ranking import Context, Reviews, ReviewSnapshot
-from kn.evidence.selection import Subject
 from kn.review.model import digest
-from tests.evidence.selection_fixtures import CONTEXT, MAKER, MAKER_TWO, RANKS, T0, policy, stated
+from tests.evidence.selection_fixtures import CONTEXT, MAKER, T0, policy, stated
 from tests.sample_keys import archive_id
 
 STEP = timedelta(hours=1)
@@ -81,33 +76,6 @@ def test_a_field_that_is_emptied_again_in_another_context_still_holds_its_value(
     held = _facts([first, empty, again])['{"temperature_c":25}'][-1]
     assert held.fact.claim_key == first.key and held.fact.knowledge_to is None
     assert [item.kind for item in held.selection.items] == ["empty_claim"]
-
-
-def test_decisions_about_other_claims_replay_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    claims = [stated(MAKER, "1250", at=T0), stated(MAKER_TWO, "1300", at=T0 + STEP)]
-    other = Reviews(
-        snapshots=tuple(
-            ReviewSnapshot(
-                at=T0 + (index + 2) * STEP,
-                selected={f"{index:064x}": T0},
-                rejected={},
-                decisions={},
-            )
-            for index in range(20)
-        )
-    )
-    evaluated: list[datetime] = []
-    select = projection.select
-
-    def counted(*args: Any, **kwargs: Any) -> Any:
-        evaluated.append(args[4])
-        return select(*args, **kwargs)
-
-    monkeypatch.setattr(projection, "select", counted)
-    subject = Subject.of(claims[0])
-    unrelated = history(subject, claims, policy(), Context(ranks=RANKS, reviews=other))
-    assert evaluated == [claim.recorded_at for claim in claims]
-    assert unrelated == history(subject, claims, policy(), CONTEXT)
 
 
 def test_a_late_claim_does_not_move_the_time_at_which_an_older_one_was_replaced() -> None:

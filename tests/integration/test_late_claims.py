@@ -169,20 +169,6 @@ def test_a_version_that_the_claims_do_not_explain_is_refused(
         assert _rows(connection) == stored
 
 
-def test_an_unchanged_history_is_not_replayed_twice(
-    seeded_connection: Connection, tmp_path: Path
-) -> None:
-    connection = seeded_connection
-    first, later = stated(MAKER, "5"), stated(MAKER_TWO, "5", at=T0 + HOUR)
-    record(connection, [first, later])
-    write(connection, _history([first]))
-
-    def unused() -> list[Version]:
-        raise AssertionError("the stored rows are all in the new history")
-
-    write(connection, _history([first, later]), earlier=unused)
-
-
 def test_a_value_moved_to_other_conditions_at_one_instant_leaves_no_old_fact(
     seeded_connection: Connection, tmp_path: Path
 ) -> None:

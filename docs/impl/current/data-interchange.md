@@ -341,7 +341,7 @@ The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 ## Package frame
 
 `kn.interchange.package_files` reads a package for validation and for the check of an export. No
-other code reads one, and `tests/interchange/test_import_boundary.py` checks that. It uses the
+other code reads one. It uses the
 hardened ZIP reader of prefetched packages (`kn.engine.packages.files.zip_members`) with
 `MAX_PACKAGE_FILES` 256 members and `MAX_UNPACKED_BYTES` 1 GiB declared unpacked size, and reads no
 more than each declared size. Links, traversal, duplicate names, encrypted members and compression

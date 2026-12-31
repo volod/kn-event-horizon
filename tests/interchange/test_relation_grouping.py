@@ -9,6 +9,7 @@ from kn.interchange.export.model import ExportLoss, RelationSnapshot
 from kn.interchange.export.observations import TARGET_REASON, Statement, collect_observations
 from kn.interchange.export.ties import DISPUTED
 from kn.interchange.package_records import record_key
+from tests.every_case import every_case
 from tests.interchange.builders import OTHER_PART, PART, SUCCESSOR
 from tests.interchange.test_interchange_key_independence import (
     _CLASSES,
@@ -78,7 +79,7 @@ FIRST = _declared("a", OTHER_PART, "drop_in", "manufacturer", LATE)
 FIRST_RELATION = _relation(OTHER_PART, "drop_in", "manufacturer", LATE)
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize("at", [LATE, EARLY], ids=["one-time", "different-times"])
 def test_two_substitutes_keep_their_own_kind_and_declarer(scheme: str, at: str) -> None:
     with keys_from(scheme):
@@ -89,7 +90,7 @@ def test_two_substitutes_keep_their_own_kind_and_declarer(scheme: str, at: str) 
     assert found == ([FIRST_RELATION, second], [])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_records_that_state_one_target_are_one_relation(scheme: str) -> None:
     other = _declared("c", SUCCESSOR, "upgrade", "distributor", LATE)
     with keys_from(scheme):
@@ -108,7 +109,7 @@ def test_records_that_state_one_target_are_one_relation(scheme: str) -> None:
     assert disputed == ([kept], [ExportLoss(DISPUTED, RELATION, PART, KIND)])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_a_revised_kind_keeps_its_own_declarer(scheme: str) -> None:
     with keys_from(scheme):
         other = [
@@ -149,7 +150,7 @@ def test_equal_statements_of_two_records_cite_the_first_journaled() -> None:
     }
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize("at", [LATE, EARLY], ids=["one-time", "set-that-grew"])
 def test_two_targets_of_one_record_are_a_conflict_beside_another_substitute(
     scheme: str, at: str
@@ -166,7 +167,7 @@ def test_a_set_that_lost_a_target_keeps_the_one_it_still_states() -> None:
     assert found == ([FIRST_RELATION], [])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize("target", [None, NOT_FOUND, UNKNOWN_PART, PART])
 def test_a_record_without_a_usable_target_leaves_other_substitutes_alone(
     scheme: str, target: object

@@ -85,18 +85,6 @@ def test_the_loss_report_classifies_every_supply_field_once() -> None:
     }
 
 
-def test_the_loss_report_names_carriers_and_partial_losses() -> None:
-    report = {item.field_id: item for item in loss_report(target_profile(), load(ROOT))}
-    role = report["organization.role"]
-    assert role.carriers == ("company.is_manufacturer", "company.is_supplier")
-    assert role.lost_values == ("brand_owner", "contract_manufacturer")
-    assert report["physical.length"].carriers == ("manufacturer_part.parameter",)
-    assert report["document.sha256"].classification == "metadata"
-    assert report["variant.part"].carriers == ("supplier_part.manufacturer_part",)
-    read_only = {item.field_id for item in report.values() if item.carriers and not item.written}
-    assert read_only == {"price.observed_at", "stock.observed_at", "stock.quantity"}
-
-
 def test_the_profile_command_reports_the_losses(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="kn.operator")
     assert main(["--json", "inventree", "profile"]) == 0
@@ -110,12 +98,3 @@ def test_the_profile_command_reports_the_losses(caplog: pytest.LogCaptureFixture
     assert "organization.role: no place for brand_owner, contract_manufacturer" in text
     assert "not representable: family.manufacturer, family.name: InvenTree has no" in text
     assert "held in part: parameter.native_name: A template has one name" in text
-
-
-@pytest.mark.parametrize("profile_id", ["api-1", "../instances/vl-itree", ""])
-def test_an_unknown_profile_is_a_configuration_error(
-    profile_id: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    assert main(["--json", "inventree", "profile", profile_id]) == 1
-    error = json.loads(caplog.records[-1].message)["error"]
-    assert (error["code"], error["reason"]) == ("E_INVENTREE", "configuration")

@@ -191,24 +191,6 @@ def test_an_apply_that_stops_between_details_resumes(owner: Owner) -> None:
     assert len(owner.site.created(PARAMETERS)) == 1
 
 
-def test_numbers_in_a_condition_set_compare_by_value(owner: Owner) -> None:
-    """A JSON store can write one number in another way. A flag is no number."""
-    first = {"temperature_k": 298, "load": 1e22, "on": True, "steps": [1, 2.5]}
-    owner.apply(owner.plan(_known(_observed({CONDITIONS: first}))))
-    held = _held(owner)
-    held[CONDITIONS] = {
-        "temperature_k": 298.0,
-        "load": 10**22,
-        "on": True,
-        "steps": [1, 2.5],
-    }
-    second = {**first, "temperature_k": 300}
-    ((action, name, _, after),) = _changes(owner.plan(_known(_observed({CONDITIONS: second}))))
-    assert (action, name, after) == ("update", CONDITIONS, second)
-    held[CONDITIONS] = {**first, "on": 1}
-    assert len(owner.plan(_known(_observed({CONDITIONS: second}))).conflicts) == 1
-
-
 def test_what_others_keep_in_the_metadata_stays_as_it_is(owner: Owner) -> None:
     owner.apply(owner.plan(_known(_observed(LIMIT))))
     held = owner.site.metadata["parameter", owner.row(PARAMETERS)["pk"]]
@@ -219,15 +201,6 @@ def test_what_others_keep_in_the_metadata_stays_as_it_is(owner: Owner) -> None:
     held = owner.site.metadata["parameter", owner.row(PARAMETERS)["pk"]]
     assert held["plugin"] == {"ratio": 1.5} and held["fields"]["note"] == {"weight": 2.25}
     assert held["fields"][QUALIFIER] == "declared"
-
-
-def test_metadata_without_a_field_object_does_not_stop_a_plan(owner: Owner) -> None:
-    owner.apply(owner.plan(_known(_observed(LIMIT))))
-    key = owner.row(PARAMETERS)["pk"]
-    owner.site.metadata["parameter", key]["fields"] = "a note of the owner"
-    plan = owner.plan(_known(_observed({**LIMIT, QUALIFIER: "declared"})))
-    assert plan.objects == ()
-    assert _conflicts(plan) == [(QUALIFIER, "declared", None)]
 
 
 def test_a_detail_that_the_audience_may_not_receive_is_counted_and_not_named() -> None:
@@ -252,23 +225,6 @@ def test_the_rights_of_a_detail_do_not_restrict_the_shared_template() -> None:
     plan = _plan(_known(replace(observed, readings=private)))
     rights = {item.resource: item.rights for item in plan.objects}
     assert rights["parameter_template"] == rights["parameter"] == "permitted"
-
-
-def test_a_list_in_place_of_a_condition_set_is_an_owner_edit(owner: Owner) -> None:
-    owner.apply(owner.plan(_known(_observed(LIMIT))))
-    held = owner.site.metadata["parameter", owner.row(PARAMETERS)["pk"]]["fields"]
-    held["parameter.conditions"] = [held["parameter.conditions"]]
-    plan = owner.plan(_known(_observed({**LIMIT, QUALIFIER: "declared"})))
-    assert [name for name, _, _ in _conflicts(plan)] == ["parameter.conditions"]
-
-
-def test_only_the_value_is_checked_against_the_unit_of_the_template() -> None:
-    plan = _plan(_known(_observed({**LIMIT, "parameter.value_text": "at most 5 V"})))
-    assert plan.blocked == ()
-    refused = _plan(_known(_observed(LIMIT, raw="about five")))
-    assert [item.reason for item in refused.blocked] == [
-        "parameter.raw_value incompatible with parameter.unit"
-    ]
 
 
 def _price(price: str, **changes: object) -> Snapshot:
@@ -307,3 +263,21 @@ def test_what_this_instance_stated_is_not_created_again(
 
     assert planned(SOURCE) == set()
     assert planned("microelectronics:other") != set()
+
+
+def test_numbers_in_a_condition_set_compare_by_value(owner: Owner) -> None:
+    """A JSON store can write one number in another way. A flag is no number."""
+    first = {"temperature_k": 298, "load": 1e22, "on": True, "steps": [1, 2.5]}
+    owner.apply(owner.plan(_known(_observed({CONDITIONS: first}))))
+    held = _held(owner)
+    held[CONDITIONS] = {
+        "temperature_k": 298.0,
+        "load": 10**22,
+        "on": True,
+        "steps": [1, 2.5],
+    }
+    second = {**first, "temperature_k": 300}
+    ((action, name, _, after),) = _changes(owner.plan(_known(_observed({CONDITIONS: second}))))
+    assert (action, name, after) == ("update", CONDITIONS, second)
+    held[CONDITIONS] = {**first, "on": 1}
+    assert len(owner.plan(_known(_observed({CONDITIONS: second}))).conflicts) == 1

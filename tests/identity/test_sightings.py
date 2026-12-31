@@ -8,9 +8,9 @@ import pytest
 from kn.identity.events import Event
 from kn.identity.model import Seen
 from kn.identity.tracking.delivery import Delivery, SetStatement, Statement
+from tests.every_case import every_case
 from tests.identity.test_late_versions import _claimed, _tracked
 from tests.identity.tracking_fixtures import (
-    DOCUMENTS,
     PACKAGE,
     PRICE,
     T0,
@@ -50,7 +50,7 @@ def _page(number: int, says: str, ordering: str = "fetch") -> Delivery:
 
 
 @pytest.mark.parametrize("ordering", ORDERINGS)
-@pytest.mark.parametrize("says", tuple(product(SAYS, repeat=3)), ids="-".join)
+@every_case("says", product(SAYS, repeat=3))
 def test_every_order_of_three_pages_gives_the_same_current_claims(
     linked: tuple[Event, ...], says: tuple[str, ...], ordering: str
 ) -> None:
@@ -86,25 +86,3 @@ def test_a_late_page_between_two_sightings_does_not_become_current(
     assert current[PACKAGE].evidence.fetch_id == pages[0].fetch_id
     _, rows, _ = track(journal, claims, _page(4, "first"))
     assert current[PRICE].key in {getattr(row, "claim_key", None) for row in rows}
-
-
-def test_a_sighting_inside_the_span_of_a_page_stays_a_sighting(linked: tuple[Event, ...]) -> None:
-    pages = [_page(number, "first") for number in range(1, 5)]
-    journal, claims = _tracked(linked, [pages[0], pages[3], pages[1]])
-    assert len(claims.claims) == 4 and isinstance(journal.read()[-1].payload, Seen)
-
-
-def test_a_late_value_among_many_sightings_writes_few_rows(linked: tuple[Event, ...]) -> None:
-    """The first sighting after the late page states the value again, and the last one repeats it."""
-    pages = [_page(number, "first") for number in (1, *range(10, 60))]
-    journal, claims = _tracked(linked, pages)
-    before = len(claims.claims), len(claims.confirmations)
-    _, _, written = track(journal, claims, _page(5, "other"))
-    # The price and the member that the late page leaves out: their late claim, the one that states
-    # the first page again and its last repeat. The other values are only confirmed.
-    assert (len(claims.claims) - before[0], written) == (4, 4 + 2 + 2)
-    price_now = claims.current()[PRICE]
-    repeats = [row for row in claims.confirmations.values() if row.claim_key == price_now.key]
-    assert price_now.observed_at == pages[1].fetched_at
-    assert [row.observed_at for row in repeats] == [pages[-1].fetched_at]
-    assert DOCUMENTS in claims.current()

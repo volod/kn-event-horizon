@@ -4,9 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import pytest
-
-from kn.interchange.inventree.seed import KINDS, SeedError, load_catalogue, seed, verify
+from kn.interchange.inventree.seed import KINDS, load_catalogue, seed, verify
 
 CATALOGUE = (
     Path(__file__).resolve().parents[2] / "fixtures" / "inventree" / "seed" / "catalogue.json"
@@ -53,46 +51,3 @@ def test_the_catalogue_is_created_once_and_verified() -> None:
     rerun = seed(api, catalogue)  # type: ignore[arg-type]
     assert {created for created, _ in rerun.values()} == {0}
     assert api.created == sum(expected.values())
-
-
-def test_references_resolve_to_the_created_objects() -> None:
-    api = FakeApi()
-    seed(api, load_catalogue(CATALOGUE))  # type: ignore[arg-type]
-    categories = {c["name"]: c for c in api.objects["/api/part/category/"]}
-    assert categories["Resistors"]["parent"] == categories["Passives"]["pk"]
-    supplier_parts = {s["SKU"]: s for s in api.objects["/api/company/part/"]}
-    breaks = [
-        b
-        for b in api.objects["/api/company/price-break/"]
-        if b["part"] == supplier_parts["SSX-0001"]["pk"]
-    ]
-    assert sorted(b["quantity"] for b in breaks) == [1, 100]
-
-
-def test_a_missing_object_fails_the_verification() -> None:
-    catalogue = load_catalogue(CATALOGUE)
-    api = FakeApi()
-    seed(api, catalogue)  # type: ignore[arg-type]
-    api.objects["/api/attachment/"].pop()
-    with pytest.raises(SeedError, match="attachments: 0 objects match"):
-        verify(api, catalogue)  # type: ignore[arg-type]
-
-
-def test_a_duplicate_object_stops_the_seed() -> None:
-    catalogue = load_catalogue(CATALOGUE)
-    api = FakeApi()
-    seed(api, catalogue)  # type: ignore[arg-type]
-    api.objects["/api/company/"].append(dict(api.objects["/api/company/"][0], pk=999))
-    with pytest.raises(SeedError, match="companies: 2 objects match"):
-        seed(api, catalogue)  # type: ignore[arg-type]
-
-
-def test_an_unknown_reference_and_a_missing_section_are_refused(tmp_path: Path) -> None:
-    catalogue = load_catalogue(CATALOGUE)
-    catalogue["parts"][0]["category"] = "nowhere"
-    with pytest.raises(SeedError, match="unknown categories 'nowhere'"):
-        seed(FakeApi(), catalogue)  # type: ignore[arg-type]
-    path = tmp_path / "catalogue.json"
-    path.write_text('{"categories": []}', encoding="utf-8")
-    with pytest.raises(SeedError, match="missing sections"):
-        load_catalogue(path)

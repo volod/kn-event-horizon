@@ -1,23 +1,18 @@
 """A key inside a JSON column is declared where the model that writes the document has it."""
 
-import json
-import re
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from pydantic import TypeAdapter, ValidationError
+from pydantic import TypeAdapter
 
 from kn.contracts.physical import extensions
 from kn.contracts.registry import registered_contracts
-from kn.evidence.reviews import ReviewDecision, ReviewItem
+from kn.evidence.reviews import ReviewDecision
 from kn.identity.events import Event
 from kn.identity.model import Candidate, FieldChange, FieldHash
-from kn.interchange.ledger.keys import value_text
-from kn.keys.forms import DIGEST_ROLES, KIND_ROLES, KN_ID_PATTERN, KeyForm
+from kn.keys.forms import DIGEST_ROLES, KIND_ROLES, KeyForm
 from kn.review.model import Decision
-from kn.review.targets import declared_coverage
-from tests.evidence.fixtures import one_of_each
 
 MODELS: dict[str, Any] = {
     "evidence.human_verification_decisions.event_json": Decision,
@@ -134,75 +129,7 @@ def test_every_text_of_the_writing_model_is_a_declared_key_or_reviewed_prose(fie
     assert set(_texts(root, root)) - declared == PROSE.get(field_id, set())
 
 
-def test_a_decision_declares_every_key_that_its_target_can_hold() -> None:
-    """The target names a row by its primary key, so it holds a key of each reviewable dataset."""
-    held: dict[str, set[str]] = {}
-    for contract in registered_contracts():
-        reviewable = {item.dataset for item in declared_coverage(contract)}
-        for field in (
-            field
-            for table in contract.tables
-            if table.name in reviewable
-            for field in table.fields
-            if field.primary_key and "key" in extensions(field)
-        ):
-            key = extensions(field)["key"]
-            held.setdefault(key["role"], set()).update(key.get("kinds", ()))
-    nested = _declared()["evidence.human_verification_decisions.event_json"]
-    declared = {
-        item["role"]: set(item.get("kinds", ()))
-        for item in nested
-        if item["path"] == "/target/key/*/value"
-    }
-    assert declared == held
-
-
-def test_an_exchange_value_declares_the_kn_id_of_a_reference_field() -> None:
-    ledger = next(item for item in registered_contracts() if item.contract_id.endswith("change"))
-    values = {
-        field.field_id
-        for table in ledger.tables
-        for field in table.fields
-        if field.name.endswith("_value")
-    }
-    assert values
-    for field_id in values:
-        assert _declared()[field_id] == [{"path": "", "role": "opaque_id"}], field_id
-    text = value_text("kn:019b76da-0000-7000-8000-000000000001")
-    assert re.fullmatch(KN_ID_PATTERN, json.loads(text))
-
-
-@pytest.mark.parametrize(
-    "field_id",
-    ["evidence.human_verification_decisions.event_json", "identity.lifecycle_events.event_json"],
-)
-def test_cited_evidence_may_be_an_archive_record(field_id: str) -> None:
-    assert {"path": "/evidence", "role": "native_id"} in _declared()[field_id]
-
-
-def test_an_identity_record_declares_text_that_can_carry_an_identifier() -> None:
-    """A decision reference carries a decision ID, and a version falls back to the fetch ID."""
-    event = _declared()["identity.lifecycle_events.event_json"]
-    assert {"path": "/decision_ref", "role": "logical_id"} in event
-    assert {"path": "/payload/version", "role": "native_id"} in event
-    (version,) = [
-        field
-        for contract in registered_contracts()
-        for table in contract.tables
-        for field in table.fields
-        if field.field_id == "identity.source_versions.version"
-    ]
-    assert extensions(version)["key"] == {"role": "native_id"}
-
-
 def test_every_document_with_keys_is_covered() -> None:
     exchange = {name for name in _declared() if name.startswith("interchange.")}
     others = {"evidence.review_items.candidates_json"} | exchange
     assert _declared().keys() == MODELS.keys() | others
-
-
-def test_a_review_candidate_that_is_no_key_is_refused() -> None:
-    item = next(row for row in one_of_each() if isinstance(row, ReviewItem))
-    assert ReviewItem.model_validate(item.model_dump()) == item
-    with pytest.raises(ValidationError, match="candidates"):
-        ReviewItem.model_validate({**item.model_dump(), "candidates": ("the second offer",)})

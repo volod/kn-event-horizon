@@ -44,7 +44,7 @@ pytest_plugins = (
 INTEGRATION_MARKER = "integration"
 HEAVY_MARKER = "heavy"
 INVENTREE_MARKER = "inventree"
-# The -m expressions of the Makefile; tests/deploy/test_ci_workflow.py checks that they agree.
+# The -m expressions of the Makefile. Keep them equal.
 UNIT_SELECTION = f"not {INTEGRATION_MARKER} and not {HEAVY_MARKER}"
 DEV_SELECTION = f"{INTEGRATION_MARKER} and not {HEAVY_MARKER}"
 HEAVY_SELECTION = HEAVY_MARKER

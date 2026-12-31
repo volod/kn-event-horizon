@@ -1,8 +1,11 @@
 """The fields that KN keeps in the metadata of an object, as native values of their own.
 
 `{"fields": {"part.description_long": ...}}` holds them beside the KN binding. A field that KN wrote or
-that the owner stated before, and that the metadata lacks now, is empty: the owner removed it. The
-details of a parameter carry the condition of its value, so both make one observation.
+that the owner stated before, and that the metadata lacks now, is empty: the owner removed it.
+
+The details of a parameter carry the condition of its value, so both make one observation. A value that
+the owner changed keeps its details, so KN's own ones beside it are claims too. When the value is KN's
+again, KN's details are no claims any more.
 """
 
 from collections.abc import Iterator
@@ -16,12 +19,18 @@ from kn.interchange.inventree.imports.matched import delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
 from kn.interchange.inventree.imports.report import ImportReport
 from kn.interchange.inventree.imports.scope import PARAMETER, TEMPLATE
-from kn.interchange.inventree.imports.statements import VALUE, Reading, StatementBuilder
+from kn.interchange.inventree.imports.statements import (
+    VALUE,
+    Reading,
+    StatementBuilder,
+    Written,
+)
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.sync.sent import SentValues
 
 FIELDS = "fields"
 PARAMETER_CONDITION = "parameter"
+RAW_VALUE = "parameter.raw_value"
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,7 +65,8 @@ def carried(collected: Collected, matcher: Matcher, builder: StatementBuilder) -
         if shown is None:
             apart.report.ignore(*key, FIELDS, VALUE)
             continue
-        reading = apart.read(shown, _mappings(mapping), record)
+        written = _written_details(collected, builder, item)
+        reading = apart.read(shown, _mappings(mapping), record, written)
         if reading.stated:
             yield Carried(found[0], shown, reading, record, found[1])
 
@@ -65,6 +75,26 @@ def template_name(collected: Collected, parameter: Item) -> str:
     """The name of a parameter, which its template holds. Empty when the import does not know it."""
     template = collected.items.get(TEMPLATE, {}).get(str(parameter.native.get("template")))
     return "" if template is None else str(template.native.get("name") or "").strip()
+
+
+def has_details(mapping: ResourceMapping, item: Item, writes: SentValues) -> bool:
+    """Whether KN wrote a detail beside the value of a parameter."""
+    return any((item.resource, item.key, name) in writes for name in mapping.metadata)
+
+
+def value_mapping(mapping: ResourceMapping) -> FieldMapping:
+    """The field that holds the value of a parameter."""
+    return next(entry for entry in mapping.fields if entry.field_id == RAW_VALUE)
+
+
+def _written_details(collected: Collected, builder: StatementBuilder, item: Item) -> Written:
+    """What KN's own fields in the metadata of `item` give. The listed value of a parameter decides,
+    so an import knows it also when the value changed in an earlier run."""
+    if item.resource != PARAMETER:
+        return "echo"
+    parameter, mapping = collected.items[PARAMETER][item.key], collected.adapter.resource(PARAMETER)
+    assert mapping is not None
+    return "claim" if builder.author(parameter, value_mapping(mapping)) == "owner" else "end"
 
 
 def _described(
