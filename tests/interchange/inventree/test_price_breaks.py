@@ -19,6 +19,7 @@ from tests.interchange.inventree.test_write_export import (
     ROOT,
     _adapter,
     _binding,
+    _listed,
     _offer_snapshot,
     _plan,
 )
@@ -144,7 +145,7 @@ def test_a_bound_price_break_still_updates_its_changed_fields(price: Reading) ->
     plan = _planned(
         _break(unit_price=price),
         bindings=_bound(),
-        remotes=(remote,),
+        remotes=(remote, *_listed(_bound()[0])),
         last_writes={(BREAK, "9", CURRENCY): "USD"},
     )
     assert plan.blocked == ()
@@ -154,7 +155,8 @@ def test_a_bound_price_break_still_updates_its_changed_fields(price: Reading) ->
 
 
 def test_a_bound_price_break_that_is_gone_is_not_created_without_its_price() -> None:
-    plan = _planned(_break(unit_price=RESTRICTED), bindings=_bound())
+    offer, _ = _bound()
+    plan = _planned(_break(unit_price=RESTRICTED), bindings=_bound(), remotes=_listed(offer))
     assert _created(plan) == []
     assert _blocked(plan) == [(BREAK, OFFER, _series(), _reason(PRICE))]
 

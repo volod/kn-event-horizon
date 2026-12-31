@@ -153,6 +153,9 @@ and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a
   to the `rate_limited` error code.
 - A company that a create call leaves without roles is a supplier (`is_supplier` defaults to
   true), so KN states every role flag it owns when it creates a company.
+- A manufacturer part needs a company with `is_manufacturer`, and a supplier part one with
+  `is_supplier`. Otherwise a create, or an update that names the company, answers 400 with
+  `object does not exist`. A part keeps its company when the flag is removed later.
 - Parameters are generic: a parameter has `template`, `model_type`, `model_id`, `data`, and
   `data_numeric`. A template has `name`, `units`, `description`, `model_type`, `checkbox`, `choices`,
   `selectionlist`, `enabled`, and `unique`.

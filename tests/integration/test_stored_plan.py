@@ -39,7 +39,15 @@ from tests.integration.test_review_operator import Engine
 from tests.integration.test_stated_observations import THIRD, _archived, objects
 from tests.integration.test_withdrawn_export import ENDED
 from tests.interchange.builders import OFFER, PART, attribute, provenance
-from tests.interchange.inventree.test_write_export import INSTANCE, Memory, _apply, _binding, _plan
+from tests.interchange.inventree.test_write_export import (
+    INSTANCE,
+    SOURCE,
+    Memory,
+    _apply,
+    _binding,
+    _listed,
+    _plan,
+)
 from tests.sample_keys import archive_id, sample_key
 
 
@@ -51,9 +59,9 @@ def source(
 
 
 def _planned(source: StatedSource) -> ExportPlan:
-    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal")
+    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal", SOURCE)
     bound = _binding("supplier_part", "core.supplier_offer", OFFER, "7")
-    return _plan(known.snapshot, bindings=(bound,))
+    return _plan(known.snapshot, bindings=(bound,), remotes=_listed(bound))
 
 
 def _cited(field_id: str) -> dict[str, str]:
@@ -145,7 +153,7 @@ def test_a_plan_is_not_applied_after_the_evidence_of_a_part_number_was_withdrawn
     named["identity_attributes"] = [*named["identity_attributes"], variant]
     source.load(named, capture=_archived(Archive.configured()))
     source.load(price(10, "0.42"))
-    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal")
+    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal", SOURCE)
     owned = replace(
         known.snapshot,
         objects=tuple(
@@ -167,7 +175,7 @@ def test_a_plan_is_not_applied_after_the_evidence_of_a_part_number_was_withdrawn
 
 def test_a_plan_leaves_out_an_object_that_its_audience_may_not_name(source: StatedSource) -> None:
     source.load(*objects(), price(10, "0.42"))
-    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal")
+    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal", SOURCE)
     profile = ExportProfile(profile_id="supply", create_parts=True)
     assert _plan(known.snapshot, profile).objects
     plan = _plan(known.snapshot, profile, audience=Audience(rights=frozenset({"other"})))

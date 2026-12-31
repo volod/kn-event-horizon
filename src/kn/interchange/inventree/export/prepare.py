@@ -101,6 +101,7 @@ def apply_export(root: Path, data_dir: Path, plan_id: str) -> dict[str, object]:
     return {
         "changed": [asdict(item) for item in result.changed],
         "claims": result.claims,
+        "left": [asdict(item) for item in result.left],
         "plan_id": result.plan_id,
         "receipts": len(result.receipts),
         "skipped": result.skipped,
@@ -122,7 +123,9 @@ def _planned(
     instance = resolve_instance(root, data_dir, instance_id)
     live = probe(instance).snapshot()
     require_readable(compare(root, live, str(load_release(root).api_version)))
-    known = read_known(engine_from_env("loader"), data_dir, instance_id, audience.name)
+    known = read_known(
+        engine_from_env("loader"), data_dir, instance_id, audience.name, instance.source_id
+    )
     snapshot, rows = known.snapshot, known.rows
     owners = _owners(instance_id, adapter, config)
     chosen, _ = collect(snapshot, adapter, owners, audience)
@@ -144,6 +147,8 @@ def _planned(
         last_writes=known.last_writes,
         history=FieldHistory.of(rows, known.decisions),
         waiting=known.waiting,
+        source=instance.source_id,
+        stated_roles=known.stated_roles,
     )
     plan = with_classes(plan, snapshot)
     save_plan(data_dir, plan)

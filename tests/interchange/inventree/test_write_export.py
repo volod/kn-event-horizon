@@ -43,7 +43,9 @@ ROOT = discover_project_root()
 AT = datetime(2026, 6, 15, tzinfo=UTC)
 ORIGIN = "https://inventree.localhost/api"
 INSTANCE = "fixture"
+SOURCE = f"microelectronics:{INSTANCE}"
 NAME = "organization.name"
+ROLE = "organization.role"
 _AS_OF = "2026-06-15T00:00:00Z"
 
 
@@ -264,7 +266,7 @@ def _book_export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase
         snapshot=_books(cases),
         audience=audience,
         owners=_adapter().field_owners(INSTANCE, "owner_private"),
-        remotes=(),
+        remotes=(Remote("company", "1", {ROLE: "manufacturer"}),),
         bindings=(_binding("company", "core.organization", ORG, "1"),),
         last_writes={},
     )
@@ -341,6 +343,7 @@ def _part_plan(*, create_parts: bool):
         snapshot,
         ExportProfile(profile_id="supply", create_parts=create_parts),
         bindings=(_binding("company", company.class_id, company.kn_id, "1"),),
+        remotes=(Remote("company", "1", {ROLE: "manufacturer"}),),
     )
 
 
@@ -450,12 +453,14 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         contract=contract,
         snapshot=snapshot,
         audience=extra.get("audience", Audience(name="internal")),
-        owners=adapter.field_owners(INSTANCE, "owner_private"),
+        owners=extra.get("owners", adapter.field_owners(INSTANCE, "owner_private")),
         remotes=extra.get("remotes", ()),
         bindings=extra.get("bindings", ()),
         last_writes=_sent(extra.get("last_writes", {})),
         history=extra.get("history"),
         waiting=extra.get("waiting", frozenset()),
+        source=SOURCE,
+        stated_roles=extra.get("stated_roles"),
     )
 
 
@@ -485,6 +490,11 @@ def _session(data_dir: Path) -> Session:
 
 def _adapter():
     return next(item for item in load_profiles(ROOT) if item.profile_id == "api-570")
+
+
+def _listed(*bindings: Binding) -> tuple[Remote, ...]:
+    """InvenTree still has each bound object, without a value to compare."""
+    return tuple(Remote(item.resource, item.counterpart_key, {}) for item in bindings)
 
 
 def _binding(resource: str, class_id: str, kn_id: str, key: str) -> Binding:

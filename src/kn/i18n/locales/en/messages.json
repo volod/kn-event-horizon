@@ -43,6 +43,7 @@
   "cli.inventree_help": "check an InvenTree instance and its API schema",
   "cli.inventree_instance_help": "instance ID of interchange/inventree/instances/<id>.yaml",
   "cli.inventree_kept": "kept, changed since the plan: {resource} {counterpart_key} {field_id}",
+  "cli.inventree_left": "not created, its company lost a role since the plan: {resource} {kn_id}",
   "cli.inventree_loss": "not representable: {items}: {reason}",
   "cli.inventree_mapping": "InvenTree profile {profile} (API {api_version}, interchange {contract_version}): {status}. {total} supply fields: {native} native, {parameter} parameter, {metadata} metadata, {not_representable} not representable.",
   "cli.inventree_mapping_help": "check an adapter profile and report what InvenTree cannot hold",

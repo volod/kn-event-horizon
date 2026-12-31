@@ -45,7 +45,7 @@ from tests.interchange.builders import (
     matched,
     named_object,
 )
-from tests.interchange.inventree.test_write_export import _binding, _plan
+from tests.interchange.inventree.test_write_export import _binding, _listed, _plan
 from tests.interchange.sealing import read_records, seal_package
 from tests.key_schemes import SCHEMES, keys_from
 from tests.sample_keys import sample_key
@@ -293,7 +293,7 @@ def test_a_field_with_several_condition_sets_exports_its_general_reading(
         snapshot = _part(readings)
         payload = build_package(snapshot, CONTRACT, Audience(), producer_instance_id="fixture")
         binding = _binding("manufacturer_part", "core.manufacturer_part", PART, "1")
-        plan = _plan(snapshot, bindings=(binding,))
+        plan = _plan(snapshot, bindings=(binding,), remotes=_listed(binding))
         save_plan(tmp_path, plan)
         assert load_plan(tmp_path, plan.plan_id) == plan
     with ZipFile(io.BytesIO(payload)) as archive:
@@ -354,7 +354,7 @@ def test_a_parameter_template_takes_no_rights_from_one_of_its_parts() -> None:
             _binding("manufacturer_part", obj.class_id, obj.kn_id, str(index))
             for index, obj in enumerate(objects, 1)
         )
-        plan = _plan(Snapshot(AS_OF, objects), bindings=bindings)
+        plan = _plan(Snapshot(AS_OF, objects), bindings=bindings, remotes=_listed(*bindings))
         return [item.rights for item in plan.objects if item.resource == "parameter_template"]
 
     assert rights("permitted", "restricted") == rights("restricted", "permitted")

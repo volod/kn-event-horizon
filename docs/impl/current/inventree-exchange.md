@@ -458,7 +458,10 @@ A price break is created only with its quantity, its unit price and its currency
 a missing currency from its own settings. When one of them is restricted, empty or not stated, or the
 counterpart owns it, the price break is blocked, the reason names the missing fields, such as
 `missing price.unit_price`, and no supplier part is created only for it. A bound price break still
-updates its other fields. One that InvenTree no longer has counts as a new one.
+updates its other fields.
+
+A company, part, manufacturer part or supplier part that InvenTree no longer has is blocked, with what
+refers to it, until the next import ends its binding.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
 values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
@@ -482,16 +485,16 @@ apply finds the receipts and sends nothing. A number that comes back rounded to 
 reads back equal. A counterpart edit of a KN-owned field becomes an owner claim and an
 `owner_override` review item, and is not overwritten.
 
-**Edits after the plan.** Apply reads each field right before it updates it, and replaces only the value
-that the plan shows in `before`. A field with another value keeps it. The command prints
-`kept, changed since the plan: <resource> <key> <field>`, the JSON output lists it under `changed`, and
-apply continues with the other fields and objects. The next plan lists the edit as a conflict. When
-InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. A write that
-stopped, or whose read-back was still the old value, is no owner edit: each next plan offers the KN
-value again. An object that
-a stopped create left behind is checked in the same way on resume. The estimate counts one more request
-for each planned update. InvenTree has no conditional write, so an edit between the check and the
-write that follows it is still replaced.
+**Edits after the plan.** Apply reads each field right before it updates it, and replaces only the
+value that the plan shows in `before`. A field with another value keeps it. The command prints
+`kept, changed since the plan: <resource> <key> <field>`, the JSON output lists it under `changed`,
+and apply continues with the other fields and objects. The next plan lists the edit as a conflict.
+When InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. A field
+that the owner emptied before the next import is a conflict too when KN has its value only from this
+instance. A write that stopped, or whose read-back was still the old value, is no owner edit: each
+next plan offers the KN value again. An object that a stopped create left behind is checked in the
+same way on resume. The estimate counts one more request for each planned update. InvenTree has no
+conditional write, so an edit between the check and the write that follows it is still replaced.
 
 **References and metadata.** A plan shows a reference, such as the manufacturer of a part, as the KN
 ID of the bound object, or as `{"key", "resource"}` when no KN object is bound to it. A changed
@@ -508,6 +511,29 @@ never creates a second one. A company create states every role flag that KN owns
 InvenTree makes a company without roles a supplier. `organization.role` writes and reads the flag
 of its value: `manufacturer` is `is_manufacturer`, `distributor` is `is_supplier`. A company with
 both flags holds either value, so it is no conflict.
+
+**Role flags for parts.** InvenTree refuses a part whose company does not have the flag of its role.
+A part that a plan creates, or gives another company, therefore sets the flag, whatever
+`organization.role` says (`roles.py`):
+
+| Flag that the part needs | Plan |
+| --- | --- |
+| The company has it | Nothing to do |
+| InvenTree is not known to have had it | The company gets it before its part. The plan lists it as `organization.role` |
+| The owner removed it: KN wrote it, an import once read it, or a part in InvenTree still names the company | A conflict. The part is blocked with `the company has no role flag for part.manufacturer` or `offer.supplier`. A rejected edit sets the flag, an accepted one keeps the part blocked |
+| The instance profile gives `organization.role` to the counterpart | The part is blocked |
+
+Each flag is decided on its own. A blocked part asks for no flag, and an update of a part that
+exists needs none. `organization.role` does not change in KN: one write names every flag that KN has
+set, as a list when there are several, so the next import reads each of them as an echo. An existing
+company that is found by its name is bound only when the plan changes it. Otherwise its parts wait
+for the import.
+
+An owner can remove a flag between the plan and its apply. Apply reads the flags of each existing
+company once before it writes the first part of it. It leaves such a part out, with what belongs to
+it, and continues. The command prints
+`not created, its company lost a role since the plan: <resource> <KN ID>`, and the JSON output lists
+the objects under `left`. The next plan lists the conflict.
 
 **Pace and failures.** Plan and apply send at most `access.rate_limit` and, in all,
 `access.request_budget.max_requests` requests. HTTP 429 waits for `Retry-After` and is sent again,
@@ -536,20 +562,23 @@ conditions.
 `src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path:
 `apply.py` (writes and read-back), `stale.py` (the check before an update), `place.py` (bind or
 create each object), `creates.py` (the create log), `pacing.py` (rate limit and budget), and
-`http.py` (the calls). `tests/interchange/inventree/test_write_export.py` covers a deterministic
-plan, a no-op second apply, a value set back after a change, scale read-back, an owner edit, an
-unapproved or drifted instance, a blocked manufacturer part, and the shared book-rights fixture.
-`test_price_breaks.py` covers complete and incomplete price breaks. `test_stale_edits.py` covers
-edits after the plan, a stopped write of each kind of value, a concurrent apply and the estimate.
-`test_plan_reads.py` covers references, metadata and the two commands. `test_plan_objects.py` checks
-the owner keys, template links, read-back and second apply, blocked creates and continued reviews.
-See [record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live
-parameter checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items
-and what the next plan does with each decision, and `tests/integration/test_exchange_decisions.py`
-covers the queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py`
-apply over the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a
-lost create reply and a refused create, each resumed without a second object; 409 and 400; role
-flags; a trimmed name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
+`http.py` (the calls), `compare.py` (one field against InvenTree), `roles.py` (the flags that parts
+need) and `unflagged.py` (parts that apply leaves out). `test_company_roles.py` covers each role
+case, and `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
+`tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
+apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
+instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
+covers complete and incomplete price breaks. `test_stale_edits.py` covers edits after the plan, a
+stopped write of each kind of value, a concurrent apply and the estimate. `test_plan_reads.py`
+covers references, metadata and the two commands. `test_plan_objects.py` checks the owner keys,
+template links, read-back and second apply, blocked creates and continued reviews. See
+[record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live parameter
+checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items and what
+the next plan does with each decision, and `tests/integration/test_exchange_decisions.py` covers the
+queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py` apply over
+the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a lost create
+reply and a refused create, each resumed without a second object; 409 and 400; role flags; a trimmed
+name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
 `test_write_export_live.py` creates companies on the test stack with the seed token, checks the
 read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
 and the refused view-only token. It runs with `make test-inventree`.
@@ -782,9 +811,11 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
-- InvenTree refuses a part whose company is not flagged as its manufacturer or supplier. KN flags a
-  company only from `organization.role`, so a company without that role ends the apply at its first part.
-  The planned task `inventree-company-roles` owns this.
+- A price break, a parameter or a template that was deleted in InvenTree is planned as a create that
+  apply does not send, and a changed value ends the apply. The planned task `inventree-gone-observations`
+  owns this.
+- KN sends one role of an organization that has several, unless a part needs the other flag. The planned
+  task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
 - The loss report says that the metadata of a parameter holds its qualifier, conditions, limits and

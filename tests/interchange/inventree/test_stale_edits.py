@@ -53,6 +53,7 @@ class Owner:
         self.data, self.site, self.at = data, site, START
         self.opened: list[ReviewItem] = []
         self.verdicts: dict[str, Verdict] = {}
+        self.stated: dict[str, frozenset[str]] = {}
 
     def plan(self, snapshot: Snapshot) -> ExportPlan:
         rows = _session(self.data).rows()
@@ -71,6 +72,7 @@ class Owner:
             bindings=rows.bindings,
             last_writes=sent_values(_session(self.data).journal.read()),
             history=replace(FieldHistory.of(rows, ()), verdicts=self.verdicts),
+            stated_roles=self.stated,
         )
 
     def apply(self, plan: ExportPlan) -> ApplyResult:

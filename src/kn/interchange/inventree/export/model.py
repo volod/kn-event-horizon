@@ -28,6 +28,9 @@ CREATE_OFF = "the adapter profile does not create this resource"
 MISSING = "missing "
 # Followed by the reference fields whose new object is neither bound nor planned.
 NO_OBJECT = "missing object of "
+# Followed by the reference that InvenTree refuses, because the company does not have that role.
+NO_ROLE = "the company has no role flag for "
+GONE = "InvenTree no longer has this object; the next import ends its binding"
 WAITING = "an identity change waits for the owner or the next import"
 PROBE_REQUESTS = 2
 METADATA = "metadata"
@@ -224,17 +227,21 @@ def _load_conflict(item: dict[str, Any]) -> PlanConflict:
 
 
 def estimate_for(
-    objects: tuple[ObjectChange, ...], conflicts: tuple[PlanConflict, ...], metadata: int
+    objects: tuple[ObjectChange, ...],
+    conflicts: tuple[PlanConflict, ...],
+    metadata: int,
+    companies: int,
 ) -> dict[str, int]:
     """Requests apply sends: a probe, each create or field write, its read-back, the check before an
     update, and the metadata calls (`metadata`, a read and a write for each binding stored on an
-    object). A field in the metadata is merged, so its write reads the metadata first."""
+    object). A field in the metadata is merged, so its write reads the metadata first. `companies` are
+    read once before their first part is written."""
     field_count = sum(len(item.fields) for item in objects)
     creates = sum(item.action == "create" for item in objects)
     writes = field_count + creates
     checks = sum(len(item.fields) for item in objects if item.action == "update")
     merges = sum(field.carrier == METADATA for item in objects for field in item.fields)
-    reads = field_count + checks + merges + len(conflicts)
+    reads = field_count + checks + merges + len(conflicts) + companies
     total = PROBE_REQUESTS + writes + reads + metadata
     return {
         "metadata": metadata,

@@ -114,13 +114,17 @@ def test_the_command_names_each_field_that_it_kept(owner: Owner) -> None:
     result: dict[str, object] = {
         "changed": [{**kept, "kn_id": kn("b1"), "series": ""}],
         "claims": 0,
+        "left": [{"kn_id": kn("b2"), "resource": "manufacturer_part", "series": ""}],
         "plan_id": "p",
         "receipts": 2,
         "skipped": 1,
         "status": "applied",
     }
     lines = inventree_result(Translator("en"), result).splitlines()
-    assert lines[1:] == ["kept, changed since the plan: company 9 organization.name"]
+    assert lines[1:] == [
+        "kept, changed since the plan: company 9 organization.name",
+        f"not created, its company lost a role since the plan: manufacturer_part {kn('b2')}",
+    ]
 
 
 @pytest.mark.parametrize("name", ["A2"])
@@ -143,9 +147,11 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
         def snapshot(self) -> object:
             return live
 
-    def known(_engine: object, data_dir: Path, instance_id: str, _audience: str) -> Known:
+    def known(
+        _engine: object, data_dir: Path, instance_id: str, _audience: str, _source: str
+    ) -> Known:
         events = Journal(data_dir, instance_id).read()
-        return Known(held[-1], (), fold(events), frozenset(), sent_values(events))
+        return Known(held[-1], (), fold(events), frozenset(), sent_values(events), {})
 
     class Unchanged:
         def __init__(self, *_args: object) -> None: ...

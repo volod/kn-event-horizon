@@ -33,7 +33,13 @@ from tests.integration.test_evidence import _check_references
 from tests.integration.test_model_baseline import _drain_references
 from tests.integration.test_review_operator import Engine
 from tests.integration.test_review_queue import ACTOR, prepare, request
-from tests.interchange.inventree.test_write_export import INSTANCE, Memory, _apply, _edited_company
+from tests.interchange.inventree.test_write_export import (
+    INSTANCE,
+    SOURCE,
+    Memory,
+    _apply,
+    _edited_company,
+)
 from tests.interchange.ledger_fixture import kn
 
 KINDS = {OWNER_EDIT: "owner_override", TIED_RANK: "fact_conflict"}
@@ -140,7 +146,7 @@ def test_the_review_command_decides_a_conflict_and_the_next_plan_reads_it(
         assert cli.main([*words, "--evidence", "review:fixture"]) == 0
         event = json.loads(caplog.records[-1].message)["decision"]
     assert "Owner Edit" in session.output.message and "KN Export" in session.output.message
-    known = read_known(Engine(connection), tmp_path, INSTANCE, "internal")
+    known = read_known(Engine(connection), tmp_path, INSTANCE, "internal", SOURCE)
     assert verdicts(known.decisions) == {candidate: Verdict(event["decision_id"], accepted=False)}
 
 

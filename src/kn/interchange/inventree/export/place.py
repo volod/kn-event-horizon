@@ -12,6 +12,7 @@ from typing import Protocol
 from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.model import ExportPlan, ObjectChange, PlanConflict
+from kn.interchange.inventree.export.shapes import members
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.keys import object_reference
@@ -115,17 +116,25 @@ def _body(
     body = {key: _resolve(value, keys) for key, value in item.wire.items()}
     if mapping is None:
         return body
-    after = {field.field_id: field.after for field in item.fields if field.carrier == "native"}
-    for flag in mapping.fields:
-        if flag.values and (item.resource, flag.field_id) in owned:
-            # A flag KN owns is stated either way, so no server default stands for a KN value.
-            body[flag.native] = after.get(flag.field_id) in flag.values
+    body |= _flags(item, mapping, owned)
     # `wire` holds each reference by its counterpart key, which the KN ID must not replace.
-    stated = {field.native for field in mapping.fields if field.values or field.reference}
+    stated = {field.field_id for field in mapping.fields if field.values or field.reference}
     for field in item.fields:
-        if field.carrier == "native" and field.native not in stated:
+        if field.carrier == "native" and field.field_id not in stated:
             body[field.native] = field.after
     return body
+
+
+def _flags(
+    item: ObjectChange, mapping: ResourceMapping, owned: set[tuple[str, str]]
+) -> dict[str, bool]:
+    """A flag KN owns is stated either way, so no server default stands for a KN value."""
+    after = {field.field_id: field.after for field in item.fields if field.carrier == "native"}
+    return {
+        flag.native: any(value in flag.values for value in members(after.get(flag.field_id)))
+        for flag in mapping.fields
+        if flag.values and (item.resource, flag.field_id) in owned
+    }
 
 
 def _resolve(value: object, keys: dict[tuple[str, str, str], str]) -> object:

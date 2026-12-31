@@ -142,5 +142,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0201 | `unchanged-page-replay` | [Unchanged page replay](0201-ingestion-engine-unchanged-page-replay.md) |
 | 0202 | `complete-response-failure` | [Complete response failure](0202-ingestion-engine-complete-response-failure.md) |
 | 0203 | `identity-attribute-suppression` | [Identity attribute suppression](0203-data-interchange-identity-attribute-suppression.md) |
+| 0204 | `inventree-company-roles` | [InvenTree company role flags](0204-inventree-exchange-inventree-company-roles.md) |
 
-Next unused sequence is `0204`.
+Next unused sequence is `0205`.

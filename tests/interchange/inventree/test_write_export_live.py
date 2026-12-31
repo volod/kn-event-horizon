@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from kn.interchange.export.model import Reading, Snapshot
-from kn.interchange.inventree.client import Client, Endpoint
+from kn.interchange.inventree.client import Client, ClientError, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
@@ -31,6 +31,7 @@ from tests.interchange.ledger_fixture import kn
 
 pytestmark = pytest.mark.inventree
 ROLE = "organization.role"
+_PARTS = "/api/company/part/manufacturer/"
 _URL = "KN_TEST_INVENTREE_URL"
 _CA = "KN_TEST_INVENTREE_CA_FILE"
 _VIEW = "KN_TEST_INVENTREE_TOKEN_FILE"
@@ -89,7 +90,31 @@ def test_a_live_edit_after_the_plan_stays_and_the_next_plan_lists_it(tmp_path: P
     assert after.objects == ()
 
 
-def _live_plan(data_dir: Path, name: str, role: str, *, create: bool = False) -> ExportPlan:
+def test_the_live_instance_takes_a_company_for_a_part_only_with_its_flag(tmp_path: Path) -> None:
+    """The scripted instance refuses a part in the same way. The seeded part gets its maker back."""
+    name = f"KN export {uuid4().hex[:12]}"
+    _apply_live(tmp_path, _company_plan(name), _SEED)
+    (row,) = _companies(name)
+    seed = _instance(_SEED)
+    with Client(Endpoint(seed.url, seed.ca_file or Path(), seed.token_file)) as client:
+        part = next(iter(client.items(_PARTS)))
+        path, maker = f"{_PARTS}{part['pk']}/", {"manufacturer": part["manufacturer"]}
+        try:
+            with pytest.raises(ClientError, match="object does not exist"):
+                client.update(path, {"manufacturer": row["pk"]})
+            plan = _live_plan(tmp_path, name, ["manufacturer", "distributor"])
+            result = _apply_live(tmp_path, plan, _SEED)
+            assert [(item.field_id, item.outcome) for item in result.receipts] == [
+                (ROLE, "read_back_equal")
+            ]
+            client.update(path, {"manufacturer": row["pk"]})
+        finally:
+            client.update(path, maker)
+    (row,) = _companies(name)
+    assert (row["is_manufacturer"], row["is_supplier"]) == (True, True)
+
+
+def _live_plan(data_dir: Path, name: str, role: object, *, create: bool = False) -> ExportPlan:
     """A plan of one company, compared with what the live list returns."""
     rows = _session(data_dir).rows()
     remotes = ()

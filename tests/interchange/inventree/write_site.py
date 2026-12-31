@@ -21,6 +21,12 @@ from kn.interchange.inventree.profiles import InventreeProfile
 TOKEN = "inv-write-token"
 _METADATA = "/api/metadata/"
 _PARAMETERS = "/api/parameter/"
+_COMPANIES = "/api/company/"
+# The company that a part names, and the flag without which InvenTree does not find that company.
+_FLAGGED = {
+    "/api/company/part/manufacturer/": ("manufacturer", "is_manufacturer"),
+    "/api/company/part/": ("supplier", "is_supplier"),
+}
 
 type Json = dict[str, Any]
 
@@ -90,6 +96,8 @@ class WriteSite:
         writes = method in {"POST", "PATCH"}
         if writes and endpoint == _PARAMETERS and isinstance(_body(request).get("data"), bool):
             return _json({"data": ["Not a valid string."]}, 400)
+        if writes and (refused := self._unflagged(endpoint, _body(request))):
+            return _json(refused, 400)
         if key is None and method == "GET":
             return self._list(rows, dict(parse_qsl(request.url.query.decode("ascii"))))
         if key is None and method == "POST":
@@ -103,6 +111,12 @@ class WriteSite:
         if method == "PATCH":
             rows[key].update(self._stored(_body(request), endpoint))
         return _json(rows[key])
+
+    def _unflagged(self, endpoint: str, body: Json) -> Json | None:
+        native, flag = _FLAGGED.get(endpoint, ("", ""))
+        if native not in body or self.objects[_COMPANIES].get(body[native], {}).get(flag) is True:
+            return None
+        return {native: [f'Invalid pk "{body[native]}" - object does not exist.']}
 
     def _stored(self, body: Json, endpoint: str) -> Json:
         if endpoint == _PARAMETERS and "data" in body:

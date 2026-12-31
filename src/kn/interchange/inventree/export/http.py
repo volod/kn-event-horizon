@@ -12,6 +12,7 @@ from kn.interchange.inventree.export.remote import (
     native_values,
     plain,
 )
+from kn.interchange.inventree.export.shapes import members
 from kn.interchange.inventree.imports.pages import document, parse
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
@@ -40,7 +41,7 @@ class HttpWriter:
     def write(self, resource: str, key: str, field_id: str, value: str) -> None:
         mapping = self._mapping(resource)
         parsed = json.loads(value)
-        field = _field(mapping, field_id, parsed)
+        field = _field(mapping, field_id)
         if field is not None and field.reference is not None:
             sent = self._pk(field.reference, parsed)
             self._submit("PATCH", f"{mapping.endpoint}{key}/", {field.native: sent})
@@ -48,12 +49,14 @@ class HttpWriter:
         if field is None or field_id in mapping.metadata:
             self._merge_metadata(mapping, key, {field_id: parsed})
             return
-        sent = True if field.values else parsed
-        self._submit("PATCH", f"{mapping.endpoint}{key}/", {field.native: sent})
+        body: dict[str, object] = {field.native: parsed}
+        if field.values:
+            body = {flag.native: True for flag in _flags(mapping, field_id, parsed)}
+        self._submit("PATCH", f"{mapping.endpoint}{key}/", body)
 
     def read(self, resource: str, key: str, field_id: str, intended: str) -> str:
         mapping = self._mapping(resource)
-        field = _field(mapping, field_id, json.loads(intended))
+        field = _field(mapping, field_id)
         if field_id in mapping.metadata or field is None:
             payload = self._metadata(mapping, key)
             return value_text(metadata_fields(payload).get(field_id))
@@ -61,7 +64,12 @@ class HttpWriter:
             payload = self._submit("GET", f"{mapping.endpoint}{key}/")
             return value_text(self._kn(field.reference, payload.get(field.native)))
         payload = self._submit("GET", f"{mapping.endpoint}{key}/")
-        return value_text(plain(_interchange(field, payload.get(field.native))))
+        if field.values:
+            # Only the flags that were sent: another one can be the owner's.
+            flags = _flags(mapping, field_id, json.loads(intended))
+            held = [flag.values[0] for flag in flags if payload.get(flag.native) is True]
+            return value_text(held if len(held) > 1 else next(iter(held), None))
+        return value_text(plain(payload.get(field.native)))
 
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         mapping = self._mapping(resource)
@@ -170,11 +178,18 @@ class HttpWriter:
         return {str(key): value for key, value in payload.items()}
 
 
-def _field(mapping: ResourceMapping, field_id: str, value: object) -> FieldMapping | None:
-    """The native field of `field_id`. Flags of one field are told apart by the value."""
-    found = [item for item in mapping.fields if item.field_id == field_id]
-    flag = next((item for item in found if item.values and value in item.values), None)
-    return flag or next(iter(found), None)
+def _field(mapping: ResourceMapping, field_id: str) -> FieldMapping | None:
+    """The native field of `field_id`, or the first of its flags."""
+    return next((item for item in mapping.fields if item.field_id == field_id), None)
+
+
+def _flags(mapping: ResourceMapping, field_id: str, value: object) -> list[FieldMapping]:
+    """The flags of `field_id` that stand for the value, or for the values of a list."""
+    return [
+        item
+        for item in mapping.fields
+        if item.field_id == field_id and any(role in item.values for role in members(value))
+    ]
 
 
 def _filters(body: dict[str, object], names: tuple[str, ...]) -> dict[str, str | int]:
@@ -189,12 +204,6 @@ def _filters(body: dict[str, object], names: tuple[str, ...]) -> dict[str, str |
         elif isinstance(value, (str, int)) and value != "":
             found[name] = value
     return found
-
-
-def _interchange(field: FieldMapping, value: object) -> object:
-    if field.values:
-        return field.values[0] if value is True else None
-    return value
 
 
 def _copy(value: object) -> dict[str, object]:

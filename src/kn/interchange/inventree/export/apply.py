@@ -2,7 +2,8 @@
 
 A second apply finds the receipts and sends nothing. A counterpart edit is observed and
 reviewed; it is not written over. A field that changed since the plan is left alone and reported
-(`stale`). An apply that stopped resumes (`place`).
+(`stale`), and so is a part whose company lost its role (`unflagged`). An apply that stopped
+resumes (`place`).
 """
 
 import logging
@@ -14,16 +15,19 @@ from kn.evidence.reviews import ReviewItem
 from kn.interchange.inventree.export.model import (
     ExportPlan,
     FieldChange,
+    ObjectChange,
     PlanConflict,
 )
 from kn.interchange.inventree.export.place import (
+    Placed,
     Writer,
     bind_conflict,
     bound_keys,
     place,
 )
 from kn.interchange.inventree.export.review import opened_conflicts
-from kn.interchange.inventree.export.stale import ChangedField, changed_field, standing
+from kn.interchange.inventree.export.stale import ChangedField, Standing, changed_field, standing
+from kn.interchange.inventree.export.unflagged import LeftObject, Unflagged
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, FieldOwner, Receipt
@@ -49,6 +53,7 @@ class ApplyResult:
     claims: int
     skipped: int
     changed: tuple[ChangedField, ...] = ()
+    left: tuple[LeftObject, ...] = ()
 
 
 class _Calls:
@@ -89,16 +94,16 @@ def apply_plan(
     receipts: list[Receipt] = []
     changed: list[ChangedField] = []
     skipped = 0
+    unflagged = Unflagged(writer, adapter, keys)
     for item in plan.objects:
         require_current()
+        if unflagged.leaves(item):
+            continue
         placed = place(item, session, writer, adapter, keys, owned, at, origin)
+        unflagged.placed(item, placed)
         for field in item.fields:
             write = _write(placed.binding, field, at)
-            found = (
-                "held"
-                if _done(session, placed.binding, field)
-                else standing(session, writer, placed, item, field, write)
-            )
+            found = _standing(session, writer, placed, item, field, write, unflagged)
             if found == "held":
                 skipped += 1
                 continue
@@ -107,18 +112,22 @@ def apply_plan(
                 continue
             calls = _Calls(writer, value_text(field.after))
             receipts.append(session.perform(calls, write))
+    changed.extend(item for item in unflagged.changed if item not in changed)
     opened = opened_conflicts(plan.conflicts, plan.instance, at)
     # The journal comes first: a rebuild opens the items again from it.
     record_reviews(open_conflicts(session.journal, opened))
     logger.info(
-        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s",
+        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s left=%s",
         plan.plan_id,
         len(receipts),
         claims,
         skipped,
         len(changed),
+        len(unflagged.left),
     )
-    return ApplyResult(plan.plan_id, tuple(receipts), claims, skipped, tuple(changed))
+    return ApplyResult(
+        plan.plan_id, tuple(receipts), claims, skipped, tuple(changed), tuple(unflagged.left)
+    )
 
 
 def _shared(
@@ -185,6 +194,24 @@ def _observation(binding: Binding, item: PlanConflict, at: datetime) -> Observat
         at,
         item.scale,
     )
+
+
+def _standing(
+    session: Session,
+    writer: Writer,
+    placed: Placed,
+    item: ObjectChange,
+    field: FieldChange,
+    write: Write,
+    unflagged: Unflagged,
+) -> Standing:
+    """What to do with one planned write, also when the company that it names lost its role."""
+    if _done(session, placed.binding, field):
+        return "held"
+    found = standing(session, writer, placed, item, field, write)
+    if found == "send" and item.action == "update" and unflagged.lost(field.field_id, field.after):
+        return "changed"
+    return found
 
 
 def _done(session: Session, binding: Binding, field: FieldChange) -> bool:

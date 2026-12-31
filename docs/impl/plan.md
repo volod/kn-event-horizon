@@ -38,34 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-company-roles
-
-A company without the right role flag in InvenTree stops an apply, and the plan does not say so.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-17
-- Dependencies: Observed on InvenTree 1.7.6:
-  - It refuses a manufacturer part whose company is not flagged as a manufacturer, and a supplier
-    part whose company is not flagged as a supplier. Both answers are HTTP 400 with
-    `object does not exist`.
-  - A company create states every flag from `organization.role`. A KN organization without a role,
-    or with only the other one, gets a false flag. Its first part then ends the apply with
-    `payload_invalid`, and each repeat stops at the same object.
-- User-visible outcome: A plan either gives a company the flags that its parts need, or lists the parts
-  as blocked with the reason, and apply writes all other objects.
-- Scope boundary: Role flags in the write export. No change of `organization.role` in KN and no new role
-  value.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`,
-  `tests/interchange/inventree/write_site.py`, `tests/interchange/inventree/test_plan_objects.py`.
-- Execution path: Let the scripted instance refuse a company without the flag, as InvenTree does.
-  Add the failing cases: no role, only the other role, both roles, and a bound company whose owner
-  removed the flag. Then settle one rule for a flag that a part needs and that no role states.
-- Acceptance gates: No case ends an apply. Each part is written or listed as blocked with its reason
-  before the first request. A flag that an owner removed is not set again without a listed conflict.
-  `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### inventree-parameter-details
 
 A limit such as "at most 5 V" reaches InvenTree as the plain value 5 V, and no report says so.
@@ -159,6 +131,66 @@ A rebuild loads a package whose load failed, so it gives other rows than the liv
   is still `skipped` when the source showed X later. `make ci` and `make ci-local` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
 
+#### inventree-gone-observations
+
+A price break, parameter or template that was deleted in InvenTree is planned as a create, but apply
+never creates it, or stops.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0204](records/0204-inventree-exchange-inventree-company-roles.md), D-5
+- Dependencies: Observed with the scripted write site and a price break that KN had written:
+  - After its deletion each plan lists a create. Apply finds the old binding, sends nothing and counts
+    the fields as skipped, so the price break is never there again and nothing says so.
+  - When the KN price has changed, the same apply ends with `payload_invalid` and HTTP 404, and each
+    repeat stops at the same object.
+  - An import marks no binding of these resources as `counterpart_missing`. For the others it does,
+    and a plan blocks them until then.
+- User-visible outcome: A deleted price break, parameter or template is created again by an approved
+  plan, or the plan lists it as blocked with the reason.
+- Scope boundary: Bindings of `supplier_price_break`, `parameter` and `parameter_template` whose object
+  is gone. No deletion in InvenTree and no change for the other resources.
+- Data and artifact paths: `src/kn/interchange/inventree/export/build.py`,
+  `src/kn/interchange/inventree/export/place.py`, `src/kn/interchange/sync/session.py`,
+  `tests/interchange/inventree/`.
+- Execution path: Add both observed cases as failing tests, and the same for a parameter and its
+  template. Then settle which step ends the old binding, so that the create gets a new one, and what
+  an apply that stops between the two steps finds.
+- Acceptance gates: Each of the three resources is there again after one plan and apply, with one active
+  binding, or is blocked with its reason. No case ends an apply, and no apply reports a create that it
+  did not send. A stopped apply resumes without a second object. A second apply sends nothing.
+  `make ci` and `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
+#### set-field-exports
+
+An organization that is a manufacturer and a distributor leaves KN with one of the two roles, and
+nothing says that the other one is missing.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0204](records/0204-inventree-exchange-inventree-company-roles.md), D-6
+- Dependencies: Observed after an import of a company with both flags: the claims hold
+  `manufacturer` and `distributor`, and `kn.interchange.export.query.read_snapshot` returns the one
+  reading `distributor` and no omission. The canonical fact of an `accumulate` field names only its
+  best member, and the snapshot reads that claim alone. Packages and InvenTree plans both use this
+  snapshot. A part in an InvenTree plan still gives its company the flag that it needs.
+- User-visible outcome: Every member of a set field reaches a target that can hold it, and the loss
+  report or the plan names each one that does not.
+- Scope boundary: Fields with an `accumulate` policy in the export snapshot, the package and the
+  InvenTree plan. No change of selection, of the update policies or of `organization.role`.
+- Data and artifact paths: `src/kn/interchange/export/query.py`, `src/kn/interchange/export/ties.py`,
+  `src/kn/interchange/export/select.py`, `src/kn/interchange/inventree/export/choose.py`,
+  `tests/interchange/`, `tests/integration/`.
+- Execution path: Add the failing case: one organization with two roles from one source, in a
+  package and in a plan. Read the members that the selection filled. Send both flags to InvenTree,
+  and list each member that an object record cannot hold as a loss.
+- Acceptance gates: Both flags are set in InvenTree without a part that needs them. A package holds
+  or lists every member of a role, an alias and a tax ID. A member that the audience may not read is
+  counted and not named. Two exports of one database are identical. `make ci`, `make test-inventree`
+  and the changed database tests pass.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
@@ -166,7 +198,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
 - Requires: `merge-read-count-check`, `failed-package-rebuild`,
-  `inventree-company-roles`, `inventree-parameter-details`
+  `inventree-parameter-details`, `inventree-gone-observations`, `set-field-exports`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.
