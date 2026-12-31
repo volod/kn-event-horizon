@@ -16,6 +16,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
+from kn.evidence import fact_store
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
 from kn.evidence.values import TextValue
@@ -251,6 +252,19 @@ def test_a_change_leaves_what_a_rebuild_gives(loaded: StatedSource, name: str) -
     loaded.rebuilds_give(evidence_rows(loaded.connection))
 
 
+def test_a_merge_of_more_facts_than_one_statement_names_leaves_what_a_rebuild_gives(
+    loaded: StatedSource, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One object has an answered question and the other an open one, which the merge replaces."""
+    _decide(loaded)
+    loaded.load(_named(TWIN, "Beta Two", FIRST), key="b")
+    assert _asked(loaded) == [("Beta", "Beta Two")]
+    monkeypatch.setattr(fact_store, "LOOKUP_BATCH", 1)
+    _change(loaded, _merge(loaded))
+    assert _asked(loaded) == [("Alpha", "Alpha Two", "Beta", "Beta Two")]
+    loaded.rebuilds_give(evidence_rows(loaded.connection))
+
+
 def _choose(source: StatedSource, successor: str) -> None:
     """A person links the record of the split object, as `kn review decide` does."""
     connection, journal = source.connection, Journal(source.data)
@@ -321,23 +335,48 @@ def test_an_interrupted_change_leaves_the_old_data_and_the_next_write_finishes_i
     loaded.rebuilds_give(settled)
 
 
+READ_SCHEMAS = "('evidence', 'review')"
+# Rows of each page, so that every table looks large whatever ANALYZE or autovacuum left.
+DENSE = 1_000_000
+UNRELATED = (10, 60)
+
+
 def _evidence_reads(connection: Connection) -> Counter[str]:
+    """The live rows that this transaction read, by table.
+
+    A count of index entries also holds rows that earlier tests rolled back, and it depends on the
+    plan whether a scan returns those.
+    """
     query = (
-        "SELECT c.relname, pg_stat_get_xact_tuples_returned(c.oid) FROM pg_class AS c "
-        "JOIN pg_namespace AS n ON n.oid = c.relnamespace "
-        "WHERE n.nspname IN ('evidence', 'review') AND c.relkind IN ('r', 'i')"
+        "SELECT relname, seq_tup_read + coalesce(idx_tup_fetch, 0) FROM pg_stat_xact_all_tables "
+        f"WHERE schemaname IN {READ_SCHEMAS}"
     )
     return Counter({name: count for name, count in connection.exec_driver_sql(query)})
 
 
-def test_a_merge_reads_only_what_the_two_objects_touch(loaded: StatedSource) -> None:
-    """Small tables make PostgreSQL scan, so the test asks for the index that a large one takes."""
-    connection, journal = loaded.connection, Journal(loaded.data)
+def _plan_as_large(connection: Connection) -> None:
+    """In an almost empty table a scan of a whole index costs as little as a lookup."""
     connection.exec_driver_sql("SET LOCAL enable_seqscan = off")
+    connection.exec_driver_sql(
+        f"UPDATE pg_class SET reltuples = {DENSE}, relpages = 1 FROM pg_namespace AS n "
+        f"WHERE n.oid = relnamespace AND n.nspname IN {READ_SCHEMAS} AND relkind = 'r'"
+    )
+
+
+@pytest.mark.parametrize("analyzed", [(), (0,), (1,), (0, 1)])
+def test_a_merge_reads_only_what_the_two_objects_touch(
+    loaded: StatedSource, analyzed: tuple[int, ...]
+) -> None:
+    """The order of a join can add a row or two. A read of every row adds each unrelated object."""
+    connection, journal = loaded.connection, Journal(loaded.data)
     work = []
-    for number, unrelated in enumerate((10, 60)):
+    for number, unrelated in enumerate(UNRELATED):
         ids = [f"kn:019b76da-a800-7000-8{number + 1:03x}-{i:012x}" for i in range(unrelated + 2)]
         loaded.load(*(_named(kn_id, f"Name {kn_id[-4:]}", FIRST) for kn_id in ids))
+        if number in analyzed:
+            for table in evidence_tables().values():
+                connection.exec_driver_sql(f"ANALYZE {table.fullname}")
+        _plan_as_large(connection)
         statements: Counter[str] = Counter()
 
         def count(*args: object, seen: Counter[str] = statements) -> None:
@@ -350,4 +389,9 @@ def test_a_merge_reads_only_what_the_two_objects_touch(loaded: StatedSource) -> 
         sa.event.remove(connection, "before_cursor_execute", count)
         work.append((statements, _evidence_reads(connection) - before))
     assert journal.state().resolve(ids[0]) == (ids[1],)
-    assert work[0] == work[1]
+    (few, reads), (many, more) = work
+    assert few == many
+    grown = more - reads
+    assert max(grown.values(), default=0) < UNRELATED[1] - UNRELATED[0], grown
+    # With many facts PostgreSQL joins a query inside a statement by a scan of the whole table.
+    assert not [text for text in many if "evidence." in text and "(SELECT" in text]

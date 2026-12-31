@@ -59,8 +59,11 @@ projects only the review decisions of its pending events, not those of the whole
 
 `tests/integration/test_identity_effects.py` compares each cell of the table with a rebuild, before
 and after the next fetch states a name of both objects. It covers late claims, earlier decisions,
-values that name a merged object, interruptions and a repeated request, and it checks that a merge
-reads no more rows beside 60 unrelated objects than beside 10.
+values that name a merged object, interruptions and a repeated request. It also checks that a merge
+runs the same statements beside 60 unrelated objects as beside 10, and that no table gives it 50 more
+live rows. The check gives the tables the statistics of large ones before each merge, so `ANALYZE` and
+autovacuum do not change its result. A settled change names its facts and review items by key, at most
+500 in one statement, because PostgreSQL can join a query inside a delete by a scan of the whole table.
 `tests/integration/test_identity_bindings.py` does the same for bindings and InvenTree imports.
 
 ## Lineage lookup

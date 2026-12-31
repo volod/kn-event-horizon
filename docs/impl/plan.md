@@ -38,37 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### merge-read-count-check
-
-The check that a merge reads only the touched objects fails at random in the group gate.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Discovered in: [Record 0199](records/0199-ingestion-engine-withdrawn-book-proposals.md), D-4
-- Dependencies: `test_a_merge_reads_only_what_the_two_objects_touch` compares the rows that each index
-  returned for a merge beside 10 and beside 60 unrelated objects. It disables sequential scans and leaves
-  the other plan choices to the table statistics, which autovacuum refreshes after any earlier test.
-  Observed in one `make ci-local`: `pk_canonical_facts` returned 432 rows and then 11,919. One
-  `make ci-task` of record 0203 failed in the same way. The test
-  passed alone and with its file. `ANALYZE` of `evidence.canonical_facts`,
-  `evidence.selection_outcomes` and `evidence.claims` before the merges makes it fail each time, with
-  equal counts at revision `f7eefb5`. Two attempts did not make it stable: the statistics of a large
-  table set in the transaction, and the same without hash and merge joins. The plan then still
-  changed with the number of pages.
-- User-visible outcome: The group gate fails only for a defect, and a merge that reads unrelated
-  facts still fails it.
-- Scope boundary: This check and the statements of `kn.review.settle` and `kn.review.facts` that it
-  counts. No change of what a merge writes.
-- Data and artifact paths: `tests/integration/test_identity_effects.py`,
-  `src/kn/evidence/fact_store.py`, `src/kn/review/facts.py`.
-- Execution path: Reproduce the failure with `ANALYZE` before the merges. Name the statement whose
-  plan reads a whole index. If a large table can get that plan too, give the statement the keys
-  instead of a subquery. Otherwise let the test compare something that no plan choice changes.
-- Acceptance gates: The check passes ten times in a row with and without `ANALYZE` before and between
-  the merges. It fails when a merge reads every fact, shown with a temporary change. `make ci` and
-  `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### failed-package-rebuild
 
 A rebuild loads a package whose load failed, so it gives other rows than the live database, or stops.
@@ -228,9 +197,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `merge-read-count-check`, `failed-package-rebuild`,
-  `inventree-gone-observations`, `inventree-parameter-templates`, `inventree-edited-limits`,
-  `set-field-exports`
+- Requires: `failed-package-rebuild`, `inventree-gone-observations`,
+  `inventree-parameter-templates`, `inventree-edited-limits`, `set-field-exports`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

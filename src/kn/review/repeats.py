@@ -115,4 +115,8 @@ def _confirmed(
         yield from connection.execute(query)
         return
     for batch in batched(sorted(values), LOOKUP_BATCH):
-        yield from connection.execute(query.where(confirmations.c[column].in_(batch)))
+        limits = [confirmations.c[column].in_(batch)]
+        if column == "claim_key":
+            # Named on both sides, so that no join reads every claim.
+            limits.append(claims.c.claim_key.in_(batch))
+        yield from connection.execute(query.where(*limits))
