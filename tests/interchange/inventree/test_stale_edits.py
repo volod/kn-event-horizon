@@ -33,6 +33,7 @@ from tests.interchange.inventree.test_write_export import (
     _offer_snapshot,
     _plan,
     _session,
+    company_object,
 )
 from tests.interchange.inventree.write_site import WriteSite, instance
 from tests.interchange.ledger_fixture import kn
@@ -108,7 +109,7 @@ def _company(suffix: str = "b1", **values: str) -> ObjectSnapshot:
         Reading(fields[name], "added", value, True, rights="permitted")
         for name, value in values.items()
     )
-    return ObjectSnapshot(kn(suffix), "core.organization", "active", readings=readings)
+    return company_object(kn(suffix), *readings)
 
 
 def _kn(*companies: ObjectSnapshot) -> Snapshot:

@@ -4,7 +4,7 @@ A lookup by a merged or split ID shows the lineage of its terminal successors. T
 view covers those successors and every object that redirects to them, so a merged ID shows its
 survivor's lineage with the merge event. A claim about a split object belongs to the successor
 that now holds its source record. Identity rows carry no rights statement, so an audience that
-does not permit every rights statement sees no identity attribute or match feature values.
+does not permit every rights statement sees no identifier, identity attribute or match feature.
 """
 
 from collections import Counter
@@ -153,9 +153,13 @@ def _identity(
         if isinstance(payload := holding.event.payload, Attribute)
         and field_id in (None, payload.field_id)
     ]
+    identifiers = [
+        _identifier(holding) for holding in held if isinstance(holding.event.payload, Identifier)
+    ]
     if not open_view:
         withheld["attributes"] += len(attributes)
-        attributes = []
+        withheld["identifiers"] += len(identifiers)
+        attributes, identifiers = [], []
     return {
         "objects": [_object(state, key) for key in sorted(scope)],
         "history": [
@@ -163,11 +167,7 @@ def _identity(
             for event in state.events
             if event.payload.kind not in HELD_KINDS and scope.intersection(participants(event))
         ],
-        "identifiers": [
-            _identifier(holding)
-            for holding in held
-            if isinstance(holding.event.payload, Identifier)
-        ],
+        "identifiers": identifiers,
         "attributes": attributes,
         "links": [_link(holding) for holding in held if isinstance(holding.event.payload, Link)],
         "matches": list(_matches(state, scope, linked, open_view, withheld)),

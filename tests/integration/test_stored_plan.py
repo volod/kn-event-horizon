@@ -13,6 +13,8 @@ from kn.archive import Archive
 from kn.db.rebuild import rebuild
 from kn.engine.retention import enforce_retention
 from kn.evidence.availability import ClaimEvidenceStatus
+from kn.evidence.ranking import Audience
+from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables, record
 from kn.identity import store
 from kn.interchange.claim_reference import locator
@@ -21,15 +23,22 @@ from kn.interchange.field_values import fetched_at
 from kn.interchange.inventree.export.current import WITHDRAWN, read_known, require_evidence
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.model import ExportPlan, plan_from_document
+from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from tests.evidence.fixtures import claim
 from tests.integration.stated_records import offer, organization, part, price, stated
-from tests.integration.stated_source import CONTRACT, StatedSource, delivery, ready_source
+from tests.integration.stated_source import (
+    CONTRACT,
+    StatedSource,
+    complete_record,
+    delivery,
+    ready_source,
+)
 from tests.integration.test_rebuild_locks import WAIT_SECONDS, _pid, _wait_until_blocked
 from tests.integration.test_review_operator import Engine
 from tests.integration.test_stated_observations import THIRD, _archived, objects
 from tests.integration.test_withdrawn_export import ENDED
-from tests.interchange.builders import OFFER, PART, provenance
+from tests.interchange.builders import OFFER, PART, attribute, provenance
 from tests.interchange.inventree.test_write_export import INSTANCE, Memory, _apply, _binding, _plan
 from tests.sample_keys import archive_id, sample_key
 
@@ -52,7 +61,9 @@ def _cited(field_id: str) -> dict[str, str]:
 
 
 def _names(plan: ExportPlan) -> list[object]:
-    return [item.after for change in plan.objects for item in change.fields]
+    """The names of the companies that the plan creates or changes."""
+    changes = [item for change in plan.objects for item in change.fields]
+    return [item.after for item in changes if item.field_id == "organization.name"]
 
 
 def _sweep(source: StatedSource) -> None:
@@ -73,15 +84,16 @@ def test_a_plan_with_a_stored_price_is_saved_and_loaded(source: StatedSource) ->
         "price.quantity": 10,
         "price.unit_price": "0.42",
     }
-    assert [field.after for field in fields if field.field_id == "parameter.raw_value"] == ["5"]
+    parameters = {item.after for item in fields if item.field_id == "parameter.raw_value"}
+    assert parameters == {"FI", "5"}
     save_plan(source.data, plan)
     assert load_plan(source.data, plan.plan_id) == plan
 
 
 def test_a_value_that_cites_another_instance_does_not_block_its_plan(source: StatedSource) -> None:
     """The provenance names the claim of the producer, and only the claim of KN can be withdrawn."""
-    source.load(*(record | {"fields": []} for record in objects()))
-    for row in (organization(CONTRACT), price(10, "0.42")):
+    source.load(*(item | {"fields": []} for item in objects()), capture=archive_id("imported"))
+    for row in (*map(complete_record, objects()), price(10, "0.42")):
         found = delivery(row, "", archive_id("imported"))
         statements = tuple(
             item.model_copy(update={"locator": locator(_cited(item.field_id))})
@@ -89,12 +101,14 @@ def test_a_value_that_cites_another_instance_does_not_block_its_plan(source: Sta
         )
         source.deliver(found.model_copy(update={"statements": statements}))
     plan = _planned(source)
-    assert "0.42" in _names(plan) and "Example Instruments" in _names(plan)
-    require_evidence(Engine(source.connection), plan)
-    cited = {
-        _cited(item.field_id)["claim_key"] for change in plan.objects for item in change.fields
+    changes = [item for change in plan.objects for item in change.fields]
+    assert {"0.42", "Example Instruments"} <= {
+        item.after for item in changes if item.after != ["x"]
     }
-    assert len(plan.claims) == len(cited) and not cited & set(plan.claims)
+    require_evidence(Engine(source.connection), plan)
+    stored = {item.key for item in claims(source.connection, evidence_tables())}
+    cited = {_cited(item.field_id)["claim_key"] for item in changes}
+    assert plan.claims and set(plan.claims) <= stored and not cited & stored
 
 
 def test_a_plan_is_not_applied_after_its_evidence_was_withdrawn(source: StatedSource) -> None:
@@ -119,6 +133,46 @@ def test_a_withdrawal_of_other_evidence_leaves_the_plan(source: StatedSource) ->
     assert plan_from_document(plan.document()) == plan
     _sweep(source)
     require_evidence(Engine(source.connection), plan)
+
+
+def test_a_plan_is_not_applied_after_the_evidence_of_a_part_number_was_withdrawn(
+    source: StatedSource,
+) -> None:
+    """The offer is created only for its price, and its stock number is no field of the plan."""
+    source.load(organization(CONTRACT), part(CONTRACT, PART, "LM358DR"))
+    named = offer(CONTRACT)
+    variant = attribute(CONTRACT, "core.supplier_offer", "offer.variant", PART)
+    named["identity_attributes"] = [*named["identity_attributes"], variant]
+    source.load(named, capture=_archived(Archive.configured()))
+    source.load(price(10, "0.42"))
+    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal")
+    owned = replace(
+        known.snapshot,
+        objects=tuple(
+            replace(item, readings=()) if item.kn_id == OFFER else item
+            for item in known.snapshot.objects
+        ),
+    )
+    plan = _plan(owned, ExportProfile(profile_id="supply", create_parts=True))
+    (created,) = (item for item in plan.objects if item.resource == "supplier_part")
+    assert (created.fields, created.wire["SKU"]) == ((), "296-1395-1-ND")
+    engine = Engine(source.connection)
+    require_evidence(engine, plan)
+    _sweep(source)
+    writer = Memory()
+    with pytest.raises(ExportError, match=WITHDRAWN):
+        _apply(source.data, plan, writer, require_current=lambda: require_evidence(engine, plan))
+    assert (writer.created, writer.writes) == ([], [])
+
+
+def test_a_plan_leaves_out_an_object_that_its_audience_may_not_name(source: StatedSource) -> None:
+    source.load(*objects(), price(10, "0.42"))
+    known = read_known(Engine(source.connection), source.data, INSTANCE, "internal")
+    profile = ExportProfile(profile_id="supply", create_parts=True)
+    assert _plan(known.snapshot, profile).objects
+    plan = _plan(known.snapshot, profile, audience=Audience(rights=frozenset({"other"})))
+    assert plan.objects == () and plan.claims == ()
+    assert not any(name in str(plan.document()) for name in ("LM358DR", "Example Instruments"))
 
 
 def test_a_rebuilt_database_still_refuses_the_plan(source: StatedSource) -> None:

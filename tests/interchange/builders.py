@@ -1,13 +1,16 @@
 """Synthetic interchange documents. Committed fixtures are their canonical JSON."""
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
+from kn.identity.model import Candidate, Match, MatchTrace, SourceKey
 from kn.interchange.export.classes import object_classes
-from kn.interchange.export.model import Reading, Snapshot
+from kn.interchange.export.evidenced import Cited, Stated
+from kn.interchange.export.identity_origins import Origin
+from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.export.query import assemble
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, InterchangeContract
@@ -38,6 +41,76 @@ def held(class_id: str, valid_to: str | None = None) -> dict[str, str | None]:
     return {"class": class_id, "valid_from": "2026-01-01T00:00:00Z", "valid_to": valid_to}
 
 
+def evident(
+    value: Mapping[str, Any],
+    rights: str = "CC0-1.0",
+    source_id: str = "fixture",
+    claim: str = CLAIM,
+) -> Stated:
+    """An identity attribute or an identifier with one claim behind it."""
+    return Stated(dict(value), (Cited(claim, rights, source_id),))
+
+
+def identity(
+    contract: InterchangeContract, class_id: str, rights: str = "CC0-1.0", **values: str
+) -> tuple[Stated, ...]:
+    """The attributes of one complete key: `values` by the last part of the field ID."""
+    keys = contract.classes_by_id[class_id].blocking_keys
+    short = {field_id: field_id.rpartition(".")[2] for key in keys for field_id in key}
+    key = next(
+        (key for key in keys if values and {short[name] for name in key} <= set(values)), None
+    )
+    objects = {"manufacturer", "supplier", "part"}
+    return tuple(
+        evident(
+            attribute(
+                contract,
+                class_id,
+                field_id,
+                values.get(short[field_id], ORG if short[field_id] in objects else "Fixture"),
+            ),
+            rights,
+        )
+        for field_id in key or keys[-1]
+    )
+
+
+def named_object(contract: InterchangeContract, kn_id: str, class_id: str) -> ObjectSnapshot:
+    """An object that states nothing except its identity attributes."""
+    return ObjectSnapshot(
+        kn_id,
+        class_id,
+        "active",
+        attributes=identity(contract, class_id),
+        classes=(held(class_id),),
+    )
+
+
+def matched(record: SourceKey, kn_id: str) -> Match:
+    """The match that a source record had before its next event, which belongs to it."""
+    trace = MatchTrace(
+        request_digest=DIGEST,
+        source_version="1",
+        route="existing_link",
+        prior=0.5,
+        followup_count=1,
+    )
+    return Match(
+        record=record,
+        profile_digest=DIGEST,
+        profile_version="1.0.0",
+        candidates=(Candidate(kn_id=kn_id, features=(), score=0, probability=0.5),),
+        decision="link",
+        selected=kn_id,
+        trace=trace,
+    )
+
+
+def all_evident(wanted: Collection[Origin]) -> dict[Origin, Cited]:
+    """Some claim stands behind every statement of the journal."""
+    return {origin: Cited(CLAIM, "CC0-1.0", "fixture") for origin in wanted}
+
+
 def assemble_rows(
     tables: Mapping[str, Any], readings: Sequence[tuple[str, Reading]] = (), *, as_of: str
 ) -> Snapshot:
@@ -55,6 +128,7 @@ def assemble_rows(
         events,
         readings,
         as_of=as_of,
+        evidence=all_evident,
     )
 
 

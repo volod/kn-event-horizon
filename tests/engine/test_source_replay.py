@@ -173,7 +173,8 @@ def test_a_page_that_returns_after_an_empty_one_is_loaded_again_in_a_rebuild(
         run_at(monkeypatch, instant, profile, caplog)
     confirmations = evidence_tables()["claim_confirmations"]
     stored = rows(engine, confirmations, "confirmation_id")
-    assert [row["observed_at"] for row in stored] == [APRIL]
+    # One for the name and one for the code.
+    assert [row["observed_at"] for row in stored] == [APRIL, APRIL]
     events = Journal(tmp_path).path.read_bytes()
     assert main(["--json", "db", "rebuild"]) == 0
     assert rows(engine, confirmations, "confirmation_id") == stored

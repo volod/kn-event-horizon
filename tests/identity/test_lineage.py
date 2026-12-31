@@ -173,9 +173,9 @@ def test_an_audience_sees_its_facts_and_no_identity_values_without_rights(
 ) -> None:
     result = view(fixture, X1, audience=PARTNER)
     assert {fact["audience"] for fact in result["facts"]} == {"partner"}
-    assert result["attributes"] == []
+    assert result["attributes"] == result["identifiers"] == []
     assert [candidate["features"] for candidate in result["matches"][0]["candidates"]] == [[]]
-    assert result["withheld"] == {"attributes": 1, "match_features": 1}
+    assert result["withheld"] == {"attributes": 1, "identifiers": 1, "match_features": 1}
     assert_complete(result)
 
 

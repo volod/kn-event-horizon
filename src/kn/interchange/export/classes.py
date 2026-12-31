@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 
 from kn.evidence.lineage import instant
+from kn.interchange.export.evidenced import Stated
 from kn.interchange.export.model import Reading
 from kn.interchange.model import InterchangeContract
 
@@ -70,24 +71,14 @@ def _joined(intervals: list[_Interval]) -> list[_Interval]:
 
 
 def class_attributes(
-    class_id: str,
-    contract: InterchangeContract,
-    recorded: Mapping[str, dict[str, str]],
-    held: Mapping[str, dict[str, str]],
-) -> tuple[dict[str, str], ...]:
-    """The attributes of one class: those recorded for the KN ID, else those that it holds now.
-
-    A survivor can have a class only from the object that was merged into it.
-    """
+    class_id: str, contract: InterchangeContract, stated: Sequence[Stated]
+) -> tuple[Stated, ...]:
+    """The attributes of one class. Those of a class outside the catalog are not told apart."""
     spec = contract.classes_by_id.get(class_id)
     if spec is None:
-        found = recorded or held
-        return tuple(found[key] for key in sorted(found))
-    own = {item.field_id for item in spec.attributes}
-    found = {key: value for key, value in recorded.items() if key in own} or {
-        key: value for key, value in held.items() if key in own
-    }
-    return tuple(found[key] for key in sorted(found))
+        return tuple(stated)
+    fields = {item.field_id for item in spec.attributes}
+    return tuple(item for item in stated if item.value["field_id"] in fields)
 
 
 def class_readings(

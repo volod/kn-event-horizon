@@ -11,10 +11,11 @@ from itertools import chain
 
 from kn.evidence.ranking import Audience
 from kn.interchange.export.model import Snapshot
+from kn.interchange.export.naming import Named, named_objects
+from kn.interchange.export.render import NO_KEY
 from kn.interchange.inventree.export.bodies import incomplete, parents, unavailable, wire
 from kn.interchange.inventree.export.choose import (
     Candidate,
-    attribute_map,
     collect,
     undecided,
 )
@@ -77,7 +78,9 @@ def build_plan(
 ) -> ExportPlan:
     """One plan. The same inputs produce the same document and the same plan ID."""
     chosen, excluded = collect(snapshot, adapter, owners, audience)
-    identities = _identities(snapshot)
+    named = named_objects(snapshot, contract, audience)
+    identities = _identities(named)
+    readable = {kn_id for _class_id, kn_id in named}
     bound = _bindings(bindings)
     compared = _Compared(
         instance,
@@ -101,6 +104,10 @@ def build_plan(
     for group in chain(groups, templates(groups, objects)):
         if group.kn_id in waiting:
             blocked.append(Blocked(group.resource, group.kn_id, group.series, WAITING))
+            continue
+        if not _is_named(group, contract, named, readable):
+            ready.discard((group.resource, group.kn_id, group.series))
+            blocked.append(Blocked(group.resource, group.kn_id, group.series, NO_KEY))
             continue
         _place(
             group,
@@ -139,16 +146,33 @@ def build_plan(
         excluded,
         estimate_for(ordered, held, metadata),
         undecided(snapshot, adapter),
-        claims=_claims(chosen, (*ordered, *held)),
+        claims=_claims(chosen, named, (*ordered, *held)),
     )
 
 
+def _is_named(
+    group: Group, contract: InterchangeContract, named: Named, readable: set[str]
+) -> bool:
+    """Whether the audience may read a complete key of the object, or of the one it belongs to."""
+    if not group.kn_id:
+        return True
+    if contract.classes_by_id[group.class_id].kind == "object":
+        return (group.class_id, group.kn_id) in named
+    return group.kn_id in readable
+
+
 def _claims(
-    chosen: tuple[Candidate, ...], planned: tuple[ObjectChange | PlanConflict, ...]
+    chosen: tuple[Candidate, ...],
+    named: Named,
+    planned: tuple[ObjectChange | PlanConflict, ...],
 ) -> tuple[str, ...]:
-    """The claims behind the values of the planned objects."""
-    named = {item.kn_id for item in planned}
-    return tuple(sorted({item.claim for item in chosen if item.claim and item.kn_id in named}))
+    """The claims behind the values and the identity attributes of the planned objects."""
+    objects = {item.kn_id for item in planned}
+    found = {item.claim for item in chosen if item.claim and item.kn_id in objects}
+    for item in planned:
+        shown = named.get((item.class_id, item.kn_id), {})
+        found |= {attribute.claim_key for attribute in shown.values()}
+    return tuple(sorted(found))
 
 
 @dataclass(frozen=True, slots=True)
@@ -452,8 +476,11 @@ def _bindings(bindings: tuple[Binding, ...]) -> dict[tuple[str, str, str], Bindi
     }
 
 
-def _identities(snapshot: Snapshot) -> dict[tuple[str, str], dict[str, str]]:
-    return {(item.class_id, item.kn_id): attribute_map(item) for item in snapshot.objects}
+def _identities(named: Named) -> dict[tuple[str, str], dict[str, str]]:
+    return {
+        key: {field_id: str(item.value["normalized"]) for field_id, item in shown.items()}
+        for key, shown in named.items()
+    }
 
 
 def _by_identity(

@@ -13,7 +13,7 @@ from kn.interchange.load import load
 from kn.interchange.package_records import record_key
 from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
-from tests.interchange.builders import OFFER, OTHER_PART, PART
+from tests.interchange.builders import OFFER, OTHER_PART, PART, named_object
 from tests.interchange.test_package_export import (
     AS_OF,
     EARLY_CHANGE,
@@ -23,6 +23,11 @@ from tests.interchange.test_package_export import (
 )
 from tests.sample_keys import sample_key
 
+OBJECTS = (
+    named_object(load(discover_project_root()), OFFER, "core.supplier_offer"),
+    named_object(load(discover_project_root()), PART, "core.manufacturer_part"),
+    named_object(load(discover_project_root()), OTHER_PART, "core.manufacturer_part"),
+)
 _OPEN = Audience()
 _SHARED = Audience(name="shared", rights=frozenset({"CC0-1.0"}))
 _SECRET = "9.99"
@@ -93,7 +98,7 @@ def test_dotted_conditions_keep_two_price_breaks_apart() -> None:
     series = {str(item.readings[0].conditions[SERIES_CONDITION]) for item in observations}
     assert len(series) == 2
     payload = build_package(
-        Snapshot(as_of=AS_OF, observations=observations),
+        Snapshot(as_of=AS_OF, objects=OBJECTS, observations=observations),
         contract,
         _OPEN,
         producer_instance_id="fixture",
@@ -162,6 +167,7 @@ def _snapshot() -> Snapshot:
     early, late = EARLY_CHANGE, LATE_CHANGE
     return Snapshot(
         as_of=AS_OF,
+        objects=OBJECTS,
         observations=(
             _observed(
                 "core.price_observation",
@@ -209,6 +215,7 @@ def _restricted() -> Snapshot:
     secret = "secret-terms"
     return Snapshot(
         as_of=AS_OF,
+        objects=OBJECTS,
         observations=(
             _observed(
                 "core.price_observation",

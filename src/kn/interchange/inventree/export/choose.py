@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from kn.evidence.ranking import Audience
+from kn.interchange.export.evidenced import permitted
 from kn.interchange.export.model import (
     ObjectSnapshot,
     ObservationSnapshot,
@@ -176,7 +177,7 @@ def _parameters(
         reading = readings.get(field_id)
         if reading is None or not reading.has_value:
             continue
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             excluded += 1
             continue
         if owned.get(("parameter", "parameter.raw_value")) != "kn":
@@ -220,7 +221,7 @@ def _mapped(
         reading = readings.get(mapping.field_id)
         if reading is None or not reading.has_value:
             continue
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             excluded += 1
             continue
         value = _round_trip(mapping, reading.value)
@@ -258,7 +259,7 @@ def _carried(
         reading = readings.get(field_id)
         if reading is None or not reading.has_value:
             continue
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             excluded += 1
             continue
         found.append(
@@ -330,27 +331,9 @@ def _series(reading: Reading | None, field_id: str) -> str:
     return field_id
 
 
-def _permitted(reading: Reading, audience: Audience) -> bool:
-    """The package export rule: a missing token is kept only for an audience with no list."""
-    if reading.rights is None:
-        return audience.rights is None
-    return audience.permits(reading.rights, reading.source_id)
-
-
 def _rights(reading: Reading) -> str:
     return reading.rights or "owner_private"
 
 
 def _order(item: Candidate) -> tuple[str, str, str, str]:
     return (item.resource, item.kn_id, item.series, item.field_id)
-
-
-def attribute_map(item: ObjectSnapshot) -> dict[str, str]:
-    """Identity attributes keyed by field ID. Readings are applied by the caller."""
-    found: dict[str, str] = {}
-    for entry in item.attributes:
-        field_id = entry.get("field_id")
-        normalized = entry.get("normalized")
-        if isinstance(field_id, str) and isinstance(normalized, str):
-            found[field_id] = normalized
-    return found

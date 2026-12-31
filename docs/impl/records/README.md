@@ -141,5 +141,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0200 | `unloaded-instance-imports` | [Unloaded instance imports](0200-ingestion-engine-unloaded-instance-imports.md) |
 | 0201 | `unchanged-page-replay` | [Unchanged page replay](0201-ingestion-engine-unchanged-page-replay.md) |
 | 0202 | `complete-response-failure` | [Complete response failure](0202-ingestion-engine-complete-response-failure.md) |
+| 0203 | `identity-attribute-suppression` | [Identity attribute suppression](0203-data-interchange-identity-attribute-suppression.md) |
 
-Next unused sequence is `0203`.
+Next unused sequence is `0204`.

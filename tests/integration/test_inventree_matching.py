@@ -11,9 +11,12 @@ import sqlalchemy as sa
 
 from kn.cli import main
 from kn.engine.profile import deployed_contracts
+from kn.evidence.ranking import Audience
 from kn.evidence.values import ObjectValue
 from kn.identity.journal import Journal
 from kn.interchange.export import command
+from kn.interchange.export.evidenced import readable_attributes
+from kn.interchange.export.model import ObjectSnapshot
 from kn.interchange.package_files import read_frame
 from kn.review.queue import items
 from kn.review.queue_store import submit
@@ -82,7 +85,7 @@ def test_export_after_a_scripted_import(
     assert {key: item["class"] for key, item in found.items()} == objects(import_engine)
     for obj in snapshot.objects:
         record = found[obj.kn_id]
-        assert record["identity_attributes"] == list(obj.attributes)
+        assert record["identity_attributes"] == _latest(obj)
         assert {
             field["field_id"]: field.get("provenance", {}).get("claim_key")
             for field in record["fields"]
@@ -325,6 +328,22 @@ def test_a_part_copy_with_a_bound_kn_id_and_no_manufacturer_part_is_a_conflict(
     ]
 
 
+def _latest(item: ObjectSnapshot) -> list[dict[str, Any]]:
+    """The last statement of each identity attribute, by field."""
+    stated = {found.value["field_id"]: found.value for found in item.attributes}
+    return [stated[name] for name in sorted(stated)]
+
+
+def _shown_name(engine: sa.Engine, kn_id: str) -> list[object]:
+    """The name of a company that an export to its owner states."""
+    with engine.connect() as connection:
+        found = command.read_snapshot(connection, "internal").objects
+    (company,) = (item for item in found if item.kn_id == kn_id)
+    owner = Audience(rights=frozenset({"owner_private"}))
+    named = readable_attributes(company.attributes, [("organization.name",)], owner)
+    return [item.value["original"] for item in named.values()]
+
+
 def test_a_name_match_waits_for_a_person_and_then_loads(
     import_engine: sa.Engine,
     instance_profile: ProfileFile,
@@ -371,6 +390,8 @@ def test_a_name_match_waits_for_a_person_and_then_loads(
     assert settled["status"] == "success"
     assert settled["exchange"]["loaded"]["manufacturer_part"] == 4
     assert _of(import_engine, known, "organization.name") == ["Seed Maker Alpha"]
+    # The name leaves KN with the capture that the person was shown.
+    assert _shown_name(import_engine, known) == ["Seed Maker Alpha"]
     expected, events = _imported_claims(import_engine), journal.path.read_bytes()
     rebuild_all(import_engine, instance_profile.data_dir)
     assert _imported_claims(import_engine) == expected

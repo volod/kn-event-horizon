@@ -1,7 +1,7 @@
 """Compile a reviewed crawler mapping into rules the engine applies to every record.
 
 Admission refuses a mapping the engine cannot apply exactly: an unknown unit, a code mapping
-without a mapped field, conflicting time semantics, or a field whose declared type or unit
+without a mapped field, an identity attribute without one, conflicting time semantics, or a field whose declared type or unit
 disagrees with a registered contract. Nothing here branches on a source ID.
 """
 
@@ -94,6 +94,11 @@ def compile_mapping(block: Mapping[str, Any], contracts: Iterable[Contract]) -> 
     for index, native in enumerate(item["native"] for item in mapping["codes"]):
         if native not in mapped:
             _refuse(("mapping", "codes", index), "map the coded native field as a concept field")
+    # A claim of the field is the evidence with which an attribute may leave KN.
+    stated = {rule.field_id for rule in fields} | {item[1] for item in relations}
+    for index, item in enumerate(mapping["identity_attributes"]):
+        if item["field_id"] not in stated:
+            _refuse(("mapping", "identity_attributes", index), "map the field of the attribute too")
     return MappingRules(
         source=block,
         fields=fields,

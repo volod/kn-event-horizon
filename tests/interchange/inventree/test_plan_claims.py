@@ -3,17 +3,18 @@
 from dataclasses import replace
 
 from kn.evidence.ranking import Audience
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import Reading, Snapshot
 from kn.interchange.inventree.export.build import Remote
 from kn.interchange.inventree.export.model import OWNER_EDIT
 from kn.interchange.inventree.export.profile import ExportProfile
-from tests.interchange.builders import provenance
+from tests.interchange.builders import CLAIM, provenance
 from tests.interchange.inventree.test_write_export import (
     _AS_OF,
     NAME,
     _binding,
     _offer_snapshot,
     _plan,
+    company_object,
 )
 from tests.interchange.ledger_fixture import kn
 from tests.sample_keys import sample_key
@@ -54,13 +55,11 @@ def test_each_carrier_of_a_value_names_its_own_claim() -> None:
     plan = _plan(replace(snapshot, objects=objects), PROFILE, audience=PERMITTED)
     sent = {item.field_id for change in plan.objects for item in change.fields}
     assert {native, metadata, "parameter.raw_value", *PRICES} <= sent
-    assert plan.claims == tuple(sorted(map(_key, (native, metadata, parameter, *PRICES))))
+    assert plan.claims == tuple(sorted({CLAIM, *map(_key, (native, metadata, parameter, *PRICES))}))
 
 
 def test_a_conflict_names_the_claim_of_the_value_that_it_shows() -> None:
-    company = ObjectSnapshot(
-        kn("b1"), "core.organization", "active", readings=(_reading(NAME, "KN Export"),)
-    )
+    company = company_object(kn("b1"), _reading(NAME, "KN Export"))
     plan = _plan(
         Snapshot(_AS_OF, (company,)),
         bindings=(_binding("company", "core.organization", kn("b1"), "9"),),
@@ -68,4 +67,4 @@ def test_a_conflict_names_the_claim_of_the_value_that_it_shows() -> None:
         last_writes={("company", "9", NAME): "KN Export"},
     )
     assert (plan.objects, [item.reason for item in plan.conflicts]) == ((), [OWNER_EDIT])
-    assert plan.claims == (_key(NAME),)
+    assert plan.claims == tuple(sorted({CLAIM, _key(NAME)}))

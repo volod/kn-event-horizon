@@ -214,7 +214,7 @@ def test_every_order_of_an_emptied_record_gives_one_fact_for_the_survivor_and_a_
     order: tuple[int, ...],
 ) -> None:
     """A record states a name, then another one, then none. Its object is merged in between."""
-    source = ready_source(seeded_connection, monkeypatch, tmp_path)
+    source = ready_source(seeded_connection, monkeypatch, tmp_path, complete=False)
     names = [
         _named(TWIN, name, f"2026-03-0{day}T00:00:00Z") for day, name in enumerate(("A", "B"), 1)
     ]

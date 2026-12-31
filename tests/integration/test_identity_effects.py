@@ -63,7 +63,7 @@ type Changing = Callable[[StatedSource], Change]
 def source(
     seeded_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> StatedSource:
-    return ready_source(seeded_connection, monkeypatch, tmp_path)
+    return ready_source(seeded_connection, monkeypatch, tmp_path, complete=False)
 
 
 def _named(kn_id: str, name: str, at: str) -> Record:
@@ -131,7 +131,7 @@ def _late_claim(source: StatedSource) -> None:
 
 def _direct_record(source: StatedSource) -> None:
     """The record that the object's own link names, so its version names no parent link."""
-    given = delivery(_named(ORG, "Alpha Direct", SECOND), "direct", archive_id("direct"))
+    given = delivery(_named(ORG, "Alpha Direct", SECOND), "direct", archive_id("direct"), own=False)
     source.deliver(given.model_copy(update={"record": given.parent, "parent": None}))
 
 

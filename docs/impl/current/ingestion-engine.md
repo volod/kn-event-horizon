@@ -196,7 +196,7 @@ record. The core has no source-specific branches.
 | `classes` | Maps the record's native class to an entity class, which selects the parser's identity profile for that class. |
 | `relations` | The native field holds one or more record keys of the same source. After identity resolution each becomes an object-valued item of the relation field. |
 | `identifiers` | Authoritative identifiers with their issuing authority become authoritative match keys. |
-| `identity_attributes` | Become match attributes; each must equal an attribute of the identity profile. |
+| `identity_attributes` | Become match attributes; each must equal an attribute of the identity profile. `fields` or `relations` must map its field too, because an [export](data-interchange.md#evidence-of-names) needs a claim behind it. |
 | `time_fields` | `published_at` fills published time, `valid_from` and `effective_at` fill valid-from, `valid_to` fills valid-to, and `observed_at` and `source_timestamp` fill event time, each with its stated precision. `updated_at` orders record versions. A value without an offset needs the field's `timezone`. |
 
 A field omitted by the record is not stated. A null, blank or empty value is stated empty, and an
@@ -207,12 +207,12 @@ conversion that would need rounding is refused.
 
 The units table in `kn.engine.mapping.units` covers mass, length, time, frequency, power, energy,
 voltage, current, pressure, data size, data rate, angle and temperature. Admission refuses an
-unknown unit symbol, a unit on a non-number field, a code mapping without a concept field, two
-time fields for one claim time, an unknown time zone, an identifier below `authoritative` or without
-its issuing authority, and a duplicate contract field ID. When a registered contract declares the
-field, its logical type must accept the mapped type, and a declared `kn.units` quantity type and
-normalized unit must match the mapped unit. A test keeps the units table covering every quantity
-type that registered contracts declare.
+unknown unit symbol, a unit on a non-number field, a code mapping without a concept field, an
+identity attribute without a mapped field, two time fields for one claim time, an unknown time zone,
+an identifier below `authoritative` or without its issuing authority, and a duplicate contract field
+ID. When a registered contract declares the field, its logical type must accept the mapped type, and
+a declared `kn.units` quantity type and normalized unit must match the mapped unit. A test keeps the
+units table covering every quantity type that registered contracts declare.
 
 ## Quality rules
 

@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import Reading, Snapshot
 from kn.interchange.inventree.client import Client, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.errors import ExportError
@@ -25,6 +25,7 @@ from tests.interchange.inventree.test_write_export import (
     _company_plan,
     _plan,
     _session,
+    company_object,
 )
 from tests.interchange.ledger_fixture import kn
 
@@ -99,7 +100,7 @@ def _live_plan(data_dir: Path, name: str, role: str, *, create: bool = False) ->
         Reading(field_id, "added", value, True, rights="permitted")
         for field_id, value in ((NAME, name), (ROLE, role))
     )
-    company = ObjectSnapshot(kn("b1"), "core.organization", "active", readings=readings)
+    company = company_object(kn("b1"), *readings)
     return _plan(
         Snapshot("2026-06-15T00:00:00Z", (company,)),
         bindings=rows.bindings,

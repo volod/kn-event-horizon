@@ -33,6 +33,7 @@ from tests.interchange.builders import (
     PART,
     SUCCESSOR,
     assemble_rows,
+    evident,
     provenance,
     stamp,
 )
@@ -100,7 +101,7 @@ def test_export_counts_only_unusable_identifiers(namespace: str, native: str) ->
     }
     rejected = {"namespace": namespace, "native_id": native, "authority": "weak"}
     original = next(item for item in _snapshot().objects if item.kn_id == PART)
-    part = replace(original, readings=(), identifiers=(kept, rejected))
+    part = replace(original, readings=(), identifiers=(evident(kept), evident(rejected)))
     snapshot = Snapshot(AS_OF, (part,))
     payload = build_package(snapshot, contract, _AUDIENCE, producer_instance_id="fixture")
     assert _record(payload, part.class_id, PART)["identifiers"] == [kept]
@@ -109,7 +110,7 @@ def test_export_counts_only_unusable_identifiers(namespace: str, native: str) ->
     assert (loss["kn_id"], loss["count"]) == (PART, 1)
     assert "identifier" in loss["reason"]
     assert {"reason": "unrepresentable", "count": 1} in _manifest(payload)["excluded_counts"]
-    assert part.identifiers == (kept, rejected)
+    assert [item.value for item in part.identifiers] == [kept, rejected]
 
 
 def test_a_class_filter_keeps_only_the_named_classes() -> None:
@@ -202,7 +203,7 @@ def _snapshot() -> Snapshot:
     family = next(item for item in contract_snapshot.objects if item.kn_id == FAMILY)
     assert family.state == "merged"
     assert family.redirects == (SUCCESSOR,)
-    assert {item["field_id"] for item in family.attributes} >= {
+    assert {item.value["field_id"] for item in family.attributes} >= {
         "family.manufacturer",
         "family.name",
     }

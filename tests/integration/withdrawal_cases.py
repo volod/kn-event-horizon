@@ -117,9 +117,9 @@ class Pages:
     def deliver(self, found: Delivery) -> None:
         self.source.deliver(found)
 
-    def withdraw(self, *pages: tuple[int, str]) -> None:
+    def withdraw(self, *pages: tuple[int, str], purge: bool = False) -> None:
         gone = {self.captures[page] for page in pages}
-        with chosen(*gone, since=WITHDRAWN_AT):
+        with chosen(*gone, since=WITHDRAWN_AT, purge=purge):
             self.sweep()
         self._end(gone)
 

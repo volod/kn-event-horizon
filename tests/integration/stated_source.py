@@ -53,7 +53,14 @@ type Record = dict[str, Any]
 
 
 class StatedSource:
-    def __init__(self, connection: Connection, data: Path) -> None:
+    """With `complete`, an object record states each identity attribute as a field too.
+
+    Only then does the attribute have a claim behind it, which an export asks for. Without it, the
+    fields of an object come from records of their own below the record that names the object.
+    """
+
+    def __init__(self, connection: Connection, data: Path, *, complete: bool = True) -> None:
+        self.complete = complete
         self.connection = connection
         self.data = data
         self.deliveries: list[Delivery] = []
@@ -64,10 +71,16 @@ class StatedSource:
         `key` tells apart two source records of one object. `capture` is the archive record that
         holds the fetch, when a test withdraws it.
         """
-        store.apply(self.connection, Journal(self.data), lambda locked: _identify(locked, records))
         number = len(self.deliveries)
+        own = self.complete
         fetch = capture or archive_id(f"stated-{number}")
-        found = [delivery(record, key, fetch) for record in records if record["fields"]]
+        store.apply(
+            self.connection,
+            Journal(self.data),
+            lambda locked: _identify(locked, records, key if own else "", fetch),
+        )
+        stated = map(complete_record, records) if own else records
+        found = [delivery(record, key, fetch, own=own) for record in stated if record["fields"]]
         return self.deliver(*found)
 
     def deliver(self, *deliveries: Delivery) -> int:
@@ -78,6 +91,7 @@ class StatedSource:
         settle(self.connection)
         with self.replayed():
             module.rebuild(self.connection, data_dir=self.data)
+        settle(self.connection, deferred=True)
 
     @contextmanager
     def replayed(self) -> Iterator[None]:
@@ -126,19 +140,37 @@ class StatedSource:
 
 
 def ready_source(
-    connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    connection: Connection,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    complete: bool = True,
 ) -> StatedSource:
     """The source with its reviewed rank, on an instance of its own. An unlisted source fills no fact."""
     monkeypatch.setattr(ranking.RankTable, "read", classmethod(lambda _cls: RANKS))
-    return StatedSource(connection, instance_paths(monkeypatch, tmp_path))
+    return StatedSource(connection, instance_paths(monkeypatch, tmp_path), complete=complete)
 
 
-def object_record(kn_id: str) -> SourceKey:
-    return SourceKey(source=SOURCE, key=kn_id)
+def object_record(kn_id: str, key: str = "") -> SourceKey:
+    return SourceKey(source=SOURCE, key=f"{kn_id}/{key}" if key else kn_id)
 
 
-def _identify(locked: LockedJournal, records: tuple[Record, ...]) -> None:
-    """The objects of the records under the KN IDs that they state."""
+def complete_record(record: Record) -> Record:
+    """The record with a field for each identity attribute that it does not state."""
+    if not record["fields"]:
+        return record
+    stated = {field["field_id"] for field in record["fields"]}
+    context = {"change": "added", "provenance": record["fields"][0]["provenance"]}
+    missing = [
+        {**context, "field_id": item["field_id"], "value": item["original"]}
+        for item in record.get("identity_attributes", ())
+        if item["field_id"] not in stated
+    ]
+    return {**record, "fields": [*record["fields"], *missing]}
+
+
+def _identify(locked: LockedJournal, records: tuple[Record, ...], key: str, fetch: str) -> None:
+    """The objects of the records under the KN IDs that they state, with the capture as evidence."""
 
     def append(payload: Payload) -> None:
         value = event(
@@ -147,22 +179,30 @@ def _identify(locked: LockedJournal, records: tuple[Record, ...]) -> None:
             occurred_at=MINTED,
             actor="fixture",
             reason="Fixture identity",
-            evidence="archive:fixture",
+            evidence=fetch,
         )
         locked.append(value)
 
     for record in records:
-        if "lifecycle" not in record or record["kn_id"] in locked.state.objects:
+        if "lifecycle" not in record:
             continue
-        kn_id, source = record["kn_id"], object_record(record["kn_id"])
-        append(Mint(kn_id=kn_id, entity_class=record["class"], anchor=source))
-        append(Link(record=source, kn_id=kn_id, method="minted"))
+        kn_id, source = record["kn_id"], object_record(record["kn_id"], key)
+        if kn_id not in locked.state.objects:
+            append(Mint(kn_id=kn_id, entity_class=record["class"], anchor=source))
+            append(Link(record=source, kn_id=kn_id, method="minted"))
+        if locked.state.objects[kn_id].state != "active":
+            continue
+        if locked.state.link_owner(source) is None:
+            append(Link(record=source, kn_id=kn_id, method="existing_link"))
         for item in record["identity_attributes"]:
             append(Attribute(kn_id=kn_id, profile_digest="b" * 64, record=source, **item))
 
 
-def delivery(record: Record, key: str, fetch: str) -> Delivery:
-    """One source record per object, or per observation of one subject, target and condition set."""
+def delivery(record: Record, key: str, fetch: str, *, own: bool = True) -> Delivery:
+    """One source record per object, or per observation of one subject, target and condition set.
+
+    With `own`, the record that names an object also states its fields.
+    """
     fields = record["fields"]
     stated = [field_statement(field, CONTRACT.fields_by_id[field["field_id"]]) for field in fields]
     provenance = fields[0]["provenance"]
@@ -171,9 +211,10 @@ def delivery(record: Record, key: str, fetch: str) -> Delivery:
     owner = owner_id(record)
     conditions = sorted({canonical(field.get("conditions") or {}) for field in fields} - {"{}"})
     name = [record["class"], owner, record.get("target_kn_id"), conditions, key]
+    own = own and "lifecycle" in record
     return Delivery(
-        record=SourceKey(source=SOURCE, key=canonical(name)),
-        parent=object_record(owner),
+        record=object_record(owner, key) if own else SourceKey(source=SOURCE, key=canonical(name)),
+        parent=None if own else object_record(owner),
         ordering="fetch",
         fetch_id=fetch,
         archive_record_id=fetch,
@@ -216,8 +257,11 @@ def instance_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     return data
 
 
-def settle(connection: Connection) -> None:
-    """Fire deferred evidence checks so a later rebuild can drop the tables."""
+def settle(connection: Connection, *, deferred: bool = False) -> None:
+    """Fire deferred evidence checks so a later rebuild can drop the tables.
+
+    With `deferred`, later changes are checked at the end again, as in a transaction of their own.
+    """
     names = tuple(
         sorted(
             str(key.name)
@@ -226,7 +270,7 @@ def settle(connection: Connection) -> None:
             if key.name
         )
     )
-    connection.execute(SetConstraints("evidence", names, deferred=False))
+    connection.execute(SetConstraints("evidence", names, deferred=deferred))
 
 
 def evidence_rows(connection: Connection) -> Rows:

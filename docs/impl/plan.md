@@ -38,45 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### identity-attribute-suppression
-
-An interchange package publishes the names, part numbers and other identifiers of an object to an audience
-that may not read their source, and also after their captures were withdrawn and purged.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-13
-- Dependencies: The owner decided that an identity attribute and an identifier follow their
-  evidence, as `kn lineage` does for attributes. Observed:
-  - An import with owner-private captures gives 22 objects. An audience without a right to them
-    still gets all 22 with their identity attributes and 18 identifiers. The same holds after a
-    withdrawal, a purge and a rebuild. `assemble` in `src/kn/interchange/export/query.py` reads the
-    identity events without their rights or withdrawal.
-  - `wire` in `src/kn/interchange/inventree/export/bodies.py` fills the name, MPN and SKU of a new object
-    from the same attributes. After the capture of an offer was withdrawn, a new plan still created its
-    supplier part with the SKU.
-  - The claims that a stored plan names cover field values and no attributes, so apply accepts a
-    plan whose attribute evidence was withdrawn after it was made.
-- User-visible outcome: A package and an InvenTree plan name an object only by what their audience
-  may read and what is still available.
-- Scope boundary: What leaves KN. The identity journal keeps its events, and matching inside KN
-  still reads them.
-- Data and artifact paths: `src/kn/interchange/export/`, `src/kn/interchange/inventree/export/`,
-  `src/kn/identity/`, `tests/interchange/`, `tests/integration/test_withdrawn_export.py`.
-- Execution path: Add the failing cases for a package and a plan: no right, one of two sources
-  permitted, withdrawn, purged, each also after a rebuild, and a stored plan whose attribute
-  evidence is withdrawn before apply. Then let one rule decide for attributes, identifiers and field
-  values. An object without a complete key that the audience may read is left out and listed in the
-  loss report, as an object without a complete key is today. A relation or an observation of it is a
-  loss too.
-- Acceptance gates: No package or plan holds a value of a source that its audience may not read, or
-  of a withdrawn capture; a search of the package bytes proves it. An attribute that a second
-  permitted source states stays. The loss report names each left-out object without a value. Apply
-  refuses a stored plan before its first request when evidence of an attribute that it sends was
-  withdrawn. Two rebuilds give the same package. The book-rights cases pass without their exception
-  for identity attributes. `make ci`, `make ci-local` and `make test-inventree` pass.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### inventree-company-roles
 
 A company without the right role flag in InvenTree stops an apply, and the plan does not say so.
@@ -144,7 +105,8 @@ The check that a merge reads only the touched objects fails at random in the gro
 - Dependencies: `test_a_merge_reads_only_what_the_two_objects_touch` compares the rows that each index
   returned for a merge beside 10 and beside 60 unrelated objects. It disables sequential scans and leaves
   the other plan choices to the table statistics, which autovacuum refreshes after any earlier test.
-  Observed in one `make ci-local`: `pk_canonical_facts` returned 432 rows and then 11,919. The test
+  Observed in one `make ci-local`: `pk_canonical_facts` returned 432 rows and then 11,919. One
+  `make ci-task` of record 0203 failed in the same way. The test
   passed alone and with its file. `ANALYZE` of `evidence.canonical_facts`,
   `evidence.selection_outcomes` and `evidence.claims` before the merges makes it fail each time, with
   equal counts at revision `f7eefb5`. Two attempts did not make it stable: the statistics of a large
@@ -204,7 +166,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
 - Requires: `merge-read-count-check`, `failed-package-rebuild`,
-  `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
+  `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

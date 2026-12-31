@@ -146,7 +146,7 @@ def _source_load(connection: Connection, data: Path, start: Start) -> None:
     with connection.begin():
         identity_store.lock(connection)
         start()
-        assert StatedSource(connection, data).load(organization(CONTRACT)) == 1
+        assert StatedSource(connection, data).load(organization(CONTRACT)) == 3
 
 
 def _running_analyze(connection: Connection, data: Path, start: Start) -> None:

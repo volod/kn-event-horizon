@@ -466,7 +466,10 @@ the undecided fields: mapped fields without a planned value, or planned from the
 conditions, because their readings tie. An entry names the object, the field and the reason and no
 value. The rules are those of [package export](data-interchange.md#package-export). A parameter
 template has the rights that all its parameters share, otherwise `owner_private`. Rights
-follow package export: a value the audience may not receive is absent from the document.
+follow package export: a value the audience may not receive is absent from the document. So are the
+names of an object, which follow [their evidence](data-interchange.md#evidence-of-names). An object
+without a complete key that the audience may read is listed under `blocked` with the reason
+`the object has no complete identity attributes of this class`, and so is what belongs to it.
 `--audience` and `--permit` select that audience.
 
 Plan reads the instance only where the [drift policy](#drift-policy) allows reading. Apply refuses
@@ -599,9 +602,10 @@ the identity journal has grown. It stops with the error `reference` and a reques
 what it already wrote has its receipts and bindings.
 
 A plan holds each value in its interchange form, so a stored number is exact text or an integer. It
-also names the claims behind the values of its objects. Apply refuses it in the same way, before
-the first request and before each object, when one of them was withdrawn by a
-[retention sweep](ingestion-engine.md#capture-retention) (`tests/integration/test_stored_plan.py`).
+also names the claims behind the values and the identity attributes of its objects. Apply refuses it
+in the same way, before the first request and before each object, when one of them was withdrawn by
+a [retention sweep](ingestion-engine.md#capture-retention)
+(`tests/integration/test_stored_plan.py`).
 
 `test_binding_moves.py` covers the moves and
 the refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild

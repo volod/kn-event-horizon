@@ -89,7 +89,10 @@ def current(snapshot: Snapshot, state: State) -> Snapshot:
 
 def _object(item: ObjectSnapshot, state: State) -> ObjectSnapshot:
     attributes = tuple(
-        {name: str(_resolved(value, state)) for name, value in entry.items()}
+        replace(
+            entry,
+            value={name: str(_resolved(value, state)) for name, value in entry.value.items()},
+        )
         for entry in item.attributes
     )
     return replace(item, attributes=attributes, readings=_readings(item.readings, state))

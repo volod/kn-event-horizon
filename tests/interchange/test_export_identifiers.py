@@ -3,12 +3,22 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from kn.evidence.ranking import Audience
 from kn.identity.events import Event, event
 from kn.identity.model import Attribute, Identifier, Merge, Mint, Payload, SourceKey
 from kn.identity.projection import rows
 from kn.identity.state import replay
+from kn.interchange.export.evidenced import readable_identifiers
 from kn.interchange.export.model import Snapshot
-from tests.interchange.builders import FAMILY, ORG, OTHER_PART, PART, SUCCESSOR, assemble_rows
+from tests.interchange.builders import (
+    FAMILY,
+    ORG,
+    OTHER_PART,
+    PART,
+    SUCCESSOR,
+    assemble_rows,
+    matched,
+)
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 MERGED = datetime(2026, 3, 1, tzinfo=UTC)
@@ -45,6 +55,12 @@ def _organization(kn_id: str, record: SourceKey) -> tuple[Payload, ...]:
     )
 
 
+def _with_match(payload: Payload) -> tuple[Payload, ...]:
+    if not isinstance(payload, Identifier):
+        return (payload,)
+    return matched(SourceKey(source="fixture", key=payload.kn_id), payload.kn_id), payload
+
+
 def _snapshot(*payloads: Payload) -> Snapshot:
     """The snapshot after these events. Every object is an organization."""
     events: list[Event] = []
@@ -53,7 +69,7 @@ def _snapshot(*payloads: Payload) -> Snapshot:
         for kn_id in (ORG, PART, OTHER_PART, FAMILY, SUCCESSOR)
         for item in _organization(kn_id, SourceKey(source="fixture", key=kn_id))
     ]
-    for payload in [*named, *payloads]:
+    for payload in [*named, *(item for given in payloads for item in _with_match(given))]:
         later = isinstance(payload, Merge)
         events.append(
             event(
@@ -74,7 +90,7 @@ def _stated(snapshot: Snapshot, kn_id: str) -> dict[str, tuple[str, str, str | N
     (item,) = [item for item in snapshot.objects if item.kn_id == kn_id]
     return {
         key["native_id"]: (key["authority"], key["valid_from"], key.get("valid_to"))
-        for key in item.identifiers
+        for key in readable_identifiers(item.identifiers, Audience())
     }
 
 

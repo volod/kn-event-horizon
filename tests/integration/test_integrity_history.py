@@ -39,6 +39,7 @@ NAMES = ("Alpha Components", "Alpha Components Ltd")
 TWIN_NAMES = ("Alpha duplicate", "Alpha duplicate, corrected")
 NAME, WEBSITE = "organization.name", "organization.website"
 WITHDRAWN = "https://withdrawn.invalid"
+PRIVATE_PART = b"SMA-R0603-10K"
 PRIVATE_PRICE = "91.73"
 PUBLIC = Audience(rights=frozenset({"CC0-1.0"}))
 SUPPLIER = 3
@@ -140,6 +141,8 @@ def _public(connection: sa.Connection) -> None:
     assert b"LM358DR" in public
     assert PRIVATE_PRICE.encode() in private and PRIVATE_PRICE.encode() not in public
     assert WITHDRAWN.encode() not in public
+    # The names of the instance follow the rights of its captures.
+    assert PRIVATE_PART in private and PRIVATE_PART not in public
 
 
 def _projection(engine: sa.Engine) -> tuple[Any, ...]:
@@ -172,7 +175,7 @@ def test_durable_history(
 ) -> None:
     engine, data = import_engine, instance_profile.data_dir
     with vendor.connection.begin():
-        assert vendor.load(organization(CONTRACT), part(CONTRACT, PART, "LM358DR")) == 2
+        assert vendor.load(organization(CONTRACT), part(CONTRACT, PART, "LM358DR")) == 5
     company = instance_site.one("company", SUPPLIER)
     twin = instance_site.add("company", like=SUPPLIER, name=TWIN_NAMES[0])
     company |= {"name": NAMES[0], "website": WITHDRAWN}
