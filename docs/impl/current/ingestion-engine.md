@@ -347,7 +347,17 @@ matching rule, and allows on ties. Robots rules are reused within the acquisitio
 
 - `request_budget.max_requests` counts every outgoing reservation in a logical run, including
   robots, redirects, and retries. A two-request budget covers robots and one successful GET
-  on a single origin. `timeout_seconds` bounds the acquisition's time for requests and waits.
+  on a single origin. `timeout_seconds` bounds the acquisition's time for requests and waits. A page
+  that was read before the time ended is kept, also when the time ends while its bytes are counted or
+  the connection closes. No request follows it.
+- A body is complete when its declared length was read. What happens to the connection afterwards, such
+  as a reset, does not matter. A connection that ends inside the body, or that ends a body without
+  a declared length by a reset, fails the fetch. When a response is chunked, only its chunks count.
+- Each network error is logged with the class of the error and of its cause, for example
+  `ReadError, caused by ConnectionResetError`, and `TimeoutError` when the time ended. The line
+  holds no address, host or header. Set `LOG_LEVEL=WARNING` to see it. `transient_network` without
+  such a line comes from a retryable HTTP status. `tests/engine/test_http_interruptions.py` checks
+  these rules.
 - `rate_limit` is a source-wide sliding window in PostgreSQL, shared by consecutive runs.
   A new attempt refuses a request if the window is still full. Once an attempt has issued a
   request, it can wait for the window within its timeout. The engine retries transient failures

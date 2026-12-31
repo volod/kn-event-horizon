@@ -3,12 +3,14 @@
 import asyncio
 import json
 import logging
+import time
 
 import pytest
 import sqlalchemy as sa
 
 from kn.cli import main
 from kn.engine.http.client import Fetcher
+from kn.engine.http.usage import RequestUsage
 from kn.engine.state import ATTEMPTS, CHECKPOINTS, HTTP_REQUESTS, state_table
 from kn.sources import status
 from tests.engine.conftest import ProfileFile, Reply, Site
@@ -146,3 +148,39 @@ def test_resolution_timeout_ends_the_attempt_before_a_request(
     assert (result["error_code"], result["requests_used"]) == ("transient_network", 0)
     assert site.hits == []
     assert rows(engine, state_table(CHECKPOINTS)) == []
+
+
+@pytest.mark.parametrize("end", ["reset", "time"])
+def test_a_run_keeps_the_page_when_its_exchange_ends_after_the_last_byte(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    end: str,
+) -> None:
+    """The time can end while the run stores how many bytes it read."""
+    received = RequestUsage.received
+
+    def interrupted(usage: RequestUsage, size: int) -> None:
+        received(usage, size)
+        if end == "reset":
+            site.await_reset()
+        else:
+            time.sleep(1.1)
+
+    if end == "reset":
+        site.routes["/snapshot"] = [
+            Reply(
+                body=site.body,
+                headers={"Content-Type": "application/json"},
+                reset_after=len(site.body),
+            )
+        ]
+    profile.config["access"]["request_budget"]["timeout_seconds"] = 1
+    profile.save()
+    monkeypatch.setattr(RequestUsage, "received", interrupted)
+    result = invoke(profile, caplog)
+    assert (result["status"], result["claim_count"]) == ("success", 3)
+    assert (result["requests_used"], result["bytes_received"]) == (2, len(site.body))
+    assert len(rows(engine, state_table(CHECKPOINTS))) == 1

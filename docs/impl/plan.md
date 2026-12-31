@@ -38,34 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### complete-response-failure
-
-A source run can fail although the whole page arrived, so a gate fails without a change and a source
-waits for its next run.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0196](records/0196-evidence-model-withdrawn-evidence-rebuild.md), D-6
-- Dependencies: The fetch path of `src/kn/engine/http/`. Observed once in a full run of the database
-  tests: `test_every_order_of_the_pages_is_restored_with_one_value[order1]` got `transient_network` from
-  the loopback server. The run reported `bytes_received` 167, which is the whole page, and two of two
-  requests used. 3,840 fetches of such a page by 28 processes did not repeat it. The cause is
-  not proven. `kn.engine.http.network.exchange` turns an error while the connection closes into a
-  failed fetch, also after a complete body, and no log names the error behind `transient_network`.
-- User-visible outcome: A fetch whose body arrived in full succeeds, and a failed one names the kind
-  of network error.
-- Scope boundary: Errors of one HTTPS exchange after its headers arrived, and the report of a network
-  failure. No change of retries, budgets or limits.
-- Data and artifact paths: `src/kn/engine/http/network.py`, `src/kn/engine/http/client.py`,
-  `src/kn/engine/http/session.py`, `tests/engine/conftest.py`, `tests/engine/test_http_usage.py`.
-- Execution path: Add failing cases with a connection that is reset after a complete body, and with one
-  that is reset inside the body. Name the class of the network error in the log without the address.
-  Then keep a response whose declared length was read.
-- Acceptance gates: A reset after a complete body gives a successful run with the claims of the
-  page. A reset inside a body, and a body without a declared length, still fail. The log names the
-  error class and no address or header. `make ci` and `make ci-local` pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
 #### identity-attribute-suppression
 
 An interchange package publishes the names, part numbers and other identifiers of an object to an audience
@@ -231,7 +203,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `merge-read-count-check`, `failed-package-rebuild`, `complete-response-failure`,
+- Requires: `merge-read-count-check`, `failed-package-rebuild`,
   `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

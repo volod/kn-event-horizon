@@ -57,6 +57,9 @@ class Fetcher:
         self.trust = ssl.create_default_context()
         self.robots: dict[httpx.URL, Robots] = {}
         self.requests = 0
+        # The answer of the last request once nothing of it is left to read. Its connection still has
+        # to close, and the end of the time in that moment does not make the answer incomplete.
+        self.arrived: Response | None = None
         self.deadline = asyncio.get_running_loop().time() + policy.timeout
 
     async def snapshot(self, target: str | None = None) -> Response:
@@ -129,6 +132,7 @@ class Fetcher:
         raise RunFailure("transient_network")
 
     async def _once(self, url: httpx.URL, *, robots: bool, retry: int) -> Response:
+        self.arrived = None
         address = await network.address_for(url.host, url.port or 443, retry)
         await self._reserve()
         headers = self._headers(url, robots=robots)
@@ -137,7 +141,10 @@ class Fetcher:
             limit = min(limit, _ROBOTS_LIMIT)
         with self.usage.body_allowance(limit) as allowance:
             async with network.exchange(url, address, headers, trust=self.trust) as response:
-                return await self._read_response(response, url, headers, retry, limit, allowance)
+                answer = await self._read_response(response, url, headers, retry, limit, allowance)
+                if not robots and answer.exchange.status not in REDIRECTS:
+                    self.arrived = answer
+                return answer
 
     async def _read_response(
         self,
@@ -197,7 +204,7 @@ class Fetcher:
             await asyncio.sleep(delay)
         self.requests += 1
         if asyncio.get_running_loop().time() >= self.deadline:
-            raise RunFailure("transient_network")
+            raise network.failed_exchange(TimeoutError())
 
     def _can_wait(self, delay: float) -> bool:
         return (
@@ -208,9 +215,7 @@ class Fetcher:
     async def _body(self, response: httpx.Response, *, limit: int, allowance: int | None) -> bytes:
         if allowance is not None:
             limit = allowance
-        declared = response.headers.get("content-length", "").lstrip("0")
-        if declared.isdecimal() and (len(declared) > len(str(limit)) or int(declared) > limit):
-            raise RunFailure("budget_exhausted")
+        length = _declared_length(response.headers, limit)
         body = bytearray()
         async for chunk in response.aiter_raw():
             size = len(chunk) if allowance is None else min(len(chunk), limit - len(body))
@@ -219,7 +224,21 @@ class Fetcher:
             if len(body) + len(chunk) > limit:
                 raise RunFailure("budget_exhausted")
             body.extend(chunk)
+            if len(body) == length:
+                # Waiting for the end of the stream would only wait for the connection to close.
+                break
         return bytes(body)
+
+
+def _declared_length(headers: httpx.Headers, limit: int) -> int | None:
+    """The length that ends the body, or None when chunks or the end of the connection end it."""
+    declared = headers.get("content-length", "")
+    if not declared.isdecimal():
+        return None
+    digits = declared.lstrip("0") or "0"
+    if len(digits) > len(str(limit)) or int(digits) > limit:
+        raise RunFailure("budget_exhausted")
+    return None if "transfer-encoding" in headers else int(digits)
 
 
 def _parse_robots(response: Response) -> Robots:
