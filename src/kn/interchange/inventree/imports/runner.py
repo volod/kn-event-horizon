@@ -15,6 +15,7 @@ from kn.archive.model import ArchiveError, BatchKey, Metadata
 from kn.contracts.model import Contract
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
+from kn.engine.first_runs import name_first_run
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
@@ -91,6 +92,7 @@ def instance_operation(
         metrics, search = Metrics(), None
         try:
             if instance is not None and not committed(archive, key):
+                name_first_run(connection, data_dir, attempt)
                 usage = RequestUsage(connection, attempt, source.http, metrics)
                 with connection.begin():
                     search = start_search(connection, data_dir, archive, source)

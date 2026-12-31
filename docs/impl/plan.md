@@ -38,37 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### failed-first-load-rebuild
-
-A rebuild loads the first page of a source although its load failed, so it holds values that the live
-database never had.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0207](records/0207-ingestion-engine-failed-package-rebuild.md), D-2
-- Dependencies: `kn.engine.replay_order.journaled_batches` calls a batch `first` when the identity
-  journal knows no record of its source, and a rebuild loads such a batch. A source whose every load
-  failed looks the same as an archive that came without its journal. Observed with the fixture sources:
-  the load of the first page ends with `integrity_lost` after its archive, and the live database holds
-  no claim. `kn db rebuild` then loads that page, on the HTTP and the curated path. By the code an
-  InvenTree import does the same. Packages have a file that tells the two apart
-  (`kn.engine.packages.loaded`).
-- User-visible outcome: A rebuild gives the claims of the live database, also when no load of a source
-  has succeeded yet.
-- Scope boundary: The first batches of a source on the HTTP, curated and InvenTree paths. An archive
-  without any history of the source is still loaded as a whole. No change for packages, or for a source
-  that the journal knows.
-- Data and artifact paths: `src/kn/engine/replay_order.py`, `src/kn/engine/snapshot.py`,
-  `src/kn/interchange/inventree/imports/apply.py`, `tests/engine/test_unchanged_replay.py`,
-  `tests/integration/test_inventree_replay.py`.
-- Execution path: Add the observed case as a failing test for each path. Then settle which durable
-  record says that a run of this installation archived the batch before its load, and reuse the
-  start of the package history when it fits.
-- Acceptance gates: After a failed first load two rebuilds give no claim on each path, and the
-  replay of that batch then loads it. An archive without a history is loaded as a whole. `make ci`,
-  `make ci-local` and `make test-inventree` pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
-
 #### inventree-gone-observations
 
 A price break, parameter or template that was deleted in InvenTree is planned as a create, but apply
@@ -189,14 +158,51 @@ nothing says that the other one is missing.
   and the changed database tests pass.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### empty-page-rebuild
+
+A rebuild loads a page without valid records although its load failed, so its checkpoint is not the one
+of the live database, and the next run loads a page again that KN already holds.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0208](records/0208-ingestion-engine-failed-first-load-rebuild.md), D-1
+- Dependencies: `kn.engine.snapshot.run_snapshot` leaves out a batch that the identity journal does
+  not name only when it has records. A loaded empty listing states nothing in the journal, so a
+  failed one looks the same. Observed on the HTTP path: page X is loaded, an empty listing is
+  archived and its load ends with `integrity_lost`, and the source shows X again. The live database
+  has X at checkpoint revision 1, and the next run is `not_modified` without a journal event. After
+  a rebuild the empty listing is at revision 2, and the same run ends `success` at revision 3 with 6
+  new journal events. By the code a page whose records are all quarantined, and a curated batch, do
+  the same. Three durable records now answer a part of the question which batch was loaded: the
+  journal, `loaded-packages/` in the archive root and `identity/first-runs/` under `DATA_DIR`.
+- User-visible outcome: A rebuild gives the checkpoint of the live database, also after a page without
+  valid records failed to load.
+- Scope boundary: How a rebuild knows that an HTTP or curated batch was loaded that states nothing
+  in the journal, before and after the first load of its source. InvenTree imports and packages have
+  such a record. An archive without any history of the source is still loaded as a whole. No change
+  of the order of loads.
+- Data and artifact paths: `src/kn/engine/snapshot.py`, `src/kn/engine/replay_order.py`,
+  `src/kn/engine/first_runs.py`, `src/kn/engine/packages/loaded.py`, `tests/engine/`.
+- Execution path: This is the fourth finding about failed loads in a rebuild, after records 0200,
+  0201 and 0207. So first list each state of an archived batch (loaded, failed, stopped, replayed
+  later, archive without a history) for each path with the promised result, and put the list on the
+  current-state page. Add the observed case as a failing test. Then settle one durable record for
+  it, and extend an existing one before adding another.
+- Acceptance gates: After a failed empty listing, and a failed page whose records are all
+  quarantined, two rebuilds give the checkpoint and claims of the live database, on the HTTP and the
+  curated path, before and after the first load of the source. The next unchanged run is
+  `not_modified`. A loaded empty listing keeps its checkpoint in a rebuild. `make ci` and
+  `make ci-local` pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `failed-first-load-rebuild`, `inventree-gone-observations`,
-  `inventree-parameter-templates`, `inventree-edited-limits`, `set-field-exports`
+- Requires: `inventree-gone-observations`, `inventree-parameter-templates`,
+  `inventree-edited-limits`, `set-field-exports`, `empty-page-rebuild`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

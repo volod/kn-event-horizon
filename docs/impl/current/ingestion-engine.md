@@ -65,17 +65,18 @@ content, or otherwise the batch captured before it from the same source. A batch
 is loaded again even when its payload equals that of the checkpoint.
 
 An HTTP, curated or InvenTree batch that was archived, but whose load failed or stopped before the
-journal, is also unnamed. A rebuild leaves it out when it has records and the journal knows the
-source, because the database never held it. Run the source again after a stopped load to complete it
-before a rebuild. A package states nothing in the journal, so a
-[file in the archive root](#packages-that-were-loaded) names the loaded ones. A rebuild applies each
-HTTP snapshot once, each curated batch at its recipe capture, and each package at its blob capture.
-Installed adapters parse those inputs against the retained configuration and capture metadata.
-Rebuilt attempts spend zero HTTP requests, and their times and reconstructed checkpoints derive from
-the captures. A conditional 304 is skipped. A retained prefix or subset of a paginated response with
-missing pages can load as partial without advancing the checkpoint. Withdrawn captures stay
-suppressed, and capture-only sampling runs produce no claims. Existing identity links and relation
-targets resolve at the original journal position for repeated deliveries.
+journal, is also unnamed. A rebuild leaves it out when it has records, because the database never
+held it. Run the source again after a stopped load to complete it before a rebuild. This also holds
+before the first load of a source ([first runs](#runs-before-the-first-load)). A package states
+nothing in the journal, so a [file in the archive root](#packages-that-were-loaded) names the loaded
+ones. A rebuild applies each HTTP snapshot once, each curated batch at its recipe capture, and each
+package at its blob capture. Installed adapters parse those inputs against the retained
+configuration and capture metadata. Rebuilt attempts spend zero HTTP requests, and their times and
+reconstructed checkpoints derive from the captures. A conditional 304 is skipped. A retained prefix
+or subset of a paginated response with missing pages can load as partial without advancing the
+checkpoint. Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims.
+Existing identity links and relation targets resolve at the original journal position for repeated
+deliveries.
 
 KN does not import interchange packages. If the archive holds one from an earlier development version,
 rebuild stops before it replays any batch and leaves the database as it was. The error
@@ -120,6 +121,26 @@ that produces different content under an existing source version also refuses re
 `tests/engine/test_rebuild_raw.py` checks row hashes, withdrawals, lifecycle state and exact
 decision reattachment. `make ci-local` runs the source fixture suites and the combined archive
 rebuild.
+
+### Runs before the first load
+
+An archive that came without its identity journal is loaded as a whole. The journal knows a source only
+after a load that stated a record, so until then it cannot tell such an archive from a batch whose load
+failed here. `$DATA_DIR/identity/first-runs/<source-id>.json` tells them apart
+(`kn.engine.first_runs`):
+
+- An HTTP, curated or InvenTree run of a source without such a load is named there before it archives
+  anything. A rebuild leaves out what a named run archived, unless the journal cites it.
+  `kn source replay` can still load it.
+- Every other batch of the source came with the archive, so a rebuild loads it.
+- After the first load that stated a record, no run and no rebuild of the source reads the file.
+- The file is kept with the journal and not in the archive. A copy of the archive alone has no history,
+  and all of it is loaded.
+- An unreadable file stops a run with `integrity_lost` before it fetches, and a rebuild with the reason
+  `first_runs`. Restore it from the backup, or delete it and run the source before a rebuild.
+
+`tests/engine/test_failed_first_load.py` and `tests/integration/test_inventree_replay.py` check two
+rebuilds on each path.
 
 ## Curated observations
 
@@ -703,8 +724,10 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- A rebuild loads the first page or import of a source although its load failed, because the identity
-  journal knows no source without a load. The planned task `failed-first-load-rebuild` owns this.
+- A page without valid records whose load failed moves the checkpoint in a rebuild, because the
+  identity journal cannot tell it from a loaded empty listing. No claim changes, and the next
+  unchanged page of the source is loaded a second time. The planned task `empty-page-rebuild` owns
+  this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed

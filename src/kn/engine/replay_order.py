@@ -11,9 +11,11 @@ import math
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
+from functools import cache, partial
 from typing import Literal
 
 from kn.archive.model import BatchKey, Metadata
+from kn.engine.first_runs import first_runs
 from kn.identity.journal import Journal
 from kn.identity.model import Seen, Version
 
@@ -29,7 +31,8 @@ _BEFORE_ALL = 0.0
 type Place = tuple[float, bool, int]
 # How the identity journal knows a batch: a run loaded it, or a sweep did because it holds what a
 # withdrawn one stated. `renewing` is the load by that sweep, which the journal does not name yet.
-# `first` is a batch of a source without any history here: a new installation loads its archive.
+# `first` is a batch of a source without any history here: a new installation loads its archive. A batch
+# that a run of this installation archived before the first load is not one, because its load failed.
 type Journaled = Literal["loaded", "renewed", "renewing", "first"] | None
 RENEWALS = frozenset({"renewed", "renewing"})
 type Content = frozenset[tuple[str, str, str, str]]
@@ -65,11 +68,15 @@ def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[Ba
         if isinstance(item.payload, Version | Seen):
             actors.setdefault(item.payload.archive_record_id, item.actor)
     known = {version.record.source for version in state.versions.values()}
+    # Read once for each source, and only for one that the journal does not know.
+    named = cache(partial(first_runs, journal.data_dir))
     found: dict[BatchKey, Journaled] = {}
     for capture in captures:
         if (actor := actors.get(capture.record_id)) is not None:
             found[capture.batch] = "renewed" if actor == RENEWAL_ACTOR else "loaded"
-        elif capture.batch.source_id not in known:
+        elif capture.batch.source_id not in known and capture.batch.run_id not in named(
+            capture.batch.source_id
+        ):
             found[capture.batch] = "first"
     return found
 

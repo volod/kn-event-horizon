@@ -50,6 +50,15 @@ def lock(connection: Connection) -> None:
     connection.execute(sa.select(sa.func.pg_advisory_xact_lock(IDENTITY_LOCK)))
 
 
+def knows_source(connection: Connection, source_id: str) -> bool:
+    """Whether the projected journal holds a version of a record of this source."""
+    tables = _model().tables
+    records, versions = tables["identity.source_records"], tables["identity.source_versions"]
+    joined = records.join(versions, versions.c.record_id == records.c.record_id)
+    found = sa.select(joined.select().where(records.c.source == source_id).exists())
+    return bool(connection.scalar(found))
+
+
 def replay(connection: Connection, journal: Journal) -> State:
     """Replay before any raw imports; a caught error rolls back all projection changes."""
     lock(connection)
