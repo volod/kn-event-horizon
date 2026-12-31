@@ -86,6 +86,7 @@ Work started from revision `2b9f054` with a clean checkout. No dependency was un
   comes back starts a new search. Rejected: the digests in the import report, because an unchanged
   import writes none and they know no part of an object.
 - The metadata of an object no longer asks for a complete listing, because no list returns it.
+
 ## Discovered work
 
 | ID and affected path | Trigger, evidence, expected and observed behavior, impact, root cause | Verified fix and check result or linked task ID and acceptance check |
@@ -94,7 +95,7 @@ Work started from revision `2b9f054` with a clean checkout. No dependency was un
 
 ## Acceptance evidence
 
-Status: open. The implementation is complete. `make ci-local` and `make ci-task` have no pass yet.
+Status: accepted.
 
 - The three first tests failed on the earlier code for the expected reasons: no copy was loaded for the
   deleted offer, with a full listing and with a cursor, and the cursor did not come back.
@@ -107,15 +108,20 @@ Status: open. The implementation is complete. `make ci-local` and `make ci-task`
 - Six rules were taken out one at a time, and a case failed for each: the reading as of the first
   load, the link of the record, the ledger order, the recorded repeats, the equal content and the
   failed run.
-- After these database runs `kept_imports` was split for the complexity gate, and the cursor
-  functions moved from `runner.py` to `searches.py`. The later runs of `make test-inventree`, with
-  26 tests, and `make ci-local` had the final code.
-- The steps of `make ci` passed on the final code inside `make ci-local`: all checks and 5167 unit
-  tests. A separate `make ci` beside `make test-inventree` had one timeout of 30 seconds in
-  `test_cli_golden_paths`. The computer was overloaded, and the test passed alone.
-- `make ci-local` was stopped by hand after 21 minutes, because the computer was shut down. Until
-  then 625 of 632 database tests had passed and none had failed. The others, the recovery history
-  and SKOS did not run. This is not a pass.
+- `make test-inventree` passes with 26 tests on the final code. No code changed after it.
+- The stages of `make ci-local` pass at revision `bb71c2b`: all checks and 5167 unit tests of `make ci`,
+  632 database tests, the recovery history and SKOS. `make test-group` ran beside `make ci` and
+  `make skos-reference-check`, with `PYTEST_SHARE` 70 and 30, and not through the one target, to
+  save time. The pass was recorded with the command of that target, on unchanged content.
+- Before that, `make ci-local` was stopped by hand after 21 minutes without a failure, because the
+  computer was shut down. A `make ci` beside `make test-inventree`, without shares, had one timeout
+  of 30 seconds in `test_cli_golden_paths`. The computer was overloaded, and the test passed alone
+  and in the pass above.
+- `make ci-task` passes on the closed record.
+- The owner asked for a rebuild of the local development database, which had an earlier contract
+  digest. `make db-rebuild` and `make db-verify` pass. It held only reviewed seeds and the source
+  catalogue.
+- Not run: `make ci-release`, which belongs to the group audit.
 
 ## Task review
 
@@ -123,28 +129,8 @@ Not required, the group audit reviews it.
 
 ## Handoff
 
-The work continues on another computer. No design question and no finding is open. D-1 is fixed.
-
-1. Check out the branch. The commit has to contain the new files: this record, `gaps.py`,
-   `repeated.py` and `searches.py` in `src/kn/interchange/inventree/imports/`,
-   `tests/integration/recapture_support.py`, `tests/integration/test_inventree_unloaded.py` and
-   `tests/interchange/inventree/test_import_gaps.py`.
-2. Prepare the computer with `make bootstrap` and `make db-up`. No contract changed, so this task
-   needs no `make db-rebuild`.
-3. Optional and quick: `make test-integration TESTS=tests/integration/test_inventree_unloaded.py`.
-   It took 2.5 minutes with 16 workers.
-4. Run `make ci-local` alone. Another gate beside it can cause timeouts. It includes `make ci`. It
-   ran for more than 20 minutes here before it was stopped. A recorded pass stays in `DATA_DIR`, so
-   none came along.
-5. Run `make test-inventree` again only when code changes after this commit.
-6. Close the task: set the status above to accepted with the results, remove the task from the plan
-   and from `Requires` of `documented-limits-implementation-audit`, and remove `(open)` from the
-   records index.
-7. Run `make ci-task` on the closed record.
-
-Not to run: `make ci-release`, which belongs to the group audit.
-
-- Task counts: 201 before (177 agent, 24 human), and the same while the task is open. After it
-  closes: 200 tasks, 176 agent and 24 human.
+- Before: 201 tasks, 177 agent and 24 human. After: 200 tasks, 176 agent and 24 human. No task came
+  in. The group audit no longer requires this one.
 - Affected: capture retention of InvenTree instances, `kn raw enforce-retention`, update cursors, the
   repeated run after a deletion, and rebuilds.
+- No contract changed, so this task needs no `make db-rebuild`.

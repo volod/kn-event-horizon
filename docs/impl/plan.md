@@ -38,42 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### unloaded-instance-imports
-
-KN remembers only the InvenTree imports that it loaded, so a kept import that it did not load counts
-for nothing when an older one is withdrawn.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-7
-- Dependencies: Continue from the handoff in
-  [record 0200](records/0200-ingestion-engine-unloaded-instance-imports.md#handoff), which names the
-  gates that remain. An import that says nothing new is archived and not loaded. The sweep loads
-  such a copy only when it is newer than every loaded import, because the exchange ledger takes
-  imports in the order of their captures. `kn.interchange.inventree.imports.recapture` reads the
-  last capture of each record from the identity journal, which names loaded imports only. Observed
-  with the fixture instance:
-  - Import 1 is loaded and import 2 repeats it. Then an offer is deleted, and import 3 loads another
-    change. Import 1 expires. The values of the deleted offer go away although import 2 is kept and states
-    them, and no later run brings them back.
-  - With an update cursor, an object is deleted and its last loaded capture expires. Each later run lists
-    the resource in full, because no kept capture states the object. Four runs in a row did so.
-- User-visible outcome: A value of an instance stays while any kept import states it, and an update cursor
-  works again after one complete listing.
-- Scope boundary: Imports of one instance that were archived and not loaded, and the listing after a
-  withdrawal. No change of the order of the exchange ledger.
-- Data and artifact paths: `src/kn/interchange/inventree/imports/kept.py`,
-  `src/kn/interchange/inventree/imports/recapture.py`, `src/kn/interchange/inventree/imports/runner.py`,
-  `src/kn/engine/kept_copies.py`, `tests/integration/test_inventree_recapture.py`.
-- Execution path: Add both observed cases as failing tests, the first with a full listing and with a
-  cursor. Then let the claims of a withdrawn import follow an older kept import without an entry in the
-  exchange ledger, and let a complete listing without an object end the search for it.
-- Acceptance gates: The deleted offer keeps its values, with the evidence of import 2, until import
-  2 expires too. The run after one complete listing uses the cursor again, and an object that comes
-  back is loaded. A repeated run adds nothing. Two rebuilds give identical claims, facts, journal
-  and ledger. `make ci`, `make ci-local` and `make test-inventree` pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#capture-retention).
-
 #### unchanged-page-replay
 
 An operator who replays a failed older page puts its values over newer ones that the source has confirmed
@@ -263,8 +227,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `merge-read-count-check`, `unloaded-instance-imports`,
-  `unchanged-page-replay`, `complete-response-failure`,
+- Requires: `merge-read-count-check`, `unchanged-page-replay`, `complete-response-failure`,
   `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
