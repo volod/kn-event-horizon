@@ -16,6 +16,7 @@ from kn.archive import Archive
 from kn.contracts.model import Contract
 from kn.contracts.sqlalchemy import metadata
 from kn.engine.packages.bundle import package_key
+from kn.engine.packages.loaded import was_loaded
 from kn.engine.packages.reports import remove_withdrawn_reports
 from kn.engine.packages.storage import FILES, IMPORTS, ROWS, dataset_table, storage_contract
 from kn.evidence.read import LOOKUP_BATCH, lookup
@@ -65,7 +66,10 @@ def _withdraw_datasets(
     contracts: Sequence[Contract],
     gone: Collection[str],
 ) -> int:
-    """Delete each dataset whose capture is gone, unless a kept capture holds the same package."""
+    """Delete each dataset whose capture is gone, unless a kept one loaded the same package.
+
+    A rebuild leaves out a capture whose load failed, so the rows cannot cite it.
+    """
     imports = dataset_table(IMPORTS)
     ended = [
         row
@@ -78,7 +82,12 @@ def _withdraw_datasets(
             imports.c.source_id == row["source_id"], imports.c.import_id == row["import_id"]
         )
         named = archive.captures_named(row["source_id"], package_key(row["import_id"]))
-        kept = [item.record_id for item in named if not archive.is_tombstoned(item)]
+        kept = [
+            item.record_id
+            for item in named
+            if not archive.is_tombstoned(item)
+            and was_loaded(archive.root, archive.metadata(item.record_id).batch)
+        ]
         if kept:
             connection.execute(imports.update().where(key).values(archive_record_id=kept[0]))
         else:

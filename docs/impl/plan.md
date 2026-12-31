@@ -38,37 +38,35 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### failed-package-rebuild
+#### failed-first-load-rebuild
 
-A rebuild loads a package whose load failed, so it gives other rows than the live database, or stops.
+A rebuild loads the first page of a source although its load failed, so it holds values that the live
+database never had.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Discovered in: [Record 0201](records/0201-ingestion-engine-unchanged-page-replay.md), D-1
-- Dependencies: The rule that a rebuild leaves out a batch that no run loaded. HTTP, curated and
-  InvenTree batches follow it, because the identity journal names their loads. A package states nothing
-  there, and `kn.engine.packages.runner.replay_package` loads every kept package. Observed with the gauge
-  fixture:
-  - Package X is loaded, the load of package W fails after its archive, and the next run finds X
-    unchanged. The live database holds X only. Two rebuilds agree with each other and hold X and W, with
-    W at the checkpoint.
-  - The load of W ends with `schema_drift`. `kn db rebuild` then stops with that `RunFailure`, and does
-    so each time while the capture of W is kept. By the code, a `DataError` or `IntegrityError` of the
-    load does the same.
-- User-visible outcome: A rebuild gives the rows of the live database, also after a package failed to
-  load, and a package that cannot be loaded never stops it.
-- Scope boundary: How a rebuild knows which packages were loaded, for CSV and book packages, also when
-  a failed one was replayed later. An archive without any history of the source is still loaded as a
-  whole. No change of the order of loads or of the other paths.
-- Data and artifact paths: `src/kn/engine/packages/runner.py`, `src/kn/engine/replay.py`,
-  `src/kn/engine/replay_order.py`, `tests/engine/test_package_recapture.py`,
-  `tests/engine/test_unchanged_replay.py`.
-- Execution path: Add both observed cases as failing tests. Then settle which durable record names a
-  loaded package, beside the archive and not in the database, and let the rebuild follow it.
-- Acceptance gates: After a failed package two rebuilds give the rows, reports and checkpoint of the
-  live database, for a CSV and a book package. A failed package that was replayed since is restored.
-  A package that ends with `schema_drift` does not stop a rebuild. After a rebuild the replay of W
-  is still `skipped` when the source showed X later. `make ci` and `make ci-local` pass.
+- Discovered in: [Record 0207](records/0207-ingestion-engine-failed-package-rebuild.md), D-2
+- Dependencies: `kn.engine.replay_order.journaled_batches` calls a batch `first` when the identity
+  journal knows no record of its source, and a rebuild loads such a batch. A source whose every load
+  failed looks the same as an archive that came without its journal. Observed with the fixture sources:
+  the load of the first page ends with `integrity_lost` after its archive, and the live database holds
+  no claim. `kn db rebuild` then loads that page, on the HTTP and the curated path. By the code an
+  InvenTree import does the same. Packages have a file that tells the two apart
+  (`kn.engine.packages.loaded`).
+- User-visible outcome: A rebuild gives the claims of the live database, also when no load of a source
+  has succeeded yet.
+- Scope boundary: The first batches of a source on the HTTP, curated and InvenTree paths. An archive
+  without any history of the source is still loaded as a whole. No change for packages, or for a source
+  that the journal knows.
+- Data and artifact paths: `src/kn/engine/replay_order.py`, `src/kn/engine/snapshot.py`,
+  `src/kn/interchange/inventree/imports/apply.py`, `tests/engine/test_unchanged_replay.py`,
+  `tests/integration/test_inventree_replay.py`.
+- Execution path: Add the observed case as a failing test for each path. Then settle which durable
+  record says that a run of this installation archived the batch before its load, and reuse the
+  start of the package history when it fits.
+- Acceptance gates: After a failed first load two rebuilds give no claim on each path, and the
+  replay of that batch then loads it. An archive without a history is loaded as a whole. `make ci`,
+  `make ci-local` and `make test-inventree` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
 
 #### inventree-gone-observations
@@ -197,7 +195,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `failed-package-rebuild`, `inventree-gone-observations`,
+- Requires: `failed-first-load-rebuild`, `inventree-gone-observations`,
   `inventree-parameter-templates`, `inventree-edited-limits`, `set-field-exports`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

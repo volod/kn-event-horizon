@@ -1,5 +1,6 @@
 """Acquire, apply, and replay local package snapshots through shared ingestion state."""
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,6 +32,7 @@ from kn.engine.packages.bundle import (
     read_package,
 )
 from kn.engine.packages.files import PackageError, snapshot_identity
+from kn.engine.packages.loaded import loaded_runs, name_loaded, refused_commit
 from kn.engine.packages.profile import PackageProfile, PackageStream
 from kn.engine.packages.reports import publish_report
 from kn.engine.packages.storage import snapshot_record
@@ -39,6 +41,7 @@ from kn.engine.snapshot_state import (
     batch_applied,
     batch_key,
     checkpoint_batch,
+    loaded_batches,
     note_unchanged,
     register_batch,
     replays_older,
@@ -47,6 +50,8 @@ from kn.identity.store import lock as identity_lock
 from kn.review.deleted_rows import reapply
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config.schema import CrawlerConfigError
+
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +103,8 @@ def package_operation(
                         return _without_load(
                             connection, data_dir, archive, attempt, checkpoint, known=known
                         )
+                    # A history without this package keeps a rebuild from loading it if its load fails.
+                    _name_loads(connection, archive, source_id)
                 package = _commit(archive, key, profile, adapter, options, code, files, snapshot)
         except RunFailure as error:
             return _failed(connection, attempt, checkpoint, error)
@@ -108,7 +115,7 @@ def package_operation(
             _failed(connection, attempt, checkpoint, RunFailure(failure))
             raise
         try:
-            with connection.begin():
+            with refused_commit(archive.root, key), connection.begin():
                 return _apply(connection, data_dir, archive, attempt, checkpoint, package)
         except RunFailure as error:
             return _failed(connection, attempt, checkpoint, error)
@@ -156,6 +163,15 @@ def _failed(
     with connection.begin():
         revision = _revision(checkpoint)
         return finish(connection, attempt, Metrics(), error.status, revision, error.code)
+
+
+def _name_loads(connection: Connection, archive: Archive, source_id: str) -> None:
+    """Name every package that the database holds, so that a rebuild loads them."""
+    try:
+        name_loaded(archive.root, source_id, loaded_batches(connection, source_id))
+    except (ArchiveError, OSError) as error:
+        _LOG.error("the names of the loaded packages of %s cannot be kept: %s", source_id, error)
+        raise RunFailure("integrity_lost") from None
 
 
 def _revision(checkpoint: RowMapping | None) -> int:
@@ -290,8 +306,11 @@ def _apply(
     )
     revision = advance_checkpoint(connection, attempt.stream, advance, expected_revision=revision)
     metrics = Metrics(record_count=package.projection.record_count)
+    finished = finish(connection, attempt, metrics, "success", revision)
+    if not attempt.restoring:
+        _name_loads(connection, archive, key.source_id)
     return {
-        **finish(connection, attempt, metrics, "success", revision),
+        **finished,
         **details,
         "archive_run_id": key.run_id,
         "archive_batch_id": key.batch_id,
@@ -303,8 +322,16 @@ def _apply(
 def replay_package(
     connection: Connection, data_dir: Path, archive: Archive, capture: Metadata
 ) -> None:
-    """Restore a committed package projection and its checkpoint."""
+    """Restore a committed package projection and its checkpoint, if a run loaded the package.
+
+    Without a history of the source every kept package is loaded. One that the database refuses was
+    never loaded, so it is left out then.
+    """
     key = capture.batch
+    runs = loaded_runs(archive.root, key.source_id)
+    if runs is not None and key.run_id not in runs:
+        _LOG.info("no run loaded package %s of %s; it stays out", key.run_id, key.source_id)
+        return
     record_id = package_record_id(archive, key)
     try:
         package = _read_archived(archive, record_id, key=key)
@@ -317,4 +344,17 @@ def replay_package(
         connection, registration, capture.code_sha256, key.run_id, restored_at=capture.fetched_at
     )
     checkpoint = latest_checkpoint(connection, attempt.stream)
-    _apply(connection, data_dir, archive, attempt, checkpoint, package)
+    try:
+        with connection.begin_nested():
+            _apply(connection, data_dir, archive, attempt, checkpoint, package)
+    except (RunFailure, DataError, IntegrityError) as error:
+        if runs is not None:
+            raise
+        failure = error if isinstance(error, RunFailure) else RunFailure("payload_invalid")
+        finish(connection, attempt, Metrics(), failure.status, _revision(checkpoint), failure.code)
+        _LOG.warning(
+            "package %s of %s cannot be loaded (%s); it stays out",
+            key.run_id,
+            key.source_id,
+            failure.code,
+        )

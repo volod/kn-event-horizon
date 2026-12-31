@@ -12,7 +12,6 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
@@ -23,7 +22,7 @@ from kn.engine.packages.bundle import PACKAGE_MIME
 from kn.engine.replay import INSTANCE_BATCH, restore_batch
 from kn.engine.replay_order import recorded_positions
 from kn.engine.retained import is_batch_retained
-from kn.engine.state import BATCHES, state_table
+from kn.engine.snapshot_state import loaded_batches
 from kn.identity.journal import Journal
 
 _LOG = logging.getLogger(__name__)
@@ -83,7 +82,7 @@ def _chosen(
             for item in copies[batch]
         )
 
-    loaded = _loaded(connection, source_id)
+    loaded = loaded_batches(connection, source_id)
     if all(batch.batch_id != INSTANCE_BATCH for batch in copies):
         batches = {stone.batch for stone in gone}
         return [partial(whole, batch) for batch in _missing(archive, batches, copies, loaded)]
@@ -92,18 +91,6 @@ def _chosen(
     waiting = copies.keys() - loaded
     kept = kept_imports(connection, data_dir, archive, contracts, source_id, waiting, loaded, gone)
     return [item.repeat or partial(whole, item.key) for item in kept]
-
-
-def _loaded(connection: Connection, source_id: str) -> set[BatchKey]:
-    table = state_table(BATCHES)
-    query = sa.select(table.c.archive_run_id, table.c.archive_batch_id).filter_by(
-        source_id=source_id
-    )
-    domain = source_id.partition(":")[0]
-    return {
-        BatchKey(domain=domain, source_id=source_id, run_id=str(run_id), batch_id=str(batch_id))
-        for run_id, batch_id in connection.execute(query)
-    }
 
 
 def _missing(

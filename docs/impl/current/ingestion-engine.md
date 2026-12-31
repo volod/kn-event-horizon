@@ -65,17 +65,17 @@ content, or otherwise the batch captured before it from the same source. A batch
 is loaded again even when its payload equals that of the checkpoint.
 
 An HTTP, curated or InvenTree batch that was archived, but whose load failed or stopped before the
-journal, is also unnamed. A rebuild leaves it out when it has records and the journal knows the source,
-because the database never held it. Run the source again after a stopped load to complete it before a
-rebuild. A failed package is [loaded by a rebuild](#known-limitations). A rebuild applies each HTTP
-snapshot once, each curated batch at its recipe capture, and
-each package at its blob capture. Installed adapters parse those inputs against the retained
-configuration and capture metadata. Rebuilt attempts spend zero HTTP requests, and their times and
-reconstructed checkpoints derive from the captures. A conditional 304 is skipped. A retained prefix
-or subset of a paginated response with missing pages can load as partial without advancing the
-checkpoint. Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims.
-Existing identity links and relation targets resolve at the original journal position for repeated
-deliveries.
+journal, is also unnamed. A rebuild leaves it out when it has records and the journal knows the
+source, because the database never held it. Run the source again after a stopped load to complete it
+before a rebuild. A package states nothing in the journal, so a
+[file in the archive root](#packages-that-were-loaded) names the loaded ones. A rebuild applies each
+HTTP snapshot once, each curated batch at its recipe capture, and each package at its blob capture.
+Installed adapters parse those inputs against the retained configuration and capture metadata.
+Rebuilt attempts spend zero HTTP requests, and their times and reconstructed checkpoints derive from
+the captures. A conditional 304 is skipped. A retained prefix or subset of a paginated response with
+missing pages can load as partial without advancing the checkpoint. Withdrawn captures stay
+suppressed, and capture-only sampling runs produce no claims. Existing identity links and relation
+targets resolve at the original journal position for repeated deliveries.
 
 KN does not import interchange packages. If the archive holds one from an earlier development version,
 rebuild stops before it replays any batch and leaves the database as it was. The error
@@ -329,6 +329,28 @@ or unlisted files, wrong ordered headers, invalid rows, or damaged blobs fail be
 The [acceptance record](../records/0071-ingestion-engine-prefetched-dataset-method.md)
 covers SATCOM, a synthetic CSV dataset, and the existing book fixture.
 
+### Packages that were loaded
+
+A package is archived before its load, so the archive also keeps one whose load failed.
+`loaded-packages/<domain>/<source-id>.json` in the archive root names the archive runs whose package
+was loaded (`kn.engine.packages.loaded`). A rebuild follows it for CSV and book packages:
+
+- A package that the file does not name is left out, also when it was the first one of its source. It
+  is not read, so one that ends with `schema_drift` stops no rebuild. `kn source replay` can still load
+  it, and the replay is still `skipped` when the source showed another package later.
+- A run writes the name before the load commits, and takes it back when the database refuses the
+  commit. When the process stops in between, the next run completes the package.
+- Without the file, a rebuild loads every kept package of the source. One that the database refuses is
+  left out with a warning, and its attempt ends `failed`.
+- Each load adds every package that the database holds, so the next load after such a rebuild, or
+  after the file was lost, writes the file again.
+- An unreadable file stops a load with `integrity_lost` and a rebuild with the reason `loaded_packages`.
+  Restore it from the backup. If there is none, delete it while the database is intact and load the
+  next package before a rebuild.
+
+`tests/engine/test_failed_package.py` and `tests/books/test_failed_book.py` compare two rebuilds with
+the live database.
+
 ## HTTP acquisition
 
 HTTPX issues GETs over verified TLS. Each target must use HTTPS and match an exact hostname
@@ -477,7 +499,8 @@ archive record ID. A tombstone activates its receipts. The SQL projection record
 `evidence_tombstoned` in `evidence.claim_evidence_status`, stores the places, deletes the claims,
 confirmations and evidence of the capture, and selects the affected canonical facts again.
 The sweep also completes an earlier one that stopped after its tombstones. It deletes the typed
-rows, cells and file list of a withdrawn package, or lets them cite a kept capture of the same package.
+rows, cells and file list of a withdrawn package, or lets them cite a kept capture that loaded the same
+package. A kept capture whose load failed does not count, because a rebuild leaves it out.
 It also deletes the review items that the load of a package opened (`review_items_deleted`) and its
 [report](book-sources.md#withdraw-a-book).
 
@@ -680,9 +703,8 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- A rebuild loads each kept package, also one whose load failed. It then holds rows that the live
-  database does not, and a package that ends with `schema_drift` stops it. The planned task
-  `failed-package-rebuild` owns this.
+- A rebuild loads the first page or import of a source although its load failed, because the identity
+  journal knows no source without a load. The planned task `failed-first-load-rebuild` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed

@@ -166,9 +166,11 @@ its present batch lacks is refused with `tombstone_capture`.
 
 ## Back up and restore
 
-Back up `captures/`, `tombstones/`, `purges/`, `claim-withdrawals/`, `http-profiles/`, `unchanged/`
-and `retention-rules.json` with their relative paths. `unchanged/` holds the time at which each source
-last showed nothing new, which [replays compare](ingestion-engine.md#retry-and-replay).
+Back up `captures/`, `tombstones/`, `purges/`, `claim-withdrawals/`, `http-profiles/`, `unchanged/`,
+`loaded-packages/` and `retention-rules.json` with their relative paths. `unchanged/` holds the time
+at which each source last showed nothing new, which
+[replays compare](ingestion-engine.md#retry-and-replay). `loaded-packages/` names the packages that
+[a rebuild loads](ingestion-engine.md#packages-that-were-loaded).
 [Development rebuild](ingestion-engine.md#rebuild-from-raw) uses the profiles to replay HTTP
 captures. `locks/` and `staging/` hold no committed state. Use a filesystem snapshot for a coherent
 live copy. For a direct copy, pause capture and retention and copy the directories together so the

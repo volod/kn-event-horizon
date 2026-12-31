@@ -61,6 +61,15 @@ def batch_key(source: str, row: RowMapping) -> BatchKey:
     )
 
 
+def loaded_batches(connection: Connection, source_id: str) -> set[BatchKey]:
+    """Every archived batch of a source that the database holds."""
+    table = state_table(BATCHES)
+    query = sa.select(table.c.archive_run_id, table.c.archive_batch_id).filter_by(
+        source_id=source_id
+    )
+    return {batch_key(source_id, row) for row in connection.execute(query).mappings()}
+
+
 def replays_older(
     archive: Archive, attempt: Attempt, key: BatchKey, fetched_at: datetime, previous: RowMapping
 ) -> bool:

@@ -71,6 +71,8 @@ def test_targets_run_together_and_one_failure_fails_after_all_finish(
     _makefile(tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(shared_runs, "host_resources", lambda: LARGE)
+    # A share given as an argument of the outer make reaches each make below it.
+    monkeypatch.setenv("MAKEFLAGS", " -- PYTEST_SHARE=25")
     # `good` waits for `bad`, so it ends only when both run at the same time.
     assert shared_runs.main(["good=60", "bad=40", "--data-dir", str(tmp_path)]) == 2
     output = capfd.readouterr().out
