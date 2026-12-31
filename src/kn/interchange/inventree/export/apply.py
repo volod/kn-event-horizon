@@ -8,7 +8,7 @@ deleted since then (`gone`). An apply that stopped resumes (`place`).
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from kn.evidence.reviews import ReviewItem
@@ -27,7 +27,7 @@ from kn.interchange.inventree.export.place import (
     bound_keys,
     place,
 )
-from kn.interchange.inventree.export.review import opened_conflicts
+from kn.interchange.inventree.export.review import FieldHistory, opened_conflicts
 from kn.interchange.inventree.export.stale import ChangedField, Standing, changed_field, standing
 from kn.interchange.inventree.export.unflagged import LeftObject, Unflagged
 from kn.interchange.inventree.profiles import InventreeProfile
@@ -99,6 +99,7 @@ def apply_plan(
     `require_current` stops the apply before the next object when an identity change overtook the
     plan or its evidence was withdrawn.
     """
+    plan = replace(plan, conflicts=_unanswered(plan, session))
     _own(session, owners, plan)
     owned = {(row.resource, row.field_id) for row in owners if row.owner == "kn"}
     keys = _shared(writer, bound_keys(session))
@@ -183,6 +184,18 @@ def _own(session: Session, owners: tuple[FieldOwner, ...], plan: ExportPlan) -> 
     for owner in owners:
         if (owner.resource, owner.field_id) in needed:
             session.own(owner)
+
+
+def _unanswered(plan: ExportPlan, session: Session) -> tuple[PlanConflict, ...]:
+    """The conflicts whose field KN has not written since the plan. The others are settled."""
+    if not plan.conflicts:
+        return ()
+    arrived = FieldHistory.of(session.rows(), ()).arrived
+    return tuple(
+        item
+        for item in plan.conflicts
+        if arrived.get((item.resource, item.counterpart_key, item.field_id)) == item.last_receipt
+    )
 
 
 def _conflicts(

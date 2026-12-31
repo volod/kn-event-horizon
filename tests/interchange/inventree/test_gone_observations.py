@@ -64,8 +64,7 @@ def _delete(owner: Owner, resource: str) -> str:
 
 def _bindings(owner: Owner, resource: str) -> list[Binding]:
     rows = _session(owner.data).rows()
-    # A second write of one field is refused with its receipts: task `exchange-ledger-history`.
-    assert problems(replace(rows, receipts=()), load(ROOT)) == []
+    assert problems(rows, load(ROOT)) == []
     return [row for row in rows.bindings if row.resource == resource]
 
 
@@ -107,8 +106,6 @@ def test_a_deleted_object_is_created_again(owner: Owner, resource: str, changed:
     assert len(result.receipts) == sum(len(item.fields) for item in plan.objects)
     assert owner.row(BREAKS)["price"] == ("0.55" if changed else "0.42")
     assert owner.row(PARAMETERS)["data"] == ("6" if changed else "5")
-    if not changed:
-        assert problems(_session(owner.data).rows(), load(ROOT)) == []
     ended, active = _bindings(owner, resource)
     assert (ended.counterpart_key, ended.status) == (old, "counterpart_missing")
     assert active.counterpart_key != old and active.ended_at is None

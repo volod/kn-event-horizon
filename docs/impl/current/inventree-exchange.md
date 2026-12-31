@@ -852,9 +852,6 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
-- After KN wrote one field of an object twice, or recorded an owner edit of a field that it wrote, the
-  next import and a rebuild refuse the exchange ledger. The planned task `exchange-ledger-history` owns
-  this.
 - KN sends one role of an organization that has several, unless a part needs the other flag. The planned
   task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned

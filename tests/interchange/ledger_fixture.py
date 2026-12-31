@@ -19,6 +19,7 @@ from kn.interchange.ledger.model import (
     ValueHash,
     Verification,
 )
+from kn.interchange.ledger.refs import operation_identity, sync_key
 from kn.interchange.model import InterchangeContract
 from tests.sample_keys import sample_key
 
@@ -149,15 +150,18 @@ def representative(catalog: InterchangeContract) -> LedgerRows:
     """One batch covering every status, sync state, outcome and conflict kind."""
     plans = _plans(catalog)
     operations = _operations()
+    sync = {sync_key(row): row for row in _sync()}
+    receipts = _receipts(catalog)
     return LedgerRows(
         bindings=_bindings(),
         owners=_owners(),
-        sync=_sync(),
+        sync=tuple(sync.values()),
         plans=plans,
         operations=operations,
         approvals=_approvals(plans, operations),
         conflicts=_conflicts(),
-        receipts=_receipts(catalog),
+        receipts=receipts,
+        receipt_sync={operation_identity(row): sync[sync_key(row)] for row in receipts},
     )
 
 

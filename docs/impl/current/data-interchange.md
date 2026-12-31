@@ -459,7 +459,9 @@ uv run pytest tests/integration/test_exchange_ledger.py
 ordered rows. `kn.interchange.ledger.apply(connection, rows)` inserts them in the caller's
 transaction. The caller sets role `kn_interchange_loader`. A second apply of the same rows returns
 0. The same idempotency key with different content fails with rule `idempotency`, and the hint
-does not repeat the stored or rejected value. Foreign keys are deferred. The model baseline
+does not repeat the stored or rejected value. This includes a sync row that changed since the rows
+were stored: the loader has no right to update, and only a rebuild, which starts with empty tables,
+loads the new state. Foreign keys are deferred. The model baseline
 drains them before the next rebuild.
 
 Each row names its mapping in two columns:
@@ -505,11 +507,14 @@ not redirect. The binding id still covers only the counterpart, resource, counte
 binding version.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
-value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
-its sync state to equal the matching `field_sync` row, rule `version`. PostgreSQL stores the
-authored `sync_state`. `kn.interchange.sync` chooses the action. Comparison text is canonical
-JSON. Replay checks the hash and the interchange field ID. Value checks against the wire schema
-stay with package validation.
+value. Hashes are SHA-256 of that canonical text. A field has one `field_sync` row, its current
+state, and keeps every receipt. Replay requires a receipt's three versions and its sync state to
+equal the sync row that was the last one of its field when the receipt was recorded, rule `version`.
+A later write or owner edit changes `field_sync` and no earlier receipt. A receipt with no sync row
+before it fails with rule `reference`. `LedgerRows.receipt_sync` carries those rows. PostgreSQL
+stores the authored `sync_state`. `kn.interchange.sync` chooses the action. Comparison text is
+canonical JSON. Replay checks the hash and the interchange field ID. Value checks against the wire
+schema stay with package validation.
 
 An approval's `target_digest` is `plan_target` of the plan header and its operations. `approved`
 and `applied` plans require decision `approved`. `refused` requires `rejected`. `drafted` and
@@ -530,14 +535,15 @@ Rejected origins, blank keys and bad hashes fail with a hint that does not echo 
 
 `Session` in `kn.interchange.sync` appends one counterpart journal at
 `$DATA_DIR/exchange/<counterpart-id>/ledger-v1.jsonl`. The counterpart id matches
-`^[a-z][a-z0-9-]{0,62}$`. Each line is canonical JSON with keys `body` and `kind`. The writer
-takes an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on
-the path. Directories are mode `0700` and the file is mode `0600`. A trailing line without a
-newline refuses further appends. An exact duplicate line is skipped. A missing `exchange`
-directory is an empty replay. Rebuild and `kn lineage` read only those directories that hold
-`ledger-v1.jsonl` under a valid counterpart id. Plans, upgrade-check reports and other files
-under `$DATA_DIR/exchange/` are left alone. A ledger under a name that is not a counterpart id
-is refused.
+`^[a-z][a-z0-9-]{0,62}$`. Each line is canonical JSON with keys `body` and `kind`. The writer takes
+an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on the path.
+Directories are mode `0700` and the file is mode `0600`. A trailing line without a newline refuses
+further appends. An exact duplicate line is skipped. A `sync` line is a state that can return, for
+example when KN writes A, B, A and B, so it is skipped only while it is the last one of its field. A
+missing `exchange` directory is an empty replay. Rebuild and `kn lineage` read only those
+directories that hold `ledger-v1.jsonl` under a valid counterpart id. Plans, upgrade-check reports
+and other files under `$DATA_DIR/exchange/` are left alone. A ledger under a name that is not a
+counterpart id is refused.
 
 Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
 `intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent` stay
@@ -623,8 +629,10 @@ uv run pytest tests/interchange/test_sync_compare.py \
   tests/interchange/test_sync_concurrency.py \
   tests/interchange/test_sync_counterparts.py \
   tests/interchange/test_observation_bindings.py \
+  tests/interchange/inventree/test_ledger_history.py \
   tests/identity/test_lineage_receipts.py
-uv run pytest tests/integration/test_exchange_sync.py
+uv run pytest tests/integration/test_exchange_sync.py \
+  tests/integration/test_inventree_ledger_history.py
 ```
 
 ## Boundaries

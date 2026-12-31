@@ -38,39 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### exchange-ledger-history
-
-After KN has written one field twice, or has recorded an owner edit of a field that it wrote, every
-later import of that InvenTree and every rebuild stops.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0209](records/0209-inventree-exchange-inventree-gone-observations.md), D-1
-- Dependencies: `kn.interchange.ledger.relations._receipt` requires each receipt to equal the
-  `field_sync` row of its field. The journal keeps every receipt, but the fold keeps only the last sync
-  row. Observed with the scripted write site and one company:
-  - Two applies with the names `A` and `B`, or one apply and then an owner edit that the next apply
-    records, give `$/receipts/0/base: version: keep the stored base comparison version`.
-  - `kn.interchange.inventree.imports.ledger.record` then refuses each import, also one without a
-    change, and `kn.interchange.ledger.project`, which a rebuild calls, refuses the whole journal.
-  - After one apply both pass. No test has a second write or an edit before an import or a rebuild.
-- User-visible outcome: An import and a rebuild accept every ledger that plans, applies and imports
-  wrote.
-- Scope boundary: The comparison of receipts with sync rows, the replay of a sync row that changed since
-  an earlier replay, and the stated replay rule. No change of the journal lines, and a receipt that
-  was changed by hand is still refused.
-- Data and artifact paths: `src/kn/interchange/ledger/relations.py`,
-  `src/kn/interchange/ledger/store.py`, `src/kn/interchange/sync/fold.py`, `tests/interchange/`,
-  `tests/integration/`.
-- Execution path: Add both observed histories as failing tests, over an import and a rebuild. Then settle
-  what a receipt is compared with: the sync row that was appended together with it, or the last one only
-  while it is the newest. Remove the workaround in `_bindings` of `test_gone_observations.py`.
-- Acceptance gates: After two writes of one field, a recorded owner edit, a decision about it and a
-  replaced price break, an import succeeds, a repeated one adds nothing, and two rebuilds are equal.
-  A receipt that disagrees with its own sync row is refused with rule `version`. `make ci`,
-  `make test-inventree` and the changed database tests pass.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### inventree-parameter-templates
 
 A parameter whose template name the owner already uses, or that has two readings on one object, ends
@@ -207,8 +174,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `exchange-ledger-history`, `inventree-parameter-templates`,
-  `inventree-edited-limits`, `set-field-exports`, `empty-page-rebuild`
+- Requires: `inventree-parameter-templates`, `inventree-edited-limits`, `set-field-exports`,
+  `empty-page-rebuild`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

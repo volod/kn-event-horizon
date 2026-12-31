@@ -1,6 +1,7 @@
 """Journal replay, echo claims, merge redirects and crash recovery."""
 
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,9 @@ import pytest
 from kn.interchange.ledger import project
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.keys import value_text
-from kn.interchange.ledger.model import Binding, FieldOwner
+from kn.interchange.ledger.model import Binding, FieldOwner, Receipt
 from kn.interchange.load import load
+from kn.interchange.sync.codec import decode, encode
 from kn.interchange.sync.compare import snapshot
 from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.model import Counterpart, Observation, Write
@@ -231,6 +233,110 @@ def test_a_changed_value_is_a_new_write(tmp_path: Path) -> None:
     session.perform(probe, second)
     assert len(probe.writes) == 2
     assert probe.reads == 2
+
+
+def _written(session: Session, *names: str) -> Binding:
+    """KN writes one name after another over the first one."""
+    binding = _binding("part:1001", "a1")
+    session.bind(binding)
+    _own(session)
+    probe = Probe()
+    for step, (before, after) in enumerate(pairwise(names)):
+        session.perform(
+            probe,
+            Write(
+                binding,
+                FIELD,
+                "kn",
+                snapshot("1", before),
+                snapshot("2", after),
+                RECORDED,
+                "permitted",
+                last_receipt=str(step),
+            ),
+        )
+    return binding
+
+
+def _changed_line(session: Session, number: int, **changes: object) -> None:
+    """A person edits one receipt in the journal file."""
+    path = session.journal.path
+    lines = path.read_text(encoding="ascii").splitlines()
+    places = [index for index, line in enumerate(lines) if decode(line)[0] == "receipt"]
+    receipt = decode(lines[places[number]])[1]
+    assert isinstance(receipt, Receipt)
+    lines[places[number]] = encode("receipt", replace(receipt, **changes))  # type: ignore[arg-type]
+    path.write_text("".join(line + "\n" for line in lines), encoding="ascii")
+
+
+def test_a_state_that_returns_is_the_current_one_again(tmp_path: Path) -> None:
+    """The third write compares the same values as the first, so its sync line is the same."""
+    session = _session(tmp_path)
+    _written(session, "a", "b", "a", "b")
+    rows = session.rows()
+    assert len(project(rows, load(ROOT))["receipts"]) == 3
+    assert [row.kn.value for row in rows.sync] == [value_text("b")]
+    assert [row.kn.value for row in rows.receipt_sync.values()] == [
+        value_text(name) for name in ("b", "a", "b")
+    ]
+
+
+@pytest.mark.parametrize("number", [0, 1, 2], ids=["first", "middle", "last"])
+@pytest.mark.parametrize("name", ["base", "kn", "counterpart", "sync_state"])
+def test_a_receipt_that_was_changed_by_hand_is_refused(
+    tmp_path: Path, number: int, name: str
+) -> None:
+    """Also one that then agrees with the sync row of another write."""
+    session = _session(tmp_path)
+    _written(session, "a", "b", "a", "b")
+    receipt = session.rows().receipts[number]
+    other = receipt.base if name != "base" else receipt.kn
+    _changed_line(session, number, **{name: "kn_changed" if name == "sync_state" else other})
+    with pytest.raises(LedgerError) as caught:
+        project(session.rows(), load(ROOT))
+    assert {item.rule for item in caught.value.diagnostics} == {"version"}
+
+
+def test_a_receipt_without_a_sync_row_before_it_is_refused(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    _written(session, "a", "b")
+    path = session.journal.path
+    lines = path.read_text(encoding="ascii").splitlines()
+    sync = next(line for line in lines if decode(line)[0] == "sync")
+    kept = [line for line in lines if line != sync]
+    path.write_text("".join(line + "\n" for line in (*kept, sync)), encoding="ascii")
+    with pytest.raises(LedgerError) as caught:
+        project(session.rows(), load(ROOT))
+    assert caught.value.rule == "reference"
+
+
+def test_an_edit_recorded_before_a_stopped_write_resumes_does_not_replace_its_state(
+    tmp_path: Path,
+) -> None:
+    session = _session(tmp_path)
+    binding = _written(session, "a", "b")
+    probe = Probe(crash=True)
+    write = Write(
+        binding, FIELD, "kn", snapshot("1", "a"), snapshot("2", "b"), RECORDED, "permitted"
+    )
+    with pytest.raises(RuntimeError, match="crash"):
+        session.perform(probe, write)
+    _observe(session, binding, "b", "b", "edit", "b", "owner_entered")
+    session.perform(probe, write)
+    (current,) = session.rows().sync
+    assert (current.sync_state, current.counterpart.value) == ("in_sync", value_text("b"))
+    project(session.rows(), load(ROOT))
+
+
+def test_an_observation_that_changes_nothing_is_not_stored_again(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    binding = _binding("part:1001", "a1")
+    session.bind(binding)
+    _own(session)
+    _observe(session, binding, "a", "a", "c", "a", "owner_entered")
+    before = session.journal.read()
+    _observe(session, binding, "a", "a", "c", "a", "owner_entered")
+    assert session.journal.read() == before
 
 
 def test_a_symlink_or_a_partial_line_refuses_the_ledger(tmp_path: Path) -> None:
