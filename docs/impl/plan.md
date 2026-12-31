@@ -38,42 +38,68 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### empty-page-rebuild
+#### unstated-load-order
 
-A rebuild loads a page without valid records although its load failed, so its checkpoint is not the one
-of the live database, and the next run loads a page again that KN already holds.
+A rebuild puts a load that made no record version at the place of its capture time or of an equal page,
+so it can end at the checkpoint of an earlier page.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Discovered in: [Record 0208](records/0208-ingestion-engine-failed-first-load-rebuild.md), D-1
-- Dependencies: `kn.engine.snapshot.run_snapshot` leaves out a batch that the identity journal does
-  not name only when it has records. A loaded empty listing states nothing in the journal, so a
-  failed one looks the same. Observed on the HTTP path: page X is loaded, an empty listing is
-  archived and its load ends with `integrity_lost`, and the source shows X again. The live database
-  has X at checkpoint revision 1, and the next run is `not_modified` without a journal event. After
-  a rebuild the empty listing is at revision 2, and the same run ends `success` at revision 3 with 6
-  new journal events. By the code a page whose records are all quarantined, and a curated batch, do
-  the same. Three durable records now answer a part of the question which batch was loaded: the
-  journal, `loaded-packages/` in the archive root and `identity/first-runs/` under `DATA_DIR`.
-- User-visible outcome: A rebuild gives the checkpoint of the live database, also after a page without
-  valid records failed to load.
-- Scope boundary: How a rebuild knows that an HTTP or curated batch was loaded that states nothing
-  in the journal, before and after the first load of its source. InvenTree imports and packages have
-  such a record. An archive without any history of the source is still loaded as a whole. No change
-  of the order of loads.
-- Data and artifact paths: `src/kn/engine/snapshot.py`, `src/kn/engine/replay_order.py`,
-  `src/kn/engine/first_runs.py`, `src/kn/engine/packages/loaded.py`, `tests/engine/`.
-- Execution path: This is the fourth finding about failed loads in a rebuild, after records 0200,
-  0201 and 0207. So first list each state of an archived batch (loaded, failed, stopped, replayed
-  later, archive without a history) for each path with the promised result, and put the list on the
-  current-state page. Add the observed case as a failing test. Then settle one durable record for
-  it, and extend an existing one before adding another.
-- Acceptance gates: After a failed empty listing, and a failed page whose records are all
-  quarantined, two rebuilds give the checkpoint and claims of the live database, on the HTTP and the
-  curated path, before and after the first load of the source. The next unchanged run is
-  `not_modified`. A loaded empty listing keeps its checkpoint in a rebuild. `make ci` and
-  `make ci-local` pass.
+- Discovered in: [Record 0216](records/0216-ingestion-engine-empty-page-rebuild.md), D-1 and D-2
+- Dependencies: `kn.engine.replay_order._stream_places` takes the place of a batch from the first
+  record version or repeated sighting that cites it. Any other loaded batch follows an equal page, or
+  otherwise the batch captured before it. Observed on the HTTP path:
+  - Page X and then page Y are loaded, their only object is retired, and the source shows X, Y and X
+    again. Each load leaves its record out and states only a match (`match_recorded`). The live
+    checkpoint is X at revision 5. After each rebuild it is Y at revision 5.
+  - Page X is loaded in March. The clock is set back to January, and an empty listing is loaded. The
+    live checkpoint is the empty listing at revision 2. After each rebuild it is X at revision 2.
+- User-visible outcome: A rebuild ends at the checkpoint of the live database after every order of
+  loads.
+- Scope boundary: The place of HTTP and curated batches that a run loaded and that state no record
+  version. No change for a batch with one, for InvenTree imports and for packages. An unchanged page
+  is still not loaded again.
+- Data and artifact paths: `src/kn/engine/replay_order.py`, `src/kn/engine/first_runs.py`,
+  `tests/engine/test_replay_order.py`, `tests/engine/test_silent_pages.py`,
+  `tests/engine/test_retired_records.py`.
+- Execution path: Add both observed cases as failing tests. Take the place of a left-out page from its
+  match event when it has no version. For a page without a valid record keep the journal position of
+  its load beside its name in `first-runs/`.
+- Acceptance gates: In both observed cases two rebuilds give the checkpoints, claims and journal of the
+  live database, and the next unchanged run is `not_modified`. The existing order tests pass
+  unchanged. `make ci` and the changed database tests pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
+
+#### stopped-archive-rebuild
+
+When the first rebuild of an archive without a history stops, the next one loads only a part of the
+archive and reports success.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0216](records/0216-ingestion-engine-empty-page-rebuild.md), D-3
+- Dependencies: A rebuild writes the identity journal before its transaction commits, and
+  `kn.engine.replay_order.journaled_batches` loads a source as a whole only while the journal does
+  not know it. Observed on the HTTP and the curated path: three pages of one source are loaded, the
+  identity directory is lost, and a rebuild stops before its second page. The next two rebuilds pass
+  and hold only the first page: 1 of 3 checkpoints on both paths, with 9 of 11 claims on the HTTP
+  path and 2 of 4 on the curated one. By the code an InvenTree import does the same. Packages have
+  their own history and do not.
+- User-visible outcome: A rebuild that stopped can be repeated, and the repeat loads the whole archive.
+- Scope boundary: HTTP, curated and InvenTree batches of an archive without a history of their source,
+  until one rebuild has loaded all of them. No change for a source with a history.
+- Data and artifact paths: `src/kn/engine/replay.py`, `src/kn/engine/replay_order.py`,
+  `src/kn/engine/first_runs.py`, `tests/engine/test_failed_first_load.py`,
+  `tests/integration/test_inventree_replay.py`.
+- Execution path: Add the observed case as a failing test. Then keep the names of the batches to
+  load as a whole before the first of them is loaded, and remove them after the last one. Settle
+  what a source run between the two rebuilds does, because its load would come before the older
+  pages in the journal.
+- Acceptance gates: After a rebuild that stopped at any page, two more give the claims and
+  checkpoints of a rebuild that did not stop, on each path. A source run in between loses no page
+  without a report. A failed run keeps only its own batch out, as before. `make ci`,
+  `make test-inventree` and the changed database tests pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#batches-that-a-rebuild-loads).
 
 #### inventree-refused-objects
 
@@ -145,7 +171,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `empty-page-rebuild`, `inventree-refused-objects`, `inventree-partial-edits`
+- Requires: `unstated-load-order`, `stopped-archive-rebuild`, `inventree-refused-objects`,
+  `inventree-partial-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

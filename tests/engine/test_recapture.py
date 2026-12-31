@@ -1,6 +1,7 @@
 """The same content before and after an expiry, an ended source rule and a purge."""
 
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -48,6 +49,9 @@ def source(
 
         def state(mass: int) -> None:
             site.body = body([RECORDS[0], {**RECORDS[1], "mass": mass}])
+
+        def show(masses: Sequence[int | str]) -> None:
+            site.body = body([{**RECORDS[1], "mass": mass} for mass in masses])
     else:
         monkeypatch.chdir(tmp_path)
         configure_curated(profile, tmp_path)
@@ -55,9 +59,13 @@ def source(
         record: dict[str, Any] = json.loads(path.read_text(encoding="ascii"))["records"][0]
 
         def state(mass: int) -> None:
-            path.write_text(json.dumps({"records": [{**record, "mass": mass}]}), encoding="ascii")
+            show([mass])
 
-    return Source(engine, tmp_path, caplog, profile, state)
+        def show(masses: Sequence[int | str]) -> None:
+            records = [{**record, "mass": mass} for mass in masses]
+            path.write_text(json.dumps({"records": records}), encoding="ascii")
+
+    return Source(engine, tmp_path, caplog, profile, state, show)
 
 
 def _tomorrow(days: int = 1) -> str:

@@ -59,7 +59,8 @@ def repeating_captures(journal: Journal) -> frozenset[str]:
 def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[BatchKey, Journaled]:
     """How the identity journal cites each batch that it knows. The first event of a batch tells.
 
-    An interrupted load can have journaled matches only, which name their capture as evidence.
+    An interrupted load can have journaled matches only, which name their capture as evidence. A loaded
+    page without a valid record has no event, and the file of its source names it.
     """
     state = journal.state()
     actors: dict[str, str] = {}
@@ -68,15 +69,17 @@ def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[Ba
         if isinstance(item.payload, Version | Seen):
             actors.setdefault(item.payload.archive_record_id, item.actor)
     known = {version.record.source for version in state.versions.values()}
-    # Read once for each source, and only for one that the journal does not know.
+    # Read once for each source, and only for one with a batch that the journal does not cite.
     named = cache(partial(first_runs, journal.data_dir))
     found: dict[BatchKey, Journaled] = {}
     for capture in captures:
         if (actor := actors.get(capture.record_id)) is not None:
             found[capture.batch] = "renewed" if actor == RENEWAL_ACTOR else "loaded"
-        elif capture.batch.source_id not in known and capture.batch.run_id not in named(
-            capture.batch.source_id
-        ):
+            continue
+        source_id, run_id = capture.batch.source_id, capture.batch.run_id
+        if run_id in named(source_id).silent:
+            found[capture.batch] = "loaded"
+        elif source_id not in known and run_id not in named(source_id).runs:
             found[capture.batch] = "first"
     return found
 

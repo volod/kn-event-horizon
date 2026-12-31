@@ -1,9 +1,12 @@
-"""The runs that archived a batch of a source before its first load.
+"""The runs of a source about which the identity journal says too little for a rebuild.
 
 The identity journal knows a source only after a load that stated a record. Until then a batch whose load
 failed looks like one of an archive that came without its journal, and a rebuild loads such an archive as
 a whole. So each run of a source that the journal does not know is named before it archives anything, in
 one small file for each source beside that journal. A rebuild leaves out what a named run archived.
+
+A page without a valid record states nothing in the journal, also when it was loaded. So the file also names
+each run that loaded such a silent page, and a rebuild leaves out one that it does not name.
 
 The file is no part of the archive: a copy of the archive alone has no history, and all of it is loaded.
 """
@@ -15,7 +18,7 @@ from pathlib import Path
 from sqlalchemy.engine import Connection
 
 from kn.archive.files import open_regular, publish, synced_write
-from kn.archive.model import ArchiveError, Document, Segment, VersionOne, decode, encode
+from kn.archive.model import ArchiveError, BatchKey, Document, Segment, VersionOne, decode, encode
 from kn.engine.attempts import Attempt
 from kn.engine.outcomes import RunFailure
 from kn.identity.journal import Journal
@@ -29,22 +32,25 @@ _LOG = logging.getLogger(__name__)
 
 class FirstRuns(Document):
     version: VersionOne = 1
-    runs: tuple[Segment, ...]
+    # Archived something while the journal did not know the source.
+    runs: tuple[Segment, ...] = ()
+    # Loaded a page without a valid record.
+    silent: tuple[Segment, ...] = ()
 
 
 def first_runs_path(data_dir: Path, source_id: str) -> Path:
     return Journal(data_dir).path.parent / FIRST_RUNS_DIRECTORY / f"{source_id}.json"
 
 
-def first_runs(data_dir: Path, source_id: str) -> frozenset[str]:
+def first_runs(data_dir: Path, source_id: str) -> FirstRuns:
     """The named runs of a source, which are the archive runs of what they archived."""
     path = first_runs_path(data_dir, source_id)
     if any(part.is_symlink() for part in (path, path.parent)):
         raise ArchiveError("archive_symlink")
     if not path.exists():
-        return frozenset()
+        return FirstRuns()
     with open_regular(path) as stream:
-        return frozenset(decode(FirstRuns, stream.read(), "first_runs").runs)
+        return decode(FirstRuns, stream.read(), "first_runs")
 
 
 def name_first_run(connection: Connection, data_dir: Path, attempt: Attempt) -> None:
@@ -60,20 +66,32 @@ def name_first_run(connection: Connection, data_dir: Path, attempt: Attempt) -> 
             return
     try:
         known = first_runs(data_dir, source_id)
-        if attempt.run_id not in known:
-            _write(data_dir, source_id, known | {attempt.run_id})
+        if attempt.run_id not in known.runs:
+            runs = tuple(sorted({*known.runs, attempt.run_id}))
+            _write(data_dir, source_id, known.model_copy(update={"runs": runs}))
     except (ArchiveError, OSError) as error:
         _LOG.error("the first runs of %s cannot be kept: %s", source_id, error)
         raise RunFailure("integrity_lost") from None
 
 
-def _write(data_dir: Path, source_id: str, runs: frozenset[str]) -> None:
+def name_silent_load(data_dir: Path, batch: BatchKey) -> None:
+    """Called as the last step before the commit of a load that stated nothing.
+
+    When the process stops in between, the next run completes the load.
+    """
+    known = first_runs(data_dir, batch.source_id)
+    if batch.run_id not in known.silent:
+        silent = tuple(sorted({*known.silent, batch.run_id}))
+        _write(data_dir, batch.source_id, known.model_copy(update={"silent": silent}))
+
+
+def _write(data_dir: Path, source_id: str, known: FirstRuns) -> None:
     path = first_runs_path(data_dir, source_id)
     for directory in (path.parent.parent, path.parent):
         directory.mkdir(parents=True, exist_ok=True, mode=_PRIVATE_DIRECTORY)
     pending = path.with_suffix(".partial")
     # An interrupted run can have left one.
     pending.unlink(missing_ok=True)
-    synced_write(pending, encode(FirstRuns(runs=tuple(sorted(runs)))))
+    synced_write(pending, encode(known))
     os.chmod(pending, _PRIVATE_FILE)
     publish(pending, path, data_dir)

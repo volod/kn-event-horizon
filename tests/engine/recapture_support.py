@@ -1,7 +1,7 @@
 """One source on two paths, an HTTP snapshot and a curated file, that expires and is read again."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +13,7 @@ import sqlalchemy as sa
 from kn.archive import Archive
 from kn.archive.model import deletion_scope
 from kn.cli import main
+from kn.engine.state import CHECKPOINTS, state_table
 from kn.evidence.store import evidence_tables
 from tests.engine.conftest import ProfileFile
 from tests.engine.test_mapped_run import MASS
@@ -41,6 +42,9 @@ class Source:
     profile: ProfileFile
     # Makes the source state this mass in grams.
     state: Callable[[int], None]
+    # Makes the source show one satellite for each mass. None is an empty listing, and a mass that is
+    # no number quarantines its record.
+    show: Callable[[Sequence[int | str]], None]
     runs: list[str] = field(default_factory=list)
     expiries: list[datetime] = field(default_factory=list)
 
@@ -90,6 +94,11 @@ class Source:
         table = evidence_tables()["evidence_records"]
         (found,) = [row for row in rows(self.engine, table) if row["evidence_id"] == evidence_id]
         return Archive.configured().metadata(found["archive_record_id"]).batch.run_id
+
+    def checkpoints(self) -> list[tuple[int, str]]:
+        """Every revision with its content. A rebuild gives its runs other IDs."""
+        found = rows(self.engine, state_table(CHECKPOINTS), "revision")
+        return [(row["revision"], row["cursor_token"]) for row in found]
 
     def tables(self) -> dict[str, list[dict[str, Any]]]:
         found = {}

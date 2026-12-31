@@ -30,9 +30,10 @@ def _refuse(_archive: Archive, _source_id: str) -> None:
     raise RunFailure("integrity_lost")
 
 
-def _fails(source: Source, monkeypatch: pytest.MonkeyPatch, mass: int) -> str:
+def _fails(source: Source, monkeypatch: pytest.MonkeyPatch, mass: int | None = None) -> str:
     """A run that archives the page and stops before it loads it."""
-    source.state(mass)
+    if mass is not None:
+        source.state(mass)
     with monkeypatch.context() as patch:
         patch.setattr(snapshot, "check_retained_source", _refuse)
         result = invoke(source.profile, source.caplog, exit_code=1)
