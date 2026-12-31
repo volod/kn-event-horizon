@@ -530,14 +530,18 @@ and one for each existing template that a new parameter names. Another object th
 the plan still ends the apply with `payload_invalid`, and the next plan blocks it.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
-values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
-the undecided fields: mapped fields without a planned value, or planned from their reading without
-conditions, because their readings tie. An entry names the object, the field and the reason and no
-value. The rules are those of [package export](data-interchange.md#package-export). A parameter
-template has the rights that all its parameters share, otherwise `owner_private`. Rights
-follow package export: a value the audience may not receive is absent from the document. So are the
-names of an object, which follow [their evidence](data-interchange.md#evidence-of-names). An object
-without a complete key that the audience may read is listed under `blocked` with the reason
+values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also
+lists the undecided fields: mapped fields without a planned value, or planned from their reading
+without conditions, because their readings tie, and the members of a set field that InvenTree has no
+place for. Each role with a flag sets it. Another role is listed with the reason
+`InvenTree has no flag of its own for this value`, and each tax ID after the first with
+`a record holds one value of a set field`. An entry names the object, the field, the reason and how
+many values it stands for, and no value. The rules are those of
+[package export](data-interchange.md#package-export). A parameter template has the rights that all
+its parameters share, otherwise `owner_private`. Rights follow package export: a value the audience
+may not receive is absent from the document. So are the names of an object, which follow
+[their evidence](data-interchange.md#evidence-of-names). An object without a complete key that the
+audience may read is listed under `blocked` with the reason
 `the object has no complete identity attributes of this class`, and so is what belongs to it.
 `--audience` and `--permit` select that audience.
 
@@ -631,10 +635,11 @@ conditions.
 `grouping.py` (the values of one object), `apply.py` (writes and read-back), `stale.py` (the check
 before an update), `place.py` (bind or create each object), `creates.py` (the create log),
 `pacing.py` (rate limit and budget), and `http.py` (the calls), `compare.py` (one field against
-InvenTree), `unique.py` (the one place of a name and of a parameter), `roles.py` (the flags that
-parts need), `unflagged.py` (parts that apply leaves out) and `gone.py` (what the owner deleted).
-`test_gone_observations.py` covers the deleted observations. `test_company_roles.py` covers each
-role case, and `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
+InvenTree), `unique.py` (the one place of a name and of a parameter), `left_out.py` (the values
+without a place), `roles.py` (the flags that parts need), `unflagged.py` (parts that apply leaves
+out) and `gone.py` (what the owner deleted). `test_gone_observations.py` covers the deleted
+observations. `test_company_roles.py` covers each role case, and
+`tests/integration/test_inventree_company_roles.py` what imports say about a flag.
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
@@ -886,8 +891,6 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
-- KN sends one role of an organization that has several, unless a part needs the other flag. The planned
-  task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
 - A template with a unit that InvenTree does not know, such as `VAC`, and any other single object

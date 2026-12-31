@@ -28,11 +28,11 @@ from kn.interchange.inventree.export.choose import (
     PARAMETER,
     Candidate,
     collect,
-    undecided,
 )
 from kn.interchange.inventree.export.compare import Compared, change, differences
 from kn.interchange.inventree.export.gone import REPLACED, checks
 from kn.interchange.inventree.export.grouping import groups_of, order_key
+from kn.interchange.inventree.export.left_out import undecided
 from kn.interchange.inventree.export.model import (
     GONE,
     KNOWN_HERE,
@@ -99,6 +99,7 @@ def build_plan(
     have ever read, by KN ID. `started` are the creates that an apply has begun (`creates`).
     """
     chosen, excluded = collect(snapshot, adapter, owners, audience)
+    left_out, withheld = undecided(snapshot, adapter, audience)
     named = named_objects(snapshot, contract, audience)
     identities = _identities(named)
     readable = {kn_id for _class_id, kn_id in named}
@@ -161,9 +162,9 @@ def build_plan(
         held,
         stopped,
         _losses(adapter, contract),
-        excluded,
+        excluded + withheld,
         estimate_for(ordered, held, metadata, checked_companies(adapter, ordered), checks(ordered)),
-        undecided(snapshot, adapter),
+        left_out,
         claims=_claims(chosen, named, (*ordered, *held)),
     )
 

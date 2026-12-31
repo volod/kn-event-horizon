@@ -38,35 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### set-field-exports
-
-An organization that is a manufacturer and a distributor leaves KN with one of the two roles, and
-nothing says that the other one is missing.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0204](records/0204-inventree-exchange-inventree-company-roles.md), D-6
-- Dependencies: Observed after an import of a company with both flags: the claims hold
-  `manufacturer` and `distributor`, and `kn.interchange.export.query.read_snapshot` returns the one
-  reading `distributor` and no omission. The canonical fact of an `accumulate` field names only its
-  best member, and the snapshot reads that claim alone. Packages and InvenTree plans both use this
-  snapshot. A part in an InvenTree plan still gives its company the flag that it needs.
-- User-visible outcome: Every member of a set field reaches a target that can hold it, and the loss
-  report or the plan names each one that does not.
-- Scope boundary: Fields with an `accumulate` policy in the export snapshot, the package and the
-  InvenTree plan. No change of selection, of the update policies or of `organization.role`.
-- Data and artifact paths: `src/kn/interchange/export/query.py`, `src/kn/interchange/export/ties.py`,
-  `src/kn/interchange/export/select.py`, `src/kn/interchange/inventree/export/choose.py`,
-  `tests/interchange/`, `tests/integration/`.
-- Execution path: Add the failing case: one organization with two roles from one source, in a
-  package and in a plan. Read the members that the selection filled. Send both flags to InvenTree,
-  and list each member that an object record cannot hold as a loss.
-- Acceptance gates: Both flags are set in InvenTree without a part that needs them. A package holds
-  or lists every member of a role, an alias and a tax ID. A member that the audience may not read is
-  counted and not named. Two exports of one database are identical. `make ci`, `make test-inventree`
-  and the changed database tests pass.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### empty-page-rebuild
 
 A rebuild loads a page without valid records although its load failed, so its checkpoint is not the one
@@ -174,8 +145,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `set-field-exports`, `empty-page-rebuild`, `inventree-refused-objects`,
-  `inventree-partial-edits`
+- Requires: `empty-page-rebuild`, `inventree-refused-objects`, `inventree-partial-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

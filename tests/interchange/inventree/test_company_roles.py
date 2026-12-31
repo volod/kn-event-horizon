@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
-from kn.interchange.inventree.export.model import GONE, ExportPlan
+from kn.interchange.inventree.export.left_out import NO_FLAG
+from kn.interchange.inventree.export.model import GONE, ExportPlan, Undecided
 from kn.interchange.inventree.export.review import Verdict
 from kn.interchange.inventree.export.shapes import Remote
 from tests.interchange.builders import evident
@@ -64,9 +65,12 @@ def _two(maker: dict[str, str] | None = None) -> Snapshot:
     )
 
 
-def _role(company: ObjectSnapshot, value: object, source: str | None = None) -> ObjectSnapshot:
-    stated = Reading(ROLE, "added", value, True, rights="permitted", source_id=source)
-    return replace(company, readings=(*company.readings, stated))
+def _role(company: ObjectSnapshot, *values: str, source: str | None = None) -> ObjectSnapshot:
+    stated = (
+        Reading(ROLE, "added", value, True, rights="permitted", source_id=source, member=True)
+        for value in values
+    )
+    return replace(company, readings=(*company.readings, *stated))
 
 
 def _flags(owner: Owner, name: str) -> tuple[Any, Any]:
@@ -92,11 +96,12 @@ def _roles(plan: ExportPlan) -> list[tuple[str, object, object]]:
 
 
 @pytest.mark.parametrize(
-    "stated", [None, "manufacturer", "distributor", "brand_owner", BOTH], ids=str
+    "stated", [(), ("manufacturer",), ("distributor",), ("brand_owner",), BOTH], ids=str
 )
-def test_every_stated_role_lets_one_company_make_and_sell(owner: Owner, stated: object) -> None:
-    company = _company(name="Both")
-    snapshot = _catalogue(company if stated is None else _role(company, stated))
+def test_every_stated_role_lets_one_company_make_and_sell(
+    owner: Owner, stated: tuple[str, ...]
+) -> None:
+    snapshot = _catalogue(_role(_company(name="Both"), *stated))
     plan = owner.plan(snapshot)
     assert plan.blocked == () and _roles(plan) == [(MAKER, None, BOTH)]
     result = owner.apply(plan)
@@ -106,6 +111,28 @@ def test_every_stated_role_lets_one_company_make_and_sell(owner: Owner, stated: 
     assert owner.apply(plan).receipts == () and owner.site.requests == []
     after = owner.plan(snapshot)
     assert (after.objects, after.conflicts, after.blocked) == ((), (), ())
+
+
+def test_each_role_of_a_company_sets_its_flag_without_a_part(owner: Owner) -> None:
+    snapshot = _kn(_role(_company(name="Both"), *BOTH, "brand_owner"))
+    plan = owner.plan(snapshot)
+    assert _roles(plan) == [(MAKER, None, BOTH)]
+    left = Undecided("core.organization", MAKER, ROLE, NO_FLAG)
+    assert plan.undecided == (left,)
+    owner.apply(plan)
+    assert _flags(owner, "Both") == (True, True)
+    owner.site.requests.clear()
+    assert owner.apply(plan).receipts == () and owner.site.requests == []
+    after = owner.plan(snapshot)
+    assert (after.objects, after.conflicts, after.undecided) == ((), (), (left,))
+
+
+def test_a_second_role_sets_only_the_flag_that_is_missing(owner: Owner) -> None:
+    owner.apply(owner.plan(_kn(_role(_company(name="A"), "distributor"))))
+    plan = owner.plan(_kn(_role(_company(name="A"), *BOTH)))
+    owner.apply(plan)
+    assert _flags(owner, "A") == (True, True)
+    assert owner.plan(_kn(_role(_company(name="A"), *BOTH))).objects == ()
 
 
 def test_each_company_gets_only_the_flag_that_its_part_needs(owner: Owner) -> None:
@@ -128,7 +155,7 @@ def _removed(owner: Owner, wrote: str) -> Snapshot:
     if wrote == "import":
         owner.stated = {MAKER: frozenset({"manufacturer"})}
     if wrote == "claim":
-        company = _role(company, "manufacturer", SOURCE)
+        company = _role(company, "manufacturer", source=SOURCE)
     return _catalogue(company)
 
 

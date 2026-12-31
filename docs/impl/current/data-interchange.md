@@ -203,6 +203,15 @@ claim. An open start or end is JSON null.
 An object record holds one reading of a field. When canonical facts state the field under several
 condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
 left out is `unrepresentable`, reason `a record holds one condition set of a field`.
+
+A field whose update policy is `accumulate`, such as a role, an alias or a tax ID, is a set. The
+snapshot has a reading for each member that selection filled, with its own claim and validity. The
+record holds one: the best member by selection, or the next one by value when the audience may not
+read it or the contract cannot carry it. Each other value is `unrepresentable`, reason
+`a record holds one value of a set field`, and the count of that loss is the number of these values.
+Two members with the same text in two languages are one value. A reading that the audience may not
+read counts under `rights_excluded` only, also when it is another member or has other conditions.
+
 A field and an identity attribute stand in the record of the class that they belong to
 (`kn.interchange.export.classes`).
 
@@ -317,12 +326,13 @@ uv run pytest tests/interchange/test_package_export.py \
   tests/interchange/test_relation_grouping.py \
   tests/interchange/test_package_rights.py \
   tests/interchange/test_identity_evidence.py \
+  tests/interchange/test_set_fields.py \
   tests/interchange/test_package_cli.py
 uv run pytest tests/integration/test_stated_export.py \
   tests/integration/test_identity_rights.py \
   tests/integration/test_inventree_identity_rights.py \
   tests/integration/test_stated_observations.py tests/integration/test_stated_intervals.py \
-  tests/integration/test_stated_corrections.py
+  tests/integration/test_stated_corrections.py tests/integration/test_set_field_export.py
 ```
 
 The integration tests load their records through an ordinary source

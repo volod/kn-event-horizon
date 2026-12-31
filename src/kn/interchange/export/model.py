@@ -34,6 +34,9 @@ class Reading:
     changed_at: str | None = None
     # The stored claim. The provenance can name the claim of another instance instead.
     claim_key: str | None = None
+    # One value of a set field, which can have several readings with the same conditions. The best
+    # one comes first.
+    member: bool = False
 
 
 @dataclass(frozen=True, slots=True)

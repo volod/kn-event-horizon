@@ -4,6 +4,7 @@ import json
 import logging
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
+from itertools import batched
 from typing import Any
 
 import sqlalchemy as sa
@@ -12,7 +13,7 @@ from sqlalchemy.engine import Connection
 from kn.contracts.sqlalchemy import metadata
 from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
-from kn.evidence.read import claim, lookup
+from kn.evidence.read import LOOKUP_BATCH, claim, lookup
 from kn.evidence.store import evidence_tables
 from kn.evidence.withdrawn import place_of, places, shown_withdrawals
 from kn.identity.model import SourceKey
@@ -95,7 +96,6 @@ def _claims(
         sa.select(claims)
         .outerjoin(events, events.c.event_id == claims.c.source_version_id)
         .where(claims.c.field_id.in_(sorted(field_ids)))
-        .where(claims.c.kn_id.in_(sorted(kn_ids)))
         .where(
             ~sa.exists(
                 sa.select(newer.c.claim_key).where(
@@ -108,14 +108,11 @@ def _claims(
         )
         .order_by(events.c.sequence, claims.c.claim_key)
     )
-    rows = [dict(row) for row in connection.execute(query).mappings()]
-    if not rows:
-        return []
+    # The objects are every known one, too many to name in a statement.
+    rows = [dict(row) for row in connection.execute(query).mappings() if row["kn_id"] in kn_ids]
     evidence = tables["evidence_records"]
-    evidence_ids = sorted({str(row["evidence_id"]) for row in rows})
-    found = connection.execute(
-        sa.select(evidence).where(evidence.c.evidence_id.in_(evidence_ids))
-    ).mappings()
+    evidence_ids = {str(row["evidence_id"]) for row in rows}
+    found = lookup(connection, evidence, evidence.c.evidence_id, evidence_ids)
     records = {
         str(row["evidence_id"]): Evidence.model_validate(
             {name: row[name] for name in Evidence.model_fields}
@@ -134,12 +131,10 @@ def _claims(
 def _records(connection: Connection, claims: Sequence[Claim]) -> dict[str, SourceKey]:
     """The tracked source record of each claim, by record ID."""
     records = metadata(identity_contract()).tables["identity.source_records"]
-    query = sa.select(records.c.record_id, records.c.source, records.c.native_key).where(
-        records.c.record_id.in_(sorted({item.record_id for item in claims}))
-    )
+    named = {item.record_id for item in claims}
     return {
-        str(row.record_id): SourceKey(source=row.source, key=row.native_key)
-        for row in connection.execute(query)
+        str(row["record_id"]): SourceKey(source=row["source"], key=row["native_key"])
+        for row in lookup(connection, records, records.c.record_id, named)
     }
 
 
@@ -197,10 +192,15 @@ def _predecessors(
     """The claim right before each of these: a late one that stands before it, if there is any."""
     held = places(tables, "held")
     columns = (held.c.claim_key, held.c.supersedes, held.c.precedes)
-    query = sa.select(*columns).where(
-        sa.or_(held.c.claim_key.in_(sorted(claims)), held.c.precedes.in_(sorted(claims)))
-    )
-    rows = connection.execute(query).all()
+    rows = [
+        row
+        for batch in batched(sorted(claims), LOOKUP_BATCH)
+        for row in connection.execute(
+            sa.select(*columns).where(
+                sa.or_(held.c.claim_key.in_(batch), held.c.precedes.in_(batch))
+            )
+        )
+    ]
     placed = {(row.supersedes, row.precedes) for row in rows if row.precedes is not None}
     pairs = [(row.supersedes, row.claim_key) for row in rows if row.supersedes is not None]
     pairs += [(row.claim_key, row.precedes) for row in rows if row.precedes is not None]

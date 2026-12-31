@@ -153,5 +153,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0212 | `inventree-edited-limits` | [InvenTree edited limits](0212-inventree-exchange-inventree-edited-limits.md) |
 | 0213 | Direct request | [Test suite reduction](0213-adhoc-test-suite-reduction.md) |
 | 0214 | Direct request | [Test rule for agents](0214-adhoc-test-rule-for-agents.md) |
+| 0215 | `set-field-exports` | [Set field exports](0215-data-interchange-set-field-exports.md) |
 
-Next unused sequence is `0215`.
+Next unused sequence is `0216`.

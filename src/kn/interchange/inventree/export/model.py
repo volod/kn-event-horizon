@@ -108,12 +108,16 @@ class Blocked:
 
 @dataclass(frozen=True, slots=True)
 class Undecided:
-    """A mapped field that the plan leaves out, because its readings tie. It names no value."""
+    """Values of a mapped field that the plan leaves out, and how many. It names no value.
+
+    The readings of the field tie, or InvenTree has no place for another member of its set.
+    """
 
     class_id: str
     kn_id: str
     field_id: str
     reason: str
+    count: int = 1
 
 
 @dataclass(frozen=True, slots=True)

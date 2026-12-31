@@ -3,7 +3,7 @@
 A value the audience may not receive is counted and dropped. It is never copied into a plan.
 """
 
-from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from kn.evidence.ranking import Audience
@@ -14,8 +14,8 @@ from kn.interchange.export.model import (
     Reading,
     Snapshot,
 )
-from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, one_per_field
-from kn.interchange.inventree.export.model import METADATA, Undecided
+from kn.interchange.export.ties import general_readings
+from kn.interchange.inventree.export.model import METADATA
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.keys import value_text
@@ -25,6 +25,9 @@ from kn.interchange.ledger.series import observation_series
 NATIVE = "native"
 PARAMETER = "parameter"
 _SERIES = "series"
+
+# The readings that stand for each field: one, or each member of a set field.
+type _Readings = Mapping[str, tuple[Reading, ...]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,25 +68,11 @@ def collect(
     return tuple(found), excluded
 
 
-def undecided(snapshot: Snapshot, adapter: InventreeProfile) -> tuple[Undecided, ...]:
-    """The mapped fields that the plan leaves out because no rule decides their value."""
-    fields: dict[str, set[str]] = defaultdict(set)
-    for resource in adapter.resources:
-        if resource.class_id is not None:
-            native = {mapping.field_id for mapping in resource.fields}
-            fields[resource.class_id] |= native | {*resource.metadata, *resource.parameters}
-    found = {
-        Undecided(item.class_id, item.kn_id, reading.field_id, CONDITION_SETS)
-        for item in snapshot.objects
-        for reading in one_per_field(item.readings)[1]
-        if reading.field_id in fields[item.class_id]
-    }
-    found |= {
-        Undecided(loss.class_id or "", loss.kn_id or "", loss.field_id or "", loss.reason)
-        for loss in snapshot.omissions
-        if loss.reason == DISPUTED and loss.field_id in fields[loss.class_id or ""]
-    }
-    return tuple(sorted(found, key=lambda item: (item.class_id, item.kn_id, item.field_id)))
+def readable(readings: Iterable[Reading], audience: Audience) -> tuple[list[Reading], int]:
+    """The values that the audience may read, and how many it may not."""
+    valued = [item for item in readings if item.has_value]
+    shown = [item for item in valued if permitted(item, audience)]
+    return shown, len(valued) - len(shown)
 
 
 def _resource(
@@ -128,7 +117,7 @@ def _object_fields(
     audience: Audience,
     found: list[Candidate],
 ) -> int:
-    readings = {reading.field_id: reading for reading in one_per_field(item.readings)[0]}
+    readings = general_readings(item.readings)[0]
     excluded = _mapped(item.kn_id, "", resource, readings, owned, audience, found, NATIVE)
     excluded += _carried(
         item.kn_id, "", resource, readings, owned, audience, found, resource.resource
@@ -144,8 +133,8 @@ def _observation_fields(
     found: list[Candidate],
     subject_resource: str,
 ) -> int:
-    readings = {reading.field_id: reading for reading in item.readings}
-    series = _series(next(iter(readings.values()), None), "")
+    readings = {reading.field_id: (reading,) for reading in item.readings}
+    series = _series(next(iter(item.readings), None), "")
     excluded = _mapped(
         item.subject_kn_id,
         series,
@@ -165,7 +154,7 @@ def _observation_fields(
 def _parameters(
     item: ObjectSnapshot,
     resource: ResourceMapping,
-    readings: dict[str, Reading],
+    readings: _Readings,
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
@@ -177,12 +166,11 @@ def _parameters(
     """
     excluded = 0
     for field_id in resource.parameters:
-        reading = readings.get(field_id)
-        if reading is None or not reading.has_value:
+        values, withheld = readable(readings.get(field_id, ()), audience)
+        excluded += withheld
+        if not values:
             continue
-        if not permitted(reading, audience):
-            excluded += 1
-            continue
+        reading = values[0]
         if owned.get(("parameter", "parameter.raw_value")) != "kn":
             continue
         found.append(
@@ -210,25 +198,22 @@ def _mapped(
     kn_id: str,
     series: str,
     resource: ResourceMapping,
-    readings: dict[str, Reading],
+    readings: _Readings,
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
     carrier: str,
     subject_resource: str = "",
 ) -> int:
-    excluded = 0
+    """The native fields. Several flags share one field, and each holds its own member of a set."""
+    excluded: dict[str, int] = {}
     for mapping in resource.fields:
         if owned.get((resource.resource, mapping.field_id)) != "kn":
             continue
-        reading = readings.get(mapping.field_id)
-        if reading is None or not reading.has_value:
-            continue
-        if not permitted(reading, audience):
-            excluded += 1
-            continue
-        value = _round_trip(mapping, reading.value)
-        if value is None:
+        values, withheld = readable(readings.get(mapping.field_id, ()), audience)
+        excluded[mapping.field_id] = withheld
+        reading = next((item for item in values if _fits(mapping, item.value)), None)
+        if reading is None:
             continue
         found.append(
             _candidate(
@@ -236,20 +221,19 @@ def _mapped(
                 kn_id,
                 series,
                 mapping,
-                value,
                 carrier,
                 reading,
                 subject_resource,
             )
         )
-    return excluded
+    return sum(excluded.values())
 
 
 def _carried(
     kn_id: str,
     series: str,
     resource: ResourceMapping,
-    readings: dict[str, Reading],
+    readings: _Readings,
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
@@ -260,12 +244,11 @@ def _carried(
     for field_id in resource.metadata:
         if owned.get((resource.resource, field_id)) != "kn":
             continue
-        reading = readings.get(field_id)
-        if reading is None or not reading.has_value:
+        values, withheld = readable(readings.get(field_id, ()), audience)
+        excluded += withheld
+        if not values:
             continue
-        if not permitted(reading, audience):
-            excluded += 1
-            continue
+        reading = values[0]
         found.append(
             Candidate(
                 resource.resource,
@@ -292,7 +275,6 @@ def _candidate(
     kn_id: str,
     series: str,
     mapping: FieldMapping,
-    value: object,
     carrier: str,
     reading: Reading,
     subject_resource: str,
@@ -304,7 +286,7 @@ def _candidate(
         series,
         mapping.field_id,
         mapping.native,
-        value,
+        reading.value,
         mapping.scale,
         carrier,
         _rights(reading),
@@ -315,15 +297,9 @@ def _candidate(
     )
 
 
-def _round_trip(mapping: FieldMapping, value: object) -> object | None:
+def _fits(mapping: FieldMapping, value: object) -> bool:
     """A flag reads back as its first enum value. Any other value is a loss, not a write."""
-    if not mapping.values:
-        return value
-    if value == mapping.values[0]:
-        return value
-    if isinstance(value, list) and mapping.values[0] in value:
-        return mapping.values[0]
-    return None
+    return not mapping.values or value == mapping.values[0]
 
 
 def _series(reading: Reading | None, field_id: str) -> str:

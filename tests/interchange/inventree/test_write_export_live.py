@@ -114,7 +114,7 @@ def test_the_live_instance_takes_a_company_for_a_part_only_with_its_flag(tmp_pat
         try:
             with pytest.raises(ClientError, match="object does not exist"):
                 client.update(path, {"manufacturer": row["pk"]})
-            plan = _live_plan(tmp_path, name, ["manufacturer", "distributor"])
+            plan = _live_plan(tmp_path, name, "manufacturer", "distributor")
             result = _apply_live(tmp_path, plan, _SEED)
             assert [(item.field_id, item.outcome) for item in result.receipts] == [
                 (ROLE, "read_back_equal")
@@ -292,7 +292,7 @@ def test_the_live_instance_answers_404_for_what_is_gone() -> None:
             writer.current("parameter", _NO_KEY, "parameter.max", "null")
 
 
-def _live_plan(data_dir: Path, name: str, role: object, *, create: bool = False) -> ExportPlan:
+def _live_plan(data_dir: Path, name: str, *roles: str, create: bool = False) -> ExportPlan:
     """A plan of one company, compared with what the live list returns."""
     rows = _session(data_dir).rows()
     remotes = ()
@@ -301,7 +301,7 @@ def _live_plan(data_dir: Path, name: str, role: object, *, create: bool = False)
             remotes = counterpart_objects(connection, _adapter())
     readings = tuple(
         Reading(field_id, "added", value, True, rights="permitted")
-        for field_id, value in ((NAME, name), (ROLE, role))
+        for field_id, value in ((NAME, name), *((ROLE, role) for role in roles))
     )
     company = company_object(kn("b1"), *readings)
     return _plan(
