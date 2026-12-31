@@ -139,5 +139,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0198 | `withdrawal-without-receipt` | [Withdrawal without a receipt](0198-ingestion-engine-withdrawal-without-receipt.md) |
 | 0199 | `withdrawn-book-proposals` | [Withdrawn book proposals](0199-ingestion-engine-withdrawn-book-proposals.md) |
 | 0200 | `unloaded-instance-imports` | [Unloaded instance imports](0200-ingestion-engine-unloaded-instance-imports.md) |
+| 0201 | `unchanged-page-replay` | [Unchanged page replay](0201-ingestion-engine-unchanged-page-replay.md) |
 
-Next unused sequence is `0201`.
+Next unused sequence is `0202`.

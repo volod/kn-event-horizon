@@ -64,11 +64,11 @@ that the journal does not name, such as an unchanged page, follows the loaded ba
 content, or otherwise the batch captured before it from the same source. A batch that the journal names
 is loaded again even when its payload equals that of the checkpoint.
 
-A batch that was archived, but whose load stopped before the journal, is also unnamed. The first
-rebuild loads it in its capture place and records its versions, and later rebuilds replay it last.
-The first rebuild can therefore open review items that later ones do not. Run the source again after
-a stopped load to complete it before a rebuild. Reopen this when a stopped load must be restored
-without that run. It applies each HTTP snapshot once, each curated batch at its recipe capture, and
+An HTTP, curated or InvenTree batch that was archived, but whose load failed or stopped before the
+journal, is also unnamed. A rebuild leaves it out when it has records and the journal knows the source,
+because the database never held it. Run the source again after a stopped load to complete it before a
+rebuild. A failed package is [loaded by a rebuild](#known-limitations). A rebuild applies each HTTP
+snapshot once, each curated batch at its recipe capture, and
 each package at its blob capture. Installed adapters parse those inputs against the retained
 configuration and capture metadata. Rebuilt attempts spend zero HTTP requests, and their times and
 reconstructed checkpoints derive from the captures. A conditional 304 is skipped. A retained prefix
@@ -401,7 +401,25 @@ Replay selects the original fetch run by ID and opens its committed manifest. It
 source transport and checks the profile digest and the digest of the engine and parser code.
 Apply available batches
 in capture order when restoring a new stream. An older capture cannot move a live checkpoint
-backward. The fixture harness rebuilds the database with the same identity journal and compares
+backward.
+
+A replay ends `skipped`, adds no claim and leaves the checkpoint when its batch is older than what the
+source showed last. That is the last loaded batch, or a later fetch that found nothing new. Such a
+fetch loads nothing, so its time is kept in `unchanged/<domain>/<source-id>.json` in the archive root
+(`kn.engine.last_unchanged`):
+
+- The file names the batch that was loaded last at that time. It counts until another batch is loaded.
+- It outlives the capture of the unchanged page and a rebuild. A package run archives nothing when it
+  finds nothing new, so no capture has that time.
+- A replayed page that says nothing new counts as shown at its capture time. A later page whose load
+  failed counts only once it is replayed, so replay failed pages in the order of their captures.
+- Without the file, only the last loaded batch counts. An unreadable file stops a replay with
+  `integrity_lost`, and the next unchanged fetch writes it again.
+
+`tests/engine/test_unchanged_replay.py` and `tests/integration/test_inventree_replay.py` check this on
+the HTTP, curated, package and InvenTree paths, also after a rebuild.
+
+The fixture harness rebuilds the database with the same identity journal and compares
 every restored claim and evidence field with the original load.
 
 ## Capture retention
@@ -652,6 +670,9 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
+- A rebuild loads each kept package, also one whose load failed. It then holds rows that the live
+  database does not, and a package that ends with `schema_drift` stops it. The planned task
+  `failed-package-rebuild` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed

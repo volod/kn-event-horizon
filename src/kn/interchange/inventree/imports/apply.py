@@ -18,6 +18,7 @@ from kn.engine.retained import check_retained_source, purged_report
 from kn.engine.snapshot_state import (
     batch_applied,
     checkpoint_batch,
+    note_unchanged,
     register_batch,
     replays_older,
 )
@@ -167,6 +168,7 @@ class ImportRun:
         if repeated and previous is not None and not current.unplaced:
             report = unchanged(item, previous, self._recapture().needed)
             if report is not None:
+                note_unchanged(self.archive, self.attempt, last, collected.fetched_at)
                 return self._repeat(last, previous, report)
         if replays_older(self.archive, self.attempt, collected.key, collected.fetched_at, last):
             return self._finish("skipped", self.revision)

@@ -115,9 +115,18 @@ def test_tied_batches_that_the_journal_does_not_name_are_reported(
     tied = [_capture(name, day, name) for name, day in days.items()]
     assert _order(tied, {}) == ["a", "b", "c"]
     (message,) = [item.getMessage() for item in caplog.records]
-    assert message.startswith("2 batches of fixture:pages captured at 2026-01-01T00:00:00+00:00")
+    assert message.startswith("2 runs of fixture:pages captured at 2026-01-01T00:00:00+00:00")
     caplog.clear()
     assert _order(tied, {"b": 1}) == ["b", "a", "c"]
+    assert not caplog.records
+
+
+def test_the_batches_of_one_run_are_not_reported_as_tied(caplog: pytest.LogCaptureFixture) -> None:
+    """An instance import and its last part have the same time. An unchanged one is unnamed."""
+    manifest = _capture("manifest", 1, "run")
+    part = _capture("part", 1, "run")
+    part.batch = part.batch.model_copy(update={"batch_id": "part-1"})
+    assert _order([part, manifest], {}) == ["part", "manifest"]
     assert not caplog.records
 
 

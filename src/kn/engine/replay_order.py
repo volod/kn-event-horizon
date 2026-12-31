@@ -94,20 +94,24 @@ def as_loaded(
 
 
 def _report_ties(captures: Sequence[Metadata], recorded: Mapping[str, int]) -> None:
-    """Report batches of one source and instant that the journal does not name.
+    """Report runs of one source and instant that the journal does not name.
 
     Nothing orders their loads, so they replay in the archive's order. Batches that state nothing,
-    such as unchanged pages, are not affected.
+    such as unchanged pages, are not affected. The batches of one run, such as the parts of an instance
+    import, are one load.
     """
     named = {item.batch for item in captures if item.record_id in recorded}
     times: dict[BatchKey, datetime] = {}
     for item in captures:
         times[item.batch] = max(item.fetched_at, times.get(item.batch, item.fetched_at))
-    tied = Counter((batch.source_id, time) for batch, time in times.items() if batch not in named)
+    runs = {
+        (batch.source_id, time, batch.run_id) for batch, time in times.items() if batch not in named
+    }
+    tied = Counter((source_id, time) for source_id, time, _ in runs)
     for (source_id, time), count in tied.items():
         if count > 1:
             _LOG.warning(
-                "%d batches of %s captured at %s are not in the identity journal; "
+                "%d runs of %s captured at %s are not in the identity journal; "
                 "they replay in archive order",
                 count,
                 source_id,

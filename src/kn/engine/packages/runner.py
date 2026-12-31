@@ -39,6 +39,7 @@ from kn.engine.snapshot_state import (
     batch_applied,
     batch_key,
     checkpoint_batch,
+    note_unchanged,
     register_batch,
     replays_older,
 )
@@ -90,40 +91,29 @@ def package_operation(
                 files = profile.files(data_dir, archive.root)
                 snapshot = snapshot_identity(files)
                 with connection.begin():
-                    if _unchanged(
+                    known = _unchanged(
                         connection, archive, attempt, checkpoint, snapshot, profile, code
-                    ):
-                        return finish(
-                            connection, attempt, Metrics(), "not_modified", _revision(checkpoint)
+                    )
+                    if known or _stays_out(archive, source_id, snapshot):
+                        return _without_load(
+                            connection, data_dir, archive, attempt, checkpoint, known=known
                         )
-                    if _stays_out(archive, source_id, snapshot):
-                        return _left_out(connection, data_dir, attempt, checkpoint)
                 package = _commit(archive, key, profile, adapter, options, code, files, snapshot)
+        except RunFailure as error:
+            return _failed(connection, attempt, checkpoint, error)
         except (PackageError, ArchiveError, OSError) as error:
-            with connection.begin():
-                failure: ErrorCode = (
-                    "payload_invalid" if isinstance(error, PackageError) else "integrity_lost"
-                )
-                finish(connection, attempt, Metrics(), "failed", _revision(checkpoint), failure)
+            failure: ErrorCode = (
+                "payload_invalid" if isinstance(error, PackageError) else "integrity_lost"
+            )
+            _failed(connection, attempt, checkpoint, RunFailure(failure))
             raise
         try:
             with connection.begin():
                 return _apply(connection, data_dir, archive, attempt, checkpoint, package)
         except RunFailure as error:
-            with connection.begin():
-                return finish(
-                    connection, attempt, Metrics(), error.status, _revision(checkpoint), error.code
-                )
+            return _failed(connection, attempt, checkpoint, error)
         except (DataError, IntegrityError):
-            with connection.begin():
-                finish(
-                    connection,
-                    attempt,
-                    Metrics(),
-                    "failed",
-                    _revision(checkpoint),
-                    "payload_invalid",
-                )
+            _failed(connection, attempt, checkpoint, RunFailure("payload_invalid"))
             raise
 
 
@@ -158,6 +148,14 @@ def _commit(
         profile.retention_days,
     )
     return ArchivedPackage(capture, snapshot, projection)
+
+
+def _failed(
+    connection: Connection, attempt: Attempt, checkpoint: RowMapping | None, error: RunFailure
+) -> dict[str, object]:
+    with connection.begin():
+        revision = _revision(checkpoint)
+        return finish(connection, attempt, Metrics(), error.status, revision, error.code)
 
 
 def _revision(checkpoint: RowMapping | None) -> int:
@@ -208,9 +206,24 @@ def _stays_out(archive: Archive, source_id: str, snapshot: str) -> bool:
     )
 
 
-def _left_out(
-    connection: Connection, data_dir: Path, attempt: Attempt, checkpoint: RowMapping | None
+def _without_load(
+    connection: Connection,
+    data_dir: Path,
+    archive: Archive,
+    attempt: Attempt,
+    checkpoint: RowMapping | None,
+    *,
+    known: bool,
 ) -> dict[str, object]:
+    """The result of files that KN holds, or whose purged content stays out.
+
+    Nothing archives them, so their time is kept for the replay of an older package.
+    """
+    if checkpoint is not None:
+        prior = checkpoint_batch(connection, attempt, checkpoint)
+        note_unchanged(archive, attempt, prior, datetime.now(UTC))
+    if known:
+        return finish(connection, attempt, Metrics(), "not_modified", _revision(checkpoint))
     report = purged_report()
     result = finish(connection, attempt, Metrics(), "partial", _revision(checkpoint))
     report.write(data_dir, attempt.run_id, attempt.number)
