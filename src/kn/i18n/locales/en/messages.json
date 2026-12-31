@@ -51,6 +51,7 @@
   "cli.inventree_mapping_id_help": "profile ID in interchange/inventree/profiles/ (default: the target release's)",
   "cli.inventree_no_profile": "none",
   "cli.inventree_partial": "held in part: {item}: no place for {values}",
+  "cli.inventree_part_loss": "held in part: {item}: {reason}",
   "cli.inventree_plan": "Planned {plan_id} for {instance}: {objects} objects, {conflicts} conflicts, {blocked} blocked, {requests} requests. Excluded by rights: {excluded}. Undecided: {undecided}.",
   "cli.inventree_plan_help": "write a dry-run plan of the changes an approved apply would make",
   "cli.inventree_plan_id_help": "plan ID written by kn inventree plan",

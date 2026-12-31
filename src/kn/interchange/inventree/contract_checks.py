@@ -125,14 +125,17 @@ def _holds_kn_id(field_id: str, contract: InterchangeContract) -> bool:
 
 
 def _losses(profile: InventreeProfile, contract: InterchangeContract) -> Iterator[ContractError]:
-    """Each supply field has a carrier or a stated loss, and never both."""
+    """Each supply field has a carrier or a stated loss. Only a partial loss has both."""
     held = {field_id for field_id, *_ in carried(profile)}
     lost = Counter(field_id for item in profile.losses for field_id in item.fields)
+    partial = {field_id for item in profile.losses if item.partial for field_id in item.fields}
     for field_id in sorted(set(contract.fields_by_id) - held - set(lost)):
         yield problem(("losses", field_id), "coverage", "map the field or state why it is lost")
     for field_id, count in sorted(lost.items()):
-        if count > 1 or field_id in held or field_id not in contract.fields_by_id:
-            yield problem(("losses", field_id), "loss", "state the loss of an unmapped field once")
+        known = field_id in contract.fields_by_id
+        if count > 1 or not known or (field_id in held) != (field_id in partial):
+            hint = "state the loss of an unmapped field once, and a partial loss of a mapped one"
+            yield problem(("losses", field_id), "loss", hint)
 
 
 def _field_of(

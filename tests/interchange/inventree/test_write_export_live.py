@@ -12,9 +12,10 @@ from kn.interchange.export.model import ObservationSnapshot, Reading, Snapshot
 from kn.interchange.inventree.client import Client, ClientError, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.choose import collect
+from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError, GoneError
 from kn.interchange.inventree.export.http import HttpWriter
-from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.model import NAME_TAKEN, PLACE_TAKEN, ExportPlan
 from kn.interchange.inventree.export.remote import (
     changed_metadata,
     counterpart_objects,
@@ -209,6 +210,73 @@ def test_a_live_parameter_and_its_template_replace_the_ones_that_are_gone(tmp_pa
     assert _apply_live(tmp_path, plan, _SEED).receipts == ()
     again = planned()
     assert (again.objects, again.conflicts, again.blocked) == ((), (), ())
+
+
+def test_a_live_name_of_the_owner_and_a_second_reading_end_no_apply(tmp_path: Path) -> None:
+    name = f"KN export {uuid4().hex[:12]}"
+    taken = f"{name} taken"
+    company = company_object(kn("b1"), Reading(NAME, "added", name, True, rights="permitted"))
+
+    def reading(called: str, raw: str, **details: str) -> ObservationSnapshot:
+        stated = {
+            "parameter.native_name": called,
+            "parameter.raw_value": raw,
+            "parameter.unit": "V",
+            **{f"parameter.{key}": value for key, value in details.items()},
+        }
+        conditions = {"parameter": called, "raw": raw}
+        return ObservationSnapshot(
+            "core.parameter_observation",
+            company.kn_id,
+            company.class_id,
+            tuple(
+                Reading(key, "added", value, True, conditions=conditions, rights="permitted")
+                for key, value in stated.items()
+            ),
+        )
+
+    limit = reading(name, "9", qualifier="absolute_maximum")
+    observations = (limit, reading(name, "5"), reading(taken.upper(), "3"))
+    snapshot = Snapshot("2026-06-15T00:00:00Z", (company,), observations)
+
+    def planned() -> ExportPlan:
+        with Connection(_instance(_SEED)) as connection:
+            remotes = counterpart_objects(connection, _adapter())
+        session = _session(tmp_path)
+        started = CreateLog(session.journal.path.parent).keys()
+        rows, sent = session.rows(), sent_values(session.journal.read())
+        return _plan(
+            snapshot, bindings=rows.bindings, remotes=remotes, last_writes=sent, started=started
+        )
+
+    with Connection(_instance(_SEED)) as connection:
+        HttpWriter(connection, _adapter()).create("parameter_template", {"name": taken})
+    reasons = sorted([NAME_TAKEN, PLACE_TAKEN])
+    plan = planned()
+    assert sorted(item.reason for item in plan.blocked) == reasons
+    result = _apply_live(tmp_path, plan, _SEED)
+    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
+    again = planned()
+    assert (again.objects, again.conflicts) == ((), ())
+    assert sorted(item.reason for item in again.blocked) == reasons
+    rows = {row.resource: row.counterpart_key for row in _session(tmp_path).rows().bindings}
+    owner = {"model_type": "company.company", "model_id": int(rows["company"])}
+    template = int(rows["parameter_template"])
+    with Connection(_instance(_SEED)) as connection:
+        writer = HttpWriter(connection, _adapter())
+        assert writer.current("parameter", rows["parameter"], "parameter.raw_value", "") == '"5"'
+        # What the scripted instance of the other tests refuses.
+        refused: tuple[tuple[str, dict[str, object]], ...] = (
+            ("parameter", {"template": template, **owner, "data": "9"}),
+            ("parameter_template", {"name": name.upper()}),
+            ("parameter_template", {"name": "n" * 101}),
+            ("parameter_template", {"name": f"{name} unit", "units": "V" * 26}),
+            ("parameter_template", {"name": f"{name} unit", "units": "VAC"}),
+        )
+        for resource, body in refused:
+            with pytest.raises(ExportError) as error:
+                writer.create(resource, body)
+            assert error.value.reason == "payload_invalid"
 
 
 def test_the_live_instance_answers_404_for_what_is_gone() -> None:

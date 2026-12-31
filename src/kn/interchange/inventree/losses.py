@@ -1,7 +1,8 @@
 """The loss report: where InvenTree can hold each interchange supply field.
 
 It is derived from the profile's mappings and covers every field of the interchange catalog, which
-is the supply model on the wire. A field that no carrier holds needs a reason in `losses`.
+is the supply model on the wire. A field that no carrier holds needs a reason in `losses`. A field with
+a carrier has one only when some of its values are not sent.
 """
 
 from collections import Counter
@@ -76,6 +77,7 @@ def _classify(profile: InventreeProfile, spec: FieldSpec, reasons: dict[str, str
         tuple(item[2] for item in found),
         any(item[3] for item in found),
         _lost_values(profile, spec),
+        reasons.get(spec.field_id),
     )
 
 

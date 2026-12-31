@@ -1913,7 +1913,9 @@ creates and updates per object and field, with before and after values, owners, 
 loss report, and the request estimate. `kn inventree apply --plan <id>` runs an approved plan in
 dependency order: companies, parameter templates, manufacturer parts, supplier parts, price breaks,
 then parameters. Each write is idempotent through bindings, read back, and compared, and a receipt
-is appended. Creating internal parts and categories is off by default. The owner can enable it per
+is appended. InvenTree has one parameter template of a name and one parameter of a template and
+object. The plan gives such a place to one reading, the same in each plan, and blocks the others
+with the reason. Creating internal parts and categories is off by default. The owner can enable it per
 export profile.
 
 **Connectivity.** The `vl-itree` instance listens on loopback and serves HTTPS as

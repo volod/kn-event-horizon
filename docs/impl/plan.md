@@ -38,44 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-parameter-templates
-
-A parameter whose template name the owner already uses, or that has two readings on one object, ends
-an apply.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0205](records/0205-inventree-exchange-inventree-parameter-details.md), D-2,
-  D-3 and D-7
-- Dependencies: The plan does not know two rules of InvenTree 1.7.6. A template name is unique, and an
-  object has one parameter for each template. Observed:
-  - The test stack refuses a second template with the name of an existing one, and a second parameter
-    with the same template and object. Both answers are HTTP 400, which ends an apply.
-  - The planner never looks for a template of the owner. By the code, the `NOT_OURS` block for it in
-    `export/build.py` is not reached.
-  - InvenTree compares template names without case (`ParameterTemplate.validate_unique` in 1.7.6).
-  - The same happens when the owner deletes a template of KN and enters one with its name and another
-    unit or model type ([record 0209](records/0209-inventree-exchange-inventree-gone-observations.md),
-    D-4). One with the same name, unit and model type is bound.
-  - A limit and a range of one field on one company, with different conditions, are two creates with
-    one template. The scripted write site accepts both.
-  - When `parameter.field_id` names the template, `parameter.native_name` is not sent, and neither the
-    plan nor the loss report says so.
-- User-visible outcome: A plan never lists a template or a parameter that InvenTree refuses. Each
-  reading that has no place is blocked with its reason, and a name that is not sent is a stated loss.
-- Scope boundary: Creates of `parameter_template` and `parameter`, and the report of
-  `parameter.native_name`. No write to a template of the owner and no new template names.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`,
-  `interchange/inventree/profiles/api-570.yaml`, `tests/interchange/inventree/`.
-- Execution path: Let the scripted write site refuse both duplicates, and add the cases as failing tests.
-  Then settle which reading takes
-  the one place, and let the plan block the others.
-- Acceptance gates: An owner's template with the same name, also in place of a deleted one of KN and
-  in another case, and two readings of one parameter end no apply, and the plan names each reading
-  that is left out. The chosen reading is the same in each plan. The report states what happens to
-  the native name. A second plan writes nothing. `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### inventree-edited-limits
 
 An owner corrects the value of a limit in InvenTree, and KN then holds it as a plain value.
@@ -168,14 +130,45 @@ of the live database, and the next run loads a page again that KN already holds.
   `make ci-local` pass.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
 
+#### inventree-refused-objects
+
+One object that InvenTree refuses ends an apply, and the objects after it are never written.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0211](records/0211-inventree-exchange-inventree-parameter-templates.md), D-1
+- Dependencies: An HTTP 400 is an answer about one object, and apply treats it as the end of the run
+  (`export/http.py`, `_submit`). The plan knows only some rules of InvenTree. Observed:
+  - The test stack refuses a template with the unit `VAC` with HTTP 400. InvenTree checks a unit against
+    its own registry, which the owner can extend, so a plan cannot know every unit.
+  - By the models of 1.7.6 it also refuses a value of a KN template to which the owner added choices
+    or the setting `unique`, and what a validation plugin refuses.
+  - The owner can enter a template or a parameter between the plan and its apply. The create is then
+    refused, and only a new plan blocks it.
+  - Each repeat stops at the same object. A locked part answers 400 too.
+- User-visible outcome: An apply writes every object that InvenTree accepts, and names each one that
+  it refused.
+- Scope boundary: HTTP 400 for the create or the update of one object. An answer about the access, the
+  budget or the network still ends the run. No retry with another value.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`, `src/kn/i18n/`,
+  `tests/interchange/inventree/`.
+- Execution path: Add the observed cases to the scripted write site as failing tests. Leave the refused
+  object out like one that is gone (`gone.py`), with every object that refers to it, and report it with
+  the fields that InvenTree names, without their values.
+- Acceptance gates: After a refused template, parameter, value and locked part every other object is
+  written, and the command and its JSON output name the refused ones. A create that was refused is not
+  taken for one that may have landed. A repeated apply sends no write twice. `make ci` and
+  `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-parameter-templates`, `inventree-edited-limits`, `set-field-exports`,
-  `empty-page-rebuild`
+- Requires: `inventree-edited-limits`, `set-field-exports`, `empty-page-rebuild`,
+  `inventree-refused-objects`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

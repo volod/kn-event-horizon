@@ -374,6 +374,7 @@ losses:
   - {fields: [organization.alias, organization.brand, part.alias, part.keywords], reason: "Sets of values; a parameter holds one value for each object"}
   - {fields: [organization.domain], reason: "KN derives it from the website"}
   - {fields: [parameter.conversion_rule], reason: "KN derives it from the stated unit and the normalized unit"}
+  - {fields: [parameter.native_name], partial: true, reason: "A template has one name; when parameter.field_id is known, it is that name and the native name is not sent"}
   - {fields: [part.mpn_normalized], reason: "KN derives it from the MPN"}
   - {fields: [organization.parent], reason: "A company has no parent company"}
   - {fields: [part.model], reason: "The internal part of a manufacturer part is the owner's choice"}

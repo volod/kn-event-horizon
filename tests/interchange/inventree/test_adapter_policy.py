@@ -78,11 +78,11 @@ def test_the_loss_report_classifies_every_supply_field_once() -> None:
     assert sum(counts(report).values()) == len(contract.fields)
     for item in report:
         assert item.classification in CLASSIFICATIONS
-        assert (
-            bool(item.carriers)
-            == (item.reason is None)
-            == (item.classification != "not_representable")
-        )
+        assert bool(item.carriers) == (item.classification != "not_representable")
+        assert item.reason is not None or item.carriers
+    assert {item.field_id for item in report if item.carriers and item.reason} == {
+        "parameter.native_name"
+    }
 
 
 def test_the_loss_report_names_carriers_and_partial_losses() -> None:
@@ -109,6 +109,7 @@ def test_the_profile_command_reports_the_losses(caplog: pytest.LogCaptureFixture
     assert "read and never written: price.observed_at, stock.observed_at, stock.quantity" in text
     assert "organization.role: no place for brand_owner, contract_manufacturer" in text
     assert "not representable: family.manufacturer, family.name: InvenTree has no" in text
+    assert "held in part: parameter.native_name: A template has one name" in text
 
 
 @pytest.mark.parametrize("profile_id", ["api-1", "../instances/vl-itree", ""])

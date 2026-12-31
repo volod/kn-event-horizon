@@ -28,6 +28,10 @@ class Remote:
     key: str
     values: dict[str, object]
     links: dict[str, Link] = field(default_factory=dict)
+    # The object that a parameter or an attachment belongs to.
+    subject: Link | None = None
+    # The native fields that KN sets once, when it creates the object.
+    once: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

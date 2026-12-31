@@ -23,10 +23,13 @@ _METADATA = "/api/metadata/"
 _PARAMETERS = "/api/parameter/"
 _COMPANIES = "/api/company/"
 _BREAKS = "/api/company/price-break/"
+_TEMPLATES = "/api/parameter/template/"
+# The longest text that InvenTree takes, by endpoint and field.
+_LENGTHS = {_TEMPLATES: {"name": 100, "units": 25}, _PARAMETERS: {"data": 500}}
 # What each of these names, which InvenTree refuses when it is not there and deletes together with it.
 _PARENTS = {
     _BREAKS: ("part", "/api/company/part/"),
-    _PARAMETERS: ("template", "/api/parameter/template/"),
+    _PARAMETERS: ("template", _TEMPLATES),
 }
 # The company that a part names, and the flag without which InvenTree does not find that company.
 _FLAGGED = {
@@ -98,7 +101,9 @@ class WriteSite:
 
     def _planted(self, method: str, path: str) -> Planted | None:
         for item in self.planted:
-            if item.method == method and path.startswith(item.path):
+            # A create names its endpoint, which can be the start of another one.
+            matched = path == item.path if method == "POST" else path.startswith(item.path)
+            if item.method == method and matched:
                 self.planted.remove(item)
                 return item
         return None
@@ -136,13 +141,23 @@ class WriteSite:
         return {native: [f'Invalid pk "{body[native]}" - object does not exist.']}
 
     def _misplaced(self, endpoint: str, body: Json) -> Json | None:
-        """A create without its parent, or a second price break of one part and quantity."""
+        """A create without its parent, a text that is too long, or a second object where one can be:
+        a price break of one part and quantity, a template of one name, a parameter of one object."""
         native, parent = _PARENTS.get(endpoint, ("", ""))
         if native and body.get(native) not in self.objects[parent]:
             return {native: [f'Invalid pk "{body.get(native)}" - object does not exist.']}
         same = {name: _text(body.get(name)) for name in ("part", "quantity")}
         if endpoint == _BREAKS and any(_matches(row, same) for row in self.created(_BREAKS)):
             return {"non_field_errors": ["The fields part, quantity must make a unique set."]}
+        for name, limit in _LENGTHS.get(endpoint, {}).items():
+            if len(_text(body.get(name)).strip()) > limit:
+                return {name: [f"Ensure this field has no more than {limit} characters."]}
+        if endpoint == _TEMPLATES and _upper(body) in map(_upper, self.created(_TEMPLATES)):
+            return {"name": ["Parameter template name must be unique"]}
+        place = {name: _text(body.get(name)) for name in ("template", "model_type", "model_id")}
+        if endpoint == _PARAMETERS and any(_matches(row, place) for row in self.created(endpoint)):
+            hint = "The fields model_type, model_id, template must make a unique set."
+            return {"non_field_errors": [hint]}
         return None
 
     def _stored(self, body: Json, endpoint: str) -> Json:
@@ -205,6 +220,11 @@ def instance(tmp_path: Path) -> Instance:
 
 def _matches(row: Json, filters: dict[str, str]) -> bool:
     return all(_text(row.get(name)) == value for name, value in filters.items())
+
+
+def _upper(template: Json) -> str:
+    """The name of a template as a comparison without case sees it."""
+    return _text(template.get("name")).strip().upper()
 
 
 def _text(value: object) -> str:

@@ -38,7 +38,8 @@ def counterpart_objects(
             continue
         for item in _pages(connection, mapping.endpoint, page_size):
             values, links = native_values(mapping, item), native_links(mapping, item)
-            found.append(Remote(name, str(item["pk"]), values, links))
+            subject, once = _subject(mapping, item), _once(mapping, item)
+            found.append(Remote(name, str(item["pk"]), values, links, subject, once))
     return tuple(found)
 
 
@@ -134,6 +135,21 @@ def _with_metadata(connection: Connection, adapter: InventreeProfile, item: Remo
     held = metadata_fields(reply.get("metadata") if isinstance(reply, dict) else None)
     carried = {name: held[name] for name in mapping.metadata if held.get(name) is not None}
     return replace(item, values={**item.values, **carried})
+
+
+def _subject(mapping: ResourceMapping, item: Mapping[str, Any]) -> Link | None:
+    """The object that a typed subject names, or none for a type that KN does not map."""
+    subject = mapping.subject
+    if subject is None or subject.type_native is None:
+        return None
+    named = item.get(subject.type_native)
+    resource = next((name for name, model in subject.types.items() if model == named), None)
+    return None if resource is None else Link(resource, str(item.get(subject.native)))
+
+
+def _once(mapping: ResourceMapping, item: Mapping[str, Any]) -> dict[str, object]:
+    names = (name for entry in mapping.unmapped if entry.on_create for name in entry.native)
+    return {name: item.get(name) for name in names}
 
 
 def _pages(connection: Connection, endpoint: str, page_size: int) -> Iterator[Mapping[str, Any]]:

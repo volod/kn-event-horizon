@@ -17,10 +17,10 @@ from kn.interchange.model import FieldId
 from kn.keys.registry import DIGEST_TEXT
 
 TEMPLATE = "parameter_template"
-_NAME = "parameter.native_name"
-_FIELD = "parameter.field_id"
-_RAW = "parameter.raw_value"
-_UNIT = "parameter.unit"
+NAME = "parameter.native_name"
+FIELD = "parameter.field_id"
+RAW = "parameter.raw_value"
+UNIT = "parameter.unit"
 _QUANTITY = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 _FIELD_ID = TypeAdapter(FieldId)
 _FIELD_LIMIT = 128
@@ -30,18 +30,18 @@ def parameter_group(fields: list[Candidate]) -> Group:
     """The template reference is a series, never a native field containing a KN ID."""
     first = fields[0]
     by_id = {item.field_id: item for item in fields}
-    label = by_id.get(_FIELD) or by_id.get(_NAME)
+    label = by_id.get(FIELD) or by_id.get(NAME)
     name = str(label.value).strip() if label else ""
-    series = first.series or name or _RAW
+    series = first.series or name or RAW
     template = _template_key(name or series)
     if not DIGEST_TEXT.fullmatch(series):
         series = _template_key(series)
     # The value comes first, because an object has the rights of its first field.
-    values = tuple(item for item in fields if item.field_id == _RAW)
+    values = tuple(item for item in fields if item.field_id == RAW)
     values += tuple(item for item in fields if item.carrier == METADATA)
-    details = tuple(item for item in fields if item.resource == TEMPLATE and item.field_id != _NAME)
+    details = tuple(item for item in fields if item.resource == TEMPLATE and item.field_id != NAME)
     if label and name:
-        details += (replace(label, resource=TEMPLATE, field_id=_NAME, native="name"),)
+        details += (replace(label, resource=TEMPLATE, field_id=NAME, native="name"),)
     return Group(
         PARAMETER,
         first.class_id,
@@ -87,13 +87,13 @@ def _template(key: str, members: list[Group]) -> Group:
     rights = {item.rights for item in shown if item.carrier != METADATA}
     token = rights.pop() if len(rights) == 1 else "owner_private"
     fields = {item.field_id: item for group in members for item in group.template_fields}
-    if _NAME not in fields:
-        fields[_NAME] = Candidate(
+    if NAME not in fields:
+        fields[NAME] = Candidate(
             TEMPLATE,
             first.class_id,
             "",
             key,
-            _NAME,
+            NAME,
             "name",
             key,
             None,
@@ -144,9 +144,9 @@ def _template_units(
 
 
 def _symbols(group: Group, remote: Remote | None) -> set[str]:
-    declared = [item.value for item in group.template_fields if item.field_id == _UNIT]
+    declared = [item.value for item in group.template_fields if item.field_id == UNIT]
     if remote is not None:
-        declared.append(remote.values.get(_UNIT))
+        declared.append(remote.values.get(UNIT))
     return {value.strip() for value in declared if isinstance(value, str) and value.strip()}
 
 
@@ -156,7 +156,7 @@ def _unit_error(group: Group, symbols: set[str]) -> str | None:
     if len(symbols) > 1:
         return "conflicting parameter.unit"
     (symbol,) = symbols
-    values = (item.value for item in group.fields if item.field_id == _RAW)
+    values = (item.value for item in group.fields if item.field_id == RAW)
     if any(not _quantity(value, symbol) for value in values):
         return "parameter.raw_value incompatible with parameter.unit"
     return None

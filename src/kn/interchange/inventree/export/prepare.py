@@ -14,6 +14,7 @@ from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
 from kn.interchange.inventree.export.choose import collect
+from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.current import (
     CurrentPlan,
     read_known,
@@ -51,6 +52,7 @@ from kn.interchange.ledger.keys import plan_reference
 from kn.interchange.ledger.model import FieldOwner, Provenance
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
+from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.session import Session
 
 _RIGHTS = "owner_private"
@@ -150,6 +152,7 @@ def _planned(
         waiting=known.waiting,
         source=instance.source_id,
         stated_roles=known.stated_roles,
+        started=CreateLog(Journal(data_dir, instance_id).path.parent).keys(),
     )
     plan = with_classes(plan, snapshot)
     save_plan(data_dir, plan)

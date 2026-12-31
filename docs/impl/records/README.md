@@ -149,5 +149,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0208 | `failed-first-load-rebuild` | [Failed first load rebuild](0208-ingestion-engine-failed-first-load-rebuild.md) |
 | 0209 | `inventree-gone-observations` | [InvenTree observations that are gone](0209-inventree-exchange-inventree-gone-observations.md) |
 | 0210 | `exchange-ledger-history` | [Exchange ledger history](0210-data-interchange-exchange-ledger-history.md) |
+| 0211 | `inventree-parameter-templates` | [InvenTree parameter templates](0211-inventree-exchange-inventree-parameter-templates.md) |
 
-Next unused sequence is `0211`.
+Next unused sequence is `0212`.

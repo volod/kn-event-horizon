@@ -139,7 +139,13 @@ def _profile(translator: Translator, result: dict[str, object]) -> str:
             lines.append(
                 translator.text("cli.inventree_partial", item=item["field_id"], values=values)
             )
-        if item["reason"] is not None:
+        if item["reason"] is not None and item["carriers"]:
+            lines.append(
+                translator.text(
+                    "cli.inventree_part_loss", item=item["field_id"], reason=item["reason"]
+                )
+            )
+        elif item["reason"] is not None:
             reasons.setdefault(item["reason"], []).append(item["field_id"])
     lines.extend(
         translator.text("cli.inventree_loss", items=", ".join(names), reason=reason)

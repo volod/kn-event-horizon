@@ -22,7 +22,12 @@ TIED_RANK = "tied_rank"
 NO_OWNER = "missing owner"
 NO_PART = "no bound part; part creation is off"
 NO_CATEGORY = "category creation is off"
-NOT_OURS = "the counterpart object was not created by KN"
+# InvenTree has one template of a name, one parameter of a template and object, and text limits.
+NAME_TAKEN = "another template has this name, which InvenTree compares without case"
+PLACE_TAKEN = "InvenTree keeps one value of a parameter, and another reading of KN has the place"
+OWNER_VALUE = "InvenTree has this parameter already, without a binding of KN"
+# Followed by the field ID of the text.
+TOO_LONG = "longer than InvenTree accepts: "
 CREATE_OFF = "the adapter profile does not create this resource"
 # Followed by the field IDs that a create needs and the plan does not have.
 MISSING = "missing "

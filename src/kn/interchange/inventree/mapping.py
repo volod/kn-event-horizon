@@ -175,3 +175,5 @@ class Loss(Frozen):
 
     fields: tuple[FieldId, ...] = Field(min_length=1)
     reason: Text
+    # The fields have a carrier, and the reason says when a value is not sent all the same.
+    partial: bool = False

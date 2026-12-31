@@ -110,7 +110,7 @@ is `kn.interchange.inventree.mapping`.
 | `operations` | The calls, fields, and filters that limit a schema comparison. A create or update call carries the fields that KN owns, and no other |
 | `resources` | Ten resources under the names that the [exchange ledger](data-interchange.md#exchange-ledger) uses: endpoint, interchange class, binding location, cursor, capabilities, and fields |
 | `excluded` | `stock_item` and `stock_location`, with the reason |
-| `losses` | The supply fields that InvenTree cannot hold, with the reason |
+| `losses` | The supply fields that InvenTree cannot hold, with the reason. `partial: true` marks a field that has a carrier and is not always sent |
 
 **Fields.** Every field in a list operation has an interchange field ID and an owner, a reason
 in `unmapped`, or a `semantic` read. `reference` says that the value is the key of another mapped
@@ -146,6 +146,10 @@ interchange catalog:
 | `parameter` | 38 | A parameter of the company, manufacturer part, or supplier part. Only single-valued fields |
 | `metadata` | 19 | The metadata of the manufacturer part, parameter, or attachment |
 | `not_representable` | 38 | Nowhere. The report gives the reason |
+
+`parameter.native_name` is native and has a reason too: a template has one name. When
+`parameter.field_id` is known, it is that name and the native name is not sent. The command lists it
+as `held in part`, and each plan has the reason in its `losses`.
 
 With `--json` the report has one entry for each field with its carriers, whether KN writes it, the
 enum values that are lost, and the reason.
@@ -460,6 +464,26 @@ lists each of them like a native field.
 A price break or a parameter that KN knows only from this instance is not planned. InvenTree has it
 already, or its owner removed it, and an import binds none.
 
+**One place for a name and for a parameter.** InvenTree refuses a second template whose name differs
+at most in case, and a second parameter of one template on one object. The plan gives each place to
+one reading and lists every other one under `blocked`, by its KN ID and series:
+
+| Reason | Case |
+| --- | --- |
+| `another template has this name, which InvenTree compares without case` | A template of the owner, also in place of a deleted one of KN, or another name of KN |
+| `InvenTree keeps one value of a parameter, and another reading of KN has the place` | For example a limit and a recommended range of one field |
+| `InvenTree has this parameter already, without a binding of KN` | The owner entered it with a template of KN |
+| `longer than InvenTree accepts: <field>` | A name above 100, a unit above 25 or a value above 500 characters |
+
+The reading that is bound, or whose create an apply has begun, keeps the place. Otherwise a value goes
+before a recommended range, and that before an absolute maximum, because InvenTree shows the value
+without its qualifier. Then a reading without `parameter.conditions` goes first, and then the series
+decides, which does not change with the value. A reading that is blocked for another reason takes no
+place. No supplier part is created for a blocked parameter. A template of the owner is never used or
+changed. Only after a stopped create or a deletion, apply binds an unbound template with the same name,
+unit and model type and without a checkbox or choices. `unique.py` holds these rules, and
+`test_parameter_places.py` checks them.
+
 A unit on a new or bound parameter template applies to every value that uses it. The planner expects
 a decimal number, optionally in scientific notation, with no suffix, the stated unit, or a unit that
 KN knows measures the same quantity. It keeps the original text. For example, `3.3` and `3300mV` fit
@@ -599,10 +623,10 @@ conditions.
 `grouping.py` (the values of one object), `apply.py` (writes and read-back), `stale.py` (the check
 before an update), `place.py` (bind or create each object), `creates.py` (the create log),
 `pacing.py` (rate limit and budget), and `http.py` (the calls), `compare.py` (one field against
-InvenTree), `roles.py` (the flags that parts need), `unflagged.py` (parts that apply leaves out) and
-`gone.py` (what the owner deleted). `test_gone_observations.py` covers the deleted observations.
-`test_company_roles.py` covers each role case, and
-`tests/integration/test_inventree_company_roles.py` what imports say about a flag.
+InvenTree), `unique.py` (the one place of a name and of a parameter), `roles.py` (the flags that
+parts need), `unflagged.py` (parts that apply leaves out) and `gone.py` (what the owner deleted).
+`test_gone_observations.py` covers the deleted observations. `test_company_roles.py` covers each
+role case, and `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
@@ -621,8 +645,9 @@ reply and a refused create, each resumed without a second object; 409 and 400; r
 name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
 `test_write_export_live.py` creates companies on the test stack with the seed token, checks the
 read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
-the refused view-only token, and a parameter and a template in place of keys that InvenTree does not
-have. It runs with `make test-inventree`.
+the refused view-only token, a parameter and a template in place of keys that InvenTree does not
+have, and a name of the owner and a second reading of one parameter. It runs with
+`make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
 [record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md). KN held 0 objects
@@ -856,9 +881,9 @@ Each entry names the open task that owns it.
   task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- A template whose name the owner already uses, or two readings of one parameter on one object, such
-  as a limit and a recommended range, are planned as creates that InvenTree refuses, which ends the
-  apply. The planned task `inventree-parameter-templates` owns this.
+- A template with a unit that InvenTree does not know, such as `VAC`, and any other single object
+  that InvenTree refuses with HTTP 400, ends the apply. The objects after it are not written. The
+  planned task `inventree-refused-objects` owns this.
 - An owner who changes only the value of a limit that KN wrote gives KN a plain value, because the
   qualifier beside it is an echo. The planned task `inventree-edited-limits` owns this.
 
@@ -869,6 +894,9 @@ environment.
 
 - An owner's edit in the metadata of a bound object is imported within the number of runs that
   `metadata_reads.runs` states, not at once. One request for each object would exceed the budget.
+- A parameter whose reading KN no longer has stays in InvenTree, because KN deletes nothing there. A
+  new reading of the same field, for example with other conditions, is blocked in each plan until
+  the owner deletes that parameter.
 - KN does not read `fields` in the metadata of a parameter for which it wrote no detail. That key is
   KN's own, and reading each parameter would delay the edits of the others.
 - Each detail of a parameter is a write of its own and adds three requests to the estimate of a

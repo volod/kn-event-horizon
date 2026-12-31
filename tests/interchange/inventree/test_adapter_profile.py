@@ -36,6 +36,10 @@ def _resource(value: Json, name: str) -> Json:
     return next(item for item in value["resources"] if item["resource"] == name)
 
 
+def _loss(value: Json, field_id: str) -> Json:
+    return next(item for item in value["losses"] if field_id in item["fields"])
+
+
 def _field(value: Json, resource: str, native: str) -> Json:
     return next(item for item in _resource(value, resource)["fields"] if item["native"] == native)
 
@@ -257,6 +261,16 @@ MISTAKES: dict[str, tuple[Edit, str, str]] = {
     "a loss of a mapped field": (
         lambda v: v["losses"][0]["fields"].append("part.mpn"),
         "$/losses/part.mpn",
+        "loss",
+    ),
+    "a mapped field with a loss that is not partial": (
+        lambda v: _loss(v, "parameter.native_name").pop("partial"),
+        "$/losses/parameter.native_name",
+        "loss",
+    ),
+    "a partial loss of a field without a carrier": (
+        lambda v: _loss(v, "organization.domain").update(partial=True),
+        "$/losses/organization.domain",
         "loss",
     ),
     "a loss of an unknown field": (

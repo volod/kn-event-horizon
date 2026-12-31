@@ -7,7 +7,7 @@ in place of a rejected one. A price break, a parameter or a template that InvenT
 created again. Nothing is deleted.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import chain
 
@@ -25,6 +25,7 @@ from kn.interchange.inventree.export.bodies import (
     wire,
 )
 from kn.interchange.inventree.export.choose import (
+    PARAMETER,
     Candidate,
     collect,
     undecided,
@@ -36,7 +37,6 @@ from kn.interchange.inventree.export.model import (
     GONE,
     KNOWN_HERE,
     NO_OBJECT,
-    NOT_OURS,
     WAITING,
     Blocked,
     ExportPlan,
@@ -46,6 +46,7 @@ from kn.interchange.inventree.export.model import (
     estimate_for,
 )
 from kn.interchange.inventree.export.parameters import (
+    TEMPLATE,
     check_units,
     templates,
 )
@@ -59,7 +60,8 @@ from kn.interchange.inventree.export.roles import (
     linked_roles,
 )
 from kn.interchange.inventree.export.shapes import Group, Link, Remote, members, rights
-from kn.interchange.inventree.losses import NOT_REPRESENTABLE, loss_report
+from kn.interchange.inventree.export.unique import Held, Key, Places, by_preference
+from kn.interchange.inventree.losses import loss_report
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.model import Binding, FieldOwner
@@ -89,11 +91,12 @@ def build_plan(
     waiting: frozenset[str] = frozenset(),
     source: str | None = None,
     stated_roles: Mapping[str, frozenset[str]] | None = None,
+    started: frozenset[Key] = frozenset(),
 ) -> ExportPlan:
     """One plan. The same inputs produce the same document and the same plan ID.
 
     `source` is the source ID of the instance, and `stated_roles` the company roles that its imports
-    have ever read, by KN ID.
+    have ever read, by KN ID. `started` are the creates that an apply has begun (`creates`).
     """
     chosen, excluded = collect(snapshot, adapter, owners, audience)
     named = named_objects(snapshot, contract, audience)
@@ -121,17 +124,21 @@ def build_plan(
         _held_roles(bound, remote_by_key),
     )
     inputs = _Inputs(
-        export_profile, adapter, compared, contract, named, readable, identities, bound
+        export_profile,
+        adapter,
+        compared,
+        contract,
+        named,
+        readable,
+        identities,
+        bound,
+        Held.of(remotes, bound, started),
     )
-    grouped = tuple(
-        group for group in groups_of(chosen) if not _read_here(group, contract, compared, bound)
+    grouped = by_preference(
+        (group for group in groups_of(chosen) if not _read_here(group, contract, compared, bound)),
+        bound.keys() | started,
     )
-    built = _built(inputs, grouped, remote_by_key, waiting, roles)
-    # A part gives its company a flag, and a refused flag blocks parts that ask for others. Each
-    # flag is decided on its own, so the needed flags settle after the makers and the sellers.
-    while built.roles.asked != (built.roles.needed or {}):
-        again = replace(roles, held=dict(roles.held), needed=built.roles.asked, asked={})
-        built = _built(inputs, grouped, remote_by_key, waiting, again)
+    built = _settled(inputs, grouped, remote_by_key, waiting, roles)
     objects, conflicts, blocked = built.objects, built.conflicts, built.blocked
     ordered = tuple(sorted(objects, key=_object_order))
     held = tuple(sorted(conflicts, key=_conflict_order))
@@ -173,6 +180,7 @@ class _Inputs:
     readable: set[str]
     identities: Identities
     bound: Bound
+    held: Held
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,9 +189,36 @@ class _Built:
 
     roles: Roles
     ready: Ready
+    places: Places
     objects: list[ObjectChange] = field(default_factory=list)
     conflicts: list[PlanConflict] = field(default_factory=list)
     blocked: list[Blocked] = field(default_factory=list)
+
+
+def _settled(
+    inputs: _Inputs,
+    grouped: tuple[Group, ...],
+    remotes: dict[tuple[str, str], Remote],
+    waiting: frozenset[str],
+    first: Roles,
+) -> _Built:
+    """Build until no flag and no template changes what another object may do.
+
+    A part gives its company a flag, and a refused flag blocks parts that ask for others. Each flag is
+    decided on its own, so the needed flags settle after the makers and the sellers. A template is known
+    only after its parameters. When InvenTree would refuse it, its parameters are blocked, and so is no
+    parent created for them. Each round refuses one template more, so this ends.
+    """
+    refused: dict[str, str] = {}
+    while True:
+        roles = replace(first, held=dict(first.held), asked={})
+        built = _built(inputs, grouped, remotes, waiting, roles, refused)
+        while built.roles.asked != (built.roles.needed or {}):
+            again = replace(roles, held=dict(roles.held), needed=built.roles.asked, asked={})
+            built = _built(inputs, grouped, remotes, waiting, again, refused)
+        if not built.places.found:
+            return built
+        refused = {**refused, **built.places.found}
 
 
 def _built(
@@ -192,6 +227,7 @@ def _built(
     remotes: dict[tuple[str, str], Remote],
     waiting: frozenset[str],
     roles: Roles,
+    refused: Mapping[str, str],
 ) -> _Built:
     """Place every object once, with the flags that the companies need as far as they are known."""
     bound = inputs.bound
@@ -200,12 +236,13 @@ def _built(
     ready = {
         key for key, item in bound.items() if key[1] not in waiting and not _gone(item, remotes)
     }
-    built = _Built(roles, ready)
+    owners = {key[:2]: item.counterpart_key for key, item in bound.items() if not key[2]}
+    built = _Built(roles, ready, Places(inputs.held, owners, refused))
     groups = check_units(
         (*_flagged(inputs, grouped, ready, roles), *grouped), bound, remotes, built.blocked
     )
     # Plan templates after their owners are known. Apply still creates them first.
-    for group in chain(groups, templates(groups, built.objects)):
+    for group in chain(groups, _templates(groups, built)):
         key = (group.resource, group.kn_id, group.series)
         if group.kn_id in waiting:
             built.blocked.append(Blocked(*key, WAITING))
@@ -215,6 +252,16 @@ def _built(
         else:
             _place(group, inputs, remotes, built)
     return built
+
+
+def _templates(groups: tuple[Group, ...], built: _Built) -> Iterator[Group]:
+    """The templates of the new parameters. Of names that differ only in case, the one goes first that
+    an apply has begun to create."""
+    resumed = built.places.held.resumed
+    found = templates(groups, built.objects)
+    yield from sorted(
+        found, key=lambda item: ((TEMPLATE, "", item.series) not in resumed, item.series)
+    )
 
 
 def _read_here(
@@ -314,21 +361,32 @@ def _place(
     remote = _remote(group, mapping, binding, remotes, identities)
     if remote is not None and binding is None:
         compared.matched[Link(remote.resource, remote.key)] = group.kn_id
+        built.places.owners[group.resource, group.kn_id] = remote.key
     # Checked before the parents, so that no supplier part is created only for this object.
-    lacking = incomplete(group, identities, built.ready) if remote is None else None
-    if lacking is not None:
-        built.ready.discard(key)
-    reason = lacking or _held_back(group, inputs, mapping, remote, built)
+    reason = _lacking(group, identities, remote, built) or _held_back(
+        group, inputs, mapping, remote, built
+    )
     if reason is not None:
         built.blocked.append(Blocked(*key, reason))
         return
+    if group.resource == PARAMETER:
+        built.places.take(group, remote)
     if remote is None:
         _create(group, mapping, identities, built, adapter, binding)
         return
-    if mapping.capabilities.scope in _CREATED and binding is None:
-        built.blocked.append(Blocked(*key, NOT_OURS))
-        return
     _compare(group, mapping, remote, binding, compared, built)
+
+
+def _lacking(
+    group: Group, identities: Identities, remote: Remote | None, built: _Built
+) -> str | None:
+    """Why the object itself cannot be there: a create lacks a field, or a parameter has no place."""
+    reason = incomplete(group, identities, built.ready) if remote is None else None
+    if reason is not None:
+        built.ready.discard((group.resource, group.kn_id, group.series))
+    elif group.resource == PARAMETER:
+        reason = built.places.parameter(group, remote)
+    return reason
 
 
 def _held_back(
@@ -431,6 +489,9 @@ def _create(
     """Plan a new object, also in place of a bound one that InvenTree no longer has."""
     if not mapping.capabilities.create and group.resource not in {"part", "part_category"}:
         return
+    body = wire(group, identities, adapter)
+    if group.resource == TEMPLATE and not built.places.template(group, body["model_type"]):
+        return
     group, stated = _without_roles(group)
     fields = tuple(change(item, None) for item in group.fields)
     if group.resource == COMPANY:
@@ -446,7 +507,7 @@ def _create(
             "create",
             None if gone is None else gone.counterpart_key,
             fields,
-            wire(group, identities, adapter),
+            body,
             rights(group),
         )
     )
@@ -510,8 +571,6 @@ def _natural(group: Group, identity: dict[str, str]) -> tuple[object, ...] | Non
         return _one(values.get("part.mpn"))
     if group.resource == "supplier_part":
         return _one(values.get("offer.sku"))
-    if group.resource == "parameter_template":
-        return _one(group.series)
     return None
 
 
@@ -522,8 +581,6 @@ def _natural_remote(resource: str, remote: Remote) -> tuple[object, ...] | None:
         return _one(remote.values.get("part.mpn"))
     if resource == "supplier_part":
         return _one(remote.values.get("offer.sku"))
-    if resource == "parameter_template":
-        return _one(remote.values.get("parameter.native_name"))
     return None
 
 
@@ -535,9 +592,9 @@ def _one(value: object) -> tuple[object, ...] | None:
 
 def _losses(adapter: InventreeProfile, contract: InterchangeContract) -> tuple[dict[str, str], ...]:
     rows = [
-        {"field_id": item.field_id, "reason": item.reason or ""}
+        {"field_id": item.field_id, "reason": item.reason}
         for item in loss_report(adapter, contract)
-        if item.classification == NOT_REPRESENTABLE
+        if item.reason is not None
     ]
     return tuple(sorted(rows, key=lambda item: item["field_id"]))
 

@@ -464,6 +464,7 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         waiting=extra.get("waiting", frozenset()),
         source=SOURCE,
         stated_roles=extra.get("stated_roles"),
+        started=extra.get("started", frozenset()),
     )
 
 
