@@ -64,7 +64,7 @@ def holds(
     if value_text(current) == value_text(wanted):
         return True
     spec = contract.fields_by_id.get(field_id)
-    if isinstance(current, list):
+    if isinstance(current, list) and (spec is None or spec.value_kind != "json"):
         # Several flags of one field are set. KN's value is one of them, or some of them.
         flags = isinstance(wanted, list) and spec is not None and spec.value_kind == "enum"
         return set(members(wanted)) <= set(current) if flags else wanted in current

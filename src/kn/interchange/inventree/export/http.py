@@ -14,6 +14,7 @@ from kn.interchange.inventree.export.remote import (
 )
 from kn.interchange.inventree.export.shapes import members
 from kn.interchange.inventree.imports.pages import document, parse
+from kn.interchange.inventree.imports.wire import json_value
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection, InstanceError
@@ -101,24 +102,21 @@ class HttpWriter:
         return tuple(found)
 
     def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
-        body = self._stored(model, key)
-        kn = _copy(body.get("kn"))
-        kn.update({"binding_version": version, "kn_id": kn_id})
-        body["kn"] = kn
-        self._submit("PATCH", METADATA_PATH.format(model=model, key=key), {"metadata": body})
+        self._merge(model, key, "kn", {"binding_version": version, "kn_id": kn_id})
 
     def _merge_metadata(
         self, mapping: ResourceMapping, key: str, fields: dict[str, object]
     ) -> None:
         if mapping.model is None:
             raise ExportError("configuration", "this resource has no metadata")
-        body = self._stored(mapping.model, key)
-        stored = _copy(body.get("fields"))
-        stored.update(fields)
-        body["fields"] = stored
-        self._submit(
-            "PATCH", METADATA_PATH.format(model=mapping.model, key=key), {"metadata": body}
-        )
+        self._merge(mapping.model, key, "fields", fields)
+
+    def _merge(self, model: str, key: str, name: str, values: dict[str, object]) -> None:
+        """Change one key of KN. InvenTree keeps the keys that a call does not send, so what the owner
+        or a plugin stores beside it stays as it is."""
+        held = {**_copy(self._stored(model, key).get(name)), **values}
+        path = METADATA_PATH.format(model=model, key=key)
+        self._submit("PATCH", path, {"metadata": {name: json_value(held)}})
 
     def _metadata(self, mapping: ResourceMapping, key: str) -> dict[str, object]:
         if mapping.model is None:

@@ -177,6 +177,46 @@ def test_bound_objects_take_turns_within_the_budget(
     assert read(("manufacturer_part", "4"), 2)[0] == turns[4:6]
 
 
+def test_parameters_take_turns_only_with_a_detail_that_kn_wrote(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    """The other parameters would only delay the edits in the metadata of parts."""
+    bound = {
+        "manufacturer_part": frozenset({"1"}),
+        "parameter": frozenset({"1", "2", "3"}),
+    }
+    detailed = {"parameter": frozenset({"2", "3"})}
+    part, second, third = (
+        ("manufacturer_part", "1"),
+        ("parameter", "2"),
+        ("parameter", "3"),
+    )
+
+    def read(limit: int, left: int = 100, **changes: object) -> Acquired:
+        rotation = Rotation(None, limit, lambda: left)
+        changes = {"bound": bound, "detailed": detailed, "rotation": rotation, **changes}
+        return _acquire(instance, _request(source, 1, **changes))
+
+    whole = read(3)
+    assert (list(whole.turned), whole.lookups) == ([part, second, third], {})
+    assert whole.turn.summary() == {"objects": 3, "read": 3, "runs": 1}
+
+    # An update cursor leaves the older parameters out. Each needs a second request, for what it
+    # describes, within the same share.
+    for item in instance_site.objects["parameter"]:
+        item["updated"] = f"2026-12-{item['pk']:02d} 09:00"
+    since = {"parameter": datetime(2026, 12, 6, 9, tzinfo=UTC)}
+    short = read(4, since=since)
+    assert (list(short.turned), list(short.lookups)) == ([part, second], [second])
+    assert short.turn.summary() == {"objects": 3, "read": 2, "runs": 3}
+    assert list(read(5, since=since).turned) == [part, second, third]
+    assert list(read(5, 1, since=since).turned) == [part], "one request is not enough"
+    # A parameter that is gone has no metadata, and is not asked for again.
+    instance_site.delete("parameter", 2)
+    gone = read(5, since=since)
+    assert list(gone.turned) == [part, second, third] and list(gone.lookups) == [third]
+
+
 def test_the_position_of_the_turn_survives_or_starts_again(tmp_path: Path) -> None:
     assert (share(500), share(40), share(3)) == (50, 4, 1)
     assert last_read(tmp_path, "one") is None

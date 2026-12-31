@@ -11,6 +11,7 @@ from kn.identity.model import SourceKey
 from kn.interchange.inventree.capture import RIGHTS
 from kn.interchange.inventree.imports.pages import ObjectKey
 from kn.interchange.inventree.moves import moved, open_moves, returned
+from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.model import (
     OBJECT_FIELD,
@@ -73,6 +74,15 @@ class LedgerView:
         found: dict[str, set[str]] = {}
         for resource, key in (*self.active, *self.waiting):
             found.setdefault(resource, set()).add(key)
+        return {resource: frozenset(keys) for resource, keys in found.items()}
+
+    def detailed(self, adapter: InventreeProfile) -> dict[str, frozenset[str]]:
+        """The bound objects in whose metadata KN may have left a field, by resource."""
+        kept = {(item.resource, name) for item in adapter.resources for name in item.metadata}
+        found: dict[str, set[str]] = {}
+        for resource, key, field_id in sent_values(self.events):
+            if (resource, field_id) in kept and (resource, key) in self.active:
+                found.setdefault(resource, set()).add(key)
         return {resource: frozenset(keys) for resource, keys in found.items()}
 
     def last_writes(self, until: datetime) -> SentValues:

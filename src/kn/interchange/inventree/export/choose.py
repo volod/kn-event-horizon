@@ -131,7 +131,7 @@ def _object_fields(
     readings = {reading.field_id: reading for reading in one_per_field(item.readings)[0]}
     excluded = _mapped(item.kn_id, "", resource, readings, owned, audience, found, NATIVE)
     excluded += _carried(
-        item.kn_id, resource, resource.metadata, readings, owned, audience, found, METADATA
+        item.kn_id, "", resource, readings, owned, audience, found, resource.resource
     )
     return excluded + _parameters(item, resource, readings, owned, audience, found)
 
@@ -146,7 +146,7 @@ def _observation_fields(
 ) -> int:
     readings = {reading.field_id: reading for reading in item.readings}
     series = _series(next(iter(readings.values()), None), "")
-    return _mapped(
+    excluded = _mapped(
         item.subject_kn_id,
         series,
         resource,
@@ -156,6 +156,9 @@ def _observation_fields(
         found,
         NATIVE,
         subject_resource=subject_resource,
+    )
+    return excluded + _carried(
+        item.subject_kn_id, series, resource, readings, owned, audience, found, subject_resource
     )
 
 
@@ -244,16 +247,17 @@ def _mapped(
 
 def _carried(
     kn_id: str,
+    series: str,
     resource: ResourceMapping,
-    field_ids: tuple[str, ...],
     readings: dict[str, Reading],
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
-    carrier: str,
+    subject_resource: str,
 ) -> int:
+    """The fields that KN keeps in the metadata of the object or of the observation."""
     excluded = 0
-    for field_id in field_ids:
+    for field_id in resource.metadata:
         if owned.get((resource.resource, field_id)) != "kn":
             continue
         reading = readings.get(field_id)
@@ -267,15 +271,15 @@ def _carried(
                 resource.resource,
                 resource.class_id or "",
                 kn_id,
-                "",
+                series,
                 field_id,
                 field_id,
                 reading.value,
                 None,
-                carrier,
+                METADATA,
                 _rights(reading),
                 reading.source_id,
-                resource.resource,
+                subject_resource,
                 kn_id,
                 reading.claim_key,
             )

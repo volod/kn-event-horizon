@@ -295,7 +295,6 @@ resources:
       - {native: data, field_id: parameter.raw_value, owner: kn}
     metadata:
       - parameter.conditions
-      - parameter.conversion_rule
       - parameter.max
       - parameter.min
       - parameter.native_code
@@ -374,6 +373,7 @@ losses:
   - {fields: [model.family, model.manufacturer, model.name], reason: "A model is bound to the owner's internal part, which KN never writes"}
   - {fields: [organization.alias, organization.brand, part.alias, part.keywords], reason: "Sets of values; a parameter holds one value for each object"}
   - {fields: [organization.domain], reason: "KN derives it from the website"}
+  - {fields: [parameter.conversion_rule], reason: "KN derives it from the stated unit and the normalized unit"}
   - {fields: [part.mpn_normalized], reason: "KN derives it from the MPN"}
   - {fields: [organization.parent], reason: "A company has no parent company"}
   - {fields: [part.model], reason: "The internal part of a manufacturer part is the owner's choice"}

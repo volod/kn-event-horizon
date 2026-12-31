@@ -38,35 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-parameter-details
-
-A limit such as "at most 5 V" reaches InvenTree as the plain value 5 V, and no report says so.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0195](records/0195-inventree-exchange-inventree-read-corrections.md), D-6
-- Dependencies: Observed:
-  - The [design](../design/integrations/inventree.md) puts the qualifier, conditions and limits of a
-    parameter into its metadata. The adapter profile `api-570.yaml` lists nine `parameter.*` fields
-    there, and `kn inventree profile` reports them as `metadata` and written.
-  - `_observation_fields` in `export/choose.py` sends only the native fields of an observation, and the
-    plan does not list the others as left out. The import does not read the metadata of a parameter
-    either.
-- User-visible outcome: InvenTree holds each parameter detail that the loss report names, or the plan
-  and the loss report both name it as lost.
-- Scope boundary: The nine `parameter.*` metadata fields. No other resource, and no new interchange
-  field. A detail that only KN derives, such as `parameter.conversion_rule`, may become a stated loss.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`,
-  `src/kn/interchange/inventree/imports/carried.py`, `interchange/inventree/profiles/api-570.yaml`,
-  `tests/interchange/inventree/`.
-- Execution path: Add the failing case: an observation with a limit qualifier and conditions in the
-  scripted write site. Write each detail that a reader needs to the metadata of the parameter, read it
-  back in the turns of the import, and move the others to `losses` with a reason. Correct the counts.
-- Acceptance gates: A limit, a condition set and a range survive an export and an import, and KN's own
-  values are echoes. No field is reported as written that an apply does not send. A second plan writes
-  nothing. `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### merge-read-count-check
 
 The check that a merge reads only the touched objects fails at random in the group gate.
@@ -162,6 +133,66 @@ never creates it, or stops.
   `make ci` and `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### inventree-parameter-templates
+
+A parameter whose template name the owner already uses, or that has two readings on one object, ends
+an apply.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0205](records/0205-inventree-exchange-inventree-parameter-details.md), D-2,
+  D-3 and D-7
+- Dependencies: The plan does not know two rules of InvenTree 1.7.6. A template name is unique, and an
+  object has one parameter for each template. Observed:
+  - The test stack refuses a second template with the name of an existing one, and a second parameter
+    with the same template and object. Both answers are HTTP 400, which ends an apply.
+  - The planner never looks for a template of the owner. By the code, the `NOT_OURS` block for it in
+    `export/build.py` is not reached.
+  - A limit and a range of one field on one company, with different conditions, are two creates with
+    one template. The scripted write site accepts both.
+  - When `parameter.field_id` names the template, `parameter.native_name` is not sent, and neither the
+    plan nor the loss report says so.
+- User-visible outcome: A plan never lists a template or a parameter that InvenTree refuses. Each
+  reading that has no place is blocked with its reason, and a name that is not sent is a stated loss.
+- Scope boundary: Creates of `parameter_template` and `parameter`, and the report of
+  `parameter.native_name`. No write to a template of the owner and no new template names.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`,
+  `interchange/inventree/profiles/api-570.yaml`, `tests/interchange/inventree/`.
+- Execution path: Let the scripted write site refuse both duplicates, and add the cases as failing tests.
+  Check on the test stack whether the case of a template name matters. Then settle which reading takes
+  the one place, and let the plan block the others.
+- Acceptance gates: An owner's template with the same name and two readings of one parameter end no
+  apply, and the plan names each reading that is left out. The chosen reading is the same in each plan.
+  The report states what happens to the native name. A second plan writes nothing. `make ci` and
+  `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
+#### inventree-edited-limits
+
+An owner corrects the value of a limit in InvenTree, and KN then holds it as a plain value.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0205](records/0205-inventree-exchange-inventree-parameter-details.md), D-6
+- Dependencies: The owner chose a task of its own for this. Observed: KN wrote `10000` with the
+  qualifier `absolute_maximum`, and the owner changed the value to `12000`. The import claims the value,
+  its name and its unit. The qualifier and the conditions beside it equal KN's last write, so they are
+  echoes and give no claim. The next plan lists the edit as a conflict.
+- User-visible outcome: A value that the owner changed keeps the qualifier, conditions and limits that
+  InvenTree shows beside it.
+- Scope boundary: The details of a parameter whose value is a claim of the owner. The echo rule stays
+  for every other field, and for a parameter that the owner did not change.
+- Data and artifact paths: `docs/design/spec.md`, `src/kn/interchange/inventree/imports/`,
+  `tests/interchange/inventree/`, `tests/integration/test_inventree_parameter_details.py`.
+- Execution path: State the exception in the echo rule of the specification. Add the observed case as
+  a failing test. Then settle how an import knows the details when their turn comes in a later run than
+  the changed value.
+- Acceptance gates: After the edit the observation of the owner has the new value with the qualifier
+  and the conditions. An unchanged parameter still gives no claim. When the owner sets KN's value
+  back, no detail stays behind as an owner claim. A repeated import adds nothing and a rebuild is
+  equal. `make ci`, `make test-inventree` and the changed database tests pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### set-field-exports
 
 An organization that is a manufacturer and a distributor leaves KN with one of the two roles, and
@@ -198,7 +229,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
 - Requires: `merge-read-count-check`, `failed-package-rebuild`,
-  `inventree-parameter-details`, `inventree-gone-observations`, `set-field-exports`
+  `inventree-gone-observations`, `inventree-parameter-templates`, `inventree-edited-limits`,
+  `set-field-exports`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

@@ -6,13 +6,19 @@ from uuid import uuid4
 
 import pytest
 
-from kn.interchange.export.model import Reading, Snapshot
+from kn.evidence.ranking import Audience
+from kn.interchange.export.model import ObservationSnapshot, Reading, Snapshot
 from kn.interchange.inventree.client import Client, ClientError, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
+from kn.interchange.inventree.export.choose import collect
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
-from kn.interchange.inventree.export.remote import counterpart_objects
+from kn.interchange.inventree.export.remote import (
+    changed_metadata,
+    counterpart_objects,
+    with_metadata,
+)
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection
 from kn.interchange.sync.sent import sent_values
@@ -112,6 +118,50 @@ def test_the_live_instance_takes_a_company_for_a_part_only_with_its_flag(tmp_pat
             client.update(path, maker)
     (row,) = _companies(name)
     assert (row["is_manufacturer"], row["is_supplier"]) == (True, True)
+
+
+def test_live_parameter_details_read_back_and_a_second_plan_writes_nothing(tmp_path: Path) -> None:
+    """The JSON store of InvenTree gives the numbers of a condition set back as numbers."""
+    name = f"KN export {uuid4().hex[:12]}"
+    details: dict[str, object] = {
+        "parameter.qualifier": "absolute_maximum",
+        "parameter.conditions": {"temperature_k": 298.15, "load": 2, "rail": "io"},
+        "parameter.min": "1.70",
+        "parameter.max": "5",
+        "parameter.normalized_unit": "V",
+    }
+    company = company_object(kn("b1"), Reading(NAME, "added", name, True, rights="permitted"))
+
+    def planned(values: dict[str, object]) -> ExportPlan:
+        stated = {"parameter.native_name": name, "parameter.raw_value": "5", **values}
+        readings = tuple(
+            Reading(field_id, "added", value, True, rights="permitted")
+            for field_id, value in stated.items()
+        )
+        observed = ObservationSnapshot(
+            "core.parameter_observation", company.kn_id, company.class_id, readings
+        )
+        snapshot = Snapshot("2026-06-15T00:00:00Z", (company,), (observed,))
+        owners = _adapter().field_owners(INSTANCE, "owner_private")
+        chosen, _ = collect(snapshot, _adapter(), owners, Audience(name="internal"))
+        rows, sent = _session(tmp_path).rows(), sent_values(_session(tmp_path).journal.read())
+        with Connection(_instance(_SEED)) as connection:
+            listed = counterpart_objects(connection, _adapter())
+            wanted = changed_metadata(chosen, rows.bindings, sent)
+            remotes = with_metadata(connection, _adapter(), listed, wanted)
+        return _plan(snapshot, bindings=rows.bindings, remotes=remotes, last_writes=sent)
+
+    result = _apply_live(tmp_path, planned(details), _SEED)
+    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
+    assert {item.field_id for item in result.receipts} >= details.keys()
+    again = planned(details)
+    assert (again.objects, again.conflicts, again.blocked) == ((), (), ())
+    changed = planned({**details, "parameter.conditions": {"temperature_k": 398.15}})
+    assert [field.field_id for item in changed.objects for field in item.fields] == [
+        "parameter.conditions"
+    ]
+    result = _apply_live(tmp_path, changed, _SEED)
+    assert [item.outcome for item in result.receipts] == ["read_back_equal"]
 
 
 def _live_plan(data_dir: Path, name: str, role: object, *, create: bool = False) -> ExportPlan:

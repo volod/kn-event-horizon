@@ -140,7 +140,10 @@ class WriteSite:
         model, key = path.removeprefix(_METADATA).strip("/").split("/")
         slot = (model, int(key))
         if method == "PATCH":
-            self.metadata[slot] = dict(_body(request)["metadata"])
+            # InvenTree merges the keys of a call. A JSON store keeps a number as a number: only a
+            # decimal column answers with text.
+            sent = json.loads(request.content)["metadata"]
+            self.metadata[slot] = {**self.metadata.get(slot, {}), **sent}
         return _json({"metadata": self.metadata.get(slot, {})})
 
     def _split(self, path: str) -> tuple[str, int | None]:

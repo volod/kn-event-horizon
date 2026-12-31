@@ -23,6 +23,7 @@ from kn.interchange.inventree.session import Connection, InstanceError, Reply
 METADATA_PATH = "/api/metadata/{model}/{key}/"
 # A list that keeps changing while it is read ends the run.
 LIST_ATTEMPTS = 3
+_ABSENT = 404
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +63,8 @@ class Request:
     # The time zone of the server, which its times do not state.
     zone: ZoneInfo
     rotation: Rotation
+    # The bound observations with a field that KN wrote into their metadata, by resource.
+    detailed: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
 
 def acquire(connection: Connection, request: Request) -> Acquired:
@@ -77,28 +80,49 @@ def acquire(connection: Connection, request: Request) -> Acquired:
         for key in _unbound(mapping, listing, bound, listed):
             result.metadata[listing.resource, key] = _metadata(connection, mapping, key)
         for key in _sorted(bound - listing.items.keys()) if listing.complete else ():
-            path = f"{mapping.endpoint}{key}/"
-            params = dict(mapping.query) or None
-            reply = connection.get(path, params, absent=True)
-            result.lookups[listing.resource, key] = reply
+            result.lookups[listing.resource, key] = _lookup(connection, mapping, key)
     _turn(connection, request, result)
     return result
 
 
 def _turn(connection: Connection, request: Request, result: Acquired) -> None:
-    """The metadata of the next bound objects that can hold a field there."""
-    bound = [
-        (listing.resource, key)
-        for listing in result.listings
-        if keeps_fields(_mapping(request.adapter, listing.resource))
-        for key in request.bound.get(listing.resource, frozenset())
-        # A complete listing lacks it, so the lookup above says whether the object is gone.
+    """The metadata of the next bound objects that can hold a field there.
+
+    Only an observation says what it describes. One that an update cursor left out is read as well.
+    """
+    bound: list[ObjectKey] = []
+    unlisted: set[ObjectKey] = set()
+    for listing in result.listings:
+        mapping = _mapping(request.adapter, listing.resource)
+        keys = [(listing.resource, key) for key in _with_fields(mapping, listing, request)]
+        bound += keys
+        if not is_bindable(mapping):
+            unlisted |= {found for found in keys if found[1] not in listing.items}
+    for resource, key in request.rotation.due(request.adapter, bound, unlisted):
+        mapping = _mapping(request.adapter, resource)
+        reply = result.turned[resource, key] = _metadata(connection, mapping, key)
+        if (resource, key) in unlisted and reply.exchange.status != _ABSENT:
+            result.lookups[resource, key] = _lookup(connection, mapping, key)
+    result.turn = Turn(
+        len(bound), len(result.turned), len(unlisted), len(unlisted & {*result.turned})
+    )
+
+
+def _with_fields(mapping: ResourceMapping, listing: Listing, request: Request) -> list[str]:
+    """The keys of the bound objects of a listing that can hold a field in their metadata."""
+    if not keeps_fields(mapping):
+        return []
+    kept = request.bound if is_bindable(mapping) else request.detailed
+    # A complete listing lacks a key only when the lookup says whether the object is gone.
+    return [
+        key
+        for key in kept.get(listing.resource, frozenset())
         if key in listing.items or not listing.complete
     ]
-    for resource, key in request.rotation.due(request.adapter, bound):
-        mapping = _mapping(request.adapter, resource)
-        result.turned[resource, key] = _metadata(connection, mapping, key)
-    result.turn = Turn(len(bound), len(result.turned))
+
+
+def _lookup(connection: Connection, mapping: ResourceMapping, key: str) -> Reply:
+    return connection.get(f"{mapping.endpoint}{key}/", dict(mapping.query) or None, absent=True)
 
 
 def _metadata(connection: Connection, mapping: ResourceMapping, key: str) -> Reply:
@@ -134,8 +158,8 @@ def is_bindable(mapping: ResourceMapping) -> bool:
 
 
 def keeps_fields(mapping: ResourceMapping) -> bool:
-    """KN writes fields into the metadata of objects, not into that of an observation."""
-    return bool(mapping.metadata) and is_bindable(mapping)
+    """Whether KN writes fields into the metadata of this resource."""
+    return bool(mapping.metadata)
 
 
 def _mapping(adapter: InventreeProfile, resource: str) -> ResourceMapping:

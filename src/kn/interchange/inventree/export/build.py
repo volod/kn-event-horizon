@@ -29,11 +29,11 @@ from kn.interchange.inventree.export.choose import (
     undecided,
 )
 from kn.interchange.inventree.export.compare import Compared, change, differences
+from kn.interchange.inventree.export.grouping import groups_of, order_key
 from kn.interchange.inventree.export.model import (
     GONE,
     NO_OBJECT,
     NOT_OURS,
-    ORDER,
     WAITING,
     Blocked,
     ExportPlan,
@@ -43,9 +43,7 @@ from kn.interchange.inventree.export.model import (
     estimate_for,
 )
 from kn.interchange.inventree.export.parameters import (
-    TEMPLATE,
     check_units,
-    parameter_group,
     templates,
 )
 from kn.interchange.inventree.export.profile import ExportProfile
@@ -124,7 +122,9 @@ def build_plan(
     inputs = _Inputs(
         export_profile, adapter, compared, contract, named, readable, identities, bound
     )
-    grouped = _groups(chosen)
+    grouped = tuple(
+        group for group in groups_of(chosen) if not _read_here(group, contract, compared, bound)
+    )
     built = _built(inputs, grouped, remote_by_key, waiting, roles)
     # A part gives its company a flag, and a refused flag blocks parts that ask for others. Each
     # flag is decided on its own, so the needed flags settle after the makers and the sellers.
@@ -214,6 +214,20 @@ def _built(
         else:
             _place(group, inputs, remotes, built)
     return built
+
+
+def _read_here(
+    group: Group, contract: InterchangeContract, compared: Compared, bound: Bound
+) -> bool:
+    """An observation that KN only knows from this InvenTree. It is there already, or its owner
+    removed it, and an import binds none, so nothing else tells it from a new one."""
+    sources = {item.source_id for item in (*group.fields, *group.template_fields)}
+    return (
+        contract.classes_by_id[group.class_id].kind == "observation"
+        and (group.resource, group.kn_id, group.series) not in bound
+        and compared.source is not None
+        and sources == {compared.source}
+    )
 
 
 def _gone(binding: Binding, remotes: dict[tuple[str, str], Remote]) -> bool:
@@ -439,29 +453,6 @@ def _update(group: Group, key: str, fields: tuple[FieldChange, ...]) -> ObjectCh
     )
 
 
-def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:
-    grouped: dict[tuple[str, str, str], list[Candidate]] = {}
-    for item in chosen:
-        resource = "parameter" if item.resource == TEMPLATE else item.resource
-        grouped.setdefault((resource, item.kn_id, item.series), []).append(item)
-    groups = [
-        parameter_group(items)
-        if resource == "parameter"
-        else Group(
-            resource,
-            items[0].class_id,
-            kn_id,
-            series,
-            tuple(sorted(items, key=lambda item: (item.field_id, item.native))),
-            items[0].subject_resource,
-        )
-        for (resource, kn_id, series), items in grouped.items()
-    ]
-    return tuple(
-        sorted(groups, key=lambda item: _object_order_key(item.resource, item.kn_id, item.series))
-    )
-
-
 def _bindings(bindings: tuple[Binding, ...]) -> dict[tuple[str, str, str], Binding]:
     return {
         (item.resource, item.subject, item.series): item
@@ -547,12 +538,7 @@ def _field_order(item: FieldChange) -> tuple[str, str]:
 
 
 def _object_order(item: ObjectChange) -> tuple[int, str, str, str]:
-    return _object_order_key(item.resource, item.kn_id, item.series)
-
-
-def _object_order_key(resource: str, kn_id: str, series: str) -> tuple[int, str, str, str]:
-    rank = ORDER.index(resource) if resource in ORDER else len(ORDER)
-    return (rank, kn_id, series, resource)
+    return order_key(item.resource, item.kn_id, item.series)
 
 
 def _conflict_order(item: PlanConflict) -> tuple[str, str, str, str]:

@@ -144,8 +144,8 @@ interchange catalog:
 | --- | --- | --- |
 | `native` | 26 | A field of the resource. KN only reads three of them: the observed time of a price, and the quantity and time of an availability. `organization.role` has no place for `brand_owner` and `contract_manufacturer` |
 | `parameter` | 38 | A parameter of the company, manufacturer part, or supplier part. Only single-valued fields |
-| `metadata` | 20 | The metadata of the manufacturer part, parameter, or attachment |
-| `not_representable` | 37 | Nowhere. The report gives the reason |
+| `metadata` | 19 | The metadata of the manufacturer part, parameter, or attachment |
+| `not_representable` | 38 | Nowhere. The report gives the reason |
 
 With `--json` the report has one entry for each field with its carriers, whether KN writes it, the
 enum values that are lost, and the reason.
@@ -234,7 +234,10 @@ resource whose listing was complete and that lacks its object, it reads the obje
 404 there marks the binding `counterpart_missing`.
 
 **Metadata of bound objects.** KN keeps some fields of a manufacturer part and of an attachment, such
-as `part.description_long`, in the metadata of the object, which no list returns. Each run reads the
+as `part.description_long`, and the details of a parameter, such as `parameter.qualifier`, in the
+metadata of the object, which no list returns. Of the parameters, only those with a detail that KN
+wrote take part. When an update cursor left such a parameter out of the list, the run also reads the
+parameter itself, which says what it describes, and this second request counts too. Each run reads the
 metadata of the next bound objects in a fixed order, at most one tenth of
 `request_budget.max_requests` and only while the budget has requests left, but always one. It
 continues after the last object of the run before and starts again after the last object. An owner's
@@ -311,7 +314,10 @@ is reported as `value_invalid` and left out; the other fields of the object stay
 
 The fields in the metadata of an object are one record, `<resource>:<pk>/metadata`, whose parent is
 the object. A field that KN wrote or the owner stated before, and that the metadata lacks now, is
-empty. `exchange.unread_metadata` names each field there that has no usable value.
+empty. `exchange.unread_metadata` names each field there that has no usable value. The details of a
+parameter are about the object that it describes, with the condition `parameter` of its value, so an
+owner's qualifier and value are one observation. The numbers inside `parameter.conditions` compare by
+value, and one that a float cannot hold exactly is kept as text.
 
 A value that reads back as KN's last write for that field, from the ledger writes recorded by the time
 of the import, is an echo and gives no claim. The last write of an apply that stopped may be in place
@@ -446,6 +452,14 @@ InvenTree keeps the value of a parameter as text and refuses a JSON boolean. A n
 object, such as `offer.authorized`, is therefore sent as its JSON text, which the import reads back as
 the same value.
 
+The value of a parameter holds the raw value only. Its qualifier, conditions, minimum, typical value,
+maximum, native code, normalized unit and text go to the metadata of the parameter, one write for
+each. `parameter.conversion_rule` is a stated loss, because KN derives it from the two units. A plan
+lists each of them like a native field.
+
+A price break or a parameter that KN knows only from this instance is not planned. InvenTree has it
+already, or its owner removed it, and an import binds none.
+
 A unit on a new or bound parameter template applies to every value that uses it. The planner expects
 a decimal number, optionally in scientific notation, with no suffix, the stated unit, or a unit that
 KN knows measures the same quantity. It keeps the original text. For example, `3.3` and `3300mV` fit
@@ -501,7 +515,9 @@ ID of the bound object, or as `{"key", "resource"}` when no KN object is bound t
 reference to an object that is neither bound nor in the plan is blocked with
 `missing object of part.manufacturer`, and the other fields are updated. A field that KN keeps in
 the metadata of an object, such as `part.description_long`, is read with one request for each bound
-object, and only when KN's value is not the last one that it wrote.
+object, and only when KN's value is not the last one that it wrote. The same holds for the details
+of a parameter. A write sends only the key of KN, so what the owner or a plugin keeps beside it
+stays.
 
 An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
 list` when the evidence database is open, and an operator [decides them](#conflict-decisions) there.
@@ -560,18 +576,21 @@ only. The original name travels to InvenTree. A price break's series is the dige
 conditions.
 
 `src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path:
-`apply.py` (writes and read-back), `stale.py` (the check before an update), `place.py` (bind or
-create each object), `creates.py` (the create log), `pacing.py` (rate limit and budget), and
-`http.py` (the calls), `compare.py` (one field against InvenTree), `roles.py` (the flags that parts
-need) and `unflagged.py` (parts that apply leaves out). `test_company_roles.py` covers each role
-case, and `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
+`grouping.py` (the values of one object), `apply.py` (writes and read-back), `stale.py` (the check
+before an update), `place.py` (bind or create each object), `creates.py` (the create log),
+`pacing.py` (rate limit and budget), and `http.py` (the calls), `compare.py` (one field against
+InvenTree), `roles.py` (the flags that parts need) and `unflagged.py` (parts that apply leaves out).
+`test_company_roles.py` covers each role case, and
+`tests/integration/test_inventree_company_roles.py` what imports say about a flag.
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
-covers complete and incomplete price breaks. `test_stale_edits.py` covers edits after the plan, a
-stopped write of each kind of value, a concurrent apply and the estimate. `test_plan_reads.py`
-covers references, metadata and the two commands. `test_plan_objects.py` checks the owner keys,
-template links, read-back and second apply, blocked creates and continued reviews. See
+covers complete and incomplete price breaks. `test_parameter_details.py` covers the details of a
+parameter, and `tests/integration/test_inventree_parameter_details.py` their echoes and the edits of
+an owner. `test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value,
+a concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
+commands. `test_plan_objects.py` checks the owner keys, template links, read-back and second apply,
+blocked creates and continued reviews. See
 [record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live parameter
 checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items and what
 the next plan does with each decision, and `tests/integration/test_exchange_decisions.py` covers the
@@ -818,9 +837,11 @@ Each entry names the open task that owns it.
   task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- The loss report says that the metadata of a parameter holds its qualifier, conditions, limits and
-  five more fields. The write export never sends them and does not list them as left out, so a limit
-  reaches InvenTree as a plain value. The planned task `inventree-parameter-details` owns this.
+- A template whose name the owner already uses, or two readings of one parameter on one object, such
+  as a limit and a recommended range, are planned as creates that InvenTree refuses, which ends the
+  apply. The planned task `inventree-parameter-templates` owns this.
+- An owner who changes only the value of a limit that KN wrote gives KN a plain value, because the
+  qualifier beside it is an echo. The planned task `inventree-edited-limits` owns this.
 
 ## Boundaries
 
@@ -829,6 +850,11 @@ environment.
 
 - An owner's edit in the metadata of a bound object is imported within the number of runs that
   `metadata_reads.runs` states, not at once. One request for each object would exceed the budget.
+- KN does not read `fields` in the metadata of a parameter for which it wrote no detail. That key is
+  KN's own, and reading each parameter would delay the edits of the others.
+- Each detail of a parameter is a write of its own and adds three requests to the estimate of a
+  plan. A limit with four details takes 12 of the 500 requests. Apply refuses a plan above the
+  budget.
 - A time in the hour that a clock change repeats is reported as `time_unclear` and not stored, unless
   the answer came before the second hour. InvenTree states no offset, so nothing tells the two apart.
 - An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and

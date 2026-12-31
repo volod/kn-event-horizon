@@ -41,6 +41,7 @@ MODELS = {
     "supplierpart": "supplier_part",
     "part": "part",
     "attachment": "attachment",
+    "parameter": "parameter",
 }
 # InvenTree 1.7.6 omits tags on parts and supplier parts unless the request asks for them.
 TAGGED = frozenset({"part", "supplier_part"})

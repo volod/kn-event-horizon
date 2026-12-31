@@ -190,11 +190,13 @@ def _fetch(
     if adapter.profile_id != source.adapter.profile_id:
         hint = f"the schema fits the adapter profile {adapter.profile_id}; name its digest"
         raise InstanceError("schema_drift", hint)
+    current = ledger.view(data_dir, source.instance_id)
     request = Request(
         adapter=source.adapter,
         resources=source.resources,
         page_size=source.page_size,
-        bound=ledger.view(data_dir, source.instance_id).bound_keys(),
+        bound=current.bound_keys(),
+        detailed=current.detailed(source.adapter),
         since=since,
         zone=source.zone,
         rotation=Rotation(

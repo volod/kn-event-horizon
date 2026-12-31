@@ -14,7 +14,11 @@ from kn.engine.mapping.units import unit
 from kn.identity.model import SourceKey
 from kn.interchange.field_values import typed_value
 from kn.interchange.inventree.imports.batch import Collected, Item
-from kn.interchange.inventree.imports.carried import carried
+from kn.interchange.inventree.imports.carried import (
+    PARAMETER_CONDITION,
+    carried,
+    template_name,
+)
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
@@ -43,7 +47,6 @@ PRICE_CONDITIONS = ("price.quantity", "price.currency", "price.customer_class")
 STOCK = "stock.quantity"
 STOCK_CONDITIONS = ("stock.kind",)
 RAW_VALUE = "parameter.raw_value"
-PARAMETER_CONDITION = "parameter"
 UNIT_MISMATCH = "unit_mismatch"
 
 
@@ -65,8 +68,8 @@ class ClaimBuilder:
         yield from self._derived()
         yield from self._prices()
         yield from self._parameters()
-        for subject, item, reading, record in carried(self.collected, self.matcher, self.builder):
-            yield self._record(subject, item, reading, record)
+        for held in carried(self.collected, self.matcher, self.builder):
+            yield self._record(held.subject, held.item, held.reading, held.record, held.conditions)
 
     def _objects(self) -> Iterator[MappedRecord]:
         for (resource, key), found in self.matched.objects.items():
@@ -157,11 +160,10 @@ class ClaimBuilder:
     def _parameters(self) -> Iterator[MappedRecord]:
         templates = self.collected.items.get(TEMPLATE, {})
         for item, resource, subject in self._fragments(PARAMETER):
-            template = templates.get(str(item.native.get("template")))
-            if template is None or not str(template.native.get("name") or "").strip():
+            if not (name := template_name(self.collected, item)):
                 self.builder.report.skip(PARAMETER, item.key, "template_unknown")
                 continue
-            name = str(template.native["name"]).strip()
+            template = templates[str(item.native["template"])]
             record = source_key(self._source, PARAMETER, item.key)
             if name in self._mapping(resource).parameters:
                 reading = self._carried_field(item, name, template)

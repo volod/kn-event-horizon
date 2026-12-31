@@ -3,7 +3,8 @@
 A counterpart stores what KN wrote in its own form. A number can come back with other trailing
 zeros, as a JSON number, rounded to the counterpart's declared scale, or in another unit of the
 same quantity. Text can come back with its whitespace trimmed or collapsed. Each of these is the
-same value, so it confirms the binding and creates no claim. Rounding is an echo only when the
+same value, so it confirms the binding and creates no claim. The numbers inside a JSON value compare
+in the same way, so 298 and 298.0 are one. Rounding is an echo only when the
 caller declares the counterpart's scale: without one, a coarser number could be a person's edit.
 Unit conversion uses the exact engine unit table and its exact conversion, and the scale test
 reads digits and compares the exact difference, so no decision depends on the decimal context.
@@ -37,7 +38,20 @@ def echoes(
         return written is not None and written == _words(counterpart)
     if value_kind in NUMBER_KINDS:
         return _same_number(_number(last_write, unit), _number(counterpart, unit), scale)
-    return False
+    return value_kind == "json" and _same_json(last_write, counterpart)
+
+
+def _same_json(left: object, right: object) -> bool:
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            _same_json(value, right[name]) for name, value in left.items()
+        )
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(map(_same_json, left, right))
+    # True equals 1 in Python and not in JSON.
+    if isinstance(left, bool) or isinstance(right, bool):
+        return left is right
+    return left == right
 
 
 def _same_number(left: Decimal | None, right: Decimal | None, scale: int | None) -> bool:
