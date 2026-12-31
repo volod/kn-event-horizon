@@ -11,6 +11,7 @@ from kn.i18n.inventree_output import inventree_result
 from kn.interchange.export.model import Snapshot
 from kn.interchange.inventree.export import prepare
 from kn.interchange.inventree.export.current import Known
+from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.pacing import Pacing
@@ -19,6 +20,12 @@ from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.sent import sent_values
 from tests.interchange.inventree.snapshot_edits import ROOT, edited
+from tests.interchange.inventree.test_parameter_details import (
+    LIMIT,
+    PARAMETERS,
+    _known,
+    _observed,
+)
 from tests.interchange.inventree.test_stale_edits import (
     COMPANIES,
     Owner,
@@ -34,6 +41,7 @@ from tests.interchange.inventree.write_site import instance
 from tests.interchange.ledger_fixture import kn
 
 __all__ = ["owner"]
+TEMPLATES = "/api/parameter/template/"
 PARTS, OFFERS = "/api/company/part/manufacturer/", "/api/company/part/"
 MAKER, LONG = "part.manufacturer", "part.description_long"
 
@@ -114,13 +122,18 @@ def test_the_command_names_each_field_that_it_kept(owner: Owner) -> None:
     result: dict[str, object] = {
         "changed": [{**kept, "kn_id": kn("b1"), "series": ""}],
         "claims": 0,
+        "gone": [],
+        "left": [{"kn_id": kn("b2"), "resource": "manufacturer_part", "series": ""}],
         "plan_id": "p",
         "receipts": 2,
         "skipped": 1,
         "status": "applied",
     }
     lines = inventree_result(Translator("en"), result).splitlines()
-    assert lines[1:] == ["kept, changed since the plan: company 9 organization.name"]
+    assert lines[1:] == [
+        "kept, changed since the plan: company 9 organization.name",
+        f"not created, its company lost a role since the plan: manufacturer_part {kn('b2')}",
+    ]
 
 
 @pytest.mark.parametrize("name", ["A2"])
@@ -132,20 +145,38 @@ def test_a_plan_after_a_trimmed_name_still_updates_it(owner: Owner, name: str) -
     assert _written(owner.apply(plan)) == {"organization.name"}
 
 
-def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
-    owner: Owner, monkeypatch: pytest.MonkeyPatch
-) -> None:
+class Commands:
+    """`plan_export` and `apply_export` over the scripted instance, without a database."""
+
+    def __init__(self, owner: Owner) -> None:
+        self.owner = owner
+        self.held: list[Snapshot] = []
+        self.checked: list[ExportPlan] = []
+
+    def known(
+        self, _engine: object, data_dir: Path, instance_id: str, _audience: str, _source: str
+    ) -> Known:
+        events = Journal(data_dir, instance_id).read()
+        return Known(self.held[-1], (), fold(events), frozenset(), sent_values(events), {})
+
+    def planned(self, snapshot: Snapshot) -> dict[str, object]:
+        self.held.append(snapshot)
+        return prepare.plan_export(
+            ROOT, self.owner.data, "vl-itree", "vl-itree", Audience(name="internal")
+        )
+
+    def applied(self, plan: dict[str, object]) -> dict[str, object]:
+        return prepare.apply_export(ROOT, self.owner.data, str(plan["plan_id"]))
+
+
+@pytest.fixture
+def commands(owner: Owner, monkeypatch: pytest.MonkeyPatch) -> Commands:
     live = sealed(edited([]))
-    held: list[Snapshot] = []
-    checked: list[ExportPlan] = []
+    found = Commands(owner)
 
     class Probed:
         def snapshot(self) -> object:
             return live
-
-    def known(_engine: object, data_dir: Path, instance_id: str, _audience: str) -> Known:
-        events = Journal(data_dir, instance_id).read()
-        return Known(held[-1], (), fold(events), frozenset(), sent_values(events))
 
     class Unchanged:
         def __init__(self, *_args: object) -> None: ...
@@ -158,20 +189,36 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
     monkeypatch.setattr(prepare, "probe", lambda *_args, **_options: Probed())
     monkeypatch.setattr(prepare, "pacing", lambda _config: Pacing(500, 1000, 1.0))
     monkeypatch.setattr(prepare, "engine_from_env", lambda role="reader": None)
-    monkeypatch.setattr(prepare, "read_known", known)
+    monkeypatch.setattr(prepare, "read_known", found.known)
     monkeypatch.setattr(prepare, "CurrentPlan", Unchanged)
-    monkeypatch.setattr(prepare, "require_evidence", lambda _engine, plan: checked.append(plan))
+    monkeypatch.setattr(
+        prepare, "require_evidence", lambda _engine, plan: found.checked.append(plan)
+    )
     monkeypatch.setattr(prepare, "_record", owner.opened.extend)
+    return found
 
-    def planned(snapshot: Snapshot) -> dict[str, object]:
-        held.append(snapshot)
-        return prepare.plan_export(
-            ROOT, owner.data, "vl-itree", "vl-itree", Audience(name="internal")
-        )
 
-    def applied(plan: dict[str, object]) -> dict[str, object]:
-        return prepare.apply_export(ROOT, owner.data, str(plan["plan_id"]))
+def test_a_plan_from_the_entry_point_knows_the_template_that_a_stopped_apply_left(
+    commands: Commands, owner: Owner
+) -> None:
+    """Without the create log the template would look like one of the owner."""
+    snapshot = _known(_observed(LIMIT))
+    owner.site.fail("POST", TEMPLATES, 502, after=True)
+    with pytest.raises(ExportError):
+        commands.applied(commands.planned(snapshot))
+    assert len(owner.site.created(TEMPLATES)) == 1
+    plan = commands.planned(snapshot)
+    assert plan["blocked"] == 0
+    assert commands.applied(plan)["status"] == "applied"
+    assert len(owner.site.created(TEMPLATES)) == len(owner.site.created(PARAMETERS)) == 1
+    again = commands.planned(snapshot)
+    assert (again["objects"], again["conflicts"], again["blocked"]) == (0, 0, 0)
 
+
+def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
+    commands: Commands, owner: Owner
+) -> None:
+    planned, applied, checked = commands.planned, commands.applied, commands.checked
     first = planned(_described("first"))
     assert applied(first)["changed"] == []
     # Once before the first request, and once before each object.

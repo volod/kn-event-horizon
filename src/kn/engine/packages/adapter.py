@@ -2,15 +2,15 @@
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import import_module
-from pathlib import Path
 from typing import Any, Protocol
 
 from pydantic import JsonValue
 from sqlalchemy.engine import Connection
 
 from kn.archive.model import Metadata
+from kn.contracts.model import Contract
 from kn.engine.adapter import engine_code_digests
 from kn.review.model import digest
 from kn.sources.config.schema import CrawlerConfigError
@@ -18,6 +18,16 @@ from kn.sources.config.schema import CrawlerConfigError
 _ENTRY_POINT = re.compile(
     r"kn\.domains\.([a-z][a-z0-9_]*)(?:\.[A-Za-z_]\w*)+:[A-Za-z_]\w*", re.ASCII
 )
+
+
+@dataclass(frozen=True, slots=True)
+class PackageLoad:
+    """What a load adds to the result of its run, and the report that the engine stores for it."""
+
+    details: dict[str, object] = field(default_factory=dict)
+    report: dict[str, Any] | None = None
+    # The contracts of the rows that it wrote under keys that an earlier capture can have had.
+    restored: tuple[Contract, ...] = ()
 
 
 class PackageProjection(Protocol):
@@ -30,9 +40,9 @@ class PackageProjection(Protocol):
     @property
     def record_count(self) -> int: ...
 
-    def load(
-        self, connection: Connection, data_dir: Path, capture: Metadata
-    ) -> dict[str, object]: ...
+    def load(self, connection: Connection, capture: Metadata) -> PackageLoad:
+        """Write database rows only. A withdrawal of the capture has to find each of them."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

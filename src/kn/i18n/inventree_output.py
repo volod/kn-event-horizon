@@ -43,11 +43,14 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
 
 
 def _applied(translator: Translator, result: dict[str, object]) -> str:
-    """The counts of an apply, then each field that it kept because it changed since the plan."""
-    changed = result["changed"]
-    assert isinstance(changed, list)
-    lines = (translator.text("cli.inventree_kept", **item) for item in changed)
-    return "\n".join((translator.text("cli.inventree_applied", **result), *lines))
+    """The counts of an apply, then what it left alone because InvenTree changed since the plan."""
+    changed, left, gone = result["changed"], result["left"], result["gone"]
+    assert isinstance(changed, list) and isinstance(left, list) and isinstance(gone, list)
+    kept = (translator.text("cli.inventree_kept", **item) for item in changed)
+    unwritten = (translator.text("cli.inventree_left", **item) for item in left)
+    deleted = (translator.text("cli.inventree_gone", **item) for item in gone)
+    applied = translator.text("cli.inventree_applied", **result)
+    return "\n".join((applied, *kept, *unwritten, *deleted))
 
 
 def _shown(result: dict[str, object]) -> dict[str, object]:
@@ -136,7 +139,13 @@ def _profile(translator: Translator, result: dict[str, object]) -> str:
             lines.append(
                 translator.text("cli.inventree_partial", item=item["field_id"], values=values)
             )
-        if item["reason"] is not None:
+        if item["reason"] is not None and item["carriers"]:
+            lines.append(
+                translator.text(
+                    "cli.inventree_part_loss", item=item["field_id"], reason=item["reason"]
+                )
+            )
+        elif item["reason"] is not None:
             reasons.setdefault(item["reason"], []).append(item["field_id"])
     lines.extend(
         translator.text("cli.inventree_loss", items=", ".join(names), reason=reason)

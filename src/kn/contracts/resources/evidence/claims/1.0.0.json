@@ -4275,6 +4275,27 @@
             }
           ],
           "description": "UTC time the item opened"
+        },
+        {
+          "name": "archive_record_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.review_items.archive_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
+            }
+          ],
+          "description": "Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did"
         }
       ],
       "customProperties": [
@@ -4306,6 +4327,14 @@
               "fields": [
                 "kn_id",
                 "field_id"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
+              "name": "review_items_archive_idx",
+              "fields": [
+                "archive_record_id"
               ],
               "method": "btree",
               "unique": false

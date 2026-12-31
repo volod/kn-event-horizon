@@ -9,6 +9,7 @@ import sqlalchemy as sa
 
 from kn.contracts.sqlalchemy import metadata
 from kn.interchange.inventree import session
+from kn.interchange.inventree.client import Client
 from kn.interchange.inventree.crosswalks import Crosswalk
 from kn.interchange.inventree.imports import classify as classify_mod
 from kn.interchange.inventree.imports.native import CATEGORIES, TAGS, concept_id
@@ -32,6 +33,7 @@ from tests.interchange.inventree.import_support import (  # noqa: F401
     signature,
     stage_instance,
 )
+from tests.interchange.inventree.test_test_stack import _endpoint, _profile
 from tests.sample_keys import sample_key
 
 pytestmark = pytest.mark.inventree
@@ -84,15 +86,26 @@ def instance_profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Profile
     return profile
 
 
+def _further_pages(profile: ProfileFile) -> int:
+    """The requests for lists of more than one page. Each run of the live write tests leaves objects
+    on the stack, and its accounts may not delete them."""
+    size = profile.config["access"]["pagination"]["page_size"]
+    stack = {name: os.environ[f"KN_TEST_INVENTREE_{name}"] for name in VARIABLES}
+    with Client(_endpoint(stack, "TOKEN_FILE")) as client:
+        counts = [client.count(item.endpoint, **item.query) for item in _profile().resources]
+    return sum(max(count - 1, 0) // size for count in counts)
+
+
 def test_the_live_catalogue_imports_repeats_and_rebuilds(
     import_engine: sa.Engine,  # noqa: F811
     instance_profile: ProfileFile,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    pages = _further_pages(instance_profile)
     first = run(instance_profile, caplog)
     assert (first["status"], first["claim_count"]) == ("success", 130)
-    assert first["requests_used"] == 33
+    assert first["requests_used"] == 33 + pages
     assert Counter(objects(import_engine).values()) == EXPECTED_OBJECTS
     native = _native_state(import_engine, instance_profile)
     assert native == {
@@ -104,7 +117,7 @@ def test_the_live_catalogue_imports_repeats_and_rebuilds(
     }
     expected = signature(import_engine)
     second = run(instance_profile, caplog)
-    assert (second["status"], second["requests_used"]) == ("not_modified", 12 + 7)
+    assert (second["status"], second["requests_used"]) == ("not_modified", 12 + 7 + pages)
 
     with monkeypatch.context() as offline:
         offline.delattr(session.httpx, "HTTPTransport")

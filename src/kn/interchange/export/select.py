@@ -2,13 +2,14 @@
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import replace
 from typing import Any
 
 from kn.evidence.ranking import Audience
 from kn.interchange.errors import InterchangeError, problem
+from kn.interchange.export.evidenced import permitted, readable_identifiers
 from kn.interchange.export.identifiers import exclusion
 from kn.interchange.export.model import ObjectSnapshot, Reading, Selection, Snapshot
+from kn.interchange.export.naming import named_objects
 from kn.interchange.export.render import (
     NO_KEY,
     RIGHTS_REASON,
@@ -46,11 +47,16 @@ def select(
     written: Counter[str] = Counter()
     excluded: Counter[str] = Counter()
     documents: list[tuple[str, dict[str, Any]]] = []
+    # Whether an object is left out does not depend on the classes that the package carries.
+    named = named_objects(snapshot, contract, audience)
     for item in snapshot.objects:
         if classes is not None and item.class_id not in classes:
             continue
-        if not _representable(item, contract, losses):
+        if item.class_id not in contract.classes_by_id:
+            _lose(losses, "unrepresentable", UNKNOWN_CLASS, kn_id=item.kn_id)
             continue
+        attributes = named.get((item.class_id, item.kn_id))
+        stated: Counter[str] = Counter()
         fields = _fields(
             item.class_id,
             item.kn_id,
@@ -58,9 +64,14 @@ def select(
             contract,
             audience,
             losses,
-            written,
+            stated,
             excluded,
         )
+        if attributes is None:
+            # A review can also add a class before any record states the attributes of it.
+            _lose(losses, "unrepresentable", NO_KEY, class_id=item.class_id, kn_id=item.kn_id)
+            continue
+        written.update(stated)
         verification, unsupported = stamp(item.verification, scope="record")
         if unsupported:
             _lose(
@@ -70,19 +81,21 @@ def select(
                 class_id=item.class_id,
                 kn_id=item.kn_id,
             )
-        identifiers = []
-        for identifier in item.identifiers:
-            reason = exclusion(identifier, contract)
-            if reason is None:
-                identifiers.append(identifier)
-            else:
-                _lose(losses, "unrepresentable", reason, class_id=item.class_id, kn_id=item.kn_id)
-        selected = replace(item, identifiers=tuple(identifiers))
-        documents.append((item.class_id, object_document(selected, fields, verification, contract)))
+        document = object_document(
+            item,
+            [attributes[field_id].value for field_id in sorted(attributes)],
+            _identifiers(item, contract, audience, losses),
+            fields,
+            verification,
+            contract,
+        )
+        documents.append((item.class_id, document))
     # choose imports these selectors, so the import stays inside the call.
     from kn.interchange.export.choose import add_linked
 
-    documents.extend(add_linked(snapshot, contract, audience, classes, losses, written, excluded))
+    documents.extend(
+        add_linked(snapshot, contract, audience, classes, named, losses, written, excluded)
+    )
     return Selection(
         tuple(documents),
         tuple(_items(losses)),
@@ -92,22 +105,26 @@ def select(
     )
 
 
-def _representable(
+def _identifiers(
     item: ObjectSnapshot,
     contract: InterchangeContract,
+    audience: Audience,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
-) -> bool:
-    """Whether the contract has the class and the record its complete blocking key, else a loss."""
-    spec = contract.classes_by_id.get(item.class_id)
-    if spec is None:
-        _lose(losses, "unrepresentable", UNKNOWN_CLASS, kn_id=item.kn_id)
-        return False
-    present = {entry["field_id"] for entry in item.attributes}
-    if any(set(key) <= present for key in spec.blocking_keys):
-        return True
-    # A review can add a class before any record states the object's attributes in it.
-    _lose(losses, "unrepresentable", NO_KEY, class_id=item.class_id, kn_id=item.kn_id)
-    return False
+) -> list[dict[str, Any]]:
+    """The readable identifiers that the contract can carry. Each other one is a loss."""
+    for stated in item.identifiers:
+        if stated.claim(audience) is None:
+            _lose(
+                losses, "rights_excluded", RIGHTS_REASON, class_id=item.class_id, kn_id=item.kn_id
+            )
+    found = []
+    for identifier in readable_identifiers(item.identifiers, audience):
+        reason = exclusion(identifier, contract)
+        if reason is None:
+            found.append(identifier)
+        else:
+            _lose(losses, "unrepresentable", reason, class_id=item.class_id, kn_id=item.kn_id)
+    return found
 
 
 def _fields(
@@ -125,7 +142,7 @@ def _fields(
     for reading in left:
         _leave(class_id, kn_id, reading.field_id, contract, losses)
     for reading in sorted(kept, key=lambda entry: entry.field_id):
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             _lose(
                 losses,
                 "rights_excluded",
@@ -198,12 +215,6 @@ def _one_field(
     if reason == VERIFICATION_REASON:
         return body
     return None
-
-
-def _permitted(reading: Reading, audience: Audience) -> bool:
-    if reading.rights is None:
-        return audience.rights is None
-    return audience.permits(reading.rights, reading.source_id)
 
 
 def _lose(

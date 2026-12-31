@@ -27,15 +27,35 @@ class CreateLog:
         with self.path.open("r", encoding="ascii") as stream:
             return any(line.rstrip("\n") == wanted for line in stream)
 
+    def keys(self) -> frozenset[tuple[str, str, str]]:
+        """Every started create, as resource, KN ID and series.
+
+        A line that a stop cut off names no create: it is synced before the create is sent."""
+        if not self.path.is_file():
+            return frozenset()
+        with self.path.open("r", encoding="ascii") as stream:
+            return frozenset(key for line in stream if (key := _key(line)) is not None)
+
     def begin(self, resource: str, kn_id: str, series: str) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
+        flags = os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
         descriptor = os.open(self.path, flags, _MODE)
         try:
-            os.write(descriptor, (_line(resource, kn_id, series) + "\n").encode("ascii"))
+            size = os.fstat(descriptor).st_size
+            # A stop can cut a line off. The next one must not be joined to it.
+            start = "\n" if size and os.pread(descriptor, 1, size - 1) != b"\n" else ""
+            os.write(descriptor, f"{start}{_line(resource, kn_id, series)}\n".encode("ascii"))
             os.fsync(descriptor)
         finally:
             os.close(descriptor)
+
+
+def _key(line: str) -> tuple[str, str, str] | None:
+    try:
+        row = json.loads(line)
+        return (row["resource"], row["kn_id"], row["series"])
+    except (ValueError, KeyError, TypeError):
+        return None
 
 
 def _line(resource: str, kn_id: str, series: str) -> str:

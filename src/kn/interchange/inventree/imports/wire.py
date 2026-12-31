@@ -5,6 +5,7 @@
 """
 
 from decimal import Decimal
+from math import isfinite
 
 from kn.contracts.model import decimal_text
 from kn.engine.mapping.units import UNITS
@@ -13,13 +14,16 @@ from kn.identity.tracking.mapping import is_empty
 from kn.interchange.inventree.imports.times import Clock
 from kn.interchange.model import FieldSpec
 
-type Wire = str | int | bool | None
+type Wire = str | int | bool | dict[str, object] | None
 _BOOLEANS = {"true": True, "false": False}
 
 
 def wire_value(value: object, spec: FieldSpec, clock: Clock, unit: str | None = None) -> Wire:
     """`clock` reads a time without an offset, and `unit` is the symbol that InvenTree states beside
     a number of a quantity field."""
+    if spec.value_kind == "json" and isinstance(value, dict):
+        # An empty object is a value: a condition set without a condition.
+        return {str(name): json_value(item) for name, item in value.items()}
     if is_empty(value):
         return None
     if spec.value_kind == "boolean":
@@ -34,6 +38,19 @@ def wire_value(value: object, spec: FieldSpec, clock: Clock, unit: str | None = 
     if spec.value_kind not in {"text", "enum", "date"}:
         raise ValueError("value kind")
     return text
+
+
+def json_value(value: object) -> object:
+    """A parsed answer as plain JSON. A number that a float cannot hold exactly becomes its text."""
+    if isinstance(value, dict):
+        return {str(name): json_value(item) for name, item in value.items()}
+    if isinstance(value, list):
+        return [json_value(item) for item in value]
+    if isinstance(value, Decimal):
+        number = float(value)
+        exact = isfinite(number) and Decimal(repr(number)) == value
+        return number if exact else str(value)
+    return value
 
 
 def _boolean(value: object) -> bool:

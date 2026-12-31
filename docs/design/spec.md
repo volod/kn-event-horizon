@@ -276,6 +276,7 @@ Runtime data, relative to `$DATA_DIR`:
 ```text
 decisions/<domain>/                  append-only review decision logs (JSON Lines)
 identity/                            append-only identity event log (JSON Lines), never rewritten
+identity/first-runs/                 the runs of each source before its first load
 exchange/<counterpart>/              append-only exchange ledger: bindings, plans, receipts
 exchange/<counterpart>/<run-id>/     dry-run plans, change reports, and loss reports of one run
 interchange/<run-id>/                interchange packages (ZIP) and manifests
@@ -1904,14 +1905,17 @@ then by a natural key (MPN and manufacturer, supplier and SKU, or a document's U
 match. Imported values change
 KN objects only through their update policies. A bound InvenTree object that disappears marks its
 binding `counterpart_missing`, and the report names it. KN does not delete its own object, and it
-does not recreate the InvenTree object without an approved plan.
+does not recreate the InvenTree object without an approved plan. The binding of a price break, a
+parameter or a parameter template ends when an approved plan replaces the deleted object.
 
 **Export.** `kn inventree plan --instance <id> --profile <id>` writes a dry-run plan. The plan lists
 creates and updates per object and field, with before and after values, owners, conflicts, the
 loss report, and the request estimate. `kn inventree apply --plan <id>` runs an approved plan in
 dependency order: companies, parameter templates, manufacturer parts, supplier parts, price breaks,
 then parameters. Each write is idempotent through bindings, read back, and compared, and a receipt
-is appended. Creating internal parts and categories is off by default. The owner can enable it per
+is appended. InvenTree has one parameter template of a name and one parameter of a template and
+object. The plan gives such a place to one reading, the same in each plan, and blocks the others
+with the reason. Creating internal parts and categories is off by default. The owner can enable it per
 export profile.
 
 **Connectivity.** The `vl-itree` instance listens on loopback and serves HTTPS as

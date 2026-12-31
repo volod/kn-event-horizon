@@ -28,6 +28,10 @@ class Remote:
     key: str
     values: dict[str, object]
     links: dict[str, Link] = field(default_factory=dict)
+    # The object that a parameter or an attachment belongs to.
+    subject: Link | None = None
+    # The native fields that KN sets once, when it creates the object.
+    once: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +48,13 @@ class Group:
     template_fields: tuple[Candidate, ...] = ()
 
 
+def members(value: object) -> tuple[object, ...]:
+    """The values of a set field: several flags are a list, one flag is its value alone."""
+    if value is None:
+        return ()
+    return tuple(value) if isinstance(value, list) else (value,)
+
+
 def holds(
     contract: InterchangeContract,
     field_id: str,
@@ -56,10 +67,11 @@ def holds(
         return False
     if value_text(current) == value_text(wanted):
         return True
-    if isinstance(current, list):
-        # Several flags of one field are set; KN's value is one of the members.
-        return wanted in current
     spec = contract.fields_by_id.get(field_id)
+    if isinstance(current, list) and (spec is None or spec.value_kind != "json"):
+        # Several flags of one field are set. KN's value is one of them, or some of them.
+        flags = isinstance(wanted, list) and spec is not None and spec.value_kind == "enum"
+        return set(members(wanted)) <= set(current) if flags else wanted in current
     return echoes(
         wanted,
         current,

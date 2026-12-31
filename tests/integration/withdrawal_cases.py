@@ -23,6 +23,7 @@ from kn.identity.lineage import lineage
 from kn.identity.tracking.delivery import Delivery
 from kn.interchange.export.query import read_snapshot
 from kn.review.operator import listing
+from kn.review.store import decision_table
 from kn.review.targets import ContractResolver
 from tests.archive.withdrawals import chosen
 from tests.integration.stated_records import observation, organization, part, stated
@@ -116,9 +117,9 @@ class Pages:
     def deliver(self, found: Delivery) -> None:
         self.source.deliver(found)
 
-    def withdraw(self, *pages: tuple[int, str]) -> None:
+    def withdraw(self, *pages: tuple[int, str], purge: bool = False) -> None:
         gone = {self.captures[page] for page in pages}
-        with chosen(*gone, since=WITHDRAWN_AT):
+        with chosen(*gone, since=WITHDRAWN_AT, purge=purge):
             self.sweep()
         self._end(gone)
 
@@ -184,6 +185,9 @@ class Pages:
         found["omitted"] = read_snapshot(self.connection, "internal").omissions
         found["lineage"] = [self.lineage(kn_id) for kn_id in (OFFER, PART)]
         found["reviews"] = self.reviews()
+        decided = decision_table()
+        query = sa.select(decided).order_by(*decided.primary_key.columns)
+        found["decisions"] = [dict(row) for row in self.connection.execute(query).mappings()]
         return found
 
     def rebuilds_agree(self) -> None:

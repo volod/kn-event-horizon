@@ -85,7 +85,7 @@ def export(_engine: Engine, data: Path) -> None:
 
 def inventree_plan(engine: Engine, data: Path) -> None:
     """The database part of `kn inventree plan`; the rest reads the instance."""
-    read_known(engine, data, "fixture", "internal")
+    read_known(engine, data, "fixture", "internal", "microelectronics:fixture")
 
 
 def lineage(_engine: Engine, data: Path) -> None:

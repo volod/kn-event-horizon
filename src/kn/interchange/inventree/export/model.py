@@ -22,12 +22,21 @@ TIED_RANK = "tied_rank"
 NO_OWNER = "missing owner"
 NO_PART = "no bound part; part creation is off"
 NO_CATEGORY = "category creation is off"
-NOT_OURS = "the counterpart object was not created by KN"
+# InvenTree has one template of a name, one parameter of a template and object, and text limits.
+NAME_TAKEN = "another template has this name, which InvenTree compares without case"
+PLACE_TAKEN = "InvenTree keeps one value of a parameter, and another reading of KN has the place"
+OWNER_VALUE = "InvenTree has this parameter already, without a binding of KN"
+# Followed by the field ID of the text.
+TOO_LONG = "longer than InvenTree accepts: "
 CREATE_OFF = "the adapter profile does not create this resource"
 # Followed by the field IDs that a create needs and the plan does not have.
 MISSING = "missing "
 # Followed by the reference fields whose new object is neither bound nor planned.
 NO_OBJECT = "missing object of "
+# Followed by the reference that InvenTree refuses, because the company does not have that role.
+NO_ROLE = "the company has no role flag for "
+GONE = "InvenTree no longer has this object; the next import ends its binding"
+KNOWN_HERE = "InvenTree no longer has this object, and KN has its values only from there"
 WAITING = "an identity change waits for the owner or the next import"
 PROBE_REQUESTS = 2
 METADATA = "metadata"
@@ -54,7 +63,10 @@ class FieldChange:
 
 @dataclass(frozen=True, slots=True)
 class ObjectChange:
-    """One create or update. `wire` holds API values that are not interchange fields."""
+    """One create or update. `wire` holds API values that are not interchange fields.
+
+    The `counterpart_key` of a create names the gone object that the new one replaces, if any.
+    """
 
     resource: str
     class_id: str
@@ -224,17 +236,23 @@ def _load_conflict(item: dict[str, Any]) -> PlanConflict:
 
 
 def estimate_for(
-    objects: tuple[ObjectChange, ...], conflicts: tuple[PlanConflict, ...], metadata: int
+    objects: tuple[ObjectChange, ...],
+    conflicts: tuple[PlanConflict, ...],
+    metadata: int,
+    companies: int,
+    gone: int,
 ) -> dict[str, int]:
     """Requests apply sends: a probe, each create or field write, its read-back, the check before an
     update, and the metadata calls (`metadata`, a read and a write for each binding stored on an
-    object). A field in the metadata is merged, so its write reads the metadata first."""
+    object). A field in the metadata is merged, so its write reads the metadata first. `companies` are
+    read once before their first part is written. `gone` are the checks of objects that InvenTree may no
+    longer have."""
     field_count = sum(len(item.fields) for item in objects)
     creates = sum(item.action == "create" for item in objects)
     writes = field_count + creates
     checks = sum(len(item.fields) for item in objects if item.action == "update")
     merges = sum(field.carrier == METADATA for item in objects for field in item.fields)
-    reads = field_count + checks + merges + len(conflicts)
+    reads = field_count + checks + merges + len(conflicts) + companies + gone
     total = PROBE_REQUESTS + writes + reads + metadata
     return {
         "metadata": metadata,

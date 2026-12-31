@@ -77,7 +77,7 @@ def next_version(rows: Iterable[Binding], resource: str, key: str) -> str:
     return str(earlier + 1)
 
 
-def sync_key(row: FieldSync) -> SyncKey:
+def sync_key(row: FieldSync | Receipt) -> SyncKey:
     return (*binding_key(row), row.field_id)
 
 
@@ -119,10 +119,6 @@ def owner_map(rows: tuple[FieldOwner, ...]) -> dict[FieldKey, FieldOwner]:
 
 def plan_map(rows: tuple[Plan, ...]) -> dict[PlanKey, Plan]:
     return {(row.counterpart_id, row.plan_version): row for row in rows}
-
-
-def sync_map(rows: tuple[FieldSync, ...]) -> dict[SyncKey, FieldSync]:
-    return {sync_key(row): row for row in rows}
 
 
 def operation_map(rows: tuple[Operation, ...]) -> dict[OperationKey, Operation]:

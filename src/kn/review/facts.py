@@ -208,19 +208,16 @@ def _clear_histories(
 ) -> None:
     """Delete the stored histories of the declared fields, or of the given facts and their family."""
     facts, items = tables["canonical_facts"], tables["review_items"]
+    versions = sa.select(facts.c.fact_version_id)
     if scope is None:
-        limits = [(facts.c.field_id.in_(policies), items.c.field_id.in_(policies))]
-    else:
-        pairs = {(member, field) for key, field in scope for member in family(state, (key,))}
-        limits = [
-            (
-                sa.tuple_(facts.c.kn_id, facts.c.field_id).in_(batch),
-                sa.tuple_(items.c.kn_id, items.c.field_id).in_(batch),
-            )
-            for batch in batched(sorted(pairs), LOOKUP_BATCH)
-        ]
-    for selected, opened in limits:
-        delete_versions(connection, tables, sa.select(facts.c.fact_version_id).where(selected))
+        delete_versions(connection, tables, versions.where(facts.c.field_id.in_(policies)))
+        delete_unanswered(connection, tables, items.c.field_id.in_(policies))
+        return
+    pairs = {(member, field) for key, field in scope for member in family(state, (key,))}
+    for batch in batched(sorted(pairs), LOOKUP_BATCH):
+        selected = versions.where(sa.tuple_(facts.c.kn_id, facts.c.field_id).in_(batch))
+        delete_versions(connection, tables, connection.scalars(selected).all())
+        opened = sa.tuple_(items.c.kn_id, items.c.field_id).in_(batch)
         delete_unanswered(connection, tables, opened)
 
 

@@ -36,14 +36,16 @@ from kn.interchange.sync.sent import Sent, SentValues
 from kn.interchange.sync.session import Session
 from kn.quality.project_root import discover_project_root
 from tests.books.export_rights import BookCase, Exported, check_export
-from tests.interchange.builders import ORG, provenance
+from tests.interchange.builders import ORG, evident, identity, provenance
 from tests.interchange.ledger_fixture import claim, kn
 
 ROOT = discover_project_root()
 AT = datetime(2026, 6, 15, tzinfo=UTC)
 ORIGIN = "https://inventree.localhost/api"
 INSTANCE = "fixture"
+SOURCE = f"microelectronics:{INSTANCE}"
 NAME = "organization.name"
+ROLE = "organization.role"
 _AS_OF = "2026-06-15T00:00:00Z"
 
 
@@ -76,6 +78,9 @@ class Memory(Writer):
 
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         return self._values.get((resource, key, field_id), "null")
+
+    def exists(self, resource: str, key: str) -> bool:
+        return True
 
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         return ()
@@ -154,11 +159,8 @@ def test_a_value_set_back_after_a_change_is_written_again(tmp_path: Path) -> Non
             Snapshot(
                 _AS_OF,
                 (
-                    ObjectSnapshot(
-                        kn("b1"),
-                        "core.organization",
-                        "active",
-                        readings=(Reading(NAME, "added", after, True, rights="permitted"),),
+                    company_object(
+                        kn("b1"), Reading(NAME, "added", after, True, rights="permitted")
                     ),
                 ),
             ),
@@ -267,7 +269,7 @@ def _book_export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase
         snapshot=_books(cases),
         audience=audience,
         owners=_adapter().field_owners(INSTANCE, "owner_private"),
-        remotes=(),
+        remotes=(Remote("company", "1", {ROLE: "manufacturer"}),),
         bindings=(_binding("company", "core.organization", ORG, "1"),),
         last_writes={},
     )
@@ -285,19 +287,22 @@ def _books(cases: tuple[BookCase, ...] | list[BookCase]) -> Snapshot:
                 kn_id=kn(f"c{index}"),
                 class_id="core.manufacturer_part",
                 state="active",
-                attributes=(
-                    {
-                        "field_id": "part.manufacturer",
-                        "normalizer": "identifier-v1",
-                        "original": ORG,
-                        "normalized": ORG,
-                    },
-                    {
-                        "field_id": "part.mpn",
-                        "normalizer": "mpn-v1",
-                        "original": f"BOOK-{index}",
-                        "normalized": f"BOOK-{index}",
-                    },
+                attributes=tuple(
+                    evident(item, "permitted")
+                    for item in (
+                        {
+                            "field_id": "part.manufacturer",
+                            "normalizer": "identifier-v1",
+                            "original": ORG,
+                            "normalized": ORG,
+                        },
+                        {
+                            "field_id": "part.mpn",
+                            "normalizer": "mpn-v1",
+                            "original": f"BOOK-{index}",
+                            "normalized": f"BOOK-{index}",
+                        },
+                    )
                 ),
                 readings=(
                     Reading(
@@ -315,13 +320,18 @@ def _books(cases: tuple[BookCase, ...] | list[BookCase]) -> Snapshot:
     return Snapshot(_AS_OF, tuple(objects))
 
 
+def company_object(kn_id: str, *readings: Reading) -> ObjectSnapshot:
+    """An organization. Its identity attribute is the name that its readings state."""
+    name = next((str(item.value) for item in readings if item.field_id == NAME), "Seller")
+    named = identity(load(ROOT), "core.organization", "permitted", name=name)
+    return ObjectSnapshot(kn_id, "core.organization", "active", attributes=named, readings=readings)
+
+
 def _company_plan(name: str):
     reading = Reading(
         NAME, "added", name, True, rights="permitted", source_id="microelectronics:fixture"
     )
-    snapshot = Snapshot(
-        _AS_OF, (ObjectSnapshot(kn("b1"), "core.organization", "active", readings=(reading,)),)
-    )
+    snapshot = Snapshot(_AS_OF, (company_object(kn("b1"), reading),))
     return _plan(snapshot)
 
 
@@ -336,6 +346,7 @@ def _part_plan(*, create_parts: bool):
         snapshot,
         ExportProfile(profile_id="supply", create_parts=create_parts),
         bindings=(_binding("company", company.class_id, company.kn_id, "1"),),
+        remotes=(Remote("company", "1", {ROLE: "manufacturer"}),),
     )
 
 
@@ -357,54 +368,55 @@ def _offer_snapshot(*breaks: tuple[Reading, ...]) -> Snapshot:
         kn("b3"),
         "core.supplier_offer",
         "active",
-        attributes=(
-            {
-                "field_id": "offer.sku",
-                "normalizer": "identifier-v1",
-                "original": "SKU-1",
-                "normalized": "SKU-1",
-            },
-            {
-                "field_id": "offer.supplier",
-                "normalizer": "identifier-v1",
-                "original": kn("b1"),
-                "normalized": kn("b1"),
-            },
-            {
-                "field_id": "offer.variant",
-                "normalizer": "identifier-v1",
-                "original": kn("b2"),
-                "normalized": kn("b2"),
-            },
+        attributes=tuple(
+            evident(item, "permitted")
+            for item in (
+                {
+                    "field_id": "offer.sku",
+                    "normalizer": "identifier-v1",
+                    "original": "SKU-1",
+                    "normalized": "SKU-1",
+                },
+                {
+                    "field_id": "offer.supplier",
+                    "normalizer": "identifier-v1",
+                    "original": kn("b1"),
+                    "normalized": kn("b1"),
+                },
+                {
+                    "field_id": "offer.variant",
+                    "normalizer": "identifier-v1",
+                    "original": kn("b2"),
+                    "normalized": kn("b2"),
+                },
+            )
         ),
     )
     observations = tuple(
         ObservationSnapshot("core.price_observation", kn("b3"), "core.supplier_offer", readings)
         for readings in breaks
     )
-    company = ObjectSnapshot(
-        kn("b1"),
-        "core.organization",
-        "active",
-        readings=(Reading(NAME, "added", "Seller", True, rights="permitted"),),
-    )
+    company = company_object(kn("b1"), Reading(NAME, "added", "Seller", True, rights="permitted"))
     part = ObjectSnapshot(
         kn("b2"),
         "core.manufacturer_part",
         "active",
-        attributes=(
-            {
-                "field_id": "part.mpn",
-                "normalizer": "mpn-v1",
-                "original": "MPN-1",
-                "normalized": "MPN-1",
-            },
-            {
-                "field_id": "part.manufacturer",
-                "normalizer": "identifier-v1",
-                "original": kn("b1"),
-                "normalized": kn("b1"),
-            },
+        attributes=tuple(
+            evident(item, "permitted")
+            for item in (
+                {
+                    "field_id": "part.mpn",
+                    "normalizer": "mpn-v1",
+                    "original": "MPN-1",
+                    "normalized": "MPN-1",
+                },
+                {
+                    "field_id": "part.manufacturer",
+                    "normalizer": "identifier-v1",
+                    "original": kn("b1"),
+                    "normalized": kn("b1"),
+                },
+            )
         ),
         readings=(Reading("part.mpn", "added", "MPN-1", True, rights="permitted"),),
     )
@@ -413,9 +425,7 @@ def _offer_snapshot(*breaks: tuple[Reading, ...]) -> Snapshot:
 
 def _edited_company():
     reading = Reading(NAME, "added", "KN Export", True, rights="permitted")
-    snapshot = Snapshot(
-        _AS_OF, (ObjectSnapshot(kn("b1"), "core.organization", "active", readings=(reading,)),)
-    )
+    snapshot = Snapshot(_AS_OF, (company_object(kn("b1"), reading),))
     binding = _binding("company", "core.organization", kn("b1"), "9")
     remote = Remote("company", "9", {NAME: "Owner Edit"})
     return _plan(
@@ -446,12 +456,15 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         contract=contract,
         snapshot=snapshot,
         audience=extra.get("audience", Audience(name="internal")),
-        owners=adapter.field_owners(INSTANCE, "owner_private"),
+        owners=extra.get("owners", adapter.field_owners(INSTANCE, "owner_private")),
         remotes=extra.get("remotes", ()),
         bindings=extra.get("bindings", ()),
         last_writes=_sent(extra.get("last_writes", {})),
         history=extra.get("history"),
         waiting=extra.get("waiting", frozenset()),
+        source=SOURCE,
+        stated_roles=extra.get("stated_roles"),
+        started=extra.get("started", frozenset()),
     )
 
 
@@ -481,6 +494,11 @@ def _session(data_dir: Path) -> Session:
 
 def _adapter():
     return next(item for item in load_profiles(ROOT) if item.profile_id == "api-570")
+
+
+def _listed(*bindings: Binding) -> tuple[Remote, ...]:
+    """InvenTree still has each bound object, without a value to compare."""
+    return tuple(Remote(item.resource, item.counterpart_key, {}) for item in bindings)
 
 
 def _binding(resource: str, class_id: str, kn_id: str, key: str) -> Binding:

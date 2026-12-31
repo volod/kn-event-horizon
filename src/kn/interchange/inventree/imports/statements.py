@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from pydantic import JsonValue
 
 from kn.archive.model import Metadata
+from kn.contracts.model import canonical
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.records import Time
 from kn.identity.model import SourceKey
@@ -158,7 +159,8 @@ class StatementBuilder:
             reason = TIME if isinstance(error, UnclearTime) else VALUE
             self.report.ignore(item.resource, item.key, mapping.native, reason)
             return None
-        return Stated(mapping.field_id, wire, locator, None if wire is None else str(value))
+        original = canonical(wire) if isinstance(wire, dict) else str(value)
+        return Stated(mapping.field_id, wire, locator, None if wire is None else original)
 
     def _echo(self, item: Item, mapping: FieldMapping, stated: Stated, history: Fields) -> bool:
         return self.echoes.is_echo(

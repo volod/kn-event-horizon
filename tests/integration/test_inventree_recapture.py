@@ -1,106 +1,15 @@
 """An instance import before and after an expiry, an ended source rule and a purge."""
 
-import json
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
-from typing import Any
 
-import pytest
-import sqlalchemy as sa
-
-from kn import operations
-from kn.archive import Archive
 from kn.archive.model import deletion_scope
 from kn.cli import main
-from kn.identity.journal import Journal
-from tests.interchange.inventree.import_support import (
-    SOURCE,
-    ProfileFile,
-    claims,
-    rebuild_all,
-    run,
-    signature,
-)
-from tests.interchange.inventree.instance_site import InstanceSite
+from tests.integration.recapture_support import Instance
+from tests.interchange.inventree.import_support import SOURCE, claims, run
 
 SCOPE = deletion_scope(SOURCE)
 PURGE = {"purge_scopes": [SCOPE]}
 CLAIMS = 130
-
-
-@dataclass
-class Instance:
-    engine: sa.Engine
-    profile: ProfileFile
-    site: InstanceSite
-    caplog: pytest.LogCaptureFixture
-    root: Path
-    expiries: list[datetime] = field(default_factory=list)
-
-    def run(self) -> dict[str, Any]:
-        result = run(self.profile, self.caplog)
-        self.expiries.append(
-            max(
-                item.retention.expires_at
-                for item in Archive(self.root / "archive").iter_metadata()
-                if item.retention.expires_at is not None
-            )
-        )
-        return result
-
-    def sweep(self, *, until: int = 0, policy: dict[str, Any] | None = None) -> dict[str, Any]:
-        command = ["--json", "raw", "enforce-retention"]
-        if policy is not None:
-            path = self.root / "retention.json"
-            path.write_text(json.dumps(policy), encoding="ascii")
-            command += ["--policy", str(path)]
-        if until:
-            command += ["--at", self.expiries[until - 1].isoformat()]
-        assert main(command) == 0
-        found: dict[str, Any] = json.loads(self.caplog.messages[-1])
-        return found
-
-    def cited(self) -> set[str]:
-        """The runs whose captures the claims cite."""
-        archive = Archive(self.root / "archive")
-        found = {row["fetch_id"] for row in claims(self.engine)}
-        return {archive.metadata(item).batch.run_id for item in found}
-
-    def rebuilds_give_the_same(self) -> None:
-        live = signature(self.engine)
-        path = Journal(self.profile.data_dir).path
-        ledger = self.profile.data_dir / "exchange" / "inventree-test" / "ledger-v1.jsonl"
-        files = path.read_bytes(), ledger.read_bytes()
-        for _ in range(2):
-            rebuild_all(self.engine, self.profile.data_dir)
-            assert signature(self.engine) == live
-            assert (path.read_bytes(), ledger.read_bytes()) == files
-
-
-@pytest.fixture(params=["full", "cursor"])
-def instance(
-    request: pytest.FixtureRequest,
-    import_engine: sa.Engine,
-    instance_profile: ProfileFile,
-    instance_site: InstanceSite,
-    caplog: pytest.LogCaptureFixture,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> Instance:
-    monkeypatch.setattr(operations, "engine_from_env", lambda role="reader": import_engine)
-    if request.param == "cursor":
-        for resource in ("supplier_part", "parameter"):
-            for item in instance_site.objects[resource]:
-                item["updated"] = f"2026-12-{item['pk']:02d} 09:00"
-        instance_profile.config["cursor"] = {
-            "strategy": "updated_since",
-            "field": "updated",
-            "overlap_seconds": 3600,
-            "backfill_namespace": "history",
-        }
-        instance_profile.save()
-    return Instance(import_engine, instance_profile, instance_site, caplog, tmp_path)
 
 
 def test_a_new_import_of_expired_objects_restores_their_claims(instance: Instance) -> None:

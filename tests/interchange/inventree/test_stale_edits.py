@@ -13,6 +13,7 @@ from kn.evidence.reviews import ReviewItem
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.choose import collect
+from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import PROBE_REQUESTS, ExportPlan
@@ -33,6 +34,7 @@ from tests.interchange.inventree.test_write_export import (
     _offer_snapshot,
     _plan,
     _session,
+    company_object,
 )
 from tests.interchange.inventree.write_site import WriteSite, instance
 from tests.interchange.ledger_fixture import kn
@@ -52,6 +54,7 @@ class Owner:
         self.data, self.site, self.at = data, site, START
         self.opened: list[ReviewItem] = []
         self.verdicts: dict[str, Verdict] = {}
+        self.stated: dict[str, frozenset[str]] = {}
 
     def plan(self, snapshot: Snapshot) -> ExportPlan:
         rows = _session(self.data).rows()
@@ -70,6 +73,8 @@ class Owner:
             bindings=rows.bindings,
             last_writes=sent_values(_session(self.data).journal.read()),
             history=replace(FieldHistory.of(rows, ()), verdicts=self.verdicts),
+            stated_roles=self.stated,
+            started=CreateLog(_session(self.data).journal.path.parent).keys(),
         )
 
     def apply(self, plan: ExportPlan) -> ApplyResult:
@@ -108,7 +113,7 @@ def _company(suffix: str = "b1", **values: str) -> ObjectSnapshot:
         Reading(fields[name], "added", value, True, rights="permitted")
         for name, value in values.items()
     )
-    return ObjectSnapshot(kn(suffix), "core.organization", "active", readings=readings)
+    return company_object(kn(suffix), *readings)
 
 
 def _kn(*companies: ObjectSnapshot) -> Snapshot:

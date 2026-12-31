@@ -21,6 +21,21 @@ from kn.interchange.inventree.profiles import InventreeProfile
 TOKEN = "inv-write-token"
 _METADATA = "/api/metadata/"
 _PARAMETERS = "/api/parameter/"
+_COMPANIES = "/api/company/"
+_BREAKS = "/api/company/price-break/"
+_TEMPLATES = "/api/parameter/template/"
+# The longest text that InvenTree takes, by endpoint and field.
+_LENGTHS = {_TEMPLATES: {"name": 100, "units": 25}, _PARAMETERS: {"data": 500}}
+# What each of these names, which InvenTree refuses when it is not there and deletes together with it.
+_PARENTS = {
+    _BREAKS: ("part", "/api/company/part/"),
+    _PARAMETERS: ("template", _TEMPLATES),
+}
+# The company that a part names, and the flag without which InvenTree does not find that company.
+_FLAGGED = {
+    "/api/company/part/manufacturer/": ("manufacturer", "is_manufacturer"),
+    "/api/company/part/": ("supplier", "is_supplier"),
+}
 
 type Json = dict[str, Any]
 
@@ -62,6 +77,15 @@ class WriteSite:
     def created(self, endpoint: str) -> list[Json]:
         return list(self.objects[endpoint].values())
 
+    def delete(self, endpoint: str, key: int) -> None:
+        """The owner deletes an object, and InvenTree what belongs to it."""
+        del self.objects[endpoint][key]
+        self.metadata.pop((str(self.endpoints[endpoint]), key), None)
+        for child, (native, parent) in _PARENTS.items():
+            if parent == endpoint:
+                for pk in [pk for pk, row in self.objects[child].items() if row[native] == key]:
+                    self.delete(child, pk)
+
     def __call__(self, request: httpx.Request) -> httpx.Response:
         method, path = request.method, request.url.path
         self.requests.append((method, path))
@@ -77,7 +101,9 @@ class WriteSite:
 
     def _planted(self, method: str, path: str) -> Planted | None:
         for item in self.planted:
-            if item.method == method and path.startswith(item.path):
+            # A create names its endpoint, which can be the start of another one.
+            matched = path == item.path if method == "POST" else path.startswith(item.path)
+            if item.method == method and matched:
                 self.planted.remove(item)
                 return item
         return None
@@ -90,6 +116,10 @@ class WriteSite:
         writes = method in {"POST", "PATCH"}
         if writes and endpoint == _PARAMETERS and isinstance(_body(request).get("data"), bool):
             return _json({"data": ["Not a valid string."]}, 400)
+        if writes and (refused := self._unflagged(endpoint, _body(request))):
+            return _json(refused, 400)
+        if method == "POST" and (refused := self._misplaced(endpoint, _body(request))):
+            return _json(refused, 400)
         if key is None and method == "GET":
             return self._list(rows, dict(parse_qsl(request.url.query.decode("ascii"))))
         if key is None and method == "POST":
@@ -103,6 +133,32 @@ class WriteSite:
         if method == "PATCH":
             rows[key].update(self._stored(_body(request), endpoint))
         return _json(rows[key])
+
+    def _unflagged(self, endpoint: str, body: Json) -> Json | None:
+        native, flag = _FLAGGED.get(endpoint, ("", ""))
+        if native not in body or self.objects[_COMPANIES].get(body[native], {}).get(flag) is True:
+            return None
+        return {native: [f'Invalid pk "{body[native]}" - object does not exist.']}
+
+    def _misplaced(self, endpoint: str, body: Json) -> Json | None:
+        """A create without its parent, a text that is too long, or a second object where one can be:
+        a price break of one part and quantity, a template of one name, a parameter of one object."""
+        native, parent = _PARENTS.get(endpoint, ("", ""))
+        if native and body.get(native) not in self.objects[parent]:
+            return {native: [f'Invalid pk "{body.get(native)}" - object does not exist.']}
+        same = {name: _text(body.get(name)) for name in ("part", "quantity")}
+        if endpoint == _BREAKS and any(_matches(row, same) for row in self.created(_BREAKS)):
+            return {"non_field_errors": ["The fields part, quantity must make a unique set."]}
+        for name, limit in _LENGTHS.get(endpoint, {}).items():
+            if len(_text(body.get(name)).strip()) > limit:
+                return {name: [f"Ensure this field has no more than {limit} characters."]}
+        if endpoint == _TEMPLATES and _upper(body) in map(_upper, self.created(_TEMPLATES)):
+            return {"name": ["Parameter template name must be unique"]}
+        place = {name: _text(body.get(name)) for name in ("template", "model_type", "model_id")}
+        if endpoint == _PARAMETERS and any(_matches(row, place) for row in self.created(endpoint)):
+            hint = "The fields model_type, model_id, template must make a unique set."
+            return {"non_field_errors": [hint]}
+        return None
 
     def _stored(self, body: Json, endpoint: str) -> Json:
         if endpoint == _PARAMETERS and "data" in body:
@@ -125,8 +181,14 @@ class WriteSite:
     def _metadata(self, method: str, path: str, request: httpx.Request) -> httpx.Response:
         model, key = path.removeprefix(_METADATA).strip("/").split("/")
         slot = (model, int(key))
+        endpoint = next(path for path, name in self.endpoints.items() if name == model)
+        if slot[1] not in self.objects[endpoint]:
+            return _json({"detail": "Not found."}, 404)
         if method == "PATCH":
-            self.metadata[slot] = dict(_body(request)["metadata"])
+            # InvenTree merges the keys of a call. A JSON store keeps a number as a number: only a
+            # decimal column answers with text.
+            sent = json.loads(request.content)["metadata"]
+            self.metadata[slot] = {**self.metadata.get(slot, {}), **sent}
         return _json({"metadata": self.metadata.get(slot, {})})
 
     def _split(self, path: str) -> tuple[str, int | None]:
@@ -158,6 +220,11 @@ def instance(tmp_path: Path) -> Instance:
 
 def _matches(row: Json, filters: dict[str, str]) -> bool:
     return all(_text(row.get(name)) == value for name, value in filters.items())
+
+
+def _upper(template: Json) -> str:
+    """The name of a template as a comparison without case sees it."""
+    return _text(template.get("name")).strip().upper()
 
 
 def _text(value: object) -> str:

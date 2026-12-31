@@ -38,6 +38,7 @@ _REQUIRED_STAMP = (
 UNKNOWN_FIELD = "field is not in the interchange catalog"
 WRONG_CLASS = "field does not belong to this class"
 UNKNOWN_CLASS = "class is not in the interchange catalog"
+LEFT_OUT = "the object of this record is left out"
 NO_KEY = "the object has no complete identity attributes of this class"
 RIGHTS_REASON = "rights do not permit this field"
 VERIFICATION_REASON = "verification metadata is not supported"
@@ -47,6 +48,8 @@ PROVENANCE_REASON = "field has no exportable provenance"
 
 def object_document(
     item: ObjectSnapshot,
+    attributes: list[dict[str, Any]],
+    identifiers: list[dict[str, Any]],
     fields: list[dict[str, Any]],
     verification: dict[str, Any] | None,
     contract: InterchangeContract,
@@ -57,8 +60,8 @@ def object_document(
         "classes": [dict(entry) for entry in item.classes],
         "contract_version": CONTRACT_VERSION,
         "fields": fields,
-        "identifiers": [dict(entry) for entry in item.identifiers],
-        "identity_attributes": [dict(entry) for entry in item.attributes],
+        "identifiers": identifiers,
+        "identity_attributes": attributes,
         "kn_id": item.kn_id,
         "lifecycle": {"redirects": list(item.redirects), "state": item.state},
     }

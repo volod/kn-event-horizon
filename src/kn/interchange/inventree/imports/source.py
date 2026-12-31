@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Never
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from kn.archive.model import ArchiveError
 from kn.engine.checkpoints import DEFAULT_SCOPE, LIVE_NAMESPACE, StreamKey
 from kn.engine.http.policy import HttpPolicy
 from kn.engine.quality.rules import QualityRules
@@ -24,7 +25,8 @@ from kn.interchange.ledger.checks import counterpart
 from kn.interchange.ledger.model import FieldOwner
 from kn.interchange.model import InterchangeContract
 from kn.review.model import digest
-from kn.sources.config.schema import CrawlerConfigError
+from kn.sources.config.schema import CrawlerConfigError, validate_schema
+from kn.sources.config.semantics import validate_semantics
 
 METHOD = "adapter_api"
 ENTRY_POINT = "kn.domains.microelectronics.inventree:parse"
@@ -107,6 +109,18 @@ def admit(config: dict[str, Any], adapter: InventreeProfile) -> InstanceSource:
         overlap=_overlap(config["cursor"]),
         zone=_zone(access["adapter"]),
     )
+
+
+def archived_source(
+    config: dict[str, Any], adapter: InventreeProfile, source_id: str
+) -> InstanceSource:
+    """The source of an archived import, from the profiles in its manifest."""
+    validate_schema(config)
+    validate_semantics(config, offline_catalogue=False)
+    source = admit(config, adapter)
+    if source.stream.source_id != source_id:
+        raise ArchiveError("inventree_import_scope")
+    return source
 
 
 def reviewed_adapter(

@@ -47,7 +47,11 @@ def _named(name: str, at: str) -> Record:
 
 def _current_name(connection: Connection) -> object:
     (found,) = (item for item in exported_records(connection) if item.get("kn_id") == ORG)
-    return [field["value"] for field in found["fields"] if "value" in field]
+    return [
+        field["value"]
+        for field in found["fields"]
+        if field["field_id"] == "organization.name" and "value" in field
+    ]
 
 
 @pytest.mark.parametrize("dates", [(1, 2, 0), (0, 1, 2)])

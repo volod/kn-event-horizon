@@ -22,6 +22,7 @@ from kn.engine.snapshot_state import (
     batch_key,
     checkpoint_batch,
     left_records_out,
+    note_unchanged,
     replays_older,
 )
 from kn.identity.journal import Journal
@@ -53,7 +54,11 @@ def skip_status(
     if applied and not _repeats_last(run, key, archived, checkpoint):
         return "skipped"
     if capture.status == 304:
-        return "skipped" if attempt.mode == "replay" else _unchanged(run, checkpoint)
+        return (
+            "skipped"
+            if attempt.mode == "replay"
+            else _unchanged(run, checkpoint, archived.fetched_at)
+        )
     if checkpoint is None or applied or run.journaled in RENEWALS:
         return None
     if checkpoint["cursor_strategy"] != "snapshot_hash":
@@ -69,7 +74,7 @@ def skip_status(
         and not _completes(run, archived, checkpoint)
         and not lost_content(run, previous, archived.fetched_at)
     ):
-        return _unchanged(run, checkpoint)
+        return _unchanged(run, checkpoint, archived.fetched_at)
     older = replays_older(run.archive, attempt, key, archived.fetched_at, previous)
     return "skipped" if older else None
 
@@ -89,10 +94,12 @@ def lost_content(run: SnapshotRun, previous: RowMapping, at: datetime) -> bool:
     return rules.readmits(first.retention.deletion_scope, at)
 
 
-def _unchanged(run: SnapshotRun, checkpoint: RowMapping | None) -> Status:
+def _unchanged(run: SnapshotRun, checkpoint: RowMapping | None, fetched_at: datetime) -> Status:
+    """The outcome of a page that says nothing new. A later replay of an older page has to know it."""
     if checkpoint is None:
         return "not_modified"
     previous = checkpoint_batch(run.connection, run.attempt, checkpoint)
+    note_unchanged(run.archive, run.attempt, previous, fetched_at)
     key = batch_key(run.attempt.stream.source_id, previous)
     return "partial" if withheld_claims(run.connection, run.archive, (key,)) else "not_modified"
 

@@ -186,7 +186,7 @@ def test_a_plan_names_only_active_objects() -> None:
     )
     found = current(stored, state)
     assert [item.kn_id for item in found.objects] == [kn("b4"), kn("b2")]
-    maker = {row["field_id"]: row["normalized"] for row in found.objects[1].attributes}
+    maker = {row.value["field_id"]: row.value["normalized"] for row in found.objects[1].attributes}
     assert maker["part.manufacturer"] == kn("b4")
 
 

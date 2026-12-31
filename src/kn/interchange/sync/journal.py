@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import BinaryIO
 
 from kn.interchange.ledger.checks import counterpart
+from kn.interchange.ledger.model import FieldSync
+from kn.interchange.ledger.refs import SyncKey, sync_key
 from kn.interchange.sync.codec import decode, encode
 from kn.interchange.sync.model import EXCHANGE, JOURNAL_NAME
 from kn.keys.forms import KeyFormError
@@ -23,7 +25,11 @@ Event = tuple[str, object]
 
 
 class Journal:
-    """One counterpart's ledger. A repeated canonical line is not written again."""
+    """One counterpart's ledger. A repeated canonical line is not written again.
+
+    A sync row is the state of a field, and a field can return to an earlier state. So its line is
+    left out only while it is the last one of that field.
+    """
 
     def __init__(self, data_dir: Path, counterpart_id: str) -> None:
         if counterpart(counterpart_id, ("counterpart_id",)):
@@ -82,9 +88,10 @@ class LockedJournal:
             raise ValueError(_INCOMPLETE)
         self.events = _events(content)
         self._lines = {encode(kind, body) for kind, body in self.events}
+        self._states = _states(self.events)
 
     def append(self, records: Sequence[Event]) -> int:
-        fresh = [record for record in records if encode(*record) not in self._lines]
+        fresh = [record for record in records if not self._known(record)]
         if not fresh:
             return 0
         lines = [encode(kind, body) for kind, body in fresh]
@@ -97,7 +104,19 @@ class LockedJournal:
         os.fsync(self.stream.fileno())
         self.events = (*self.events, *fresh)
         self._lines.update(lines)
+        self._states.update(_states(fresh))
         return len(fresh)
+
+    def _known(self, record: Event) -> bool:
+        body = record[1]
+        if isinstance(body, FieldSync):
+            return self._states.get(sync_key(body)) == body
+        return encode(*record) in self._lines
+
+
+def _states(events: Sequence[Event]) -> dict[SyncKey, FieldSync]:
+    """The last sync row of each field."""
+    return {sync_key(body): body for _, body in events if isinstance(body, FieldSync)}
 
 
 def exchange_journals(data_dir: Path) -> tuple[Journal, ...]:

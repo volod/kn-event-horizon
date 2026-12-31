@@ -33,7 +33,9 @@ parse:
 mapping:
   record_key: [publisher, id]
   version_field: updated
-  fields: [{native: height, field_id: satcom.altitude, unit: km}]
+  fields:
+    - {native: height, field_id: satcom.altitude, unit: km}
+    - {native: name, field_id: satcom.name}
   codes: [{native: category, code: "001", concept: space.example, mapping_type: exactMatch}]
   classes: [{native: test_class, class_id: space.example}]
   relations: [{native: test_relation, relation_id: space.example_relation}]

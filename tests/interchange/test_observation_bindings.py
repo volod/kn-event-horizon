@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -162,6 +163,28 @@ def test_two_breaks_and_two_parameters_bind_and_replay(tmp_path: Path) -> None:
         OTHER_FIELD,
     }
     assert {row["kn_id"] for row in first["bindings"] if row["resource"] == TEMPLATES} == {None}
+
+
+def test_a_binding_ends_once_and_its_series_binds_again(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    first = _price("91", "1")
+    session.bind(first)
+    # A clock that runs behind does not end a binding before it began.
+    session.end(first, BOUND - timedelta(days=1))
+    (ended,) = session.rows().bindings
+    assert (ended.status, ended.ended_at) == ("counterpart_missing", first.bound_at)
+    before = session.journal.read()
+    for refused in (first, ended):
+        with pytest.raises(LedgerError) as twice:
+            session.end(refused, RECORDED)
+        assert twice.value.rule == "reference"
+    assert session.journal.read() == before
+    session.bind(_price("92", "1"))
+    projected = project(session.rows(), load(ROOT))["bindings"]
+    assert sorted((row["counterpart_key"], row["status"]) for row in projected) == [
+        ("91", "counterpart_missing"),
+        ("92", "active"),
+    ]
 
 
 def test_an_object_still_binds_once_and_needs_an_empty_series(tmp_path: Path) -> None:

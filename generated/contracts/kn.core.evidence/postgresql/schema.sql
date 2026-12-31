@@ -270,11 +270,13 @@ CREATE TABLE evidence.review_items (
 	reason_code TEXT NOT NULL,
 	opened_by TEXT NOT NULL,
 	opened_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	archive_record_id UUID,
 	CONSTRAINT pk_review_items PRIMARY KEY (item_id),
 	CONSTRAINT ck_review_items_item_id_key CHECK ((get_byte(uuid_send(item_id), 8) & 192 = 128 AND get_byte(uuid_send(item_id), 6) >> 4 = 8 AND (get_byte(uuid_send(item_id), 0) << 4) | (get_byte(uuid_send(item_id), 1) >> 4) IN (538)) IS true),
 	CONSTRAINT ck_review_items_kind_enum CHECK (kind IN ('fact_conflict', 'fixed_value_change', 'empty_claim', 'high_impact', 'owner_override', 'relation_candidate', 'quarantine', 'identity_match', 'identity_drift')),
 	CONSTRAINT ck_review_items_kn_id_key CHECK (kn_id IS NULL OR (get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
-	CONSTRAINT ck_review_items_fact_key_key CHECK (fact_key IS NULL OR (get_byte(uuid_send(fact_key), 8) & 192 = 128 AND get_byte(uuid_send(fact_key), 6) >> 4 = 8 AND (get_byte(uuid_send(fact_key), 0) << 4) | (get_byte(uuid_send(fact_key), 1) >> 4) IN (535)) IS true)
+	CONSTRAINT ck_review_items_fact_key_key CHECK (fact_key IS NULL OR (get_byte(uuid_send(fact_key), 8) & 192 = 128 AND get_byte(uuid_send(fact_key), 6) >> 4 = 8 AND (get_byte(uuid_send(fact_key), 0) << 4) | (get_byte(uuid_send(fact_key), 1) >> 4) IN (535)) IS true),
+	CONSTRAINT ck_review_items_archive_record_id_key CHECK (archive_record_id IS NULL OR (get_byte(uuid_send(archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(archive_record_id), 6) >> 4 = 5) IS true)
 );
 
 CREATE TABLE evidence.selection_outcomes (
@@ -706,6 +708,8 @@ COMMENT ON COLUMN evidence.review_decisions.human_verification_decision_id IS 'S
 
 COMMENT ON COLUMN evidence.review_decisions.event_json IS 'Canonical decision event; authoritative replay payload';
 
+CREATE INDEX review_items_archive_idx ON evidence.review_items USING btree (archive_record_id);
+
 CREATE INDEX review_items_subject_idx ON evidence.review_items USING btree (kn_id, field_id);
 
 COMMENT ON TABLE evidence.review_items IS 'Candidates, conflicts and quarantine awaiting human review.';
@@ -727,6 +731,8 @@ COMMENT ON COLUMN evidence.review_items.reason_code IS 'Stable reason code';
 COMMENT ON COLUMN evidence.review_items.opened_by IS 'Selection, run or match record that opened the item';
 
 COMMENT ON COLUMN evidence.review_items.opened_at IS 'UTC time the item opened';
+
+COMMENT ON COLUMN evidence.review_items.archive_record_id IS 'Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did';
 
 ALTER TABLE evidence.selection_outcomes ADD CONSTRAINT fk_selection_outcomes_claim_key FOREIGN KEY(claim_key) REFERENCES evidence.claims (claim_key) DEFERRABLE INITIALLY DEFERRED;
 

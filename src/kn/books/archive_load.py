@@ -1,10 +1,7 @@
 """Project an archived book to evidence, workflow items, and a staged scheme proposal."""
 
-import json
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Any
 
 from pydantic import JsonValue, ValidationError
@@ -22,13 +19,12 @@ from kn.books.verification import (
     reviewed_vocabulary,
     verify_book,
 )
-from kn.engine.packages.adapter import PackageAdapter
+from kn.engine.packages.adapter import PackageAdapter, PackageLoad
 from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import record
 from kn.keys.registry import derive
-from kn.review.queue_model import domain_name
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +43,7 @@ class BookProjection:
     def record_count(self) -> int:
         return len(self.book.documents)
 
-    def load(self, connection: Connection, data_dir: Path, capture: Metadata) -> dict[str, object]:
+    def load(self, connection: Connection, capture: Metadata) -> PackageLoad:
         book = self.book
         evidence = book_evidence(
             book.documents,
@@ -65,16 +61,8 @@ class BookProjection:
             **book.scheme.scheme_row(book.package),
             "proposal_key": _proposal(capture, "scheme", book.scheme.namespace_id),
         }
-        report = (
-            data_dir
-            / "book-import"
-            / domain_name(capture.batch.domain)
-            / capture.batch.source_id.partition(":")[2]
-            / capture.batch.run_id
-            / "reconciliation.json"
-        )
-        _publish_report(
-            report,
+        return PackageLoad(
+            {"evidence_count": len(evidence), "review_count": len(items)},
             {
                 "archive_record_id": capture.record_id,
                 "snapshot_identity": book.package.identity,
@@ -87,7 +75,6 @@ class BookProjection:
                 "publication_history": book.package.history.summary(),
             },
         )
-        return {"report": str(report), "evidence_count": len(evidence), "review_count": len(items)}
 
 
 def prepare_book(
@@ -123,6 +110,7 @@ def _proposals(
                     reason_code="reported_relation",
                     opened_by="engine:ingestion",
                     opened_at=capture.fetched_at,
+                    archive_record_id=capture.record_id,
                 )
             )
     return documents, reviews
@@ -141,21 +129,6 @@ def _support(locator: str, spans: dict[tuple[str, int], list[tuple[Span, str]]])
         for candidate, identifier in spans[span.doc_id, span.page]
         if candidate.start <= span.start and span.end <= candidate.end
     )
-
-
-def _publish_report(path: Path, document: dict[str, Any]) -> None:
-    payload = json.dumps(document, ensure_ascii=True, indent=2, sort_keys=True) + "\n"
-    if path.is_file() and path.read_bytes() == payload.encode("ascii"):
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, delete=False) as staged:
-        temporary = Path(staged.name)
-        try:
-            staged.write(payload.encode("ascii"))
-            staged.close()
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
 
 
 adapter = PackageAdapter(book_replay_options, prepare_book, code_digest)

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from kn.evidence.ranking import Audience
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import Reading, Snapshot
 from kn.interchange.inventree.export import prepare
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.errors import ExportError
@@ -21,6 +21,7 @@ from tests.interchange.inventree.test_write_export import (
     _adapter,
     _plan,
     _session,
+    company_object,
 )
 from tests.interchange.inventree.write_site import WriteSite, instance
 from tests.interchange.ledger_fixture import kn
@@ -162,9 +163,7 @@ def _company(
         readings.append(Reading(WEBSITE, "added", website, True, rights="permitted"))
     if role is not None:
         readings.append(Reading(ROLE, "added", role, True, rights="permitted"))
-    snapshot = Snapshot(
-        _AS_OF, (ObjectSnapshot(kn("b1"), "core.organization", "active", readings=tuple(readings)),)
-    )
+    snapshot = Snapshot(_AS_OF, (company_object(kn("b1"), *readings),))
     if not remote:
         return _plan(snapshot)
     from kn.interchange.inventree.export.build import Remote
@@ -201,14 +200,10 @@ def test_a_company_with_both_roles_holds_the_role_kn_wrote(tmp_path: Path, site:
         Snapshot(
             _AS_OF,
             (
-                ObjectSnapshot(
+                company_object(
                     kn("b1"),
-                    "core.organization",
-                    "active",
-                    readings=(
-                        Reading(NAME, "added", "KN Both", True, rights="permitted"),
-                        Reading(ROLE, "added", "distributor", True, rights="permitted"),
-                    ),
+                    Reading(NAME, "added", "KN Both", True, rights="permitted"),
+                    Reading(ROLE, "added", "distributor", True, rights="permitted"),
                 ),
             ),
         ),

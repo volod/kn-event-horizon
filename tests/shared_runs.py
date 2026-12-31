@@ -6,7 +6,6 @@ ends. Every started target finishes, and one failure fails the command.
 """
 
 import argparse
-import os
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -38,11 +37,10 @@ def together(shares: Mapping[str, int], logs: Path) -> int:
     logs.mkdir(parents=True, exist_ok=True)
     running = []
     for target, percent in shares.items():
-        environ = {**os.environ, SHARE_VARIABLE: str(percent)}
+        # An argument, because one of the outer make would override the environment.
+        command = [*_command(target), f"{SHARE_VARIABLE}={percent}"]
         with (logs / f"{target}.log").open("wb") as log:
-            process = subprocess.Popen(
-                _command(target), env=environ, stdout=log, stderr=subprocess.STDOUT
-            )
+            process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
         running.append((target, process))
     failed = 0
     for target, process in running:

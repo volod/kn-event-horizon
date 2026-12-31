@@ -4115,6 +4115,14 @@
               "method": "btree",
               "name": "review_items_subject_idx",
               "unique": false
+            },
+            {
+              "fields": [
+                "archive_record_id"
+              ],
+              "method": "btree",
+              "name": "review_items_archive_idx",
+              "unique": false
             }
           ]
         }
@@ -4309,6 +4317,27 @@
           "name": "opened_at",
           "primaryKey": false,
           "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.review_items.archive_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
+            }
+          ],
+          "description": "Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did",
+          "logicalType": "string",
+          "name": "archive_record_id",
+          "physicalType": "uuid",
+          "primaryKey": false,
+          "required": false
         }
       ]
     },

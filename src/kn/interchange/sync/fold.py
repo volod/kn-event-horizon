@@ -1,6 +1,7 @@
 """Fold an append-only journal into the current ledger rows.
 
-The file keeps every line. The projection keeps the latest row for each natural key.
+The file keeps every line. The projection keeps the latest row for each natural key, and for each
+receipt the sync row that was the latest one of its field when the receipt was recorded.
 Claims, call intents and opened conflicts stay in the file; they are not interchange tables.
 """
 
@@ -17,7 +18,7 @@ from kn.interchange.ledger.model import (
     Plan,
     Receipt,
 )
-from kn.interchange.ledger.refs import binding_key, operation_identity, sync_key
+from kn.interchange.ledger.refs import OperationKey, binding_key, operation_identity, sync_key
 from kn.interchange.sync.journal import Event
 
 _LEDGER = frozenset(
@@ -30,6 +31,7 @@ _FILE_ONLY = frozenset({"claim", "intent", "opened"})
 def fold(events: Sequence[Event]) -> LedgerRows:
     """Latest row per key, in the order each key was last written."""
     buckets: dict[str, dict[object, object]] = {kind: {} for kind in sorted(_LEDGER)}
+    receipt_sync: dict[OperationKey, FieldSync] = {}
     for kind, body in events:
         if kind not in _LEDGER:
             if kind not in _FILE_ONLY:
@@ -38,6 +40,10 @@ def fold(events: Sequence[Event]) -> LedgerRows:
         key = _key(kind, body)
         buckets[kind].pop(key, None)
         buckets[kind][key] = body
+        if isinstance(body, Receipt):
+            state = buckets["sync"].get(sync_key(body))
+            if isinstance(state, FieldSync):
+                receipt_sync[operation_identity(body)] = state
     return LedgerRows(
         bindings=_rows(buckets["binding"], Binding),
         owners=_rows(buckets["owner"], FieldOwner),
@@ -47,6 +53,7 @@ def fold(events: Sequence[Event]) -> LedgerRows:
         approvals=_rows(buckets["approval"], Approval),
         conflicts=_rows(buckets["conflict"], Conflict),
         receipts=_rows(buckets["receipt"], Receipt),
+        receipt_sync=receipt_sync,
     )
 
 

@@ -13,8 +13,11 @@ from kn.interchange.inventree.export.model import Blocked
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.shapes import Remote
 from kn.interchange.inventree.export.store import load_plan, save_plan
+from kn.interchange.load import load
+from tests.interchange.builders import identity
 from tests.interchange.inventree.test_write_export import (
     NAME,
+    ROOT,
     Memory,
     _adapter,
     _apply,
@@ -122,6 +125,7 @@ def test_an_ownerless_document_does_not_stop_other_writes_or_reviews(tmp_path: P
         kn("d1"),
         "core.document_reference",
         "active",
+        attributes=identity(load(ROOT), "core.document_reference", "permitted"),
         readings=(_reading("document.uri", "https://example.org/doc"),),
     )
     base = _offer_snapshot()
@@ -198,7 +202,10 @@ def test_a_parameter_without_data_or_a_supported_owner_is_blocked(
 ) -> None:
     base = _offer_snapshot()
     company = base.objects[0]
-    unknown = replace(company, kn_id=kn("d1"), class_id="core.product_family")
+    family = "core.product_family"
+    unknown = ObjectSnapshot(
+        kn("d1"), family, "active", attributes=identity(load(ROOT), family, "permitted")
+    )
     observations = (
         _parameter(company, _reading(description, "rating.d")),
         _parameter(unknown, replace(_reading(RAW, "E"), conditions={"series": "rating.e"})),
@@ -235,7 +242,11 @@ def test_a_parameter_uses_an_existing_owner_without_planning_an_update(tmp_path:
 
     _session(tmp_path).bind(binding)
     plan = _plan(
-        replace(snapshot, objects=(), observations=snapshot.observations[:1]),
+        replace(
+            snapshot,
+            objects=(replace(owner, readings=()),),
+            observations=snapshot.observations[:1],
+        ),
         bindings=(binding,),
         remotes=(Remote("company", "42", {}),),
     )
@@ -260,7 +271,11 @@ def test_an_existing_parameter_needs_no_new_template_or_owner_to_change_data() -
     observation = base.observations[0]
     binding = _binding("parameter", observation.class_id, observation.subject_kn_id, "11")
     plan = _plan(
-        replace(base, objects=(), observations=(observation,)),
+        replace(
+            base,
+            objects=(replace(base.objects[0], readings=()),),
+            observations=(observation,),
+        ),
         bindings=(replace(binding, series="rating.a"),),
         remotes=(Remote("parameter", "11", {RAW: "before"}),),
         last_writes={("parameter", "11", RAW): "before"},

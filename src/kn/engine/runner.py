@@ -17,6 +17,7 @@ from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
 from kn.engine.curated.profile import CURATED_FILE, CuratedProfile
 from kn.engine.curated.runner import curated_operation
+from kn.engine.first_runs import name_first_run
 from kn.engine.http.profiles import retain_profile
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
@@ -103,6 +104,7 @@ def _http_operation(
         run = SnapshotRun(connection, data_dir, archive, profile, adapter, attempt)
 
         def acquire(metrics: Metrics) -> ArchivedPages:
+            name_first_run(connection, data_dir, attempt)
             usage = RequestUsage(connection, attempt, profile.http, metrics)
             prior = _conditional_batch(run, profile, checkpoint)
             return archived_snapshot(

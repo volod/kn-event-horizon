@@ -152,6 +152,12 @@ kn_db_ensure_password() {
   echo "Created database $role password file $file"
 }
 
+# The files of the two application logins. The caller has run kn_db_env.
+kn_db_ensure_logins() {
+  kn_db_ensure_password loader "$KN_LOADER_PASSWORD_FILE" || return 1
+  kn_db_ensure_password reader "$KN_READER_PASSWORD_FILE"
+}
+
 # Run docker compose on the KN stack as the invoking non-root user.
 kn_compose() {
   local uid
@@ -186,8 +192,7 @@ kn_db_up() {
   port="$(kn_db_host_port)" || return 1
   kn_db_env || return 1
   kn_db_ensure_password || return 1
-  kn_db_ensure_password loader "$KN_LOADER_PASSWORD_FILE" || return 1
-  kn_db_ensure_password reader "$KN_READER_PASSWORD_FILE" || return 1
+  kn_db_ensure_logins || return 1
   mkdir -p "$volume" || return 1
   chmod 0700 "$volume" || return 1
   if ! kn_compose up --detach --wait --wait-timeout "$KN_DB_WAIT_TIMEOUT_SECONDS" \
@@ -207,8 +212,12 @@ kn_db_down() {
   kn_compose down
 }
 
+# An upgrade and a rebuild apply the passwords of the two logins, so their files have to exist.
 kn_db_govern() {
   kn_db_env || return 1
+  if [ "$1" != "verify" ]; then
+    kn_db_ensure_logins || return 1
+  fi
   "$PROJECT_ROOT/.venv/bin/kn" db "$1"
 }
 

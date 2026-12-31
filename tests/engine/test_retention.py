@@ -88,6 +88,7 @@ def test_retention_survives_rebuild_with_a_retained_successor(
         "claims_updated": 0,
         "copies_loaded": 0,
         "datasets_updated": 0,
+        "review_items_deleted": 0,
         "status": "retention_enforced",
         "withdrawn": [],
     }

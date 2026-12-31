@@ -7,7 +7,7 @@ from kn.interchange.export.select import select
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
 from tests.books.export_rights import BookCase, Exported, check_export
-from tests.interchange.builders import ORG, held, provenance
+from tests.interchange.builders import ORG, attribute, evident, held, provenance
 
 _AS_OF = "2026-06-15T00:00:00Z"
 
@@ -22,14 +22,16 @@ def _export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase]) ->
     payload = build_package(snapshot, contract, audience, producer_instance_id="books")
     chosen = select(snapshot, contract, audience)
     written, excluded = chosen.written_sources, chosen.excluded_sources
-    for case in cases:
+    for index, case in enumerate(cases, start=1):
         present = case.source_id.encode("ascii") in payload
+        assert (f'"BOOK-{index}"'.encode() in payload) is present
         assert present is bool(written.get(case.source_id, 0))
     return Exported(written, excluded)
 
 
 def _books(cases: tuple[BookCase, ...] | list[BookCase]) -> Snapshot:
-    objects = []
+    """Each book names one part and describes it."""
+    contract, objects = load(discover_project_root()), []
     for index, case in enumerate(cases, start=1):
         objects.append(
             ObjectSnapshot(
@@ -37,19 +39,12 @@ def _books(cases: tuple[BookCase, ...] | list[BookCase]) -> Snapshot:
                 class_id="core.manufacturer_part",
                 classes=(held("core.manufacturer_part"),),
                 state="active",
-                attributes=(
-                    {
-                        "field_id": "part.manufacturer",
-                        "normalizer": "identifier-v1",
-                        "original": ORG,
-                        "normalized": ORG,
-                    },
-                    {
-                        "field_id": "part.mpn",
-                        "normalizer": "mpn-v1",
-                        "original": f"BOOK-{index}",
-                        "normalized": f"BOOK-{index}",
-                    },
+                attributes=tuple(
+                    evident(value, str(case.evidence[0]["rights"]), case.source_id)
+                    for value in (
+                        attribute(contract, "core.manufacturer_part", "part.manufacturer", ORG),
+                        attribute(contract, "core.manufacturer_part", "part.mpn", f"BOOK-{index}"),
+                    )
                 ),
                 readings=(
                     Reading(

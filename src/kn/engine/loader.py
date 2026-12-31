@@ -1,6 +1,6 @@
 """The sole ingestion writer for mapped domain data."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -81,15 +81,36 @@ def load_records(
         raise ReviewNeeded(reviews)
     state = journal.state()
     left_out = recorded.left_out(state)
-    unresolved, withdrawals = 0, Withdrawn(archive, _decision(restoring, journaled))
+    related = [_with_relations(state, item) for item in mapped if id(item) not in left_out]
+    decision = _decision(restoring, journaled)
+    claims, withheld = track_all(
+        connection,
+        journal,
+        [delivery for delivery, _ in related],
+        contracts,
+        actor,
+        Withdrawn(archive, decision),
+    )
+    unresolved = sum(missing for _, missing in related)
+    return Loaded(claims, unresolved, tuple(left_out.values()), withheld)
+
+
+def track_all(
+    connection: Connection,
+    journal: Journal,
+    deliveries: Iterable[Delivery],
+    contracts: Sequence[Contract],
+    actor: str,
+    withdrawals: Withdrawn,
+) -> tuple[int, int]:
+    """Track deliveries whose records have their objects, and project touched facts.
+
+    Return how many claims were stated and how many stay out.
+    """
     claims: list[Claim] = []
     confirmed: set[str] = set()
     withheld: set[str] = set()
-    for item in mapped:
-        if id(item) in left_out:
-            continue
-        delivery, missing = _with_relations(state, item)
-        unresolved += missing
+    for delivery in deliveries:
         receipt = _track(connection, journal, delivery, actor, withdrawals)
         claims += (row for row in receipt.rows if isinstance(row, Claim))
         withheld |= receipt.withheld
@@ -97,8 +118,7 @@ def load_records(
     arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
-    stated = len(arrived.claims - withheld)
-    return Loaded(stated, unresolved, tuple(left_out.values()), len(withheld))
+    return len(arrived.claims - withheld), len(withheld)
 
 
 def _track(

@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
+        "contract_digest": "ae1ea14205f761bfd64d392d9f159e084ea50f3f1cdd09b9622f3093d61131cd",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -2371,6 +2371,17 @@
                 "fieldId": "evidence.review_items.opened_at"
               },
               "name": "opened_at"
+            },
+            {
+              "description": "Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did",
+              "meta": {
+                "fieldId": "evidence.review_items.archive_record_id",
+                "key": {
+                  "role": "archive_identity",
+                  "unlinked": "raw_archive"
+                }
+              },
+              "name": "archive_record_id"
             }
           ],
           "description": "Candidates, conflicts and quarantine awaiting human review.",
@@ -2400,6 +2411,14 @@
                 ],
                 "method": "btree",
                 "name": "review_items_subject_idx",
+                "unique": false
+              },
+              {
+                "fields": [
+                  "archive_record_id"
+                ],
+                "method": "btree",
+                "name": "review_items_archive_idx",
                 "unique": false
               }
             ]

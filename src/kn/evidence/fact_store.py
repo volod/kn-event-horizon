@@ -6,6 +6,7 @@ stored version of the fact.
 """
 
 from collections.abc import Callable, Collection, Iterable, Mapping
+from itertools import batched
 from typing import Any
 
 import sqlalchemy as sa
@@ -13,6 +14,7 @@ from sqlalchemy.engine import Connection
 
 from kn.evidence.facts import SelectionOutcome
 from kn.evidence.projection import Version
+from kn.evidence.read import LOOKUP_BATCH
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.selection import SELECTOR
 from kn.evidence.store import evidence_tables, record
@@ -90,9 +92,16 @@ def _replace(
 def delete_versions(
     connection: Connection, tables: Mapping[str, sa.Table], keys: Collection[str] | sa.Select[Any]
 ) -> None:
+    """Delete stored versions with their outcomes.
+
+    Give the keys, not a query, when they are few beside the table: a join with a query can read the
+    whole table. A query is for the versions of every object.
+    """
     facts, outcomes = tables["canonical_facts"], tables["selection_outcomes"]
-    connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(keys)))
-    connection.execute(facts.delete().where(facts.c.fact_version_id.in_(keys)))
+    batches = [keys] if isinstance(keys, sa.Select) else batched(sorted(keys), LOOKUP_BATCH)
+    for batch in batches:
+        connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(batch)))
+        connection.execute(facts.delete().where(facts.c.fact_version_id.in_(batch)))
 
 
 def delete_unanswered(
@@ -104,8 +113,13 @@ def delete_unanswered(
     because its decision cites it.
     """
     items, decisions = tables["review_items"], tables["review_decisions"]
-    answered = sa.exists().where(decisions.c.item_id == items.c.item_id)
-    connection.execute(items.delete().where(items.c.opened_by == SELECTOR, ~answered, *limits))
+    opened: sa.ScalarResult[str] = connection.scalars(
+        sa.select(items.c.item_id).where(items.c.opened_by == SELECTOR, *limits)
+    )
+    for batch in batched(sorted(opened), LOOKUP_BATCH):
+        answered = _keys(connection, decisions.c.item_id, decisions.c.item_id, batch)
+        unanswered = set(batch) - answered
+        connection.execute(items.delete().where(items.c.item_id.in_(unanswered)))
 
 
 def _keys(

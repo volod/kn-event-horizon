@@ -25,6 +25,7 @@ from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.export.query import read_snapshot
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.roles import ROLE
 from kn.interchange.inventree.moves import settle_bindings, waiting
 from kn.interchange.ledger.model import LedgerRows
 from kn.interchange.sync.fold import fold
@@ -49,9 +50,13 @@ class Known:
     rows: LedgerRows
     waiting: frozenset[str]
     last_writes: SentValues
+    # The company roles that the imports of this counterpart have ever read, also withdrawn ones.
+    stated_roles: Mapping[str, frozenset[str]]
 
 
-def read_known(engine: sa.Engine, data_dir: Path, instance: str, audience: str) -> Known:
+def read_known(
+    engine: sa.Engine, data_dir: Path, instance: str, audience: str, source_id: str
+) -> Known:
     """Finish an interrupted identity change, then read everything under the identity lock."""
     with engine.begin() as connection:
         state = _settled(connection, data_dir)
@@ -63,7 +68,26 @@ def read_known(engine: sa.Engine, data_dir: Path, instance: str, audience: str) 
 
         snapshot = current(read_snapshot(connection, audience, owner), state)
         decisions = applied(connection)
-        return Known(snapshot, decisions, rows, waiting(rows, state), sent_values(events))
+        roles = _stated_roles(connection, source_id, state)
+        return Known(snapshot, decisions, rows, waiting(rows, state), sent_values(events), roles)
+
+
+def _stated_roles(
+    connection: sa.Connection, source_id: str, state: State
+) -> dict[str, frozenset[str]]:
+    """A role that the instance stated once and no longer holds is a flag that its owner removed."""
+    claims = evidence_tables()[Claim.TABLE]
+    query = (
+        sa.select(claims.c.kn_id, claims.c.value_text)
+        .where(claims.c.source_id == source_id, claims.c.field_id == ROLE)
+        .where(claims.c.value_text.is_not(None))
+        .distinct()
+    )
+    found: dict[str, set[str]] = defaultdict(set)
+    for kn_id, role in connection.execute(query):
+        for owner in state.resolve(str(kn_id)) if kn_id in state.objects else ():
+            found[owner].add(str(role))
+    return {kn_id: frozenset(roles) for kn_id, roles in found.items()}
 
 
 def _settled(connection: sa.Connection, data_dir: Path) -> State:
@@ -89,7 +113,10 @@ def current(snapshot: Snapshot, state: State) -> Snapshot:
 
 def _object(item: ObjectSnapshot, state: State) -> ObjectSnapshot:
     attributes = tuple(
-        {name: str(_resolved(value, state)) for name, value in entry.items()}
+        replace(
+            entry,
+            value={name: str(_resolved(value, state)) for name, value in entry.value.items()},
+        )
         for entry in item.attributes
     )
     return replace(item, attributes=attributes, readings=_readings(item.readings, state))

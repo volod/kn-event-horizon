@@ -1,13 +1,16 @@
 """A loopback HTTPS server and disposable database for the fixture source."""
 
+import os
+import socket
 import ssl
+import struct
 import subprocess
 from collections.abc import Iterator
 from contextlib import suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 from typing import Any
 
 import pytest
@@ -24,6 +27,8 @@ from tests.sources.lifecycle_support import PAYLOAD, stage_profile, stage_regist
 from tests.sources.lifecycle_support import SOURCE as SOURCE
 
 DOMAIN = ROOT / "domains/fixture"
+RESET_ON_CLOSE = struct.pack("ii", 1, 0)
+HANDOVER_SECONDS = 5
 
 
 @dataclass
@@ -31,6 +36,9 @@ class Reply:
     status: int = 200
     body: bytes = b""
     headers: dict[str, str] = field(default_factory=dict)
+    declared: bool = True
+    # Reset the connection once the client has read this much of the body.
+    reset_after: int | None = None
 
 
 @dataclass
@@ -40,6 +48,13 @@ class Site:
     requests: int = 0
     routes: dict[str, list[Reply]] = field(default_factory=dict)
     hits: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+    bytes_read: Event = field(default_factory=Event)
+    was_reset: Event = field(default_factory=Event)
+
+    def await_reset(self) -> None:
+        """Called by the client after it read a chunk: go on only when the connection is reset."""
+        self.bytes_read.set()
+        assert self.was_reset.wait(HANDOVER_SECONDS)
 
 
 @pytest.fixture
@@ -100,12 +115,20 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
             self.send_response(reply.status)
             for name, value in reply.headers.items():
                 self.send_header(name, value)
-            if "Content-Length" not in reply.headers:
+            if reply.declared and "Content-Length" not in reply.headers:
                 self.send_header("Content-Length", str(len(reply.body)))
             self.end_headers()
             with suppress(BrokenPipeError, ConnectionResetError, ssl.SSLEOFError):
                 if reply.body:
-                    self.wfile.write(reply.body)
+                    self.wfile.write(reply.body[: reply.reset_after])
+                if reply.reset_after is not None:
+                    self._reset()
+
+        def _reset(self) -> None:
+            assert fixture.bytes_read.wait(HANDOVER_SECONDS)
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, RESET_ON_CLOSE)
+            os.close(self.connection.detach())
+            fixture.was_reset.set()
 
         def log_message(self, format: str, *args: object) -> None:
             return

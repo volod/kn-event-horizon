@@ -49,6 +49,20 @@ from tests.engine.mapping_fixtures import mapping
         ),
         (
             {
+                "identity_attributes": [
+                    {
+                        "native": "code",
+                        "field_id": "fixture.record.unmapped",
+                        "normalizer": "casefold-v1",
+                        "comparator": "exact",
+                        "authority_level": "weak",
+                    }
+                ]
+            },
+            "identity_attributes",
+        ),
+        (
+            {
                 "time_fields": [
                     {"native": "a", "semantics": "valid_from"},
                     {"native": "b", "semantics": "effective_at"},

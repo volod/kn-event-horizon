@@ -59,7 +59,7 @@ def test_an_export_states_each_observation_and_substitute(source: StatedSource) 
 
 def _supply_records(found: list[Record]) -> None:
     (offered,) = (item for item in found if item.get("kn_id") == OFFER)
-    assert [field["field_id"] for field in offered["fields"]] == ["offer.sku"]
+    assert [field["field_id"] for field in offered["fields"]] == ["offer.sku", "offer.supplier"]
     prices = [item for item in found if item["class"] == "core.price_observation"]
     assert {_field(item, "price.unit_price")["value"] for item in prices} == {PRICE, LATER}
     assert len([item for item in found if item["class"] == "core.substitute_relation"]) == 3

@@ -3,9 +3,9 @@
 import asyncio
 from datetime import UTC, datetime
 
+from kn.engine.http import network
 from kn.engine.http.client import Fetcher, Response, Usage
 from kn.engine.http.policy import HttpPolicy, Validators
-from kn.engine.outcomes import RunFailure
 from kn.engine.sampling import SamplingDecision
 
 
@@ -57,7 +57,9 @@ class Session:
         except TimeoutError:
             if self.sampling is not None:
                 self.sampling.check_expiry()
-            raise RunFailure("transient_network") from None
+            if self._fetcher.arrived is not None:
+                return self._fetcher.arrived
+            raise network.failed_exchange(TimeoutError()) from None
 
     def close(self) -> None:
         self._runner.close()

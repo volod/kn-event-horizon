@@ -15,13 +15,13 @@ from kn.archive.model import ArchiveError, BatchKey, Metadata
 from kn.contracts.model import Contract
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
+from kn.engine.first_runs import name_first_run
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
 from kn.engine.replay_order import Journaled
 from kn.engine.retained import require_retained_source
 from kn.engine.snapshot_state import checkpoint_batch
-from kn.identity.journal import Journal
 from kn.interchange.inventree.access import AccessError
 from kn.interchange.inventree.capture import capture, code_sha256
 from kn.interchange.inventree.imports import ledger
@@ -33,13 +33,13 @@ from kn.interchange.inventree.imports.batch import (
     committed,
     read,
 )
-from kn.interchange.inventree.imports.fingerprint import last_changes
-from kn.interchange.inventree.imports.recapture import recapture
 from kn.interchange.inventree.imports.report import read_previous, report_path
 from kn.interchange.inventree.imports.rotation import Rotation, keep_position, last_read, share
+from kn.interchange.inventree.imports.searches import cursor_starts, end_search, start_search
 from kn.interchange.inventree.imports.source import (
     InstanceSource,
     admit,
+    archived_source,
     require_owner_rank,
     reviewed_adapter,
 )
@@ -53,8 +53,7 @@ from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
 from kn.sources.catalogue import require_source_decision
-from kn.sources.config.schema import CrawlerConfigError, validate_schema
-from kn.sources.config.semantics import validate_semantics
+from kn.sources.config.schema import CrawlerConfigError
 
 # The import was read to its end, whether or not it had to be loaded.
 _ENDED = frozenset({"success", "partial", "not_modified"})
@@ -90,12 +89,14 @@ def instance_operation(
             run_id=archive_run_id or attempt.run_id,
             batch_id=IMPORT_BATCH,
         )
-        metrics = Metrics()
+        metrics, search = Metrics(), None
         try:
             if instance is not None and not committed(archive, key):
+                name_first_run(connection, data_dir, attempt)
                 usage = RequestUsage(connection, attempt, source.http, metrics)
                 with connection.begin():
-                    since = _since(connection, data_dir, archive, source, unsettled)
+                    search = start_search(connection, data_dir, archive, source)
+                since = cursor_starts(data_dir, source, unsettled, search)
                 _fetch(root, data_dir, archive, key, attempt, source, instance, usage, since, code)
             collected = read(archive, key)
             expected = (source.config_digest, code)
@@ -112,8 +113,11 @@ def instance_operation(
         result = run.load(collected, deployed_contracts())
         if archive_run_id is not None:
             return result
-        if collected.turned and result["status"] in _ENDED:
-            keep_position(data_dir, source.instance_id, collected.turned[-1])
+        if result["status"] in _ENDED:
+            if collected.turned:
+                keep_position(data_dir, source.instance_id, collected.turned[-1])
+            if search is not None:
+                end_search(data_dir, source, search, collected.complete)
         return {**result, "metadata_reads": collected.metadata_reads}
 
 
@@ -133,12 +137,7 @@ def replay_instance(
         if error.code != "capture_tombstoned":
             raise
         return
-    config = collected.config
-    validate_schema(config)
-    validate_semantics(config, offline_catalogue=False)
-    source = admit(config, collected.adapter)
-    if source.stream.source_id != manifest.batch.source_id:
-        raise ArchiveError("inventree_import_scope")
+    source = archived_source(collected.config, collected.adapter, manifest.batch.source_id)
     attempt = register(
         connection,
         source,
@@ -193,11 +192,13 @@ def _fetch(
     if adapter.profile_id != source.adapter.profile_id:
         hint = f"the schema fits the adapter profile {adapter.profile_id}; name its digest"
         raise InstanceError("schema_drift", hint)
+    current = ledger.view(data_dir, source.instance_id)
     request = Request(
         adapter=source.adapter,
         resources=source.resources,
         page_size=source.page_size,
-        bound=ledger.view(data_dir, source.instance_id).bound_keys(),
+        bound=current.bound_keys(),
+        detailed=current.detailed(source.adapter),
         since=since,
         zone=source.zone,
         rotation=Rotation(
@@ -216,25 +217,6 @@ def _fetch(
         "schema_status": None if comparison is None else comparison.status,
     }
     commit(archive, key, attempt.number, source, instance, acquired, server, code)
-
-
-def _since(
-    connection: Connection,
-    data_dir: Path,
-    archive: Archive,
-    source: InstanceSource,
-    unsettled: frozenset[str],
-) -> dict[str, datetime]:
-    """Where the update cursors start. A resource with an object that waits is listed in full,
-    because the object can load without a change that a cursor would show. So is one with an object
-    whose captures were withdrawn."""
-    if source.overlap is None:
-        return {}
-    state = Journal(data_dir).state()
-    source_id = source.stream.source_id
-    found = last_changes(state, source_id, source.adapter.resources, source.overlap)
-    again = recapture(connection, archive, state, source_id).resources()
-    return {resource: at for resource, at in found.items() if resource not in unsettled | again}
 
 
 def _unsettled(

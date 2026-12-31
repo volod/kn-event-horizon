@@ -164,8 +164,8 @@ kn interchange validate "$DATA_DIR/interchange/<run-id>/package.zip"
 
 The export opens one `REPEATABLE READ` read-only transaction. `as_of` is that transaction's
 timestamp. Identity attributes and identifiers come from the events for that KN ID, so a merged
-object keeps the key recorded for it. Current identity rows fill in only when that object has no
-events. Canonical facts are the current rows for the
+object keeps the key recorded for it, and each of them follows its
+[evidence](#evidence-of-names). Canonical facts are the current rows for the
 named audience. A fact whose KN ID is absent from the identity snapshot is skipped. The log line is
 `skipped N interchange facts`.
 
@@ -202,16 +202,15 @@ claim. An open start or end is JSON null.
 
 An object record holds one reading of a field. When canonical facts state the field under several
 condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
-left out is `unrepresentable`, reason `a record holds one condition set of a field`. An object that
-took over the identity attributes or identifiers of a merged object exports the ones journaled last.
+left out is `unrepresentable`, reason `a record holds one condition set of a field`.
 A field and an identity attribute stand in the record of the class that they belong to
 (`kn.interchange.export.classes`).
 
 An unknown field is `unrepresentable`, reason `field is not in the interchange catalog`, with no
 field ID. A known field on the wrong class uses reason `field does not belong to this class` and
 includes the field ID. A class outside the catalog is `unrepresentable`, reason
-`class is not in the interchange catalog`. So is a class of an object that has no complete blocking
-key yet, for example one that a review added, reason
+`class is not in the interchange catalog`. So is a class of an object without a complete blocking
+key that the audience may read, for example one that a review added, reason
 `the object has no complete identity attributes of this class`. The other classes of the object are
 exported.
 
@@ -221,9 +220,9 @@ is `exported` or `valid`. `extensions` lists what a [newer minor](#package-frame
 output shows it as `Not known to this version: <names>.`
 
 An object states the identifiers that were recorded for its KN ID, also after a merge. One without a
-record of its own states those that it holds now (`kn.interchange.export.identifiers`). The proof of
-a merge stays in the identity journal. Each field names the claim that it cites by producer
-instance, claim key and record version.
+readable one of its own states those that it took over. The proof of a merge stays in the identity
+journal. Each field names the claim that it cites by producer instance, claim key and record
+version.
 
 Package selection omits an identifier if the contract cannot carry it or its native value contains a
 KN ID, including an upper-case or embedded ID. Each omission adds one to the manifest's
@@ -287,17 +286,41 @@ Class files sort objects by KN ID. Observations sort by subject and canonical fi
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
 `0.4200...` is written `0.42`.
 
-An object record keeps its blocking identity attributes when a guarded book audience withholds
-the field values, because the record requires that key. Evidence-backed field values follow the
-audience.
+### Evidence of names
+
+One rule decides whether a field value, an identity attribute or an identifier may leave KN, in a
+package and in an [InvenTree plan](inventree-exchange.md#write-export): the audience must have the
+right to the source of a stored claim behind it (`kn.interchange.export.evidenced`). A withdrawn
+capture has no claims. The identity journal keeps its events, and matching inside KN still reads them.
+
+- The claim behind an identity attribute is one that the same source record made or confirmed for the
+  same field in the same capture. A value that KN wrote to InvenTree and read back makes no claim,
+  and neither does purged content that a later page repeats, so neither supports a name.
+- A source record states only its latest value of an attribute. A capture that repeats the value
+  supports it too. When the capture of a correction is withdrawn, the value before it does not return.
+- Of several records, the last journaled statement that the audience may read stands.
+- The journal registers an identifier once. Any claim of the record that registered it supports it,
+  and so does one of each record that a match linked to the object by it, in the capture of the match.
+- After a decision of the review queue, the capture is the one of the match that the person was shown.
+- An object that took over the names of a merged object uses them only when it has no complete key of
+  its own. The two are never mixed.
+
+An object without a complete blocking key left is not exported, and the loss report names it. An
+observation or a relation of it is `unrepresentable` with reason
+`the object of this record is left out`. That does not depend on `--class`. An identity attribute can
+still hold the KN ID of an object that is left out, because the ID tells nothing about it. A withheld
+identifier counts as `rights_excluded`.
 
 ```bash
 uv run pytest tests/interchange/test_package_export.py \
   tests/interchange/test_observation_export.py \
   tests/interchange/test_relation_grouping.py \
   tests/interchange/test_package_rights.py \
+  tests/interchange/test_identity_evidence.py \
   tests/interchange/test_package_cli.py
 uv run pytest tests/integration/test_stated_export.py \
+  tests/integration/test_identity_rights.py \
+  tests/integration/test_inventree_identity_rights.py \
   tests/integration/test_stated_observations.py tests/integration/test_stated_intervals.py \
   tests/integration/test_stated_corrections.py
 ```
@@ -436,7 +459,9 @@ uv run pytest tests/integration/test_exchange_ledger.py
 ordered rows. `kn.interchange.ledger.apply(connection, rows)` inserts them in the caller's
 transaction. The caller sets role `kn_interchange_loader`. A second apply of the same rows returns
 0. The same idempotency key with different content fails with rule `idempotency`, and the hint
-does not repeat the stored or rejected value. Foreign keys are deferred. The model baseline
+does not repeat the stored or rejected value. This includes a sync row that changed since the rows
+were stored: the loader has no right to update, and only a rebuild, which starts with empty tables,
+loads the new state. Foreign keys are deferred. The model baseline
 drains them before the next rebuild.
 
 Each row names its mapping in two columns:
@@ -482,11 +507,14 @@ not redirect. The binding id still covers only the counterpart, resource, counte
 binding version.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
-value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
-its sync state to equal the matching `field_sync` row, rule `version`. PostgreSQL stores the
-authored `sync_state`. `kn.interchange.sync` chooses the action. Comparison text is canonical
-JSON. Replay checks the hash and the interchange field ID. Value checks against the wire schema
-stay with package validation.
+value. Hashes are SHA-256 of that canonical text. A field has one `field_sync` row, its current
+state, and keeps every receipt. Replay requires a receipt's three versions and its sync state to
+equal the sync row that was the last one of its field when the receipt was recorded, rule `version`.
+A later write or owner edit changes `field_sync` and no earlier receipt. A receipt with no sync row
+before it fails with rule `reference`. `LedgerRows.receipt_sync` carries those rows. PostgreSQL
+stores the authored `sync_state`. `kn.interchange.sync` chooses the action. Comparison text is
+canonical JSON. Replay checks the hash and the interchange field ID. Value checks against the wire
+schema stay with package validation.
 
 An approval's `target_digest` is `plan_target` of the plan header and its operations. `approved`
 and `applied` plans require decision `approved`. `refused` requires `rejected`. `drafted` and
@@ -507,14 +535,15 @@ Rejected origins, blank keys and bad hashes fail with a hint that does not echo 
 
 `Session` in `kn.interchange.sync` appends one counterpart journal at
 `$DATA_DIR/exchange/<counterpart-id>/ledger-v1.jsonl`. The counterpart id matches
-`^[a-z][a-z0-9-]{0,62}$`. Each line is canonical JSON with keys `body` and `kind`. The writer
-takes an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on
-the path. Directories are mode `0700` and the file is mode `0600`. A trailing line without a
-newline refuses further appends. An exact duplicate line is skipped. A missing `exchange`
-directory is an empty replay. Rebuild and `kn lineage` read only those directories that hold
-`ledger-v1.jsonl` under a valid counterpart id. Plans, upgrade-check reports and other files
-under `$DATA_DIR/exchange/` are left alone. A ledger under a name that is not a counterpart id
-is refused.
+`^[a-z][a-z0-9-]{0,62}$`. Each line is canonical JSON with keys `body` and `kind`. The writer takes
+an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on the path.
+Directories are mode `0700` and the file is mode `0600`. A trailing line without a newline refuses
+further appends. An exact duplicate line is skipped. A `sync` line is a state that can return, for
+example when KN writes A, B, A and B, so it is skipped only while it is the last one of its field. A
+missing `exchange` directory is an empty replay. Rebuild and `kn lineage` read only those
+directories that hold `ledger-v1.jsonl` under a valid counterpart id. Plans, upgrade-check reports
+and other files under `$DATA_DIR/exchange/` are left alone. A ledger under a name that is not a
+counterpart id is refused.
 
 Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
 `intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent` stay
@@ -600,18 +629,11 @@ uv run pytest tests/interchange/test_sync_compare.py \
   tests/interchange/test_sync_concurrency.py \
   tests/interchange/test_sync_counterparts.py \
   tests/interchange/test_observation_bindings.py \
+  tests/interchange/inventree/test_ledger_history.py \
   tests/identity/test_lineage_receipts.py
-uv run pytest tests/integration/test_exchange_sync.py
+uv run pytest tests/integration/test_exchange_sync.py \
+  tests/integration/test_inventree_ledger_history.py
 ```
-
-## Known limitations
-
-Each entry names the open task that owns it.
-
-- Identity attributes and identifiers stay on an exported object when its audience may not read their
-  source, and also after their captures were withdrawn or purged. The planned task
-  `identity-attribute-suppression` lets them follow their evidence, as the
-  [specification](../../design/spec.md#data-interchange) states.
 
 ## Boundaries
 

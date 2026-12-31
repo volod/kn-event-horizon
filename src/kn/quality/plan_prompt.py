@@ -18,6 +18,8 @@ FINDING_RULE = (
     "option to create a human task. Report each fix or linked task ID."
 )
 
+REBUILD_LOCAL_DATABASE = "Rebuild the local development database if needed."
+
 AGENT_PROMPT = (
     "Implement plan task `{task}`. Run `make plan-task TASK={task}` and treat its output as the "
     'contract. Follow AGENTS.md "Start work" and "Finish work". '
@@ -25,7 +27,9 @@ AGENT_PROMPT = (
     "Start an independent review only when the task is a group audit. "
     f"{FINDING_RULE} "
     "Report gate results, skipped gates, the review verdict of an audit and task counts before "
-    "and after. Do not commit."
+    "and after. "
+    f"{REBUILD_LOCAL_DATABASE} "
+    "Do not commit."
 )
 
 HUMAN_PROMPT = (

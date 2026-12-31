@@ -4,7 +4,7 @@ import json
 from decimal import Decimal
 
 from kn.contracts.model import decimal_text
-from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.export.errors import ExportError, GoneError
 from kn.interchange.inventree.export.remote import (
     METADATA_PATH,
     metadata_fields,
@@ -12,13 +12,16 @@ from kn.interchange.inventree.export.remote import (
     native_values,
     plain,
 )
+from kn.interchange.inventree.export.shapes import members
 from kn.interchange.inventree.imports.pages import document, parse
+from kn.interchange.inventree.imports.wire import json_value
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.keys import value_text
 
 _PAGE = 100
+_ABSENT = 404
 KeyMap = dict[tuple[str, str, str], str]
 
 
@@ -40,7 +43,7 @@ class HttpWriter:
     def write(self, resource: str, key: str, field_id: str, value: str) -> None:
         mapping = self._mapping(resource)
         parsed = json.loads(value)
-        field = _field(mapping, field_id, parsed)
+        field = _field(mapping, field_id)
         if field is not None and field.reference is not None:
             sent = self._pk(field.reference, parsed)
             self._submit("PATCH", f"{mapping.endpoint}{key}/", {field.native: sent})
@@ -48,12 +51,14 @@ class HttpWriter:
         if field is None or field_id in mapping.metadata:
             self._merge_metadata(mapping, key, {field_id: parsed})
             return
-        sent = True if field.values else parsed
-        self._submit("PATCH", f"{mapping.endpoint}{key}/", {field.native: sent})
+        body: dict[str, object] = {field.native: parsed}
+        if field.values:
+            body = {flag.native: True for flag in _flags(mapping, field_id, parsed)}
+        self._submit("PATCH", f"{mapping.endpoint}{key}/", body)
 
     def read(self, resource: str, key: str, field_id: str, intended: str) -> str:
         mapping = self._mapping(resource)
-        field = _field(mapping, field_id, json.loads(intended))
+        field = _field(mapping, field_id)
         if field_id in mapping.metadata or field is None:
             payload = self._metadata(mapping, key)
             return value_text(metadata_fields(payload).get(field_id))
@@ -61,7 +66,12 @@ class HttpWriter:
             payload = self._submit("GET", f"{mapping.endpoint}{key}/")
             return value_text(self._kn(field.reference, payload.get(field.native)))
         payload = self._submit("GET", f"{mapping.endpoint}{key}/")
-        return value_text(plain(_interchange(field, payload.get(field.native))))
+        if field.values:
+            # Only the flags that were sent: another one can be the owner's.
+            flags = _flags(mapping, field_id, json.loads(intended))
+            held = [flag.values[0] for flag in flags if payload.get(flag.native) is True]
+            return value_text(held if len(held) > 1 else next(iter(held), None))
+        return value_text(plain(payload.get(field.native)))
 
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         mapping = self._mapping(resource)
@@ -75,6 +85,13 @@ class HttpWriter:
         kn_id = self._kn(link.resource, link.key)
         # The plan shows the counterpart key of an object that this apply may have bound since.
         return stated if kn_id is None or stated == shown else value_text(kn_id)
+
+    def exists(self, resource: str, key: str) -> bool:
+        try:
+            self._submit("GET", f"{self._mapping(resource).endpoint}{key}/")
+        except GoneError:
+            return False
+        return True
 
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         """Objects that the create `body` may have made: equal list filters, and no other KN ID."""
@@ -93,24 +110,21 @@ class HttpWriter:
         return tuple(found)
 
     def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
-        body = self._stored(model, key)
-        kn = _copy(body.get("kn"))
-        kn.update({"binding_version": version, "kn_id": kn_id})
-        body["kn"] = kn
-        self._submit("PATCH", METADATA_PATH.format(model=model, key=key), {"metadata": body})
+        self._merge(model, key, "kn", {"binding_version": version, "kn_id": kn_id})
 
     def _merge_metadata(
         self, mapping: ResourceMapping, key: str, fields: dict[str, object]
     ) -> None:
         if mapping.model is None:
             raise ExportError("configuration", "this resource has no metadata")
-        body = self._stored(mapping.model, key)
-        stored = _copy(body.get("fields"))
-        stored.update(fields)
-        body["fields"] = stored
-        self._submit(
-            "PATCH", METADATA_PATH.format(model=mapping.model, key=key), {"metadata": body}
-        )
+        self._merge(mapping.model, key, "fields", fields)
+
+    def _merge(self, model: str, key: str, name: str, values: dict[str, object]) -> None:
+        """Change one key of KN. InvenTree keeps the keys that a call does not send, so what the owner
+        or a plugin stores beside it stays as it is."""
+        held = {**_copy(self._stored(model, key).get(name)), **values}
+        path = METADATA_PATH.format(model=model, key=key)
+        self._submit("PATCH", path, {"metadata": {name: json_value(held)}})
 
     def _metadata(self, mapping: ResourceMapping, key: str) -> dict[str, object]:
         if mapping.model is None:
@@ -163,6 +177,8 @@ class HttpWriter:
         try:
             reply = self._connection.submit(method, path, body)
         except InstanceError as error:
+            if error.http_status == _ABSENT:
+                raise GoneError(error.code, error.hint) from error
             raise ExportError(error.code, error.hint) from error
         payload = document(reply.body) if reply.body else {}
         if not isinstance(payload, dict):
@@ -170,11 +186,18 @@ class HttpWriter:
         return {str(key): value for key, value in payload.items()}
 
 
-def _field(mapping: ResourceMapping, field_id: str, value: object) -> FieldMapping | None:
-    """The native field of `field_id`. Flags of one field are told apart by the value."""
-    found = [item for item in mapping.fields if item.field_id == field_id]
-    flag = next((item for item in found if item.values and value in item.values), None)
-    return flag or next(iter(found), None)
+def _field(mapping: ResourceMapping, field_id: str) -> FieldMapping | None:
+    """The native field of `field_id`, or the first of its flags."""
+    return next((item for item in mapping.fields if item.field_id == field_id), None)
+
+
+def _flags(mapping: ResourceMapping, field_id: str, value: object) -> list[FieldMapping]:
+    """The flags of `field_id` that stand for the value, or for the values of a list."""
+    return [
+        item
+        for item in mapping.fields
+        if item.field_id == field_id and any(role in item.values for role in members(value))
+    ]
 
 
 def _filters(body: dict[str, object], names: tuple[str, ...]) -> dict[str, str | int]:
@@ -189,12 +212,6 @@ def _filters(body: dict[str, object], names: tuple[str, ...]) -> dict[str, str |
         elif isinstance(value, (str, int)) and value != "":
             found[name] = value
     return found
-
-
-def _interchange(field: FieldMapping, value: object) -> object:
-    if field.values:
-        return field.values[0] if value is True else None
-    return value
 
 
 def _copy(value: object) -> dict[str, object]:

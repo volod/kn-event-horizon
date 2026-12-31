@@ -1,13 +1,14 @@
 """Read the metadata of bound objects in turns, because a list answer does not return it.
 
 Each run reads the next objects in a fixed order and starts again after the last one. An edit is
-therefore read after at most `objects / read` runs, rounded up. The position is a file under
+therefore read after at most `objects / read` runs, rounded up. An object that needs two requests
+counts twice. The position is a file under
 DATA_DIR. Without it the turn starts again, which reads objects earlier or as late as a full turn.
 """
 
 import json
 import logging
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,8 +31,14 @@ class Rotation:
     # The requests that the budget still allows. The lists and lookups come first.
     remaining: Callable[[], int]
 
-    def due(self, adapter: InventreeProfile, bound: Iterable[ObjectKey]) -> Iterator[ObjectKey]:
-        """The objects of this run. One is always read, so a turn always ends."""
+    def due(
+        self,
+        adapter: InventreeProfile,
+        bound: Iterable[ObjectKey],
+        double: Collection[ObjectKey] = (),
+    ) -> Iterator[ObjectKey]:
+        """The objects of this run. One is always read, so a turn always ends. Those of `double` take
+        two requests."""
         order = {item.resource: at for at, item in enumerate(adapter.resources)}
 
         def place(key: ObjectKey) -> tuple[int, int]:
@@ -43,9 +50,12 @@ class Rotation:
             keys = [key for key in keys if place(key) > start] + [
                 key for key in keys if place(key) <= start
             ]
-        for number, key in enumerate(keys[: self.limit]):
-            if number and self.remaining() < 1:
+        spent = 0
+        for key in keys:
+            cost = 2 if key in double else 1
+            if spent and (spent + cost > self.limit or self.remaining() < cost):
                 return
+            spent += cost
             yield key
 
 
@@ -55,9 +65,14 @@ class Turn:
 
     objects: int
     read: int
+    # How many of them took a second request.
+    double: int = 0
+    double_read: int = 0
 
     def summary(self) -> dict[str, int]:
-        runs = -(-self.objects // self.read) if self.read else 0
+        # A run can stop one request short of its share before an object that needs two.
+        spent = self.read + self.double_read - bool(self.double)
+        runs = -(-(self.objects + self.double) // max(1, spent)) if self.read else 0
         return {"objects": self.objects, "read": self.read, "runs": runs}
 
 

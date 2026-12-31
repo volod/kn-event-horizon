@@ -137,5 +137,18 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0196 | `withdrawn-evidence-rebuild` | [Withdrawn evidence after a rebuild](0196-evidence-model-withdrawn-evidence-rebuild.md) |
 | 0197 | `withdrawn-content-recapture` | [Withdrawn content that is captured again](0197-ingestion-engine-withdrawn-content-recapture.md) |
 | 0198 | `withdrawal-without-receipt` | [Withdrawal without a receipt](0198-ingestion-engine-withdrawal-without-receipt.md) |
+| 0199 | `withdrawn-book-proposals` | [Withdrawn book proposals](0199-ingestion-engine-withdrawn-book-proposals.md) |
+| 0200 | `unloaded-instance-imports` | [Unloaded instance imports](0200-ingestion-engine-unloaded-instance-imports.md) |
+| 0201 | `unchanged-page-replay` | [Unchanged page replay](0201-ingestion-engine-unchanged-page-replay.md) |
+| 0202 | `complete-response-failure` | [Complete response failure](0202-ingestion-engine-complete-response-failure.md) |
+| 0203 | `identity-attribute-suppression` | [Identity attribute suppression](0203-data-interchange-identity-attribute-suppression.md) |
+| 0204 | `inventree-company-roles` | [InvenTree company role flags](0204-inventree-exchange-inventree-company-roles.md) |
+| 0205 | `inventree-parameter-details` | [InvenTree parameter details](0205-inventree-exchange-inventree-parameter-details.md) |
+| 0206 | `merge-read-count-check` | [Merge read count check](0206-object-identity-merge-read-count-check.md) |
+| 0207 | `failed-package-rebuild` | [Failed package rebuild](0207-ingestion-engine-failed-package-rebuild.md) |
+| 0208 | `failed-first-load-rebuild` | [Failed first load rebuild](0208-ingestion-engine-failed-first-load-rebuild.md) |
+| 0209 | `inventree-gone-observations` | [InvenTree observations that are gone](0209-inventree-exchange-inventree-gone-observations.md) |
+| 0210 | `exchange-ledger-history` | [Exchange ledger history](0210-data-interchange-exchange-ledger-history.md) |
+| 0211 | `inventree-parameter-templates` | [InvenTree parameter templates](0211-inventree-exchange-inventree-parameter-templates.md) |
 
-Next unused sequence is `0199`.
+Next unused sequence is `0212`.

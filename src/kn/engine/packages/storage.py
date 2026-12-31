@@ -23,8 +23,13 @@ ROWS = "dataset_rows"
 
 
 @cache
+def storage_contract() -> Contract:
+    return load_contract(RESOURCES / "system" / "dataset-imports" / "1.0.0.json")
+
+
+@cache
 def _storage() -> sa.MetaData:
-    return metadata(load_contract(RESOURCES / "system" / "dataset-imports" / "1.0.0.json"))
+    return metadata(storage_contract())
 
 
 def dataset_table(name: str) -> sa.Table:

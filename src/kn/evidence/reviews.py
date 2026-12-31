@@ -9,7 +9,14 @@ from kn.evidence.records import Record
 from kn.evidence.vocabulary import FACT_REVIEW_KINDS, ReviewKind, ReviewOutcome
 from kn.identity.model import KnId
 from kn.keys.registry import Digest
-from kn.keys.typed import CandidateKey, ClaimKey, FactKey, ReviewItemKey
+from kn.keys.typed import (
+    PROPOSAL_FORM,
+    ArchiveId,
+    CandidateKey,
+    ClaimKey,
+    FactKey,
+    ReviewItemKey,
+)
 from kn.review.model import Instant, Text, digest
 
 
@@ -28,6 +35,8 @@ class ReviewItem(Record):
     reason_code: Text
     opened_by: Text
     opened_at: Instant
+    # The capture that proposed the candidates. The item goes when the capture is withdrawn.
+    archive_record_id: ArchiveId | None = None
 
     @model_validator(mode="after")
     def _subject(self) -> Self:
@@ -36,6 +45,8 @@ class ReviewItem(Record):
         object.__setattr__(self, "candidates", tuple(sorted(self.candidates)))
         if self.kind in FACT_REVIEW_KINDS and None in (self.kn_id, self.field_id, self.fact_key):
             raise ValueError("a fact review item names its object, field and fact")
+        if self.archive_record_id is None and any(map(PROPOSAL_FORM.accepts, self.candidates)):
+            raise ValueError("a proposal names its capture, or no withdrawal could remove it")
         return self
 
     def columns(self) -> dict[str, Any]:

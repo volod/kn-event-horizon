@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294`
+Digest: `ae1ea14205f761bfd64d392d9f159e084ea50f3f1cdd09b9622f3093d61131cd`
 
 Storage schema: `evidence`
 
@@ -222,6 +222,7 @@ Candidates, conflicts and quarantine awaiting human review.
 | reason_code | evidence.review_items.reason_code | string | True | False | Stable reason code |
 | opened_by | evidence.review_items.opened_by | string | True | False | Selection, run or match record that opened the item |
 | opened_at | evidence.review_items.opened_at | timestamp | True | False | UTC time the item opened |
+| archive_record_id | evidence.review_items.archive_record_id | string | False | False | Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did |
 
 ## selection_outcomes
 

@@ -65,10 +65,14 @@ class Usage(Protocol):
 class InstanceError(RunFailure):
     """A declared error code, and what the operator can check."""
 
-    def __init__(self, code: ErrorCode, hint: str, retry_after: float = 0.0) -> None:
+    def __init__(
+        self, code: ErrorCode, hint: str, retry_after: float = 0.0, http_status: int | None = None
+    ) -> None:
         super().__init__(code)
         self.hint = hint
         self.retry_after = retry_after
+        # What the server answered, when it answered.
+        self.http_status = http_status
 
 
 @dataclass(frozen=True)
@@ -285,11 +289,11 @@ def _refused(request: httpx.Request, status: int, pause: float) -> InstanceError
     """The declared code of a refused request. The hint names the call, never the answer."""
     hint = f"{request.method} {request.url.path} answered {status}"
     if status == LOCKED:
-        return InstanceError("permission_denied", f"{hint}: the object is locked", pause)
+        return InstanceError("permission_denied", f"{hint}: the object is locked", pause, status)
     code = response_failure(status).code
     if status == BAD_REQUEST and request.method != "GET":
         hint += "; the instance refused the values, as it does for a locked part's parameters"
-    return InstanceError(code, hint, pause)
+    return InstanceError(code, hint, pause, status)
 
 
 def _encode(value: object) -> str:

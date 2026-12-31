@@ -11,9 +11,11 @@ from typing import Any
 
 from kn.contracts.model import decimal_text
 from kn.interchange.inventree.export.choose import Candidate
+from kn.interchange.inventree.export.grouping import groups_of
 from kn.interchange.inventree.export.model import METADATA, ORDER
 from kn.interchange.inventree.export.shapes import Link, Remote
 from kn.interchange.inventree.imports.pages import document, parse
+from kn.interchange.inventree.imports.wire import json_value
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection
@@ -36,12 +38,13 @@ def counterpart_objects(
             continue
         for item in _pages(connection, mapping.endpoint, page_size):
             values, links = native_values(mapping, item), native_links(mapping, item)
-            found.append(Remote(name, str(item["pk"]), values, links))
+            subject, once = _subject(mapping, item), _once(mapping, item)
+            found.append(Remote(name, str(item["pk"]), values, links, subject, once))
     return tuple(found)
 
 
 def changed_metadata(
-    chosen: Collection[Candidate],
+    chosen: tuple[Candidate, ...],
     bindings: Collection[Binding],
     last_writes: SentValues,
 ) -> frozenset[tuple[str, str]]:
@@ -50,17 +53,19 @@ def changed_metadata(
     A list does not return metadata, so each such object costs one request.
     """
     keys = {
-        (item.resource, item.kn_id): item.counterpart_key
+        (item.resource, item.subject, item.series): item.counterpart_key
         for item in bindings
-        if item.ended_at is None and not item.series
+        if item.ended_at is None
     }
     found = set()
-    for item in chosen:
-        key = keys.get((item.resource, item.kn_id))
-        if item.carrier != METADATA or key is None:
-            continue
-        if not keeps(last_writes.get((item.resource, key, item.field_id), ()), item.value):
-            found.add((item.resource, key))
+    for group in groups_of(chosen):
+        key = keys.get((group.resource, group.kn_id, group.series))
+        if key is not None and any(
+            item.carrier == METADATA
+            and not keeps(last_writes.get((group.resource, key, item.field_id), ()), item.value)
+            for item in group.fields
+        ):
+            found.add((group.resource, key))
     return frozenset(found)
 
 
@@ -111,12 +116,15 @@ def native_links(mapping: ResourceMapping, item: Mapping[str, Any]) -> dict[str,
 def metadata_fields(payload: object) -> dict[str, object]:
     """The fields that KN keeps in the metadata of an object."""
     held = payload.get(_FIELDS) if isinstance(payload, dict) else None
-    return {str(name): plain(value) for name, value in held.items()} if held else {}
+    if not isinstance(held, dict):
+        return {}
+    return {str(name): plain(value) for name, value in held.items()}
 
 
 def plain(value: object) -> object:
-    """A decimal travels as text, which is how the interchange contract stores one."""
-    return decimal_text(value) if isinstance(value, Decimal) else value
+    """A decimal travels as text, which is how the interchange contract stores one. Inside a JSON
+    value, such as a condition set, it stays a number."""
+    return decimal_text(value) if isinstance(value, Decimal) else json_value(value)
 
 
 def _with_metadata(connection: Connection, adapter: InventreeProfile, item: Remote) -> Remote:
@@ -127,6 +135,21 @@ def _with_metadata(connection: Connection, adapter: InventreeProfile, item: Remo
     held = metadata_fields(reply.get("metadata") if isinstance(reply, dict) else None)
     carried = {name: held[name] for name in mapping.metadata if held.get(name) is not None}
     return replace(item, values={**item.values, **carried})
+
+
+def _subject(mapping: ResourceMapping, item: Mapping[str, Any]) -> Link | None:
+    """The object that a typed subject names, or none for a type that KN does not map."""
+    subject = mapping.subject
+    if subject is None or subject.type_native is None:
+        return None
+    named = item.get(subject.type_native)
+    resource = next((name for name, model in subject.types.items() if model == named), None)
+    return None if resource is None else Link(resource, str(item.get(subject.native)))
+
+
+def _once(mapping: ResourceMapping, item: Mapping[str, Any]) -> dict[str, object]:
+    names = (name for entry in mapping.unmapped if entry.on_create for name in entry.native)
+    return {name: item.get(name) for name in names}
 
 
 def _pages(connection: Connection, endpoint: str, page_size: int) -> Iterator[Mapping[str, Any]]:

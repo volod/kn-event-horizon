@@ -13,7 +13,7 @@ from kn.archive.rules import RetentionPolicy
 from kn.archive.sweep import enforce, selected
 from kn.engine.claim_withdrawals import preserve, project, withdraw
 from kn.engine.kept_copies import load_kept_copies
-from kn.engine.packages.withdrawals import withdraw_datasets
+from kn.engine.packages.withdrawals import withdraw_packages
 from kn.engine.profile import deployed_contracts
 from kn.engine.unknown_claims import require_loaded, require_receipts
 from kn.identity.journal import Journal
@@ -42,13 +42,14 @@ def enforce_retention(
     contracts = deployed_contracts()
     if touched:
         refresh(connection, journal, contracts, touched=touched, replace_history=True)
-    datasets = withdraw_datasets(connection, archive, contracts)
+    packages = withdraw_packages(connection, data_dir, archive, contracts)
     loaded = load_kept_copies(connection, data_dir, archive, contracts)
     return {
         "status": "retention_enforced",
         "withdrawn": withdrawn,
         "claims_updated": changed,
-        "datasets_updated": datasets,
+        "datasets_updated": packages.datasets,
+        "review_items_deleted": packages.review_items,
         "copies_loaded": loaded,
     }
 

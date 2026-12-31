@@ -6,6 +6,7 @@ same rows at the withdrawal: every reader then sees the same, without a rule of 
 deletes, as an administrator. A load leaves out what cites a withdrawn capture before it writes.
 """
 
+from collections import defaultdict
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -30,6 +31,7 @@ from kn.evidence.store import evidence_tables
 from kn.evidence.withdrawn import WithdrawnClaim
 from kn.identity.state import State
 from kn.identity.tracking.stored import Slot
+from kn.review.deleted_rows import forget_evidence
 
 _LOOKUP_BATCH = 500
 NO_CONDITIONS = json_object({})
@@ -201,9 +203,13 @@ def _delete_content(connection: Connection, archive: Archive, state: State) -> s
             places.update((row.kn_id, row.field_id) for row in connection.execute(query))
     related = _related(connection, tables, places)
     renew(connection, tables, state, Withdrawn(archive), cited)
+    deleted: dict[str, set[str]] = defaultdict(set)
     for group in batched(cited, _LOOKUP_BATCH):
-        for table in (confirmations, claims, evidence):
-            connection.execute(table.delete().where(table.c.evidence_id.in_(group)))
+        for row in (Confirmation, Claim, Evidence):
+            table = tables[row.TABLE]
+            ended = table.delete().where(table.c.evidence_id.in_(group))
+            deleted[row.TABLE].update(connection.scalars(ended.returning(table.c[row.KEY])))
+    forget_evidence(connection, deleted)
     return places | related
 
 

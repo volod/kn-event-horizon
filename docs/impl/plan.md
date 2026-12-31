@@ -38,220 +38,127 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### withdrawn-book-proposals
+#### inventree-edited-limits
 
-A withdrawn or purged book leaves its review items in the queue and its text in a report file.
+An owner corrects the value of a limit in InvenTree, and KN then holds it as a plain value.
 
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-6
-- Dependencies: The load of an archived book writes evidence, a review item for each proposed relation
-  and `reconciliation.json` under `$DATA_DIR/book-import/`. The sweep deletes the evidence and the rows
-  of the package, and knows neither of the others. Observed with the fixture book and a policy that
-  withdraws its source and names its deletion scope for a purge: 53 evidence records become 0, all 7
-  review items stay open, and a rebuild removes them. The report with the proposed rows stays after the
-  sweep and after the rebuild.
-- User-visible outcome: Nobody reviews a proposal of a withdrawn book, and a purge leaves no text of
-  the book under `DATA_DIR`.
-- Scope boundary: What the load of an archived package writes besides its rows: review items, their
-  recorded decisions and report files. The staged import of `kn.books.importer` reads no archive and
-  stays as it is.
-- Data and artifact paths: `src/kn/books/archive_load.py`, `src/kn/engine/packages/adapter.py`,
-  `src/kn/engine/packages/withdrawals.py`, `src/kn/review/queue_replay.py`,
-  `tests/books/test_archive_load.py`, `tests/engine/test_package_recapture.py`.
-- Execution path: Add the observed case as a failing test, for a withdrawal and for a purge, with an
-  open item and with a decided one. Then let the package adapter name what its load wrote for a
-  capture, and let `withdraw_datasets` remove it, also when an earlier sweep stopped.
-- Acceptance gates: After a sweep the live database holds the same review items as after two rebuilds,
-  for an open and a decided item. No report of a purged capture is left. A new permitted capture gives
-  new items and a new report. A decision of a withdrawn item stays in its journal and does not stop a
-  rebuild. `make ci` and `make ci-local` pass.
-- Documentation target: [Book sources](current/book-sources.md).
+- Discovered in: [Record 0205](records/0205-inventree-exchange-inventree-parameter-details.md), D-6
+- Dependencies: The owner chose a task of its own for this. Observed: KN wrote `10000` with the
+  qualifier `absolute_maximum`, and the owner changed the value to `12000`. The import claims the value,
+  its name and its unit. The qualifier and the conditions beside it equal KN's last write, so they are
+  echoes and give no claim. The next plan lists the edit as a conflict.
+- User-visible outcome: A value that the owner changed keeps the qualifier, conditions and limits that
+  InvenTree shows beside it.
+- Scope boundary: The details of a parameter whose value is a claim of the owner. The echo rule stays
+  for every other field, and for a parameter that the owner did not change.
+- Data and artifact paths: `docs/design/spec.md`, `src/kn/interchange/inventree/imports/`,
+  `tests/interchange/inventree/`, `tests/integration/test_inventree_parameter_details.py`.
+- Execution path: State the exception in the echo rule of the specification. Add the observed case as
+  a failing test. Then settle how an import knows the details when their turn comes in a later run than
+  the changed value.
+- Acceptance gates: After the edit the observation of the owner has the new value with the qualifier
+  and the conditions. An unchanged parameter still gives no claim. When the owner sets KN's value
+  back, no detail stays behind as an owner claim. A repeated import adds nothing and a rebuild is
+  equal. `make ci`, `make test-inventree` and the changed database tests pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
-#### unloaded-instance-imports
+#### set-field-exports
 
-KN remembers only the InvenTree imports that it loaded, so a kept import that it did not load counts
-for nothing when an older one is withdrawn.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0197](records/0197-ingestion-engine-withdrawn-content-recapture.md), D-7
-- Dependencies: An import that says nothing new is archived and not loaded. The sweep loads such a copy
-  only when it is newer than every loaded import, because the exchange ledger takes imports in the order
-  of their captures. `kn.interchange.inventree.imports.recapture` reads the last capture of each record
-  from the identity journal, which names loaded imports only. Observed with the fixture instance:
-  - Import 1 is loaded and import 2 repeats it. Then an offer is deleted, and import 3 loads another
-    change. Import 1 expires. The values of the deleted offer go away although import 2 is kept and states
-    them, and no later run brings them back.
-  - With an update cursor, an object is deleted and its last loaded capture expires. Each later run lists
-    the resource in full, because no kept capture states the object. Four runs in a row did so.
-- User-visible outcome: A value of an instance stays while any kept import states it, and an update cursor
-  works again after one complete listing.
-- Scope boundary: Imports of one instance that were archived and not loaded, and the listing after a
-  withdrawal. No change of the order of the exchange ledger.
-- Data and artifact paths: `src/kn/interchange/inventree/imports/kept.py`,
-  `src/kn/interchange/inventree/imports/recapture.py`, `src/kn/interchange/inventree/imports/runner.py`,
-  `src/kn/engine/kept_copies.py`, `tests/integration/test_inventree_recapture.py`.
-- Execution path: Add both observed cases as failing tests, the first with a full listing and with a
-  cursor. Then let the claims of a withdrawn import follow an older kept import without an entry in the
-  exchange ledger, and let a complete listing without an object end the search for it.
-- Acceptance gates: The deleted offer keeps its values, with the evidence of import 2, until import
-  2 expires too. The run after one complete listing uses the cursor again, and an object that comes
-  back is loaded. A repeated run adds nothing. Two rebuilds give identical claims, facts, journal
-  and ledger. `make ci`, `make ci-local` and `make test-inventree` pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#capture-retention).
-
-#### unchanged-page-replay
-
-An operator who replays a failed older page puts its values over newer ones that the source has confirmed
-since.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0190](records/0190-object-identity-late-middle-versions.md), D-6
-- Dependencies: The rule that an operator replay skips a batch older than the last loaded one
-  (`kn.engine.snapshot_state.replays_older`). A run with an unchanged page reports `not_modified`, and
-  neither the checkpoint nor the identity journal learns its capture time. Observed: a page with the
-  name X is loaded in January. The load of a page with the name W fails in February. In March the source
-  shows X again and the run reports `not_modified`. `kn source replay --archive-run-id` of the
-  February run then loads W, makes one claim and advances the checkpoint from 1 to 2. W stays current
-  until the page changes again or the next run loads X.
-- User-visible outcome: A replay of an older page never replaces what the source showed later.
-- Scope boundary: The time of the last unchanged fetch in operator replays on the HTTP, curated,
-  package and InvenTree paths. No change of rebuilds, which follow the load order.
-- Data and artifact paths: `src/kn/engine/snapshot_state.py`, `src/kn/engine/snapshot.py`,
-  `src/kn/engine/packages/runner.py`, `src/kn/interchange/inventree/imports/apply.py`,
-  `tests/engine/test_source_replay.py`.
-- Execution path: Add the observed case as a failing test for each path. Then settle where the time of
-  an unchanged fetch is kept, also when its capture has expired, and compare a replay with it.
-- Acceptance gates: On each path the replay of the February page after the unchanged one of March
-  reports `skipped`, adds no claim and leaves the checkpoint. Without the page of March it is loaded.
-  Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
-  `make test-inventree` pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
-#### complete-response-failure
-
-A source run can fail although the whole page arrived, so a gate fails without a change and a source
-waits for its next run.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0196](records/0196-evidence-model-withdrawn-evidence-rebuild.md), D-6
-- Dependencies: The fetch path of `src/kn/engine/http/`. Observed once in a full run of the database
-  tests: `test_every_order_of_the_pages_is_restored_with_one_value[order1]` got `transient_network` from
-  the loopback server. The run reported `bytes_received` 167, which is the whole page, and two of two
-  requests used. 3,840 fetches of such a page by 28 processes did not repeat it. The cause is
-  not proven. `kn.engine.http.network.exchange` turns an error while the connection closes into a
-  failed fetch, also after a complete body, and no log names the error behind `transient_network`.
-- User-visible outcome: A fetch whose body arrived in full succeeds, and a failed one names the kind
-  of network error.
-- Scope boundary: Errors of one HTTPS exchange after its headers arrived, and the report of a network
-  failure. No change of retries, budgets or limits.
-- Data and artifact paths: `src/kn/engine/http/network.py`, `src/kn/engine/http/client.py`,
-  `src/kn/engine/http/session.py`, `tests/engine/conftest.py`, `tests/engine/test_http_usage.py`.
-- Execution path: Add failing cases with a connection that is reset after a complete body, and with one
-  that is reset inside the body. Name the class of the network error in the log without the address.
-  Then keep a response whose declared length was read.
-- Acceptance gates: A reset after a complete body gives a successful run with the claims of the
-  page. A reset inside a body, and a body without a declared length, still fail. The log names the
-  error class and no address or header. `make ci` and `make ci-local` pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
-#### identity-attribute-suppression
-
-An interchange package publishes the names, part numbers and other identifiers of an object to an audience
-that may not read their source, and also after their captures were withdrawn and purged.
+An organization that is a manufacturer and a distributor leaves KN with one of the two roles, and
+nothing says that the other one is missing.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-13
-- Dependencies: The owner decided that an identity attribute and an identifier follow their
-  evidence, as `kn lineage` does for attributes. Observed:
-  - An import with owner-private captures gives 22 objects. An audience without a right to them
-    still gets all 22 with their identity attributes and 18 identifiers. The same holds after a
-    withdrawal, a purge and a rebuild. `assemble` in `src/kn/interchange/export/query.py` reads the
-    identity events without their rights or withdrawal.
-  - `wire` in `src/kn/interchange/inventree/export/bodies.py` fills the name, MPN and SKU of a new object
-    from the same attributes. After the capture of an offer was withdrawn, a new plan still created its
-    supplier part with the SKU.
-  - The claims that a stored plan names cover field values and no attributes, so apply accepts a
-    plan whose attribute evidence was withdrawn after it was made.
-- User-visible outcome: A package and an InvenTree plan name an object only by what their audience
-  may read and what is still available.
-- Scope boundary: What leaves KN. The identity journal keeps its events, and matching inside KN
-  still reads them.
-- Data and artifact paths: `src/kn/interchange/export/`, `src/kn/interchange/inventree/export/`,
-  `src/kn/identity/`, `tests/interchange/`, `tests/integration/test_withdrawn_export.py`.
-- Execution path: Add the failing cases for a package and a plan: no right, one of two sources
-  permitted, withdrawn, purged, each also after a rebuild, and a stored plan whose attribute
-  evidence is withdrawn before apply. Then let one rule decide for attributes, identifiers and field
-  values. An object without a complete key that the audience may read is left out and listed in the
-  loss report, as an object without a complete key is today. A relation or an observation of it is a
-  loss too.
-- Acceptance gates: No package or plan holds a value of a source that its audience may not read, or
-  of a withdrawn capture; a search of the package bytes proves it. An attribute that a second
-  permitted source states stays. The loss report names each left-out object without a value. Apply
-  refuses a stored plan before its first request when evidence of an attribute that it sends was
-  withdrawn. Two rebuilds give the same package. The book-rights cases pass without their exception
-  for identity attributes. `make ci`, `make ci-local` and `make test-inventree` pass.
+- Discovered in: [Record 0204](records/0204-inventree-exchange-inventree-company-roles.md), D-6
+- Dependencies: Observed after an import of a company with both flags: the claims hold
+  `manufacturer` and `distributor`, and `kn.interchange.export.query.read_snapshot` returns the one
+  reading `distributor` and no omission. The canonical fact of an `accumulate` field names only its
+  best member, and the snapshot reads that claim alone. Packages and InvenTree plans both use this
+  snapshot. A part in an InvenTree plan still gives its company the flag that it needs.
+- User-visible outcome: Every member of a set field reaches a target that can hold it, and the loss
+  report or the plan names each one that does not.
+- Scope boundary: Fields with an `accumulate` policy in the export snapshot, the package and the
+  InvenTree plan. No change of selection, of the update policies or of `organization.role`.
+- Data and artifact paths: `src/kn/interchange/export/query.py`, `src/kn/interchange/export/ties.py`,
+  `src/kn/interchange/export/select.py`, `src/kn/interchange/inventree/export/choose.py`,
+  `tests/interchange/`, `tests/integration/`.
+- Execution path: Add the failing case: one organization with two roles from one source, in a
+  package and in a plan. Read the members that the selection filled. Send both flags to InvenTree,
+  and list each member that an object record cannot hold as a loss.
+- Acceptance gates: Both flags are set in InvenTree without a part that needs them. A package holds
+  or lists every member of a role, an alias and a tax ID. A member that the audience may not read is
+  counted and not named. Two exports of one database are identical. `make ci`, `make test-inventree`
+  and the changed database tests pass.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
-#### inventree-company-roles
+#### empty-page-rebuild
 
-A company without the right role flag in InvenTree stops an apply, and the plan does not say so.
+A rebuild loads a page without valid records although its load failed, so its checkpoint is not the one
+of the live database, and the next run loads a page again that KN already holds.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0208](records/0208-ingestion-engine-failed-first-load-rebuild.md), D-1
+- Dependencies: `kn.engine.snapshot.run_snapshot` leaves out a batch that the identity journal does
+  not name only when it has records. A loaded empty listing states nothing in the journal, so a
+  failed one looks the same. Observed on the HTTP path: page X is loaded, an empty listing is
+  archived and its load ends with `integrity_lost`, and the source shows X again. The live database
+  has X at checkpoint revision 1, and the next run is `not_modified` without a journal event. After
+  a rebuild the empty listing is at revision 2, and the same run ends `success` at revision 3 with 6
+  new journal events. By the code a page whose records are all quarantined, and a curated batch, do
+  the same. Three durable records now answer a part of the question which batch was loaded: the
+  journal, `loaded-packages/` in the archive root and `identity/first-runs/` under `DATA_DIR`.
+- User-visible outcome: A rebuild gives the checkpoint of the live database, also after a page without
+  valid records failed to load.
+- Scope boundary: How a rebuild knows that an HTTP or curated batch was loaded that states nothing
+  in the journal, before and after the first load of its source. InvenTree imports and packages have
+  such a record. An archive without any history of the source is still loaded as a whole. No change
+  of the order of loads.
+- Data and artifact paths: `src/kn/engine/snapshot.py`, `src/kn/engine/replay_order.py`,
+  `src/kn/engine/first_runs.py`, `src/kn/engine/packages/loaded.py`, `tests/engine/`.
+- Execution path: This is the fourth finding about failed loads in a rebuild, after records 0200,
+  0201 and 0207. So first list each state of an archived batch (loaded, failed, stopped, replayed
+  later, archive without a history) for each path with the promised result, and put the list on the
+  current-state page. Add the observed case as a failing test. Then settle one durable record for
+  it, and extend an existing one before adding another.
+- Acceptance gates: After a failed empty listing, and a failed page whose records are all
+  quarantined, two rebuilds give the checkpoint and claims of the live database, on the HTTP and the
+  curated path, before and after the first load of the source. The next unchanged run is
+  `not_modified`. A loaded empty listing keeps its checkpoint in a rebuild. `make ci` and
+  `make ci-local` pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
+
+#### inventree-refused-objects
+
+One object that InvenTree refuses ends an apply, and the objects after it are never written.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-17
-- Dependencies: Observed on InvenTree 1.7.6:
-  - It refuses a manufacturer part whose company is not flagged as a manufacturer, and a supplier
-    part whose company is not flagged as a supplier. Both answers are HTTP 400 with
-    `object does not exist`.
-  - A company create states every flag from `organization.role`. A KN organization without a role,
-    or with only the other one, gets a false flag. Its first part then ends the apply with
-    `payload_invalid`, and each repeat stops at the same object.
-- User-visible outcome: A plan either gives a company the flags that its parts need, or lists the parts
-  as blocked with the reason, and apply writes all other objects.
-- Scope boundary: Role flags in the write export. No change of `organization.role` in KN and no new role
-  value.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`,
-  `tests/interchange/inventree/write_site.py`, `tests/interchange/inventree/test_plan_objects.py`.
-- Execution path: Let the scripted instance refuse a company without the flag, as InvenTree does.
-  Add the failing cases: no role, only the other role, both roles, and a bound company whose owner
-  removed the flag. Then settle one rule for a flag that a part needs and that no role states.
-- Acceptance gates: No case ends an apply. Each part is written or listed as blocked with its reason
-  before the first request. A flag that an owner removed is not set again without a listed conflict.
-  `make ci` and `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
-#### inventree-parameter-details
-
-A limit such as "at most 5 V" reaches InvenTree as the plain value 5 V, and no report says so.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0195](records/0195-inventree-exchange-inventree-read-corrections.md), D-6
-- Dependencies: Observed:
-  - The [design](../design/integrations/inventree.md) puts the qualifier, conditions and limits of a
-    parameter into its metadata. The adapter profile `api-570.yaml` lists nine `parameter.*` fields
-    there, and `kn inventree profile` reports them as `metadata` and written.
-  - `_observation_fields` in `export/choose.py` sends only the native fields of an observation, and the
-    plan does not list the others as left out. The import does not read the metadata of a parameter
-    either.
-- User-visible outcome: InvenTree holds each parameter detail that the loss report names, or the plan
-  and the loss report both name it as lost.
-- Scope boundary: The nine `parameter.*` metadata fields. No other resource, and no new interchange
-  field. A detail that only KN derives, such as `parameter.conversion_rule`, may become a stated loss.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`,
-  `src/kn/interchange/inventree/imports/carried.py`, `interchange/inventree/profiles/api-570.yaml`,
+- Discovered in: [Record 0211](records/0211-inventree-exchange-inventree-parameter-templates.md), D-1
+- Dependencies: An HTTP 400 is an answer about one object, and apply treats it as the end of the run
+  (`export/http.py`, `_submit`). The plan knows only some rules of InvenTree. Observed:
+  - The test stack refuses a template with the unit `VAC` with HTTP 400. InvenTree checks a unit against
+    its own registry, which the owner can extend, so a plan cannot know every unit.
+  - By the models of 1.7.6 it also refuses a value of a KN template to which the owner added choices
+    or the setting `unique`, and what a validation plugin refuses.
+  - The owner can enter a template or a parameter between the plan and its apply. The create is then
+    refused, and only a new plan blocks it.
+  - Each repeat stops at the same object. A locked part answers 400 too.
+- User-visible outcome: An apply writes every object that InvenTree accepts, and names each one that
+  it refused.
+- Scope boundary: HTTP 400 for the create or the update of one object. An answer about the access, the
+  budget or the network still ends the run. No retry with another value.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`, `src/kn/i18n/`,
   `tests/interchange/inventree/`.
-- Execution path: Add the failing case: an observation with a limit qualifier and conditions in the
-  scripted write site. Write each detail that a reader needs to the metadata of the parameter, read it
-  back in the turns of the import, and move the others to `losses` with a reason. Correct the counts.
-- Acceptance gates: A limit, a condition set and a range survive an export and an import, and KN's own
-  values are echoes. No field is reported as written that an apply does not send. A second plan writes
-  nothing. `make ci` and `make test-inventree` pass.
+- Execution path: Add the observed cases to the scripted write site as failing tests. Leave the refused
+  object out like one that is gone (`gone.py`), with every object that refers to it, and report it with
+  the fields that InvenTree names, without their values.
+- Acceptance gates: After a refused template, parameter, value and locked part every other object is
+  written, and the command and its JSON output name the refused ones. A create that was refused is not
+  taken for one that may have landed. A repeated apply sends no write twice. `make ci` and
+  `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
 #### documented-limits-implementation-audit
@@ -260,9 +167,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `withdrawn-book-proposals`, `unloaded-instance-imports`,
-  `unchanged-page-replay`, `complete-response-failure`,
-  `identity-attribute-suppression`, `inventree-company-roles`, `inventree-parameter-details`
+- Requires: `inventree-edited-limits`, `set-field-exports`, `empty-page-rebuild`,
+  `inventree-refused-objects`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

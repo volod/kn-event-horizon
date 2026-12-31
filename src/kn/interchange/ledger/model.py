@@ -7,6 +7,7 @@ digest or field of an observation, and the attribute field of a template that ha
 `claim_key` is the key of a claim or, where no claim exists, of what the value came from.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -208,7 +209,11 @@ class Receipt:
 
 @dataclass(frozen=True)
 class LedgerRows:
-    """One fixture batch. Replay orders rows by primary key."""
+    """One batch. Replay orders rows by primary key.
+
+    `sync` holds the current row of each field. `receipt_sync` holds the row that was current when a
+    receipt was recorded, by the identity of its operation.
+    """
 
     bindings: tuple[Binding, ...]
     owners: tuple[FieldOwner, ...]
@@ -218,6 +223,7 @@ class LedgerRows:
     approvals: tuple[Approval, ...]
     conflicts: tuple[Conflict, ...]
     receipts: tuple[Receipt, ...]
+    receipt_sync: Mapping[tuple[str, str, str, str, str, str], FieldSync]
 
 
 RIGHTS = EXPORT_POLICIES

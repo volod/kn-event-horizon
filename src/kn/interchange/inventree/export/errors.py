@@ -8,3 +8,7 @@ class ExportError(RuntimeError):
         super().__init__(f"{reason}: {hint}")
         self.reason = reason
         self.hint = hint
+
+
+class GoneError(ExportError):
+    """InvenTree answered that an object does not exist."""

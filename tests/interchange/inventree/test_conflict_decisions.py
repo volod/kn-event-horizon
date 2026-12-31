@@ -8,7 +8,7 @@ import pytest
 
 from kn.evidence.reviews import ReviewItem
 from kn.identity.state import replay
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import Reading, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import Remote
 from kn.interchange.inventree.export.model import ExportPlan
@@ -29,6 +29,7 @@ from tests.interchange.inventree.test_write_export import (
     _adapter,
     _plan,
     _session,
+    company_object,
 )
 from tests.interchange.ledger_fixture import kn
 from tests.review.test_protocol import reviewer, target
@@ -63,9 +64,7 @@ class Exchange:
     def _built(self, remotes: tuple[Remote, ...]) -> ExportPlan:
         rows = _session(self.data).rows()
         reading = Reading(NAME, "added", self.kn, True, rights="permitted")
-        company = ObjectSnapshot(
-            kn(self.holder), "core.organization", "active", readings=(reading,)
-        )
+        company = company_object(kn(self.holder), reading)
         return _plan(
             Snapshot(_AS_OF, (company,)),
             remotes=remotes,

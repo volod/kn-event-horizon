@@ -19,6 +19,7 @@ from kn.identity.model import Attribute, Identifier, Merge, Mint, SourceKey
 from kn.identity.projection import rows
 from kn.identity.state import replay
 from kn.interchange.errors import InterchangeError
+from kn.interchange.export.evidenced import readable_attributes
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.export.observations import Statement, collect_observations, wire_conditions
 from kn.interchange.export.package import build_package, verify_bytes
@@ -31,8 +32,20 @@ from kn.interchange.model import CONTRACT_VERSION
 from kn.interchange.package_ties import refuse_ties
 from kn.quality.project_root import discover_project_root
 from kn.review import model
-from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR, assemble_rows, held
-from tests.interchange.inventree.test_write_export import _binding, _plan
+from tests.interchange.builders import (
+    OFFER,
+    ORG,
+    OTHER_PART,
+    PART,
+    SUCCESSOR,
+    assemble_rows,
+    evident,
+    held,
+    identity,
+    matched,
+    named_object,
+)
+from tests.interchange.inventree.test_write_export import _binding, _listed, _plan
 from tests.interchange.sealing import read_records, seal_package
 from tests.key_schemes import SCHEMES, keys_from
 from tests.sample_keys import sample_key
@@ -45,6 +58,7 @@ CONTRACT = load(discover_project_root())
 PRICE = "price.unit_price"
 STOCK = "stock.quantity"
 RECORD = SourceKey(source="fixture", key="record")
+OBJECTS = (named_object(CONTRACT, OFFER, "core.supplier_offer"),)
 _CLASSES = {
     OFFER: ("core.supplier_offer",),
     PART: ("core.manufacturer_part",),
@@ -216,6 +230,7 @@ def test_a_survivor_exports_the_identity_attribute_journaled_last(scheme: str) -
         add(Mint(kn_id=ORG, entity_class="core.organization", anchor=survivor))
         for value, day in (("Older", 1), ("Newer", 2)):
             add(name(value))
+            add(matched(record, PART))
             add(number(day))
         add(Merge(kn_id=PART, survivor=ORG))
         state = replay(tuple(history))
@@ -225,8 +240,9 @@ def test_a_survivor_exports_the_identity_attribute_journaled_last(scheme: str) -
             projected[table] = sorted(projected[table], key=lambda row: str(row[key]))
         snapshot = assemble_rows(projected, as_of=AS_OF)
     found = next(item for item in snapshot.objects if item.kn_id == ORG)
-    assert [item["normalized"] for item in found.attributes] == ["Newer"]
-    assert [item["valid_from"] for item in found.identifiers] == ["2026-01-02T00:00:00Z"]
+    names = readable_attributes(found.attributes, [("organization.name",)], Audience())
+    assert [item.value["normalized"] for item in names.values()] == ["Newer"]
+    assert [item.value["valid_from"] for item in found.identifiers] == ["2026-01-02T00:00:00Z"]
 
 
 def _part(readings: dict[str, tuple[str, dict[str, Any] | None]]) -> Snapshot:
@@ -237,7 +253,9 @@ def _part(readings: dict[str, tuple[str, dict[str, Any] | None]]) -> Snapshot:
     ]
     found.sort(key=lambda item: model.digest(["fact", item.conditions]))
     attributes = tuple(
-        {"field_id": field_id, "normalizer": normalizer, "normalized": value, "original": value}
+        evident(
+            {"field_id": field_id, "normalizer": normalizer, "normalized": value, "original": value}
+        )
         for field_id, normalizer, value in (
             ("part.manufacturer", "identifier-v1", ORG),
             ("part.mpn", "mpn-v1", "LM358DR"),
@@ -275,7 +293,7 @@ def test_a_field_with_several_condition_sets_exports_its_general_reading(
         snapshot = _part(readings)
         payload = build_package(snapshot, CONTRACT, Audience(), producer_instance_id="fixture")
         binding = _binding("manufacturer_part", "core.manufacturer_part", PART, "1")
-        plan = _plan(snapshot, bindings=(binding,))
+        plan = _plan(snapshot, bindings=(binding,), remotes=_listed(binding))
         save_plan(tmp_path, plan)
         assert load_plan(tmp_path, plan.plan_id) == plan
     with ZipFile(io.BytesIO(payload)) as archive:
@@ -327,6 +345,7 @@ def test_a_parameter_template_takes_no_rights_from_one_of_its_parts() -> None:
                 kn_id,
                 "core.manufacturer_part",
                 "active",
+                attributes=identity(CONTRACT, "core.manufacturer_part"),
                 readings=(Reading("part.series", "added", "LM", True, rights=token),),
             )
             for kn_id, token in ((PART, first), (OTHER_PART, second))
@@ -335,7 +354,7 @@ def test_a_parameter_template_takes_no_rights_from_one_of_its_parts() -> None:
             _binding("manufacturer_part", obj.class_id, obj.kn_id, str(index))
             for index, obj in enumerate(objects, 1)
         )
-        plan = _plan(Snapshot(AS_OF, objects), bindings=bindings)
+        plan = _plan(Snapshot(AS_OF, objects), bindings=bindings, remotes=_listed(*bindings))
         return [item.rights for item in plan.objects if item.resource == "parameter_template"]
 
     assert rights("permitted", "restricted") == rights("restricted", "permitted")
@@ -358,7 +377,7 @@ def test_original_and_imported_conditions_name_one_exported_record(scheme: str) 
             )
         ]
         observations, _, omissions = collect_observations(statements, _CLASSES, CONTRACT)
-        return _exported(Snapshot(AS_OF, observations=observations, omissions=omissions))
+        return _exported(Snapshot(AS_OF, OBJECTS, observations=observations, omissions=omissions))
 
     with keys_from(scheme):
         assert package("4.21", "4.21") == (["4.21"], [])
@@ -391,7 +410,7 @@ def test_missing_reasons_of_two_condition_sets_are_two_records() -> None:
     ]
     observations, _, omissions = collect_observations(statements, _CLASSES, CONTRACT)
     assert omissions == ()
-    snapshot = Snapshot(AS_OF, observations=observations)
+    snapshot = Snapshot(AS_OF, OBJECTS, observations=observations)
     values, lost = _exported(snapshot)
     assert select(snapshot, CONTRACT, Audience()).written_sources == {"fixture": 4}
     assert sorted(values) == ["40", "not_applicable", "not_found", "source_empty"]

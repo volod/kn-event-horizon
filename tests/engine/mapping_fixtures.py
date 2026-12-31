@@ -25,6 +25,7 @@ def mapping(**changes: Any) -> dict[str, Any]:
             {"native": "active", "field_id": "fixture.record.active", "type": "boolean"},
             {"native": "launched", "field_id": "fixture.record.launched", "type": "date"},
             {"native": "status", "field_id": "fixture.record.status"},
+            {"native": "code", "field_id": "fixture.record.code"},
             {
                 "native": "documents",
                 "field_id": "fixture.record.documents",

@@ -83,7 +83,9 @@ def _session(profile: ProfileFile) -> Session:
     return Session(profile.data_dir, INSTANCE, load(ROOT), provenance)
 
 
-def bind(profile: ProfileFile, resource: str, class_id: str, key: str, kn_id: str) -> Binding:
+def bind(
+    profile: ProfileFile, resource: str, class_id: str, key: str, kn_id: str, series: str = ""
+) -> Binding:
     session = _session(profile)
     binding = Binding(
         counterpart_id=INSTANCE,
@@ -99,6 +101,7 @@ def bind(profile: ProfileFile, resource: str, class_id: str, key: str, kn_id: st
         ended_at=None,
         rights="owner_private",
         provenance=session.provenance,
+        series=series,
     )
     session.bind(binding)
     return binding

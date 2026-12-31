@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from kn.evidence.ranking import Audience
+from kn.interchange.export.evidenced import permitted
 from kn.interchange.export.model import (
     ObjectSnapshot,
     ObservationSnapshot,
@@ -130,7 +131,7 @@ def _object_fields(
     readings = {reading.field_id: reading for reading in one_per_field(item.readings)[0]}
     excluded = _mapped(item.kn_id, "", resource, readings, owned, audience, found, NATIVE)
     excluded += _carried(
-        item.kn_id, resource, resource.metadata, readings, owned, audience, found, METADATA
+        item.kn_id, "", resource, readings, owned, audience, found, resource.resource
     )
     return excluded + _parameters(item, resource, readings, owned, audience, found)
 
@@ -145,7 +146,7 @@ def _observation_fields(
 ) -> int:
     readings = {reading.field_id: reading for reading in item.readings}
     series = _series(next(iter(readings.values()), None), "")
-    return _mapped(
+    excluded = _mapped(
         item.subject_kn_id,
         series,
         resource,
@@ -155,6 +156,9 @@ def _observation_fields(
         found,
         NATIVE,
         subject_resource=subject_resource,
+    )
+    return excluded + _carried(
+        item.subject_kn_id, series, resource, readings, owned, audience, found, subject_resource
     )
 
 
@@ -176,7 +180,7 @@ def _parameters(
         reading = readings.get(field_id)
         if reading is None or not reading.has_value:
             continue
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             excluded += 1
             continue
         if owned.get(("parameter", "parameter.raw_value")) != "kn":
@@ -220,7 +224,7 @@ def _mapped(
         reading = readings.get(mapping.field_id)
         if reading is None or not reading.has_value:
             continue
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             excluded += 1
             continue
         value = _round_trip(mapping, reading.value)
@@ -243,22 +247,23 @@ def _mapped(
 
 def _carried(
     kn_id: str,
+    series: str,
     resource: ResourceMapping,
-    field_ids: tuple[str, ...],
     readings: dict[str, Reading],
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
-    carrier: str,
+    subject_resource: str,
 ) -> int:
+    """The fields that KN keeps in the metadata of the object or of the observation."""
     excluded = 0
-    for field_id in field_ids:
+    for field_id in resource.metadata:
         if owned.get((resource.resource, field_id)) != "kn":
             continue
         reading = readings.get(field_id)
         if reading is None or not reading.has_value:
             continue
-        if not _permitted(reading, audience):
+        if not permitted(reading, audience):
             excluded += 1
             continue
         found.append(
@@ -266,15 +271,15 @@ def _carried(
                 resource.resource,
                 resource.class_id or "",
                 kn_id,
-                "",
+                series,
                 field_id,
                 field_id,
                 reading.value,
                 None,
-                carrier,
+                METADATA,
                 _rights(reading),
                 reading.source_id,
-                resource.resource,
+                subject_resource,
                 kn_id,
                 reading.claim_key,
             )
@@ -330,27 +335,9 @@ def _series(reading: Reading | None, field_id: str) -> str:
     return field_id
 
 
-def _permitted(reading: Reading, audience: Audience) -> bool:
-    """The package export rule: a missing token is kept only for an audience with no list."""
-    if reading.rights is None:
-        return audience.rights is None
-    return audience.permits(reading.rights, reading.source_id)
-
-
 def _rights(reading: Reading) -> str:
     return reading.rights or "owner_private"
 
 
 def _order(item: Candidate) -> tuple[str, str, str, str]:
     return (item.resource, item.kn_id, item.series, item.field_id)
-
-
-def attribute_map(item: ObjectSnapshot) -> dict[str, str]:
-    """Identity attributes keyed by field ID. Readings are applied by the caller."""
-    found: dict[str, str] = {}
-    for entry in item.attributes:
-        field_id = entry.get("field_id")
-        normalized = entry.get("normalized")
-        if isinstance(field_id, str) and isinstance(normalized, str):
-            found[field_id] = normalized
-    return found

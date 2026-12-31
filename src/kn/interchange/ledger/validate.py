@@ -49,7 +49,6 @@ from kn.interchange.ledger.refs import (
     owner_map,
     plan_map,
     sync_key,
-    sync_map,
 )
 from kn.interchange.ledger.relations import conflict_problems, receipt_problems
 from kn.interchange.ledger.series import binding_series
@@ -82,7 +81,7 @@ def problems(rows: LedgerRows, catalog: InterchangeContract) -> list[ContractErr
             rows.receipts,
             catalog,
             binding_ids,
-            sync_map(rows.sync),
+            rows.receipt_sync,
             plan_ids,
             operation_map(rows.operations),
             approval_map(rows.approvals),

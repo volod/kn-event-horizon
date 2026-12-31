@@ -163,6 +163,14 @@ def test_an_empty_listing_lists_every_profile_unmapped_field() -> None:
         ("compliance.rohs_status", "compliant", None, "compliant"),
         ("lifecycle.last_ship_date", "2027-06", None, "2027-06"),
         ("physical.length", "1.6", "mm", "0.0016"),
+        ("parameter.conditions", None, None, None),
+        ("parameter.conditions", {}, None, {}),
+        (
+            "parameter.conditions",
+            {"load": [Decimal("2.50"), 1], "gain": Decimal("0.12345678901234567890")},
+            None,
+            {"load": [2.5, 1], "gain": "0.12345678901234567890"},
+        ),
     ],
 )
 def test_a_native_value_becomes_its_wire_form(
@@ -185,6 +193,8 @@ def test_a_native_value_becomes_its_wire_form(
         ("physical.length", "1.6", None),
         ("physical.length", "1.6", "kg"),
         ("offer.supplier", "kn:x", None),
+        ("parameter.conditions", "at 25 C", None),
+        ("parameter.conditions", [{"load": 1}], None),
     ],
 )
 def test_a_value_that_does_not_fit_is_never_guessed(

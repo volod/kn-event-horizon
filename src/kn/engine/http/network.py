@@ -4,7 +4,7 @@ import asyncio
 import logging
 import socket
 import ssl
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, suppress
 from contextvars import ContextVar
 from ipaddress import IPv6Address, ip_address, ip_network
@@ -14,6 +14,7 @@ import httpx
 
 from kn.engine.outcomes import RunFailure
 
+_LOG = logging.getLogger(__name__)
 _TRANSLATION_NETWORKS = tuple(ip_network(cidr) for cidr in ("64:ff9b::/96", "64:ff9b:1::/48"))
 _PRIVATE_EXCHANGE = ContextVar("kn_private_exchange", default=False)
 
@@ -57,7 +58,8 @@ async def _resolve(host: str, port: int) -> tuple[str, ...]:
                 host, port, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP
             )
             addresses = tuple(dict.fromkeys(str(row[4][0]) for row in results))
-        except OSError:
+        except OSError as error:
+            _LOG.warning("the name was not resolved: %s", type(error).__name__)
             addresses = ()
         with suppress(RuntimeError):
             loop.call_soon_threadsafe(complete, addresses)
@@ -76,12 +78,24 @@ async def address_for(host: str, port: int, retry: int = 0) -> str:
     return addresses[retry % len(addresses)]
 
 
-def tls_refused(error: BaseException | None) -> bool:
+def _causes(error: BaseException | None) -> Iterator[BaseException]:
     while error is not None:
-        if isinstance(error, ssl.SSLError):
-            return True
+        yield error
         error = error.__cause__ or error.__context__
-    return False
+
+
+def tls_refused(error: BaseException | None) -> bool:
+    return any(isinstance(cause, ssl.SSLError) for cause in _causes(error))
+
+
+def failed_exchange(error: Exception) -> RunFailure:
+    """The outcome of a network error. The log names classes only: a text can hold an address."""
+    names = [type(cause).__name__ for cause in _causes(error)]
+    origin = f", caused by {names[-1]}" if names[-1] != names[0] else ""
+    _LOG.warning("the exchange failed: %s%s", names[0], origin)
+    if tls_refused(error):
+        return RunFailure("permission_denied", "blocked")
+    return RunFailure("transient_network")
 
 
 @asynccontextmanager
@@ -113,8 +127,6 @@ async def exchange(
             finally:
                 await response.aclose()
     except httpx.TransportError as error:
-        if tls_refused(error):
-            raise RunFailure("permission_denied", "blocked") from None
-        raise RunFailure("transient_network") from None
+        raise failed_exchange(error) from None
     finally:
         _PRIVATE_EXCHANGE.reset(token)

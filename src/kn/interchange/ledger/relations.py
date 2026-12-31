@@ -1,5 +1,7 @@
 """Conflicts and receipts cite bindings, plans and operations already in the batch."""
 
+from collections.abc import Mapping
+
 from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.ledger.checks import (
     complete,
@@ -34,7 +36,6 @@ from kn.interchange.ledger.refs import (
     ConflictKey,
     OperationKey,
     PlanKey,
-    SyncKey,
     binding_key,
     bound_class,
     conflict_identity,
@@ -156,7 +157,7 @@ def receipt_problems(
     rows: tuple[Receipt, ...],
     catalog: InterchangeContract,
     bindings: dict[BindingKey, Binding],
-    sync: dict[SyncKey, FieldSync],
+    sync: Mapping[OperationKey, FieldSync],
     plans: dict[PlanKey, Plan],
     operations: dict[OperationKey, Operation],
     approvals: dict[PlanKey, Approval],
@@ -181,14 +182,15 @@ def _receipt(
     path: Location,
     catalog: InterchangeContract,
     bindings: dict[BindingKey, Binding],
-    sync: dict[SyncKey, FieldSync],
+    sync: Mapping[OperationKey, FieldSync],
     plans: dict[PlanKey, Plan],
     operations: dict[OperationKey, Operation],
     approvals: dict[PlanKey, Approval],
     conflicts: dict[ConflictKey, Conflict],
 ) -> list[ContractError]:
     binding = bindings.get(binding_key(row))
-    state = sync.get((*binding_key(row), row.field_id))
+    # A later write or edit replaces the sync row of the field, but not what this receipt recorded.
+    state = sync.get(operation_identity(row))
     plan = plans.get((row.counterpart_id, row.plan_version))
     operation = operations.get(operation_identity(row))
     found = _receipt_refs(row, path, catalog, binding, state, plan, operation, approvals)

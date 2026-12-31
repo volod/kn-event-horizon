@@ -1,5 +1,5 @@
 {
-  "contract_digest": "4ddf8d445a0e596c4fc5e96e615cb98dd148fcc45e2451a69e33d5147e55d294",
+  "contract_digest": "ae1ea14205f761bfd64d392d9f159e084ea50f3f1cdd09b9622f3093d61131cd",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -1670,6 +1670,10 @@
     "review_items": {
       "checks": [
         {
+          "expression": "evidence.review_items.archive_record_id IS NULL OR (get_byte(uuid_send(evidence.review_items.archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence.review_items.archive_record_id), 6) >> 4 = 5) IS true",
+          "name": "ck_review_items_archive_record_id_key"
+        },
+        {
           "expression": "evidence.review_items.fact_key IS NULL OR (get_byte(uuid_send(evidence.review_items.fact_key), 8) & 192 = 128 AND get_byte(uuid_send(evidence.review_items.fact_key), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.review_items.fact_key), 0) << 4) | (get_byte(uuid_send(evidence.review_items.fact_key), 1) >> 4) IN (535)) IS true",
           "name": "ck_review_items_fact_key_key"
         },
@@ -1740,11 +1744,25 @@
           "name": "opened_at",
           "nullable": false,
           "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Capture whose load opened the item; the item goes when it is withdrawn. Null when no single capture did",
+          "name": "archive_record_id",
+          "nullable": true,
+          "type": "UUID"
         }
       ],
       "comment": "Candidates, conflicts and quarantine awaiting human review.",
       "foreign_keys": [],
       "indexes": [
+        {
+          "columns": [
+            "archive_record_id"
+          ],
+          "method": "btree",
+          "name": "review_items_archive_idx",
+          "unique": false
+        },
         {
           "columns": [
             "kn_id",

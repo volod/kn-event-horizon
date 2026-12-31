@@ -26,6 +26,7 @@ from tests.interchange.builders import (
     PART,
     attribute,
     emptied,
+    evident,
     held,
     not_stated,
     stated,
@@ -38,6 +39,7 @@ from tests.interchange.test_interchange_key_independence import (
     EARLY,
     LATE,
     NOT_FOUND,
+    OBJECTS,
     RECORD,
     STOCK,
     _reading,
@@ -117,7 +119,9 @@ def _exported(snapshot: Snapshot) -> tuple[list[dict[str, Any]], list[dict[str, 
 def _readings(statements: list[Statement]) -> list[tuple[object, object]]:
     """Conditions with a value or a missing reason, in the order of the conditions."""
     observations, _, omissions = collect_observations(statements, _CLASSES, CONTRACT)
-    fields, losses = _exported(Snapshot(AS_OF, observations=observations, omissions=omissions))
+    fields, losses = _exported(
+        Snapshot(AS_OF, OBJECTS, observations=observations, omissions=omissions)
+    )
     assert losses == []
     found = [
         (item.get("conditions"), item.get("value", item.get("missing_reason"))) for item in fields
@@ -159,8 +163,8 @@ def test_an_object_field_without_a_value_keeps_its_conditions() -> None:
     )
     class_id = "core.manufacturer_part"
     key = (
-        attribute(CONTRACT, class_id, "part.manufacturer", ORG),
-        attribute(CONTRACT, class_id, "part.mpn", "LM358DR"),
+        evident(attribute(CONTRACT, class_id, "part.manufacturer", ORG)),
+        evident(attribute(CONTRACT, class_id, "part.mpn", "LM358DR")),
     )
     part = ObjectSnapshot(
         PART, class_id, "active", attributes=key, readings=readings, classes=(held(class_id),)

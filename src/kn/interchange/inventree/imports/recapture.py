@@ -5,6 +5,7 @@ rest on what KN holds. After a withdrawal nothing kept states an object any more
 retention policy can admit purged content again. The capture of the last observation tells both.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -32,13 +33,12 @@ class Recapture:
     withheld: frozenset[str]
     # A rule admits what stayed out until now.
     readmitted: frozenset[str]
+    # The capture of the last observation of each record.
+    captures: Mapping[str, str]
 
     @property
     def needed(self) -> frozenset[str]:
         return self.lost | self.readmitted
-
-    def resources(self) -> frozenset[str]:
-        return frozenset(key.partition(":")[0] for key in self.needed)
 
 
 def recapture(connection: Connection, archive: Archive, state: State, source_id: str) -> Recapture:
@@ -50,12 +50,17 @@ def recapture(connection: Connection, archive: Archive, state: State, source_id:
         frozenset(record.key for record, capture in last.items() if capture in gone),
         withheld,
         withheld if admitted else frozenset(),
+        {record.key: capture for record, capture in last.items()},
     )
 
 
 def last_captures(state: State, source_id: str) -> dict[SourceKey, str]:
-    """The capture of the last observation of each record, in journal order."""
+    """The capture of the last observation of each record.
+
+    A sweep can add an earlier observation after a later one, so the journal order does not tell.
+    """
     result: dict[SourceKey, str] = {}
+    times: dict[SourceKey, datetime] = {}
     for event in state.events:
         item = event.payload
         if isinstance(item, Version):
@@ -64,8 +69,10 @@ def last_captures(state: State, source_id: str) -> dict[SourceKey, str]:
             record = state.versions[item.version_id].record
         else:
             continue
-        if record.source == source_id:
-            result[record] = item.archive_record_id
+        if record.source == source_id and (
+            record not in times or item.observed_at >= times[record]
+        ):
+            result[record], times[record] = item.archive_record_id, item.observed_at
     return result
 
 

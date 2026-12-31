@@ -153,6 +153,9 @@ and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a
   to the `rate_limited` error code.
 - A company that a create call leaves without roles is a supplier (`is_supplier` defaults to
   true), so KN states every role flag it owns when it creates a company.
+- A manufacturer part needs a company with `is_manufacturer`, and a supplier part one with
+  `is_supplier`. Otherwise a create, or an update that names the company, answers 400 with
+  `object does not exist`. A part keeps its company when the flag is removed later.
 - Parameters are generic: a parameter has `template`, `model_type`, `model_id`, `data`, and
   `data_numeric`. A template has `name`, `units`, `description`, `model_type`, `checkbox`, `choices`,
   `selectionlist`, `enabled`, and `unique`.
@@ -179,7 +182,7 @@ interchange field ID stays with the counterpart.
 | ManufacturerPart | `/api/company/part/manufacturer/` | Manufacturer part: legal manufacturer and `MPN`, description; link as a document reference | `kn`, except the link (`counterpart`) | Identity key; `barcode_hash` is read-only. KN adds its documents as attachments. Single-valued compliance, lifecycle, physical, and trade fields go to parameters |
 | SupplierPart | `/api/company/part/` | Supplier offer: supplier, `SKU`, packaging, `pack_quantity`, availability, `primary`, link | `kn`, except `primary` and availability (`counterpart`) | `primary` marks the owner's preferred supplier. Availability is an observation that becomes stale, so KN reads it and does not write it. InvenTree has no orderable variant: the offer names the manufacturer part of its variant |
 | SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn`, except the observed time, which the server sets | Read with customer class `account`, because it is the price that the owner gets. Allowlisted as `supplier_price_break`; exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
-| ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported. The qualifier, conditions, and limits go to the parameter's metadata |
+| ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported. The qualifier, conditions, and limits go to the parameter's metadata. The conversion rule is a stated loss, because KN derives it from the units. A template name is unique without case, and an object has one parameter of a template, so a plan blocks each reading without a place |
 | PartCategory | `/api/part/category/` | Concept in a KN classification scheme through an analyst crosswalk | `counterpart` | Category creation is off by default |
 | Part | `/api/part/` | The owner's internal part, bound to a product model or manufacturer part; `IPN`, name, units, revision, `active`, `consumable` | `counterpart` | Part creation is off by default |
 | Attachment | `/api/attachment/` | Document reference by link and hash | `kn` for links KN adds | The hash and the other document facts go to the attachment's metadata. Files are uploaded only when the licence permits |

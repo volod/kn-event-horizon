@@ -48,6 +48,7 @@ def configure(profile: ProfileFile, **quality: Any) -> None:
             {"native": "name", "field_id": "fixture.record.name"},
             {"native": "mass", "field_id": MASS, "unit": "g"},
             {"native": "status", "field_id": "fixture.record.status"},
+            {"native": "code", "field_id": "fixture.record.code"},
             {
                 "native": "documents",
                 "field_id": "fixture.record.documents",

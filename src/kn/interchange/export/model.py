@@ -6,6 +6,7 @@ from typing import Any
 
 from kn.evidence.model import Claim
 from kn.interchange.claim_reference import PRODUCER
+from kn.interchange.export.evidenced import Stated
 
 # The object that an observation claim belongs to now, or none when a split leaves it open.
 type ClaimOwner = Callable[[Claim], str | None]
@@ -43,8 +44,9 @@ class ObjectSnapshot:
     class_id: str
     state: str
     redirects: tuple[str, ...] = ()
-    identifiers: tuple[dict[str, Any], ...] = ()
-    attributes: tuple[dict[str, str], ...] = ()
+    # In journal order. The audience decides which statement of a field stands.
+    identifiers: tuple[Stated, ...] = ()
+    attributes: tuple[Stated, ...] = ()
     readings: tuple[Reading, ...] = ()
     verification: dict[str, Any] | None = None
     # Every class of the object with its validity, also those that have ended.
