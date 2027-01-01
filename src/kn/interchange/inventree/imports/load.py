@@ -23,6 +23,7 @@ from kn.interchange.inventree.imports.fingerprint import Digests
 from kn.interchange.inventree.imports.identify import Resolver
 from kn.interchange.inventree.imports.matched import Matched
 from kn.interchange.inventree.imports.objects import Matcher
+from kn.interchange.inventree.imports.places import Places
 from kn.interchange.inventree.imports.report import (
     INFORMATIONAL,
     ImportReport,
@@ -85,15 +86,17 @@ class Import:
         builder = StatementBuilder(
             contract=self.contract,
             policies=policies(supply_contract()),
-            echoes=Echoes(writes, self.contract, resolver.state()),
+            echoes=Echoes(writes, self.contract, resolver.state(), resolver.before),
             report=report,
             refer=lambda mapping, item: _refer(matcher, mapping, item),
             adapter_digest=self.adapter_digest,
             before=resolver.before,
             zone=self.source.zone,
         )
+        placed = resolver.ledger.placed(collected.fetched_at)
+        places = Places(placed, resolver.state(), resolver.before)
         dictionary = load_dictionary(self.root)
-        records = list(ClaimBuilder(collected, matcher, builder, dictionary).records())
+        records = list(ClaimBuilder(collected, matcher, builder, places, dictionary).records())
         return Mapped(matched, records, report)
 
 

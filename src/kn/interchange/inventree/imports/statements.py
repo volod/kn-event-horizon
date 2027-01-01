@@ -57,6 +57,11 @@ class Reading:
     echoed: set[str] = field(default_factory=set)
 
 
+def ended(item: Item, fields: Iterable[str]) -> Reading:
+    """Each of these fields without a value."""
+    return Reading([Stated(name, None, item.pointer or "/") for name in fields])
+
+
 @dataclass(frozen=True, slots=True)
 class StatementBuilder:
     contract: InterchangeContract
@@ -119,8 +124,7 @@ class StatementBuilder:
         self.report.echoes[item.resource] += sum(
             stated.field_id in sent and stated.wire is not None for stated in reading.stated
         )
-        fields = sorted(self.echoes.history(record, self.before).slots)
-        return Reading([Stated(name, None, item.pointer or "/") for name in fields])
+        return ended(item, sorted(self.echoes.history(record, self.before).slots))
 
     def is_changed(self, item: Item, mapping: FieldMapping) -> bool:
         """Whether a field holds something else than KN left there. A value that cannot be read is

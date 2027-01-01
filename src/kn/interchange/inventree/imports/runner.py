@@ -4,6 +4,7 @@ A run captures the schema, lets the drift policy decide, reads, archives, and lo
 reads only the archive, so a replay and a rebuild take the same path without a network.
 """
 
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -33,8 +34,9 @@ from kn.interchange.inventree.imports.batch import (
     committed,
     read,
 )
-from kn.interchange.inventree.imports.report import read_previous, report_path
+from kn.interchange.inventree.imports.report import Previous, read_previous, report_path
 from kn.interchange.inventree.imports.rotation import Rotation, keep_position, last_read, share
+from kn.interchange.inventree.imports.scope import TEMPLATE
 from kn.interchange.inventree.imports.searches import cursor_starts, end_search, start_search
 from kn.interchange.inventree.imports.source import (
     InstanceSource,
@@ -83,7 +85,7 @@ def instance_operation(
             code = code_sha256()
             attempt = register(connection, source, code, archive_run_id)
             checkpoint = latest_checkpoint(connection, stream)
-            unsettled = _unsettled(connection, data_dir, source, attempt, checkpoint)
+            previous = _previous(connection, data_dir, source, attempt, checkpoint)
         key = BatchKey(
             domain=stream.source_id.partition(":")[0],
             source_id=stream.source_id,
@@ -97,8 +99,22 @@ def instance_operation(
                 usage = RequestUsage(connection, attempt, source.http, metrics)
                 with connection.begin():
                     search = start_search(connection, data_dir, archive, source)
+                unsettled = _unsettled(source, checkpoint, previous)
                 since = cursor_starts(data_dir, source, unsettled, search)
-                _fetch(root, data_dir, archive, key, attempt, source, instance, usage, since, code)
+                templates = None if previous is None else previous.records.get(TEMPLATE)
+                _fetch(
+                    root,
+                    data_dir,
+                    archive,
+                    key,
+                    attempt,
+                    source,
+                    instance,
+                    usage,
+                    since,
+                    templates,
+                    code,
+                )
             collected = read(archive, key)
             expected = (source.config_digest, code)
             found = (collected.manifest.config_sha256, collected.manifest.code_sha256)
@@ -182,6 +198,7 @@ def _fetch(
     instance: Instance,
     usage: RequestUsage,
     since: dict[str, datetime],
+    templates: Mapping[str, str] | None,
     code: str,
 ) -> None:
     """Capture the schema, read what the drift policy allows, and archive it."""
@@ -201,6 +218,7 @@ def _fetch(
         bound=current.bound_keys(),
         detailed=current.detailed(source.adapter),
         since=since,
+        templates=templates,
         zone=source.zone,
         rotation=Rotation(
             after=last_read(data_dir, source.instance_id),
@@ -220,17 +238,25 @@ def _fetch(
     commit(archive, key, attempt.number, source, instance, acquired, server, code)
 
 
-def _unsettled(
+def _previous(
     connection: Connection,
     data_dir: Path,
     source: InstanceSource,
     attempt: Attempt,
     checkpoint: RowMapping | None,
+) -> Previous | None:
+    """The report of the last loaded import, or none without one."""
+    if checkpoint is None:
+        return None
+    run_id = checkpoint_batch(connection, attempt, checkpoint)["archive_run_id"]
+    return read_previous(report_path(data_dir, source.instance_id, run_id))
+
+
+def _unsettled(
+    source: InstanceSource, checkpoint: RowMapping | None, previous: Previous | None
 ) -> frozenset[str]:
     if checkpoint is None:
         return frozenset()
-    run_id = checkpoint_batch(connection, attempt, checkpoint)["archive_run_id"]
-    previous = read_previous(report_path(data_dir, source.instance_id, run_id))
     # Without its report nobody knows what the last import left out.
     everything = frozenset(item.resource for item in source.adapter.resources)
     return everything if previous is None else previous.unsettled

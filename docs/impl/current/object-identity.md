@@ -368,18 +368,22 @@ fields a record states, with null, blank, empty list and empty object values mar
 updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
-time, then the version text that the source stated, then journal position. Under `fetch` ordering
-a delivery takes no source version. KN names each version after its fetch, and that name says nothing
-about order. Two such versions at one instant follow the journal. Under `updated` ordering, a
-stated version comes after an unversioned one. A change set makes at most one claim of a version for
-a field or set member. If the evidence tables hold several, the delivery is refused before the
-journal changes. Each field hash covers the typed value, original value, original unit, conditions
-and any stated times with their precision. A `scheduled` revision kind is part of that hash;
-`correction` and an omitted kind hash alike. An empty statement hashes alike whatever its original
-text. A set member key is a `setitem` key of its normalized typed value and conditions. Original
-text, unit conversion rule, times and locators do not affect member identity. Each set hash binds
-the ordered list of member keys and their reading hashes, so source list order has no effect.
-Partial versions compare stated fields or members with their latest claims:
+time, then the version text that the source stated, then journal position. Under `fetch` ordering a
+delivery takes no source version. KN names each version after its fetch, and that name says nothing
+about order. Two such versions at one instant follow the journal. Under `updated` ordering, a stated
+version comes after an unversioned one. A change set makes at most one claim of a version for a
+field or set member. If the evidence tables hold several, the delivery is refused before the journal
+changes. Each field hash covers the typed value, original value, original unit, conditions and any
+stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
+and an omitted kind hash alike. An empty statement hashes alike whatever its original text. The hash
+of a fragment with a parent also covers the key of the parent record. A fragment that moves to
+another parent therefore states its values again, as claims about the new object that supersede
+those about the old one, and the facts of both objects are refreshed. A merge changes no record key.
+An empty statement describes no object, so it hashes alike under every parent. A set member key is a
+`setitem` key of its normalized typed value and conditions. Original text, unit conversion rule,
+times and locators do not affect member identity. Each set hash binds the ordered list of member
+keys and their reading hashes, so source list order has no effect. Partial versions compare stated
+fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |

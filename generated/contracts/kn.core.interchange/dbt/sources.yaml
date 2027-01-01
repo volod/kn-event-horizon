@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "fcb88b1617156995e902ee2d9aaff974d88c8f574de4a7c9d50eed0a81eca0aa",
+        "contract_digest": "307190148ffa27251d69b0e214dce00e0991e9c4cedc75eeffd29d1234997596",
         "contract_id": "kn.core.interchange"
       },
       "name": "interchange",
@@ -273,6 +273,16 @@
               "name": "series"
             },
             {
+              "description": "Counterpart key of the template that KN gave to an observation; null without one",
+              "meta": {
+                "fieldId": "interchange.bindings.template_key",
+                "key": {
+                  "role": "native_id"
+                }
+              },
+              "name": "template_key"
+            },
+            {
               "description": "Binding generation",
               "meta": {
                 "fieldId": "interchange.bindings.binding_version"
@@ -404,6 +414,7 @@
                 "interchange.bindings.counterpart_key",
                 "interchange.bindings.kn_id",
                 "interchange.bindings.series",
+                "interchange.bindings.template_key",
                 "interchange.bindings.binding_version",
                 "interchange.bindings.bound_at",
                 "interchange.bindings.status",

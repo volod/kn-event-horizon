@@ -79,6 +79,8 @@ class Binding:
     rights: str
     provenance: Provenance
     series: str = ""
+    # The counterpart key of the template that KN gave to an observation, if it has one.
+    template_key: str | None = None
 
     @property
     def subject(self) -> str:

@@ -38,51 +38,12 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-moved-observations
-
-An owner who moves a price or a parameter that KN wrote, or edits a template under an update cursor,
-tells KN nothing.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0220](records/0220-inventree-exchange-inventree-partial-edits.md), D-2 and D-3
-- Dependencies: Both findings have one cause: an import compares and lists the fields of an observation,
-  but not the objects that it refers to. Observed with the scripted instance, each time with the status
-  `success`, 0 claims and no report:
-  - KN wrote a price break of one supplier part, and the owner moved it to another one. The ledger
-    binding has the KN ID of the subject, and the import does not compare it.
-  - KN wrote a parameter of one template, and the owner gave it another template of KN with the same
-    unit. No ledger row says which template KN gave to a parameter. A template that KN did not write
-    is already an edit.
-  - With `updated_since`, the owner changed the unit of a template. InvenTree does not change the time
-    of its parameters, so the import does not list them and keeps the old unit. This also holds for a
-    parameter that the owner entered.
-- User-visible outcome: A price or a parameter that its owner moved, and a new name or unit of a
-  template, reach KN as one complete reading.
-- Scope boundary: The subject and the template of a `parameter`, the subject of a
-  `supplier_price_break`, and parameters that an update cursor leaves out after a change of their
-  template. No export writes a subject or moves an observation back.
-- Data and artifact paths: `src/kn/interchange/inventree/imports/`,
-  `src/kn/interchange/inventree/export/`, `tests/integration/test_inventree_partial_edits.py`,
-  `tests/integration/test_inventree_edited_limits.py`.
-- Execution path: Add the three cases as failing tests. Compare the subject with the binding as of the
-  import, so that a rebuild decides the same, and allow for a merge. Record the template that an apply
-  gave to a parameter. Read the parameters of a changed template also when the cursor leaves them out,
-  within the request budget.
-- Acceptance gates: After each move KN has the whole reading for the new object or under the new
-  template, and none for the old one. After it is moved back no claim of the observation stays. With
-  an update cursor a changed unit reaches every parameter of the template. An object that a merge
-  redirected is no edit. A repeated import adds nothing and a rebuild is equal. `make ci`,
-  `make test-inventree` and the changed database tests pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-moved-observations`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

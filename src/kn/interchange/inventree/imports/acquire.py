@@ -11,9 +11,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from kn.interchange.inventree.imports.digests import has_changed
 from kn.interchange.inventree.imports.pages import Native, ObjectKey, item_key, parse
 from kn.interchange.inventree.imports.rotation import Rotation, Turn
-from kn.interchange.inventree.imports.scope import Listed, in_scope
+from kn.interchange.inventree.imports.scope import PARAMETER, TEMPLATE, Listed, in_scope
 from kn.interchange.inventree.imports.times import Clock
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profile_checks import ORDERING
@@ -65,6 +66,8 @@ class Request:
     rotation: Rotation
     # The bound observations with a field that KN wrote into their metadata, by resource.
     detailed: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    # The digests of the templates that the last loaded import read, if anybody knows them.
+    templates: Mapping[str, str] | None = None
 
 
 def acquire(connection: Connection, request: Request) -> Acquired:
@@ -72,6 +75,9 @@ def acquire(connection: Connection, request: Request) -> Acquired:
     result = Acquired()
     for mapping in read_resources(request.adapter, request.resources):
         since = request.since.get(mapping.resource)
+        if mapping.resource == PARAMETER and _renamed(request, result.listings):
+            # A new name or unit changes what each parameter says, but not when it changed.
+            since = None
         result.listings.append(_list(connection, mapping, request, since))
     listed = {listing.resource: listing.items for listing in result.listings}
     for listing in result.listings:
@@ -83,6 +89,16 @@ def acquire(connection: Connection, request: Request) -> Acquired:
             result.lookups[listing.resource, key] = _lookup(connection, mapping, key)
     _turn(connection, request, result)
     return result
+
+
+def _renamed(request: Request, listings: Iterable[Listing]) -> bool:
+    """Whether a template changed since the last loaded import. Its list comes before the parameters."""
+    mapping = _mapping(request.adapter, TEMPLATE)
+    return any(
+        has_changed(mapping, listing.items, request.templates)
+        for listing in listings
+        if listing.resource == TEMPLATE
+    )
 
 
 def _turn(connection: Connection, request: Request, result: Acquired) -> None:

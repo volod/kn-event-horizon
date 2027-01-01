@@ -17,17 +17,17 @@ from kn.interchange.inventree.imports.edits import (
     ParameterEdits,
     detail_mappings,
     shown_fields,
+    template_name,
     value_mapping,
 )
 from kn.interchange.inventree.imports.gaps import METADATA_PART
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
+from kn.interchange.inventree.imports.places import PARAMETER_CONDITION
 from kn.interchange.inventree.imports.report import ImportReport
-from kn.interchange.inventree.imports.scope import PARAMETER, TEMPLATE
+from kn.interchange.inventree.imports.scope import PARAMETER
 from kn.interchange.inventree.imports.statements import VALUE, Reading, StatementBuilder
-
-PARAMETER_CONDITION = "parameter"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,18 +67,12 @@ def carried(
         if item.resource == PARAMETER:
             # A parameter without a value has nothing that its details could describe.
             valued = builder.has_value(collected.items[PARAMETER][key[1]], value_mapping(mapping))
-            edited = valued and edits.is_edited(key[1])
+            edited = valued and edits.is_edited(key[1], found[0])
             reading = apart.observe(shown, fields, record, edited=edited)
         else:
             reading = apart.read(shown, fields, record)
         if reading.stated:
             yield Carried(found[0], shown, reading, record, found[1])
-
-
-def template_name(collected: Collected, parameter: Item) -> str:
-    """The name of a parameter, which its template holds. Empty when the import does not know it."""
-    template = collected.items.get(TEMPLATE, {}).get(str(parameter.native.get("template")))
-    return "" if template is None else str(template.native.get("name") or "").strip()
 
 
 def _described(

@@ -105,6 +105,7 @@ def bind(
     key: str,
     kn_id: str | None,
     series: str = "",
+    template_key: str | None = None,
 ) -> Binding:
     session = _session(profile)
     binding = Binding(
@@ -122,6 +123,7 @@ def bind(
         rights="owner_private",
         provenance=session.provenance,
         series=series,
+        template_key=template_key,
     )
     session.bind(binding)
     return binding

@@ -153,10 +153,21 @@ class State:
         if self.dirty is not None:
             self.dirty.classes.update(keys)
 
-    def resolve(self, kn_id: str) -> tuple[str, ...]:
+    def resolve(self, kn_id: str, before: int | None = None) -> tuple[str, ...]:
+        """The objects that stand for a KN ID now, or did so right before a journal position."""
         if kn_id not in self.objects:
             raise ValueError("unknown KN ID")
-        return self.redirects.get(kn_id, (kn_id,))
+        found = self.redirects.get(kn_id, (kn_id,))
+        if before is None or found == (kn_id,):
+            return found
+        ended, pending = set[str](), [kn_id]
+        while pending:
+            item = self.objects[pending.pop()]
+            if item.successors and item.succeeded_at < before:
+                pending.extend(item.successors)
+            else:
+                ended.add(item.kn_id)
+        return tuple(sorted(ended))
 
     def set_status(self, item: Object, value: str, event_id: str) -> None:
         item.state = value

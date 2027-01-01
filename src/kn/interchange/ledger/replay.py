@@ -120,6 +120,7 @@ def _bindings(rows: tuple[Binding, ...]) -> list[Row]:
             "counterpart_key": row.counterpart_key,
             "kn_id": row.kn_id,
             "series": row.series,
+            "template_key": row.template_key,
             "binding_version": row.binding_version,
             "bound_at": row.bound_at,
             "status": row.status,

@@ -5,11 +5,13 @@ from decimal import Decimal
 
 from kn.contracts.model import decimal_text
 from kn.interchange.inventree.export.errors import ExportError, GoneError, RefusedError
+from kn.interchange.inventree.export.moved import MOVABLE, is_moved
 from kn.interchange.inventree.export.refused import named_fields
 from kn.interchange.inventree.export.remote import (
     METADATA_PATH,
     metadata_fields,
     native_links,
+    native_subject,
     native_values,
     plain,
 )
@@ -20,6 +22,7 @@ from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import BAD_REQUEST, Connection, InstanceError
 from kn.interchange.ledger.keys import value_text
+from kn.interchange.ledger.model import Binding
 
 _PAGE = 100
 _ABSENT = 404
@@ -86,6 +89,14 @@ class HttpWriter:
         kn_id = self._kn(link.resource, link.key)
         # The plan shows the counterpart key of an object that this apply may have bound since.
         return stated if kn_id is None or stated == shown else value_text(kn_id)
+
+    def moved(self, binding: Binding) -> bool:
+        mapping = self._mapping(binding.resource)
+        if binding.resource not in MOVABLE:
+            return False
+        payload = self._submit("GET", f"{mapping.endpoint}{binding.counterpart_key}/")
+        subject, links = native_subject(mapping, payload), native_links(mapping, payload)
+        return is_moved(binding, subject, links, lambda link: self._kn(link.resource, link.key))
 
     def exists(self, resource: str, key: str) -> bool:
         try:

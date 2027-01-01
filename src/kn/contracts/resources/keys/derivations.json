@@ -289,6 +289,9 @@
   "kn.identity.tracking.delivery:Delivery._attributed": [
     {
       "role": "version_digest"
+    },
+    {
+      "role": "version_digest"
     }
   ],
   "kn.identity.tracking.delivery:Delivery._content_digest": [
@@ -368,12 +371,12 @@
       "role": "integrity_digest"
     }
   ],
-  "kn.interchange.inventree.imports.fingerprint:content_token": [
+  "kn.interchange.inventree.imports.digests:object_digest": [
     {
       "role": "version_digest"
     }
   ],
-  "kn.interchange.inventree.imports.fingerprint:record_digests": [
+  "kn.interchange.inventree.imports.fingerprint:content_token": [
     {
       "role": "version_digest"
     }

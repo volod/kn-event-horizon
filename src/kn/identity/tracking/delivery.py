@@ -173,12 +173,15 @@ class Delivery(Frozen):
     @property
     def field_hashes(self) -> tuple[FieldHash, ...]:
         hashes = [
-            FieldHash(field_id=item.field_id, digest=self._attributed(item.digest))
+            FieldHash(
+                field_id=item.field_id,
+                digest=self._attributed(item.digest, stated=item.value is not None),
+            )
             for item in self.statements
         ]
         for group in self.sets:
             field = group.field_hash()
-            if self.citation is not None:
+            if self.citation is not None or self.parent is not None:
                 items = tuple(
                     item.model_copy(update={"digest": self._attributed(item.digest)})
                     for item in field.items or ()
@@ -189,9 +192,17 @@ class Delivery(Frozen):
             hashes.append(field)
         return tuple(sorted(hashes, key=lambda item: item.field_id))
 
-    def _attributed(self, reading: str) -> str:
+    def _attributed(self, reading: str, *, stated: bool = True) -> str:
+        """The digest of a reading with its citation and the record that it describes.
+
+        The same value of a fragment that moved to another parent is a new reading. An empty statement
+        describes nothing."""
         cited = self.citation
-        return reading if cited is None else digest((reading, cited.origin_uri, cited.source_id))
+        if cited is not None:
+            reading = digest((reading, cited.origin_uri, cited.source_id))
+        if self.parent is None or not stated:
+            return reading
+        return digest((reading, self.parent.key))
 
     @property
     def observed_at(self) -> datetime:

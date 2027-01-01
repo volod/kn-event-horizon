@@ -233,6 +233,17 @@ class Matcher:
 
     def subject(self, item: Item) -> tuple[str, Resolved] | str:
         """The matched object that a price, a parameter or a document belongs to, or why not."""
+        key = self.named(item)
+        if key is None:
+            return "subject_not_exchanged"
+        found = self.loaded(key, item)
+        if found is not None:
+            return key[0], found
+        outside = self.result.reasons.get(key) in INFORMATIONAL
+        return "subject_not_exchanged" if outside else "subject_unresolved"
+
+    def named(self, item: Item) -> ObjectKey | None:
+        """The object that an item names as its subject, or none for a type that KN does not map."""
         mapping = self.collected.adapter.resource(item.resource)
         assert mapping is not None and mapping.subject is not None
         subject = mapping.subject
@@ -240,14 +251,7 @@ class Matcher:
         if subject.type_native is not None:
             stated = item.native.get(subject.type_native)
             resource = next((k for k, value in subject.types.items() if value == stated), None)
-        if resource is None:
-            return "subject_not_exchanged"
-        key = (resource, str(item.native.get(subject.native)))
-        found = self.loaded(key, item)
-        if found is not None:
-            return resource, found
-        outside = self.result.reasons.get(key) in INFORMATIONAL
-        return "subject_not_exchanged" if outside else "subject_unresolved"
+        return None if resource is None else (resource, str(item.native.get(subject.native)))
 
     def loaded(self, key: ObjectKey, item: Item) -> Resolved | None:
         """The object of this import, or one that it does not list. `item` belongs to it."""

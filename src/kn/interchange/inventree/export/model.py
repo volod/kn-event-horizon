@@ -37,6 +37,7 @@ NO_OBJECT = "missing object of "
 NO_ROLE = "the company has no role flag for "
 GONE = "InvenTree no longer has this object; the next import ends its binding"
 KNOWN_HERE = "InvenTree no longer has this object, and KN has its values only from there"
+MOVED = "its owner moved this object in InvenTree; move it back or delete it"
 WAITING = "an identity change waits for the owner or the next import"
 PROBE_REQUESTS = 2
 METADATA = "metadata"
@@ -244,19 +245,19 @@ def estimate_for(
     conflicts: tuple[PlanConflict, ...],
     metadata: int,
     companies: int,
-    gone: int,
+    observed: int,
 ) -> dict[str, int]:
     """Requests apply sends: a probe, each create or field write, its read-back, the check before an
     update, and the metadata calls (`metadata`, a read and a write for each binding stored on an
     object). A field in the metadata is merged, so its write reads the metadata first. `companies` are
-    read once before their first part is written. `gone` are the checks of objects that InvenTree may no
-    longer have."""
+    read once before their first part is written. `observed` are the checks of objects that the
+    owner may have deleted or moved."""
     field_count = sum(len(item.fields) for item in objects)
     creates = sum(item.action == "create" for item in objects)
     writes = field_count + creates
     checks = sum(len(item.fields) for item in objects if item.action == "update")
     merges = sum(field.carrier == METADATA for item in objects for field in item.fields)
-    reads = field_count + checks + merges + len(conflicts) + companies + gone
+    reads = field_count + checks + merges + len(conflicts) + companies + observed
     total = PROBE_REQUESTS + writes + reads + metadata
     return {
         "metadata": metadata,

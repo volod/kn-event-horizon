@@ -38,7 +38,7 @@ def counterpart_objects(
             continue
         for item in _pages(connection, mapping.endpoint, page_size):
             values, links = native_values(mapping, item), native_links(mapping, item)
-            subject, once = _subject(mapping, item), _once(mapping, item)
+            subject, once = native_subject(mapping, item), _once(mapping, item)
             found.append(Remote(name, str(item["pk"]), values, links, subject, once))
     return tuple(found)
 
@@ -137,14 +137,17 @@ def _with_metadata(connection: Connection, adapter: InventreeProfile, item: Remo
     return replace(item, values={**item.values, **carried})
 
 
-def _subject(mapping: ResourceMapping, item: Mapping[str, Any]) -> Link | None:
-    """The object that a typed subject names, or none for a type that KN does not map."""
+def native_subject(mapping: ResourceMapping, item: Mapping[str, Any]) -> Link | None:
+    """The object that an item belongs to, if its resource has one. A type that KN does not map gives
+    a link without a resource, which is no object of KN."""
     subject = mapping.subject
-    if subject is None or subject.type_native is None:
+    if subject is None:
         return None
-    named = item.get(subject.type_native)
-    resource = next((name for name, model in subject.types.items() if model == named), None)
-    return None if resource is None else Link(resource, str(item.get(subject.native)))
+    resource = subject.resource
+    if subject.type_native is not None:
+        named = item.get(subject.type_native)
+        resource = next((name for name, model in subject.types.items() if model == named), None)
+    return Link(resource or "", str(item.get(subject.native)))
 
 
 def _once(mapping: ResourceMapping, item: Mapping[str, Any]) -> dict[str, object]:

@@ -17,6 +17,8 @@ from kn.engine.outcomes import RunFailure
 from kn.engine.replay_order import RENEWAL_ACTOR, RENEWALS, Journaled
 from kn.engine.unknown_claims import EARLIER_MISSING
 from kn.evidence.model import Claim
+from kn.evidence.read import superseded_subjects
+from kn.evidence.store import evidence_tables
 from kn.evidence.values import ObjectValue
 from kn.identity import store
 from kn.identity.events import Event
@@ -117,6 +119,8 @@ def track_all(
         confirmed |= receipt.confirmed
     arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
+    # A fragment that moved to another parent ends the facts of the object that it described.
+    touched |= superseded_subjects(connection, evidence_tables(), claims)
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
     return len(arrived.claims - withheld), len(withheld)
 

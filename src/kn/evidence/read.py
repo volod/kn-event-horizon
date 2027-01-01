@@ -84,6 +84,19 @@ def stored_claims(
     return _models(rows, lookup(connection, records, records.c.evidence_id, cited))
 
 
+def superseded_subjects(
+    connection: Connection, tables: Mapping[str, sa.Table], claims: Iterable[Claim]
+) -> set[tuple[str, str]]:
+    """The object and field of each claim that these claims replace, also when it is another object."""
+    table = tables["claims"]
+    places = {item.supersedes for item in claims if item.supersedes is not None}
+    return {
+        (row["kn_id"], row["field_id"])
+        for column in (table.c.claim_key, table.c.renews)
+        for row in lookup(connection, table, column, places)
+    }
+
+
 def related_claims(
     connection: Connection,
     tables: Mapping[str, sa.Table],

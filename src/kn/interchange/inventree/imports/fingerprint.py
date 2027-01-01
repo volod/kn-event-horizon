@@ -1,17 +1,16 @@
 """Decide from content whether an import says anything new, and where an update cursor starts."""
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from datetime import datetime, timedelta
-from decimal import Decimal
 from operator import itemgetter
 
-from kn.contracts.model import decimal_text
 from kn.identity.state import State
 from kn.interchange.inventree.crosswalks import Crosswalk
 from kn.interchange.inventree.imports.batch import Collected
 from kn.interchange.inventree.imports.binding_key import stated_kn_id
+from kn.interchange.inventree.imports.digests import object_digest
 from kn.interchange.inventree.imports.ledger import LedgerView
-from kn.interchange.inventree.imports.scope import MANUFACTURER_PART, PART
+from kn.interchange.inventree.imports.scope import TEMPLATE
 from kn.interchange.inventree.imports.source import FULL_LISTING
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.review.model import digest
@@ -28,21 +27,21 @@ def record_digests(collected: Collected, known: Digests) -> Digests:
     result: dict[str, dict[str, str]] = {}
     for mapping in collected.adapter.resources:
         resource = mapping.resource
-        natives = sorted(_natives(mapping))
         found = {} if resource in collected.complete else dict(known.get(resource, {}))
         for key, item in collected.items.get(resource, {}).items():
-            read = {name: _text(item.native[name]) for name in natives if name in item.native}
-            found[key] = digest(read)
+            found[key] = object_digest(mapping, item.native)
         result[resource] = found
     return result
 
 
 def cursor_records(collected: Collected, digests: Digests) -> Digests:
-    """The digests that the next import needs: those of the resources that a cursor can shorten."""
+    """The digests that the next import needs: those of the resources that a cursor can shorten, and of
+    the templates, whose change no cursor shows on their parameters."""
     if collected.config["cursor"]["strategy"] == FULL_LISTING:
         return {}
-    listed = (item.resource for item in collected.adapter.resources if item.cursor.field)
-    return {resource: digests[resource] for resource in listed}
+    resources = collected.adapter.resources
+    needed = (item.resource for item in resources if item.cursor.field or item.resource == TEMPLATE)
+    return {resource: digests[resource] for resource in needed}
 
 
 def content_token(
@@ -99,33 +98,3 @@ def last_changes(
         if changed is not None and (resource not in latest or changed > latest[resource]):
             latest[resource] = changed
     return {resource: changed - overlap for resource, changed in latest.items()}
-
-
-def _natives(mapping: ResourceMapping) -> Iterator[str]:
-    yield from (item.native for item in mapping.mappings)
-    yield from mapping.semantic
-    if mapping.subject is not None:
-        yield from mapping.subject.natives
-    if mapping.resource == MANUFACTURER_PART:
-        # It decides which KN object the internal part stands for.
-        yield PART
-
-
-def _text(value: object) -> object:
-    if isinstance(value, list):
-        return [_text(item) for item in value]
-    if isinstance(value, Decimal):
-        return _decimal(value)
-    return value if value is None or isinstance(value, str | bool | int) else str(value)
-
-
-def _decimal(value: Decimal) -> str:
-    try:
-        return decimal_text(value)
-    except ValueError:
-        # Too long to write out. Import ignores it as a value; its exact parts still mark a change.
-        sign, digits, exponent = value.as_tuple()
-        if not isinstance(exponent, int):
-            raise
-        coefficient = "".join(map(str, digits)).rstrip("0")
-        return f"{'-' if sign else ''}{coefficient}E{exponent + len(digits) - len(coefficient)}"

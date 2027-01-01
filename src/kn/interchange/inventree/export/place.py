@@ -11,7 +11,7 @@ object again, so apply looks for one before it creates.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Protocol
 
@@ -29,6 +29,8 @@ from kn.interchange.sync.session import Session
 
 logger = logging.getLogger(__name__)
 RECORD_VERSION = "1"
+# The native field of a parameter that names its template.
+_TEMPLATE = "template"
 
 
 class Writer(Protocol):
@@ -45,6 +47,9 @@ class Writer(Protocol):
 
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         """The JSON value of the whole field, in the form in which a plan shows it as `shown`."""
+
+    def moved(self, binding: Binding) -> bool:
+        """Whether the object stands elsewhere than KN put it. A failed read is no answer."""
 
     def exists(self, resource: str, key: str) -> bool:
         """Whether the counterpart still has the object. A failed read is no answer."""
@@ -83,12 +88,17 @@ def place(
     mapping = adapter.resource(item.resource)
     if item.action == "update" and item.counterpart_key is not None:
         # The plan found this unbound object by its natural key: bind it, never create another.
-        key, created = item.counterpart_key, False
+        key, created, template = item.counterpart_key, False, None
     else:
-        key, created = _create(item, _body(item, mapping, keys, owned), session, writer)
+        body = _body(item, mapping, keys, owned)
+        key, created = _create(item, body, session, writer)
+        template = body.get(_TEMPLATE)
     if mapping is not None and mapping.binding == "metadata" and mapping.model is not None:
         writer.metadata(mapping.model, key, item.kn_id, _version(session, item, key))
-    binding = _binding(session, item, key, at, origin)
+    binding = replace(
+        _binding(session, item, key, at, origin),
+        template_key=None if template is None else str(template),
+    )
     session.bind(binding)
     keys[object_key(item)] = key
     return Placed(binding, created)

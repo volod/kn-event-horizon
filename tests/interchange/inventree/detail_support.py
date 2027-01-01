@@ -55,7 +55,7 @@ def exported(
     template = bind(profile, "parameter_template", CLASS, "1", None, series="rating.p1")
     for field_id, value in NAMED.items():
         write(profile, template, field_id, value, datetime.now(UTC))
-    binding = bind(profile, "parameter", CLASS, "1", part, series="rating.p1")
+    binding = bind(profile, "parameter", CLASS, "1", part, series="rating.p1", template_key="1")
     for field_id, value in {VALUE: KN_VALUE, **details}.items():
         write(profile, binding, field_id, value, datetime.now(UTC))
     site.objects["parameter"].insert(0, parameter)

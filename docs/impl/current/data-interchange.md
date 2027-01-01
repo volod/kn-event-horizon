@@ -453,7 +453,7 @@ The readable source is `contracts/core/interchange/ledger.odcs.json`
 `generated/contracts/kn.core.interchange/`. The wire contract `kn.interchange` stays unregistered
 and has no tables. `kn.interchange` does not import the ledger package.
 
-The ledger has eight tables and 142 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
+The ledger has eight tables and 143 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
 `plan_operations`, `approvals`, `conflicts` and `receipts`. Field IDs are
 `interchange.<table>.<column>`. Every table uses human-verification strategy `external` with
 resolver `contract-v1`. A receipt may store a verification reference. That reference does not
@@ -517,6 +517,10 @@ object, so its `kn_id` is null, which the unique index treats as one value, and 
 attribute-dictionary field it stands for, such as `param.operating_temp_min_max`. A template does
 not redirect. The binding id still covers only the counterpart, resource, counterpart key and
 binding version.
+
+`bindings.template_key` (role `native_id`) is the counterpart key of the template that an apply gave
+to an observation, so an import can tell when its owner gave it another one. It is null for a price
+and for an observation without a template. A binding of an object or of a template refuses it.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
 value. Hashes are SHA-256 of that canonical text. A field has one `field_sync` row, its current

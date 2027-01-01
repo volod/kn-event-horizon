@@ -201,6 +201,17 @@ def test_an_object_still_binds_once_and_needs_an_empty_series(tmp_path: Path) ->
     with pytest.raises(LedgerError) as bare:
         session.bind(replace(_price("94", "1"), series=""))
     assert bare.value.hint == "name the series of this observation"
+    for changed, hint in (
+        (
+            replace(binding, counterpart_key="13", template_key="7"),
+            "only an observation has a template",
+        ),
+        (replace(_template("7", FIELD), template_key="7"), "only an observation has a template"),
+        (replace(_price("94", "1"), template_key=""), "name the template or leave it null"),
+    ):
+        with pytest.raises(LedgerError) as named:
+            session.bind(changed)
+        assert named.value.hint == hint
     assert session.journal.read() == before
 
 

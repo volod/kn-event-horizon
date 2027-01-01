@@ -226,6 +226,11 @@ show is gone, and `$DATA_DIR/exchange/<instance>/ended-searches.json` names the 
 it last. Only a run that ended writes the file. Without it each such resource is listed in full once
 more.
 
+The name and the unit of a parameter are in its template, and InvenTree does not change the time of a
+parameter when its template changes. Templates are always listed in full. When one of them differs from
+what the last loaded import read, the run lists the parameters in full as well, so the change costs one
+full list. A run that fails leaves this to the next one.
+
 **Times.** InvenTree states a time to the minute without an offset. The import reads it in
 `access.adapter.timezone` and stores UTC. When a clock change repeats an hour, a time in that hour has
 two meanings. It is the earlier one when KN got the answer before the later one. Otherwise it is
@@ -330,14 +335,15 @@ KN's value after a claim of their own is a claim. The same rule holds for a fiel
 parameter of its object, such as `compliance.rohs_status`.
 
 A price break or a parameter that KN wrote is the exception, because it is one reading (`edits.py`).
-Each import decides for all of it. It is KN's while every part reads back as KN's last write, and
-the owner's as soon as one part differs:
+Each import decides for all of it. It is KN's while every part reads back as KN's last write and it
+stands where KN put it, and the owner's as soon as one part differs or the owner moves it:
 
 | The owner edits | What KN gets |
 | --- | --- |
 | The price, quantity or currency of a price break | The price under its new conditions |
 | The value of a parameter | The value, name and unit at once, and the details in their turn |
 | The name or the unit, which are in the template | The same, for each parameter of that template |
+| The supplier part of a price break, the object of a parameter, or its template | The whole reading for the new object or under the new name, with the details in their turn. Nothing stays at the old place |
 | A detail: changes it, adds one or removes one | In its turn, the value, name and unit with every detail that is left |
 | A detail or a quantity to something that KN cannot read, such as the quantity 2.5 | The report names it. A parameter is a claim without that detail, and a price is left out |
 | Every part back to KN's | The reading ends: each field that it stated is emptied. Only KN's own reading is left |
@@ -346,6 +352,28 @@ An import without the turn of a parameter takes what the last turn found from th
 value is a claim since before that turn, so an edit was there. After a value is set back, the whole limit
 therefore stays a claim until the turn shows that its details are KN's. An empty value takes no detail
 with it.
+
+**Moved observations.** `places.py` compares the object of a price break or a parameter with the binding
+that KN had at the time of the import, and the template with the `template_key` that the apply recorded
+there. A merge or a split that gave another KN ID to the object moves nothing, and neither does an
+identity change that gave the InvenTree object to another KN object. Only changes before the import
+count, so a rebuild decides the same.
+
+The claims of an observation follow it, also when its owner entered it. A claim names the
+[record that it describes](object-identity.md#partial-update-tracking), so the same value at another
+object is a new claim that ends the old one. Three cases end the claims at the old place without new
+ones:
+
+- The new object is not one that KN exchanges, or waits for a review. The report names it.
+- The price at the new place cannot be read. The report names it too.
+- The details of a parameter that moved between two turns. They return in the next turn.
+
+A parameter that comes back to its place between two turns ends at once. When its owner also edited a
+detail, the whole reading returns in its turn.
+
+A field that a reading no longer has ends with it, such as the unit after the owner cleared it in the
+template. A field of an object that KN wrote as a parameter follows the parameter too. Moved back, it
+stays a claim, as any field does that the owner set back.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
 matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. Those
@@ -410,11 +438,12 @@ The fingerprint includes the semantic fields and the reviewed crosswalks of that
 The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `acquire.py` and
 `pages.py` (reading), `rotation.py` (the turns of the metadata), `times.py` (time zone), `batch.py`
 (archive), `identify.py`, `objects.py` and `matched.py` (identity), `statements.py`, `claims.py`,
-`edits.py`, `carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an import says anything
-new), `native.py`, `classify.py`, `classify_rows.py` and `semantic_store.py` (categories, tags and
-reviewed classification), `ledger.py`, `fingerprint.py`, `report.py`, `load.py`, `apply.py` and
-`runner.py`. `kn.interchange.inventree.crosswalks` reads the reviewed file. `kn.engine.runner` sends
-`adapter_api` profiles there, and `kn.engine.replay` restores `inventree-import` batches.
+`edits.py`, `places.py`, `carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an
+import says anything new), `native.py`, `classify.py`, `classify_rows.py` and `semantic_store.py`
+(categories, tags and reviewed classification), `ledger.py`, `digests.py`, `fingerprint.py`,
+`report.py`, `load.py`, `apply.py` and `runner.py`. `kn.interchange.inventree.crosswalks` reads the
+reviewed file. `kn.engine.runner` sends `adapter_api` profiles there, and `kn.engine.replay`
+restores `inventree-import` batches.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
@@ -482,6 +511,13 @@ lists each of them like a native field.
 
 A price break or a parameter that KN knows only from this instance is not planned. InvenTree has it
 already, or its owner removed it, and an import binds none.
+
+A price break or a parameter of KN that its owner moved to another object, or to another template,
+is blocked with `its owner moved this object in InvenTree; move it back or delete it`. A value of KN
+about the first object would be wrong there. KN does not move it back and creates no second one.
+When it is moved after the plan was made, apply leaves each of its fields alone and lists them under
+`changed`. The estimate counts one request for each field that an update of a price break or a
+parameter changes. The next plan after the owner moved it back writes KN's values again.
 
 **One place for a name and for a parameter.** InvenTree refuses a second template whose name differs
 at most in case, and a second parameter of one template on one object. The plan gives each place to
@@ -663,6 +699,9 @@ parameter, `tests/integration/test_inventree_parameter_details.py` their echoes 
 owner, and `tests/integration/test_inventree_edited_limits.py` each part of a limit that an owner can
 edit and set back, also between two turns. `tests/integration/test_inventree_partial_edits.py` does the
 same for a price break.
+`tests/integration/test_inventree_moved_observations.py` covers moved prices and parameters, merges
+before and after a move, and changed templates under an update cursor. `test_moved_observations.py`
+covers what a plan and an apply do with a moved one.
 `test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value, a
 concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
 commands. `test_plan_objects.py` checks the owner keys, template links, read-back and second apply,
@@ -941,10 +980,6 @@ Each entry names the open task that owns it.
 
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- An owner who moves a price break or a parameter that KN wrote to another object, or a parameter to
-  another template of KN, gives KN no claim and no report. With an update cursor, a new name or unit
-  of a template reaches KN only when a parameter of it changes as well. The planned task
-  `inventree-moved-observations` owns both.
 
 ## Boundaries
 

@@ -26,6 +26,8 @@ class Echoes:
     writes: SentValues
     contract: InterchangeContract
     state: State
+    # The journal position of an earlier load of the same import, for a replay.
+    before: int | None = None
 
     def history(self, record: SourceKey, before: int | None) -> Fields:
         return baseline(self.state, record, before)
@@ -82,7 +84,7 @@ class Echoes:
         )
 
     def _same_object(self, written: object, value: Wire, kind: str) -> bool:
-        """KN wrote a KN ID that a later merge redirected."""
+        """KN wrote a KN ID that a merge before this import redirected."""
         if kind != "kn_id" or not isinstance(written, str) or written not in self.state.objects:
             return False
-        return value in self.state.resolve(written)
+        return value in self.state.resolve(written, self.before)

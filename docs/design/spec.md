@@ -1798,7 +1798,8 @@ export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only
 object can be bound to several resources of one counterpart, once to each. An observation of that
 object, such as one price break or one parameter, is bound beside that KN ID by the series of its
 conditions, so several observations of one subject each bind once. A parameter template has no KN
-ID. It is bound by the attribute-dictionary field it stands for, and it does not redirect.
+ID. It is bound by the attribute-dictionary field it stands for, and it does not redirect. The
+binding of a parameter names the template that KN gave to it.
 Ownership is declared per counterpart resource, and no field of a resource has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
@@ -1812,10 +1813,13 @@ come back as owner entries that would freeze them. One exception holds for a pri
 parameter that KN wrote, because each is one reading. The parts of a price are its amount, quantity
 and currency. The parts of a parameter are its value, its name, its unit and its details: a
 qualifier, conditions or a limit. When the counterpart changed, added or removed one part, every
-part that it shows is a claim, also those that equal KN's last write. When every part is KN's last
-write again, that reading ends and none of its parts is a claim any more. The details are read in
-turns, so an edit of them, and the end of a reading, can wait for the next turn. Until then the
-reading stays whole as it was last known, with the parts that each import lists.
+part that it shows is a claim, also those that equal KN's last write. The same holds when the
+counterpart moved it to another object or gave it another template: the whole reading is then about
+the new place, and nothing of it stays at the old one. A merge or a split in KN moves nothing. When
+every part is KN's last write again and stands where KN put it, that reading ends and none of its
+parts is a claim any more. The details are read in turns, so an edit of them, and the end of a
+reading, can wait for the next turn. Until then the reading stays whole as it was last known, with
+the parts that each import lists.
 
 A three-way comparison of base, KN current, and counterpart current gives:
 

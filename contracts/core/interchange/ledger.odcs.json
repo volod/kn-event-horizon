@@ -158,6 +158,25 @@
           "description": "Digest of the conditions or template field; empty for an object"
         },
         {
+          "name": "template_key",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.template_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
+            }
+          ],
+          "description": "Counterpart key of the template that KN gave to an observation; null without one"
+        },
+        {
           "name": "binding_version",
           "logicalType": "string",
           "required": true,
@@ -382,6 +401,7 @@
               "interchange.bindings.counterpart_key",
               "interchange.bindings.kn_id",
               "interchange.bindings.series",
+              "interchange.bindings.template_key",
               "interchange.bindings.binding_version",
               "interchange.bindings.bound_at",
               "interchange.bindings.status",

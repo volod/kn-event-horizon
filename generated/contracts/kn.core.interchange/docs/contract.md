@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `fcb88b1617156995e902ee2d9aaff974d88c8f574de4a7c9d50eed0a81eca0aa`
+Digest: `307190148ffa27251d69b0e214dce00e0991e9c4cedc75eeffd29d1234997596`
 
 Storage schema: `interchange`
 
@@ -39,6 +39,7 @@ Counterpart bindings. An active binding leaves ended_at null.
 | counterpart_key | interchange.bindings.counterpart_key | string | True | False | Counterpart object key |
 | kn_id | interchange.bindings.kn_id | string | False | False | Subject KN ID; null when the binding is a parameter template |
 | series | interchange.bindings.series | string | True | False | Digest of the conditions or template field; empty for an object |
+| template_key | interchange.bindings.template_key | string | False | False | Counterpart key of the template that KN gave to an observation; null without one |
 | binding_version | interchange.bindings.binding_version | string | True | False | Binding generation |
 | bound_at | interchange.bindings.bound_at | timestamp | True | False | UTC instant the binding was recorded |
 | status | interchange.bindings.status | string | True | False | Binding status |

@@ -30,6 +30,7 @@ CREATE TABLE interchange.bindings (
 	counterpart_key TEXT NOT NULL,
 	kn_id UUID,
 	series TEXT NOT NULL,
+	template_key TEXT,
 	binding_version TEXT NOT NULL,
 	bound_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	status TEXT NOT NULL,
@@ -293,6 +294,8 @@ COMMENT ON COLUMN interchange.bindings.counterpart_key IS 'Counterpart object ke
 COMMENT ON COLUMN interchange.bindings.kn_id IS 'Subject KN ID; null when the binding is a parameter template';
 
 COMMENT ON COLUMN interchange.bindings.series IS 'Digest of the conditions or template field; empty for an object';
+
+COMMENT ON COLUMN interchange.bindings.template_key IS 'Counterpart key of the template that KN gave to an observation; null without one';
 
 COMMENT ON COLUMN interchange.bindings.binding_version IS 'Binding generation';
 

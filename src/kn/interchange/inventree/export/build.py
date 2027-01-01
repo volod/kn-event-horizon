@@ -36,6 +36,7 @@ from kn.interchange.inventree.export.left_out import undecided
 from kn.interchange.inventree.export.model import (
     GONE,
     KNOWN_HERE,
+    MOVED,
     NO_OBJECT,
     WAITING,
     Blocked,
@@ -45,6 +46,7 @@ from kn.interchange.inventree.export.model import (
     PlanConflict,
     estimate_for,
 )
+from kn.interchange.inventree.export.moved import is_moved, place_checks
 from kn.interchange.inventree.export.parameters import (
     TEMPLATE,
     check_units,
@@ -163,7 +165,13 @@ def build_plan(
         stopped,
         _losses(adapter, contract),
         excluded + withheld,
-        estimate_for(ordered, held, metadata, checked_companies(adapter, ordered), checks(ordered)),
+        estimate_for(
+            ordered,
+            held,
+            metadata,
+            checked_companies(adapter, ordered),
+            checks(ordered) + place_checks(ordered),
+        ),
         left_out,
         claims=_claims(chosen, named, (*ordered, *held)),
     )
@@ -360,6 +368,13 @@ def _place(
         built.blocked.append(Blocked(*key, lost))
         return
     remote = _remote(group, mapping, binding, remotes, identities)
+    if (
+        binding is not None
+        and remote is not None
+        and is_moved(binding, remote.subject, remote.links, compared.bound.get)
+    ):
+        built.blocked.append(Blocked(*key, MOVED))
+        return
     if remote is not None and binding is None:
         compared.matched[Link(remote.resource, remote.key)] = group.kn_id
         built.places.owners[group.resource, group.kn_id] = remote.key

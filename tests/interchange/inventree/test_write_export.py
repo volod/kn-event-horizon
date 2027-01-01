@@ -79,6 +79,9 @@ class Memory(Writer):
     def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
         return self._values.get((resource, key, field_id), "null")
 
+    def moved(self, binding: Binding) -> bool:
+        return False
+
     def exists(self, resource: str, key: str) -> bool:
         return True
 
