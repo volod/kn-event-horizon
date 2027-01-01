@@ -115,7 +115,7 @@ def run_snapshot(
             error = batch.failure.code if batch.failure is not None else None
             result = finish(connection, attempt, metrics, status, revision, error)
             result = _reported(run, report, result, restoring)
-            _name_if_silent(run, key, batch)
+            _name_if_silent(run, key, batch, journal)
             return result
     except RunFailure as error:
         with transaction():
@@ -172,7 +172,7 @@ def _register(
     )
 
 
-def _name_if_silent(run: SnapshotRun, key: BatchKey, batch: MappedBatch) -> None:
+def _name_if_silent(run: SnapshotRun, key: BatchKey, batch: MappedBatch, journal: Journal) -> None:
     """Name the load of a page without a valid record, which the identity journal does not cite.
 
     Without the name a rebuild would leave the page out, so a load that cannot write it fails.
@@ -180,7 +180,7 @@ def _name_if_silent(run: SnapshotRun, key: BatchKey, batch: MappedBatch) -> None
     if batch.records:
         return
     try:
-        name_silent_load(run.data_dir, key)
+        name_silent_load(run.data_dir, key, len(journal.read()))
     except (ArchiveError, OSError) as error:
         if run.attempt.restoring:
             raise

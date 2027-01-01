@@ -155,5 +155,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0214 | Direct request | [Test rule for agents](0214-adhoc-test-rule-for-agents.md) |
 | 0215 | `set-field-exports` | [Set field exports](0215-data-interchange-set-field-exports.md) |
 | 0216 | `empty-page-rebuild` | [Rebuild after a page without valid records](0216-ingestion-engine-empty-page-rebuild.md) |
+| 0217 | `unstated-load-order` | [The order of loads that state no record version](0217-ingestion-engine-unstated-load-order.md) |
 
-Next unused sequence is `0217`.
+Next unused sequence is `0218`.

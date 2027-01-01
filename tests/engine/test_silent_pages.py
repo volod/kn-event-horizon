@@ -2,11 +2,13 @@
 
 import shutil
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta, tzinfo
 
 import pytest
 
 from kn.cli import main
-from kn.engine import snapshot
+from kn.engine import captures, snapshot
+from kn.engine.curated import archive as curated
 from kn.engine.first_runs import first_runs_path
 from kn.engine.outcomes import RunFailure
 from tests.engine.recapture_support import Source
@@ -69,6 +71,32 @@ def test_a_loaded_silent_page_keeps_its_checkpoint(
     source.run(JANUARY)
     source.show(page)
     assert source.run()["checkpoint_revision"] == 3
+    _rebuilds_give_the_live_state(source)
+    assert source.run()["status"] == "not_modified"
+
+
+@pytest.mark.parametrize(
+    "pages", [[EMPTY], [EMPTY, QUARANTINED, EMPTY]], ids=["one", "without-a-journal-event-between"]
+)
+def test_silent_pages_keep_the_order_of_their_loads_when_the_clock_is_set_back(
+    source: Source, monkeypatch: pytest.MonkeyPatch, pages: Sequence[Sequence[int | str]]
+) -> None:
+    """Each page is fetched with a clock that stands a month before that of the page before it."""
+    clock = datetime(2026, 6, 1, tzinfo=UTC)
+
+    class Stopped(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:
+            return clock
+
+    for module in (captures, curated):
+        monkeypatch.setattr(module, "datetime", Stopped)
+    source.run(JANUARY)
+    for page in pages:
+        clock -= timedelta(days=30)
+        source.show(page)
+        source.run()
+    assert [revision for revision, _ in source.checkpoints()] == [*range(1, len(pages) + 2)]
     _rebuilds_give_the_live_state(source)
     assert source.run()["status"] == "not_modified"
 

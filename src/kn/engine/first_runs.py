@@ -6,7 +6,8 @@ a whole. So each run of a source that the journal does not know is named before 
 one small file for each source beside that journal. A rebuild leaves out what a named run archived.
 
 A page without a valid record states nothing in the journal, also when it was loaded. So the file also names
-each run that loaded such a silent page, and a rebuild leaves out one that it does not name.
+each run that loaded such a silent page, and a rebuild leaves out one that it does not name. Each name has
+the length of the journal at its load, because neither the journal nor a capture time gives its place.
 
 The file is no part of the archive: a copy of the archive alone has no history, and all of it is loaded.
 """
@@ -15,6 +16,7 @@ import logging
 import os
 from pathlib import Path
 
+from pydantic import NonNegativeInt
 from sqlalchemy.engine import Connection
 
 from kn.archive.files import open_regular, publish, synced_write
@@ -30,12 +32,21 @@ _PRIVATE_FILE = 0o600
 _LOG = logging.getLogger(__name__)
 
 
+class SilentLoad(Document):
+    run: Segment
+    # The last journal position before the load.
+    after: NonNegativeInt
+
+
 class FirstRuns(Document):
     version: VersionOne = 1
     # Archived something while the journal did not know the source.
     runs: tuple[Segment, ...] = ()
-    # Loaded a page without a valid record.
-    silent: tuple[Segment, ...] = ()
+    # Loaded a page without a valid record, in the order of the loads.
+    silent: tuple[SilentLoad, ...] = ()
+
+    def names_silent(self, run_id: str) -> bool:
+        return any(item.run == run_id for item in self.silent)
 
 
 def first_runs_path(data_dir: Path, source_id: str) -> Path:
@@ -74,14 +85,15 @@ def name_first_run(connection: Connection, data_dir: Path, attempt: Attempt) -> 
         raise RunFailure("integrity_lost") from None
 
 
-def name_silent_load(data_dir: Path, batch: BatchKey) -> None:
+def name_silent_load(data_dir: Path, batch: BatchKey, after: int) -> None:
     """Called as the last step before the commit of a load that stated nothing.
 
-    When the process stops in between, the next run completes the load.
+    When the process stops in between, the next run completes the load. A name keeps its first place,
+    which a rebuild follows.
     """
     known = first_runs(data_dir, batch.source_id)
-    if batch.run_id not in known.silent:
-        silent = tuple(sorted({*known.silent, batch.run_id}))
+    if not known.names_silent(batch.run_id):
+        silent = (*known.silent, SilentLoad(run=batch.run_id, after=after))
         _write(data_dir, batch.source_id, known.model_copy(update={"silent": silent}))
 
 

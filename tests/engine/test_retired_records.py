@@ -14,13 +14,27 @@ from kn.identity.journal import Journal
 from kn.identity.lifecycle_reviews import Change, ReviewDetails
 from kn.identity.model import Reclassify, Restore, Retire, SourceKey
 from tests.engine.conftest import SOURCE, ProfileFile, Reply, Site, build_database
+from tests.engine.recapture_support import Source
 from tests.engine.test_mapped_run import configure
+from tests.engine.test_recapture import source as source
 from tests.engine.test_snapshot import invoke, rows
 from tests.integration.test_identity_lifecycle import REVIEWER
 
 NAME = "fixture.record.name"
 FIRST = {"_class": "satellite", "id": "sat-1", "name": "Sich-1", "code": "S1"}
 SECOND = {"_class": "satellite", "id": "sat-2", "name": "Sich-2", "code": "S2"}
+
+
+def _change(engine: sa.Engine, data: Path, value: Change) -> str:
+    at = datetime.now(UTC)
+    details = ReviewDetails(
+        request_id=at.isoformat(), performed_at=at, reason="Fixture", evidence="archive:r"
+    )
+    with engine.begin() as connection:
+        event = lifecycle.submit(
+            connection, Journal(data), value, details, lambda: REVIEWER, lambda: at
+        )
+    return event.event_id
 
 
 class Runs:
@@ -48,15 +62,7 @@ class Runs:
         return invoke(self.profile, self.caplog, "--archive-run-id", run_id)
 
     def change(self, value: Change) -> str:
-        at = datetime.now(UTC)
-        details = ReviewDetails(
-            request_id=at.isoformat(), performed_at=at, reason="Fixture", evidence="archive:r"
-        )
-        with self.engine.begin() as connection:
-            event = lifecycle.submit(
-                connection, Journal(self.data), value, details, lambda: REVIEWER, lambda: at
-            )
-        return event.event_id
+        return _change(self.engine, self.data, value)
 
     def owner(self, key: str = "sat-1") -> str:
         state = Journal(self.data).state()
@@ -199,3 +205,22 @@ def test_a_record_that_states_an_ended_class_loads_and_gives_it_back(runs: Runs)
     assert (first, "Sich-1M") in runs.names()
     assert runs.classes(first) == ("fixture.operator", "fixture.record")
     runs.rebuilds_alike()
+
+
+def test_pages_that_leave_every_record_out_keep_the_order_of_their_loads(source: Source) -> None:
+    """Each of them has the content of an earlier page, and states only a match."""
+    january, february = [100000], [200000]
+    for page in (january, february):
+        source.show(page)
+        source.run()
+    (kn_id,) = Journal(source.root).state().objects
+    _change(source.engine, source.root, Retire(kn_id=kn_id))
+    for page in (january, february, january):
+        source.show(page)
+        assert source.run()["record_count"] == 0
+    live = source.checkpoints()
+    assert [revision for revision, _ in live] == [1, 2, 3, 4, 5]
+    assert live[-1][1] == live[0][1]
+    source.rebuilds_give_the_same()
+    assert source.checkpoints() == live
+    assert source.run()["status"] == "not_modified"

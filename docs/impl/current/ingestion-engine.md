@@ -54,14 +54,17 @@ reads the archive without a fetch ledger and never opens a source connection. Th
 rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
 
 After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
-engine replays retained batches in the order in which they were loaded: by the first position at
-which the identity journal cites a capture of the batch (`kn.engine.replay_order`). Capture times do
+engine replays retained batches in the order in which they were loaded (`kn.engine.replay_order`).
+That is the first position at which a record version or a repeated sighting in the identity journal
+cites a capture of the batch. An HTTP or curated batch without one has the position of its first
+match, when all its records were left out, or the one beside its name, when it has
+[no valid record](#pages-without-a-valid-record). Capture times do
 not give that order, because a curated page copy carries the time of the copy, and an archived batch
 can be loaded late. The journal order decides which version is current and which review items were
 opened. This also holds inside one source when the clock was set back between two runs: a rebuild loads
 a batch that is older than the checkpoint, and only a replay that an operator starts skips it. A batch
-that the journal does not name, such as an unchanged page, follows the loaded batch with the same
-content, or otherwise the batch captured before it from the same source. A batch that the journal names
+that nothing gives a place, such as an unchanged page, follows the loaded batch with the same
+content, or otherwise the batch captured before it from the same source. A batch that the journal cites
 is loaded again even when its payload equals that of the checkpoint.
 
 An HTTP, curated or InvenTree batch that was archived, but whose load failed or stopped before the
@@ -164,7 +167,9 @@ rebuilds on each path.
 
 Such a page states nothing in the identity journal, but its load moves the checkpoint. The list `silent`
 in the same `first-runs/<source-id>.json` names each run that loaded one, before and after the first
-load of the source:
+load of the source. Each name has the last journal position before the load (`after`), and the list is
+in the order of the loads. So a rebuild loads the page at its place, also when the clock was set back
+or no journal event came between two such pages:
 
 - A run writes the name as the last step before the commit. When the process stops in between, the next
   run completes the load. A load that cannot write the name ends `failed` with `integrity_lost` and
@@ -177,7 +182,8 @@ load of the source:
   file is lost, a source with a history loses the checkpoints of these pages in the next rebuild and
   no claim. The next run then loads the page again.
 
-`tests/engine/test_silent_pages.py` compares two rebuilds with the live database on both paths.
+`tests/engine/test_silent_pages.py` compares two rebuilds with the live database on both paths, and
+`tests/engine/test_retired_records.py` does so for pages whose records are all left out.
 
 ## Curated observations
 
@@ -761,10 +767,6 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- A rebuild can end at the checkpoint of an earlier page. This happens after a page whose records are
-  all left out and that equals an earlier page, and after a page without a valid record that was loaded
-  with the clock set back. No claim changes, and the next unchanged page is loaded a second time. The
-  planned task `unstated-load-order` owns this.
 - When the first rebuild of an archive without a history stops, the next one leaves out the pages of
   a source that the first one did not reach. The planned task `stopped-archive-rebuild` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.

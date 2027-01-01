@@ -38,38 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### unstated-load-order
-
-A rebuild puts a load that made no record version at the place of its capture time or of an equal page,
-so it can end at the checkpoint of an earlier page.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0216](records/0216-ingestion-engine-empty-page-rebuild.md), D-1 and D-2
-- Dependencies: `kn.engine.replay_order._stream_places` takes the place of a batch from the first
-  record version or repeated sighting that cites it. Any other loaded batch follows an equal page, or
-  otherwise the batch captured before it. Observed on the HTTP path:
-  - Page X and then page Y are loaded, their only object is retired, and the source shows X, Y and X
-    again. Each load leaves its record out and states only a match (`match_recorded`). The live
-    checkpoint is X at revision 5. After each rebuild it is Y at revision 5.
-  - Page X is loaded in March. The clock is set back to January, and an empty listing is loaded. The
-    live checkpoint is the empty listing at revision 2. After each rebuild it is X at revision 2.
-- User-visible outcome: A rebuild ends at the checkpoint of the live database after every order of
-  loads.
-- Scope boundary: The place of HTTP and curated batches that a run loaded and that state no record
-  version. No change for a batch with one, for InvenTree imports and for packages. An unchanged page
-  is still not loaded again.
-- Data and artifact paths: `src/kn/engine/replay_order.py`, `src/kn/engine/first_runs.py`,
-  `tests/engine/test_replay_order.py`, `tests/engine/test_silent_pages.py`,
-  `tests/engine/test_retired_records.py`.
-- Execution path: Add both observed cases as failing tests. Take the place of a left-out page from its
-  match event when it has no version. For a page without a valid record keep the journal position of
-  its load beside its name in `first-runs/`.
-- Acceptance gates: In both observed cases two rebuilds give the checkpoints, claims and journal of the
-  live database, and the next unchanged run is `not_modified`. The existing order tests pass
-  unchanged. `make ci` and the changed database tests pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#rebuild-from-raw).
-
 #### stopped-archive-rebuild
 
 When the first rebuild of an archive without a history stops, the next one loads only a part of the
@@ -171,8 +139,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `unstated-load-order`, `stopped-archive-rebuild`, `inventree-refused-objects`,
-  `inventree-partial-edits`
+- Requires: `stopped-archive-rebuild`, `inventree-refused-objects`, `inventree-partial-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.
