@@ -43,14 +43,15 @@ def enforce_retention(
     if touched:
         refresh(connection, journal, contracts, touched=touched, replace_history=True)
     packages = withdraw_packages(connection, data_dir, archive, contracts)
-    loaded = load_kept_copies(connection, data_dir, archive, contracts)
+    copies = load_kept_copies(connection, data_dir, archive, contracts)
     return {
         "status": "retention_enforced",
         "withdrawn": withdrawn,
         "claims_updated": changed,
         "datasets_updated": packages.datasets,
         "review_items_deleted": packages.review_items,
-        "copies_loaded": loaded,
+        "copies_loaded": copies.loaded,
+        "sources_unread": list(copies.unread),
     }
 
 

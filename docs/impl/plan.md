@@ -36,29 +36,6 @@ archive.
 
 ## Implementation Tasks
 
-### Documented limitations -- `documented-limits`
-
-#### documented-limits-implementation-audit
-
-A defect that was sorted as a boundary would disappear from the plan for good.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The pages hold no hidden defect.
-- Scope boundary: The results of
-  [record 0176](records/0176-evidence-model-documented-limits-sweep.md) and the bugfix tasks of this
-  group. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `docs/impl/current/`, `docs/impl/plan.md`, the fixed modules, `tests/`, and
-  the task record.
-- Execution path: Rerun the group's acceptance commands. Try to produce a wrong result or lost data from
-  each limit in a `Boundaries` section. Then complete the six checks.
-- Acceptance gates: No boundary gives a wrong result or loses data without a refusal or a report. Every
-  finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix starts
-  from a failing regression test. `make ci` and `make ci-release` pass.
-- Documentation target: [Current-state areas](current.md#areas).
-
 ### Canonical space rows -- `space-rows`
 
 #### space-row-writer
@@ -679,6 +656,64 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
   pass.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
+#### late-relation-targets
+
+A relation stays unstated after its target arrives, until the source states a new version.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0222](records/0222-evidence-model-documented-limits-implementation-audit.md),
+  D-5
+- Dependencies: The [engine limits](current/ingestion-engine.md#known-limitations). Observed with
+  the mapped fixture and `version_field`: a satellite names an operator that the page does not have.
+  The run ends `partial` with `relation_unresolved`. The next page has the operator and the same
+  version of the satellite. That run and every later one end `partial`, and no claim of the relation
+  exists until the satellite has a new version. A source without `version_field` states the relation
+  with the next changed page, but an unchanged page is `not_modified`, also after a review gave the
+  target back.
+- User-visible outcome: A relation loads in the first run after its target has one current object.
+- Scope boundary: Relations of mapped sources to records of the same source. A relation that loaded
+  keeps its object. No `relation_assertions` rows.
+- Data and artifact paths: `src/kn/engine/loader.py`, `src/kn/engine/snapshot_skip.py`,
+  `src/kn/identity/tracking/`, `tests/engine/test_relation_targets.py`.
+- Execution path: Extend the two tests of the file with the late claim. Then let a version state a
+  field that it left unresolved, as the [same content again](current/ingestion-engine.md#the-same-content-again)
+  states withdrawn fields, and let an unresolved relation keep its page from being skipped.
+- Acceptance gates: The relation loads after the target arrives in a later page, after a restoration
+  and after a split gives the record of the target to one successor, each with and without
+  `version_field` and with an unchanged page. A repeated run adds nothing, and a rebuild gives the same
+  claims and journal. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### observation-source-choice
+
+A fact and a package can take the price of one offer from two different sources.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0222](records/0222-evidence-model-documented-limits-implementation-audit.md),
+  D-7, D-10
+- Dependencies: Fact selection chooses for each audience among the claims that it may read, and
+  ranks a claim by its newest observation, which counts the confirmations
+  (`src/kn/evidence/observations.py`). The export and the write plan choose by the fetch time of the
+  claim alone, before they apply the rights (`src/kn/interchange/export/claim_read.py`,
+  `declarations.py`). Observed: A states 5, then B 9, then A repeats 5. The fact holds 5 and the
+  package 9. A vendor states a public price, and the owner a newer private one. A public package has
+  no price, and the public fact has the one of the vendor. The loss report names both cases.
+- User-visible outcome: A fact, a package and a plan of one audience take a price from the same source.
+- Scope boundary: The choice between sources for one condition set of an observation. An import of
+  InvenTree without a change records no confirmation today, so decide first how a price that the owner
+  still shows there counts beside a daily vendor price. No other export rule changes.
+- Data and artifact paths: `src/kn/interchange/export/`, `src/kn/review/repeats.py`,
+  `src/kn/interchange/inventree/`, `tests/interchange/`, `tests/integration/`.
+- Execution path: Add both cases as one database test that compares the fact with the package. Then
+  give the choice the audience, and read the confirmations of the claims once for each snapshot.
+- Acceptance gates: The fact and the package agree in every order of the two sources and their
+  repeats, for an audience with and without the rights to the newer one. No excluded value reaches a
+  package. A price that the owner set in InvenTree never changes its winner only because time
+  passes. A rebuild gives the same package. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md#package-export).
+
 #### source-acquisition-implementation-audit
 
 Every later crawler relies on these request, login and page rules, and a leaked credential or an
@@ -689,7 +724,7 @@ unbounded request would repeat in each of them.
 - Requires: `source-auth-profiles`, `source-login-profiles`, `keyed-request-templates`,
   `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`,
   `engine-identity-decisions`, `inventree-rejected-matches`, `object-classifications`,
-  `supply-row-writer`
+  `supply-row-writer`, `late-relation-targets`, `observation-source-choice`
 - Dependencies: The accepted task records of the group and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Crawlers extend verified acquisition controls. The audit record gives every

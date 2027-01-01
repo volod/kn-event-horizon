@@ -1,9 +1,9 @@
 """Read the allowlisted resources of one instance, and nothing else.
 
 A full listing is accepted only when every page reports the same count and the pages hold that many
-different objects, because the server pages by offset and most lists have no stable order. An
-object that KN bound earlier and that a full listing lacks is asked for by its key, so a listing
-error can never mark a binding as missing.
+different objects, because most lists have no stable order (`paging`). An object that KN bound
+earlier and that a full listing lacks is asked for by its key, so a listing error can never mark a
+binding as missing.
 """
 
 from collections.abc import Iterable, Mapping
@@ -12,18 +12,17 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from kn.interchange.inventree.imports.digests import has_changed
-from kn.interchange.inventree.imports.pages import Native, ObjectKey, item_key, parse
+from kn.interchange.inventree.imports.pages import Native, ObjectKey
 from kn.interchange.inventree.imports.rotation import Rotation, Turn
 from kn.interchange.inventree.imports.scope import PARAMETER, TEMPLATE, Listed, in_scope
 from kn.interchange.inventree.imports.times import Clock
 from kn.interchange.inventree.mapping import ResourceMapping
+from kn.interchange.inventree.paging import read_list
 from kn.interchange.inventree.profile_checks import ORDERING
 from kn.interchange.inventree.profiles import InventreeProfile
-from kn.interchange.inventree.session import Connection, InstanceError, Reply
+from kn.interchange.inventree.session import Connection, Reply
 
 METADATA_PATH = "/api/metadata/{model}/{key}/"
-# A list that keeps changing while it is read ends the run.
-LIST_ATTEMPTS = 3
 _ABSENT = 404
 
 
@@ -191,43 +190,23 @@ def _sorted(keys: Iterable[str]) -> list[str]:
 def _list(
     connection: Connection, mapping: ResourceMapping, request: Request, since: datetime | None
 ) -> Listing:
-    for _ in range(LIST_ATTEMPTS):
-        listing = _pages(connection, mapping, request, since)
-        if listing is not None:
-            return listing
-    raise InstanceError("integrity_lost", f"the {mapping.resource} list changed while it was read")
-
-
-def _pages(
-    connection: Connection, mapping: ResourceMapping, request: Request, since: datetime | None
-) -> Listing | None:
-    """One pass over the pages, or None when they do not fit together."""
     cursor = None if since is None else mapping.cursor.field
-    replies: list[Reply] = []
-    items: dict[str, Native] = {}
-    read, counts = 0, set[int]()
-    ended = stopped = False
-    while not ended and not stopped:
-        query: dict[str, str | int] = {"limit": request.page_size, "offset": read, **mapping.query}
-        if cursor is not None:
-            query[ORDERING] = f"-{cursor}"
-        reply = connection.get(mapping.endpoint, query)
-        page = parse(reply.body)
-        replies.append(reply)
-        counts.add(page.count)
-        read += len(page.items)
-        for item in page.items:
-            # A change during an incremental listing moves an object to a later page. The newest
-            # reading comes first.
-            items.setdefault(item_key(item), item)
-        ended = page.last or not page.items
-        stopped = not ended and _older(
-            page.items[-1], cursor, since, Clock(request.zone, reply.fetched_at)
-        )
-    whole = ended and counts == {read} and len(items) == read
-    if not whole and cursor is None:
-        return None
-    return Listing(mapping.resource, tuple(replies), items, whole, since)
+    query: dict[str, str | int] = dict(mapping.query)
+    if cursor is not None:
+        query[ORDERING] = f"-{cursor}"
+
+    def reached(item: Native, reply: Reply) -> bool:
+        return _older(item, cursor, since, Clock(request.zone, reply.fetched_at))
+
+    found = read_list(
+        connection,
+        mapping.resource,
+        mapping.endpoint,
+        request.page_size,
+        query,
+        None if cursor is None else reached,
+    )
+    return Listing(mapping.resource, found.replies, found.items, found.whole, since)
 
 
 def _older(item: Native, cursor: str | None, since: datetime | None, clock: Clock) -> bool:

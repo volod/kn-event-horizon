@@ -16,6 +16,7 @@ from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError, GoneError, RefusedError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import NAME_TAKEN, PLACE_TAKEN, ExportPlan
+from kn.interchange.inventree.export.outdated import ended_fields
 from kn.interchange.inventree.export.remote import (
     changed_metadata,
     counterpart_objects,
@@ -154,7 +155,8 @@ def test_live_parameter_details_read_back_and_a_second_plan_writes_nothing(tmp_p
         rows, sent = _session(tmp_path).rows(), sent_values(_session(tmp_path).journal.read())
         with Connection(_instance(_SEED)) as connection:
             listed = counterpart_objects(connection, _adapter())
-            wanted = changed_metadata(chosen, rows.bindings, sent)
+            ended = ended_fields(chosen, rows.bindings, sent, owners)
+            wanted = changed_metadata(chosen, rows.bindings, sent, ended)
             remotes = with_metadata(connection, _adapter(), listed, wanted)
         return _plan(snapshot, bindings=rows.bindings, remotes=remotes, last_writes=sent)
 

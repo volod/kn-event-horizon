@@ -7,7 +7,7 @@ from pathlib import Path
 
 from kn.archive.catalog import Catalog, Located
 from kn.archive.files import checked_path, reclaim_staging, source_lock, source_staging
-from kn.archive.reader import read_metadata
+from kn.archive.reader import read_descriptor
 from kn.archive.retention import Withdrawal, withdraw_locked, withdrawal_time
 from kn.archive.rules import RetentionPolicy, SourceRetention, record_rules
 
@@ -120,7 +120,7 @@ def _include_revisits(
 def _in_purge_scope(located: Located, scopes: frozenset[str]) -> bool:
     if not scopes or not checked_path(located.directory, located.entry.metadata_path).exists():
         return False
-    return read_metadata(located).retention.deletion_scope in scopes
+    return read_descriptor(located).retention.deletion_scope in scopes
 
 
 def _own_decision(
@@ -140,7 +140,7 @@ def _own_decision(
         not purge_scopes or not checked_path(located.directory, entry.metadata_path).exists()
     ):
         return None
-    retention = read_metadata(located).retention
+    retention = read_descriptor(located).retention
     purge = retention.deletion_scope in purge_scopes
     if stone is not None:
         return (stone.reason, stone.withdrawn_at, True) if purge else None

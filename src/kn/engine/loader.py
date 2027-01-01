@@ -29,7 +29,7 @@ from kn.identity.matching.resolve import resolve
 from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
-from kn.identity.tracking.changes import delivery_position
+from kn.identity.tracking.changes import version_position
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.stored import MissingPredecessor
 from kn.identity.tracking.writer import Receipt, track
@@ -235,7 +235,7 @@ def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
         return delivery, 0
     sets = list(delivery.sets)
     unresolved = 0
-    before = delivery_position(state, item.delivery)
+    before = version_position(state, item.delivery)
     for relation in item.relations:
         statement = _relation(state, relation, before)
         if statement is None:
@@ -261,7 +261,5 @@ def _relation(state: State, relation: RelationRef, before: int | None) -> SetSta
 
 def _linked_object(state: State, record_key: SourceKey, before: int | None) -> str | None:
     kn_id = state.link_owner(record_key, before)
-    if kn_id is None or before is not None:
-        return kn_id
-    survivors = state.resolve(kn_id)
-    return survivors[0] if len(survivors) == 1 else None
+    standing = () if kn_id is None else state.resolve(kn_id, before)
+    return standing[0] if len(standing) == 1 else None

@@ -16,13 +16,13 @@ from kn.identity.model import SourceKey
 from kn.identity.tracking.order import Observation
 from kn.identity.tracking.slots import Fields
 from kn.interchange.inventree.imports.batch import Collected, Item
-from kn.interchange.inventree.imports.gaps import METADATA_PART
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import source_key
 from kn.interchange.inventree.imports.places import TEMPLATE_NATIVE, Places
 from kn.interchange.inventree.imports.scope import PARAMETER, TEMPLATE
 from kn.interchange.inventree.imports.statements import StatementBuilder
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
+from kn.interchange.record_parts import METADATA_PART
 
 FIELDS = "fields"
 RAW_VALUE = "parameter.raw_value"

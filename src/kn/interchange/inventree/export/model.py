@@ -38,6 +38,8 @@ NO_ROLE = "the company has no role flag for "
 GONE = "InvenTree no longer has this object; the next import ends its binding"
 KNOWN_HERE = "InvenTree no longer has this object, and KN has its values only from there"
 MOVED = "its owner moved this object in InvenTree; move it back or delete it"
+# Followed by the fields and the counterpart key of the object.
+OUTDATED = "InvenTree still has what KN wrote, and KN has no value to send for it now: "
 WAITING = "an identity change waits for the owner or the next import"
 PROBE_REQUESTS = 2
 METADATA = "metadata"

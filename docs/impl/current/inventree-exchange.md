@@ -214,13 +214,18 @@ Failures before a request report `E_SOURCE_CONFIG` with rule `instanceProfile`, 
 names. Then it lists each allowlisted resource that the adapter profile maps, in the profile's
 order, with `limit` and `offset`, and with the resource's `query` when the profile names one. Part
 and supplier-part lists and lookups send `tags=true`, because InvenTree 1.7.6 omits `tags` unless
-that parameter is set. A full listing is accepted when every page reports the same count and the
-pages hold that many different objects; otherwise the resource is listed again, and after three
-passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and parameters are
-listed newest first and the listing stops after the page that reaches the last `updated` time KN
-tracked for that resource, less the overlap. A resource that KN never read is listed in full. So is
-one with an object that the last import left out and that can load without an edit, such as after a
-review: a cursor would never show it again. So is one with an object whose captures were all
+that parameter is set. Each page of a full listing after the first starts with the last object of
+the page before it. When another object stands there, a deletion moved the list, and the resource is
+listed again. It is accepted when every page also reports the same count and the pages hold that
+many different objects. After three passes that do not fit, the run fails with `integrity_lost`. A
+plan reads its lists in the same way (`kn.interchange.inventree.paging`). With `updated_since`,
+supplier parts and parameters are listed newest first and the listing stops after the page that
+reaches the last `updated` time KN tracked for that resource, less the overlap. A page with a lower
+count than the page before it starts the listing again. The overlap has to be longer than a full
+listing takes, because an object that changes after its page was read is only shown by the next
+cursor run. A resource that KN never read is listed in full. So is one with an object that the last
+import left out and that can load without an edit, such as after a review: a cursor would never show
+it again. So is one with an object whose captures were all
 [withdrawn](ingestion-engine.md#the-same-content-again), once. What the complete listing does not
 show is gone, and `$DATA_DIR/exchange/<instance>/ended-searches.json` names the captures that stated
 it last. Only a run that ended writes the file. Without it each such resource is listed in full once
@@ -557,6 +562,14 @@ A company, part, manufacturer part or supplier part that InvenTree no longer has
 refers to it, until the next import ends its binding. What belongs to it, such as the price breaks of
 the supplier part, is blocked with `missing owner`.
 
+**Values that KN no longer has.** A source can take a price back, or a capture can be withdrawn. KN then
+has nothing to send, and its last value stays in InvenTree and looks current. The plan lists each such
+object under `blocked` with
+`InvenTree still has what KN wrote, and KN has no value to send for it now: <fields> (key <pk>)`. The
+owner clears the fields or deletes the object there. The entry goes when the value is gone, the owner
+replaced it, or KN has a value again. The check reads the metadata of an object with such a field, one
+request for each. `outdated.py` holds the rule, and `test_outdated_values.py` checks it.
+
 **Deleted price breaks, parameters and templates.** An import does not look for these, so the plan does.
 It lists a deleted one as a create, whose `counterpart_key` names the object that it replaces. InvenTree
 deletes the parameters of a template together with it, so the plan then creates the template and each
@@ -580,8 +593,9 @@ is [refused](#refused-objects) alone. The next plan blocks both.
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
 values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also
 lists the undecided fields: mapped fields without a planned value, or planned from their reading
-without conditions, because their readings tie, and the members of a set field that InvenTree has no
-place for. Each role with a flag sets it. Another role is listed with the reason
+without conditions, because their readings tie, the readings of another source beside the one that
+an observation holds, and the members of a set field that InvenTree has no place for. Each role with
+a flag sets it. Another role is listed with the reason
 `InvenTree has no flag of its own for this value`, and each tax ID after the first with
 `a record holds one value of a set field`. An entry names the object, the field, the reason and how
 many values it stands for, and no value. The rules are those of
@@ -990,9 +1004,9 @@ environment.
   `metadata_reads.runs` states, not at once. One request for each object would exceed the budget. The
   same number of runs holds for the details of a parameter: beside a changed value, KN has the new value
   without them until their turn, and a reading whose value is set back ends in their turn.
-- A parameter whose reading KN no longer has stays in InvenTree, because KN deletes nothing there. A
-  new reading of the same field, for example with other conditions, is blocked in each plan until
-  the owner deletes that parameter.
+- A value that KN wrote and no longer has stays in InvenTree, because KN deletes nothing there. Each
+  plan [names it](#write-export) until the owner clears or deletes it. A new reading of the same
+  parameter, for example with other conditions, is blocked until then.
 - KN does not read `fields` in the metadata of a parameter for which it wrote no detail. That key is
   KN's own, and reading each parameter would delay the edits of the others.
 - Each detail of a parameter is a write of its own and adds three requests to the estimate of a
@@ -1023,11 +1037,8 @@ environment.
   leaves them out. A parameter list drops the user detail with `updated_by_detail=false`, but the
   schema does not declare that option, so a schema comparison could not see it change. Reopen when
   a release declares one.
-- A full listing during which one object is deleted and another created between two pages keeps
-  its count and repeats no object, so it counts as complete while it skipped one object. A bound
-  object that it skipped is read by its key, so no binding is marked missing; an unbound one is
-  read by the next run (`test_a_delete_and_a_create_between_pages_never_lose_a_bound_object`).
-  Reopen when a list offers a stable snapshot or a change feed.
+- An object that is created while its list is read can be missing from that run. It is new, so the
+  next run reads it. Reopen when a list offers a stable snapshot or a change feed.
 - The live write tests leave companies named `KN export <hex>` in the test stack, because KN never
   deletes. Each live run first takes the role from those of earlier runs
   (`tests/interchange/inventree/conftest.py`), so the import treats them as customers and reads no

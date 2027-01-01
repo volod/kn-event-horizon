@@ -38,8 +38,8 @@ def latest[T](items: Iterable[T], reading: Callable[[T], Reading]) -> T | None:
     held = [item for item in held if changed(reading(item)) == newest]
     strongest = max(_strength(reading(item)) for item in held)
     held = [item for item in held if _strength(reading(item)) == strongest]
-    first = _content(reading(held[0]))
-    if strongest >= _MISSING and any(_content(reading(item)) != first for item in held):
+    first = content(reading(held[0]))
+    if strongest >= _MISSING and any(content(reading(item)) != first for item in held):
         return None
     return min(held, key=lambda item: citation(reading(item)))
 
@@ -72,7 +72,8 @@ def general_readings(
     return chosen, tuple(left)
 
 
-def _content(reading: Reading) -> tuple[object, ...]:
+def content(reading: Reading) -> tuple[object, ...]:
+    """What two statements have to share to say the same."""
     return (
         reading.value,
         reading.missing_reason,

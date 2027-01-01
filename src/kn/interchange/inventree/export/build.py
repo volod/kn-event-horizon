@@ -47,6 +47,7 @@ from kn.interchange.inventree.export.model import (
     estimate_for,
 )
 from kn.interchange.inventree.export.moved import is_moved, place_checks
+from kn.interchange.inventree.export.outdated import ended_fields, outdated
 from kn.interchange.inventree.export.parameters import (
     TEMPLATE,
     check_units,
@@ -145,7 +146,13 @@ def build_plan(
     objects, conflicts, blocked = built.objects, built.conflicts, built.blocked
     ordered = tuple(sorted(objects, key=_object_order))
     held = tuple(sorted(conflicts, key=_conflict_order))
-    stopped = tuple(sorted(blocked, key=_blocked_order))
+    ended = {
+        place: fields
+        for place, fields in ended_fields(chosen, bound.values(), last_writes, owners).items()
+        if place[1] not in waiting
+    }
+    left = outdated(ended, bound, remote_by_key, last_writes, compared.bound, contract)
+    stopped = tuple(sorted((*blocked, *left), key=_blocked_order))
     # A create, or an update that binds an object found by its natural key, reads and then
     # writes the metadata.
     metadata = METADATA_CALLS * sum(

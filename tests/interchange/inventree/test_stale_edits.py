@@ -17,6 +17,7 @@ from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.outdated import ended_fields
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.remote import (
     changed_metadata,
@@ -60,9 +61,9 @@ class Owner:
         rows = _session(self.data).rows()
         owners = _adapter().field_owners(INSTANCE, "owner_private")
         chosen, _ = collect(snapshot, _adapter(), owners, Audience(name="internal"))
-        wanted = changed_metadata(
-            chosen, rows.bindings, sent_values(_session(self.data).journal.read())
-        )
+        sent = sent_values(_session(self.data).journal.read())
+        ended = ended_fields(chosen, rows.bindings, sent, owners)
+        wanted = changed_metadata(chosen, rows.bindings, sent, ended)
         with Connection(instance(self.data)) as connection:
             listed = counterpart_objects(connection, _adapter())
             remotes = with_metadata(connection, _adapter(), listed, wanted)
@@ -71,7 +72,7 @@ class Owner:
             PROFILE,
             remotes=remotes,
             bindings=rows.bindings,
-            last_writes=sent_values(_session(self.data).journal.read()),
+            last_writes=sent,
             history=replace(FieldHistory.of(rows, ()), verdicts=self.verdicts),
             stated_roles=self.stated,
             started=CreateLog(_session(self.data).journal.path.parent).keys(),

@@ -8,10 +8,10 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from kn.archive import Archive
-from kn.archive.model import deletion_scope
+from kn.archive import Archive, reader
+from kn.archive.model import ArchiveError, deletion_scope
 from kn.engine import retention
-from kn.engine.packages import relational
+from kn.engine.packages import adapter, relational
 from kn.engine.packages.files import PackageLimits
 from kn.engine.packages.staging import PackageStaging
 from kn.engine.packages.storage import FILES, IMPORTS, ROWS, dataset_table
@@ -126,6 +126,28 @@ def test_a_new_capture_of_an_expired_package_restores_its_rows(datasets: Dataset
     assert datasets.run()["status"] == "not_modified"
     assert datasets.rows() == after
     datasets.rebuilds_give_the_same()
+
+
+def test_a_kept_capture_that_the_redaction_refuses_holds_its_rows(
+    datasets: Datasets, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Changed code archives the same package again, and then the capture that the rows cite expires."""
+    first = datasets.run()["archive_record_id"]
+    monkeypatch.setattr(adapter, "engine_code_digests", lambda: {"changed": "code"})
+    second = datasets.run()["archive_record_id"]
+    held = datasets.rows()
+    assert datasets.cited()[GAUGES] == first != second
+
+    def refuse(_metadata: object) -> None:
+        raise ArchiveError("capture_redaction")
+
+    monkeypatch.setattr(reader, "_check_http", refuse)
+    datasets.expire(first)
+    assert datasets.cited()[GAUGES] == second
+    after = datasets.rows()
+    assert {name: after[name] for name in (FILES, ROWS, "typed")} == {
+        name: held[name] for name in (FILES, ROWS, "typed")
+    }
 
 
 def test_an_ended_source_is_not_read_until_its_rule_ends(datasets: Datasets) -> None:

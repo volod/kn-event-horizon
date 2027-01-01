@@ -124,6 +124,8 @@
   "cli.raw_root_required": "E_RAW_ARCHIVE: set {variable} before using the raw archive.",
   "cli.raw_error": "E_RAW_ARCHIVE: archive operation failed ({reason}).",
   "cli.raw_package_error": "E_RAW_ARCHIVE: capture {capture} is an interchange package, and KN imports no packages. The database is unchanged.",
+  "cli.raw_capture_refused": "E_RAW_ARCHIVE: the redaction refuses what capture {capture} stores ({reason}). Withdraw and purge it with a retention policy that names its source, then fetch again.",
+  "cli.raw_sources_unread": "Loaded no kept copies of {sources}: the redaction refuses a stored capture there. Withdraw and purge it with a retention policy that names the source, then fetch again.",
   "cli.raw_claims_not_loaded": "E_RAW_ARCHIVE: the database and the identity journal do not hold the same claims of capture {capture}, so their places would be lost. Nothing was withdrawn. Run its source again, or rebuild the database.",
   "cli.raw_receipt_missing": "E_RAW_ARCHIVE: the claims of the withdrawn capture {capture} have no receipt. Restore claim-withdrawals/ of the raw archive from the backup. The database is unchanged.",
   "cli.raw_earlier_missing": "E_RAW_ARCHIVE: capture {capture} was not loaded, because the database does not know the earlier claims of its records. Rebuild the database first.",

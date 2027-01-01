@@ -1,6 +1,7 @@
 """Listing, paging and archiving one instance without a database."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -23,6 +24,7 @@ from tests.interchange.inventree.snapshot_edits import target_profile
 
 CODE = "c" * 64
 PRICES = "/api/company/price-break/"
+OFFERS = "/api/company/part/"
 
 
 @pytest.fixture
@@ -83,27 +85,63 @@ def test_a_list_that_changes_between_pages_is_read_again(
     acquired = _acquire(instance, _request(source, 3))
     prices = next(item for item in acquired.listings if item.resource == "supplier_price_break")
     assert prices.complete and len(prices.items) == 9
-    assert instance_site.paths()[PRICES] == 3 + 3, "the pages of the first pass are dropped"
+    assert instance_site.paths()[PRICES] == 2 + 3, "the pages of the first pass are dropped"
 
 
-def test_a_delete_and_a_create_between_pages_never_lose_a_bound_object(
-    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+@pytest.mark.parametrize("created", [False, True], ids=["deleted", "replaced"])
+@pytest.mark.parametrize("size", [1, 3])
+@pytest.mark.parametrize("since", [None, datetime(2026, 3, 1, tzinfo=UTC)], ids=["full", "cursor"])
+def test_an_object_that_moves_between_two_pages_is_never_skipped(
+    instance: Instance,
+    source: InstanceSource,
+    instance_site: InstanceSite,
+    since: datetime | None,
+    size: int,
+    created: bool,
 ) -> None:
-    """The count holds and no object repeats, so the pass counts as complete. The object that
-    moved into the pages already read is skipped for this run; when bound, it is asked for."""
-    prices = instance_site.objects["supplier_price_break"]
-    skipped = prices[3]["pk"]
+    """A delete moves the later objects forward, and a create beside it keeps the count."""
+    offers = instance_site.objects["supplier_part"]
+    while len(offers) < 7:
+        instance_site.add("supplier_part", like=offers[-1]["pk"])
+    for number, item in enumerate(offers):
+        item["updated"] = f"2026-03-{20 - number:02d} 10:00"
+    kept = {str(item["pk"]) for item in offers[1:]}
 
     def churn() -> None:
-        instance_site.delete("supplier_price_break", prices[0]["pk"])
-        instance_site.add("supplier_price_break", like=prices[-1]["pk"])
+        instance_site.delete("supplier_part", offers[0]["pk"])
+        if created:
+            instance_site.add("supplier_part", like=offers[-1]["pk"], updated="2026-03-31 10:00")
 
-    instance_site.before = _on_page(2, PRICES, churn)
-    bound = {"supplier_price_break": frozenset({str(skipped)})}
-    acquired = _acquire(instance, _request(source, 3, bound=bound))
-    listing = next(item for item in acquired.listings if item.resource == "supplier_price_break")
-    assert listing.complete and str(skipped) not in listing.items
-    assert ("supplier_price_break", str(skipped)) in acquired.lookups
+    instance_site.before = _on_page(2, OFFERS, churn)
+    cursors = {} if since is None else {"supplier_part": since}
+    acquired = _acquire(instance, _request(source, size, since=cursors))
+    listing = next(item for item in acquired.listings if item.resource == "supplier_part")
+    assert listing.items.keys() >= kept and (since is not None or listing.complete)
+
+
+def test_changes_that_keep_every_count_hide_no_object(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    """The instance sorts by name, so a new object can stand on a page that was already read."""
+    offers = instance_site.objects["supplier_part"]
+    while len(offers) < 7:
+        instance_site.add("supplier_part", like=offers[-1]["pk"])
+    kept = {str(item["pk"]) for item in offers[2:]}
+
+    def replace_two_read_ones() -> None:
+        for item in offers[:2]:
+            instance_site.delete("supplier_part", item["pk"])
+            instance_site.add("supplier_part", like=offers[-1]["pk"])
+        instance_site.before = _on_page(1, OFFERS, replace_an_unread_one)
+
+    def replace_an_unread_one() -> None:
+        offers.insert(0, instance_site.add("supplier_part", like=offers[-1]["pk"]))
+        del offers[-2:]
+
+    instance_site.before = _on_page(2, OFFERS, replace_two_read_ones)
+    acquired = _acquire(instance, _request(source, 3))
+    listing = next(item for item in acquired.listings if item.resource == "supplier_part")
+    assert listing.complete and listing.items.keys() >= kept
 
 
 def test_a_list_that_repeats_one_object_and_hides_another_is_not_complete(

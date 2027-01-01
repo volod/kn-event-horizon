@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from kn.evidence.model import Claim
+from kn.identity.model import SourceKey
 from kn.interchange.claim_reference import PRODUCER
 from kn.interchange.export.evidenced import Stated
 
@@ -54,6 +55,19 @@ class ObjectSnapshot:
     verification: dict[str, Any] | None = None
     # Every class of the object with its validity, also those that have ended.
     classes: tuple[dict[str, Any], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Statement:
+    """One current claim of an observation or a relation, before condition sets become records."""
+
+    kn_id: str
+    class_id: str
+    field_id: str
+    conditions: dict[str, Any]
+    reading: Reading
+    # The source record that states it.
+    record: SourceKey
 
 
 @dataclass(frozen=True, slots=True)

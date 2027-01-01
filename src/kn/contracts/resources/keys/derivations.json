@@ -19,7 +19,7 @@
       "role": "integrity_digest"
     }
   ],
-  "kn.archive.reader:read_metadata": [
+  "kn.archive.reader:read_descriptor": [
     {
       "role": "integrity_digest"
     }

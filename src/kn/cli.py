@@ -405,7 +405,9 @@ def _capture_error(translator: Translator, reason: str, capture: str) -> str:
         return translator.text("cli.raw_receipt_missing", capture=capture)
     if reason == "earlier_claims_missing":
         return translator.text("cli.raw_earlier_missing", capture=capture)
-    return translator.text("cli.raw_package_error", capture=capture)
+    if reason == "interchange_package":
+        return translator.text("cli.raw_package_error", capture=capture)
+    return translator.text("cli.raw_capture_refused", capture=capture, reason=reason)
 
 
 def _report_archive_error(translator: Translator, error: ArchiveError, json_output: bool) -> None:

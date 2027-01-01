@@ -125,14 +125,17 @@ def _raw_result(translator: Translator, result: dict[str, object]) -> str:
     if result["status"] == "reindexed":
         return translator.text("cli.raw_reindexed", **result)
     if result["status"] == "retention_enforced":
-        withdrawn = result["withdrawn"]
-        assert isinstance(withdrawn, list)
-        return translator.text(
+        withdrawn, unread = result["withdrawn"], result["sources_unread"]
+        assert isinstance(withdrawn, list) and isinstance(unread, list)
+        done = translator.text(
             "cli.raw_retention_enforced",
             captures=len(withdrawn),
             claims=result["claims_updated"],
             copies=result["copies_loaded"],
         )
+        if not unread:
+            return done
+        return f"{done}\n{translator.text('cli.raw_sources_unread', sources=', '.join(unread))}"
     if result["status"] == "purges_reapplied":
         purged = result["purged"]
         assert isinstance(purged, list)

@@ -21,7 +21,6 @@ from kn.interchange.inventree.imports.edits import (
     template_name,
     value_mapping,
 )
-from kn.interchange.inventree.imports.gaps import METADATA_PART
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
@@ -49,6 +48,7 @@ from kn.interchange.inventree.imports.statements import (
 from kn.interchange.inventree.imports.times import UnclearTime
 from kn.interchange.inventree.imports.wire import wire_value
 from kn.interchange.inventree.mapping import Derived, ResourceMapping
+from kn.interchange.record_parts import METADATA_PART
 from kn.supply.dictionary import Dictionary
 
 PRICE = "price.unit_price"

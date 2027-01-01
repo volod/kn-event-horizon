@@ -13,6 +13,9 @@ acceptance evidence.
   [record 0187](0187-data-contracts-compact-keys-implementation-audit.md). Its members from 0129 through
   0164 and the key study in 0124 stay until someone prunes them by the rules below. The group started
   after revision `090f003`. Records 0152 and 0159 explain changes to task scope and review requirements.
+- The audit of the documented limits closed with
+  [record 0222](0222-evidence-model-documented-limits-implementation-audit.md). Its members, 0176
+  and the bugfix tasks from 0188 through 0221, stay by the same rules.
 - Older records remain where an approval, source dossier, data file, research decision or future
   acceptance check relies on their evidence.
 
@@ -160,5 +163,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0219 | `inventree-refused-objects` | [InvenTree objects that are refused](0219-inventree-exchange-inventree-refused-objects.md) |
 | 0220 | `inventree-partial-edits` | [InvenTree partial edits](0220-inventree-exchange-inventree-partial-edits.md) |
 | 0221 | `inventree-moved-observations` | [InvenTree moved observations](0221-inventree-exchange-inventree-moved-observations.md) |
+| 0222 | `documented-limits-implementation-audit` | [Documented limits audit](0222-evidence-model-documented-limits-implementation-audit.md) |
 
-Next unused sequence is `0222`.
+Next unused sequence is `0223`.

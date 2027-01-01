@@ -14,9 +14,7 @@ from operator import attrgetter
 
 from kn.identity.model import Seen, Version
 from kn.identity.state import State
-
-# The record that holds the KN fields in the metadata of an object. No listing returns them.
-METADATA_PART = "/metadata"
+from kn.interchange.record_parts import METADATA_PART
 
 
 @dataclass(frozen=True, slots=True)

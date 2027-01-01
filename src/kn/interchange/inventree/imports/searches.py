@@ -19,9 +19,9 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.identity.journal import Journal
 from kn.interchange.inventree.imports.fingerprint import last_changes
-from kn.interchange.inventree.imports.gaps import METADATA_PART
 from kn.interchange.inventree.imports.recapture import Recapture, last_captures, recapture
 from kn.interchange.inventree.imports.source import InstanceSource
+from kn.interchange.record_parts import METADATA_PART
 from kn.interchange.sync.model import EXCHANGE
 
 SEARCHES_NAME = "ended-searches.json"

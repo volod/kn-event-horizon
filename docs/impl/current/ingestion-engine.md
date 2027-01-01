@@ -78,7 +78,8 @@ checkpoints derive from the captures. A conditional 304 is skipped. A retained p
 paginated response with missing pages can load as partial without advancing the checkpoint.
 Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims. Existing
 identity links and relation targets resolve at the original journal position for repeated
-deliveries.
+deliveries. So do the targets of a record version that the source states again in a later page,
+because one version has one content (`tests/engine/test_relation_targets.py`).
 
 KN does not import interchange packages. If the archive holds one from an earlier development version,
 rebuild stops before it replays any batch and leaves the database as it was. The error
@@ -628,6 +629,7 @@ known any more, so the next capture of it counts as new.
 | The only capture expired, and a run finds the same content | The run loads it. New claims cite the new capture and have their own keys |
 | The capture of a value expired, and a later one repeated it | The first kept repeat [takes the place](evidence-model.md#withdrawn-claims) of the claim, during the sweep |
 | The page did not change, so the later capture was archived and not loaded | The sweep loads the newest kept copy and reports it in `copies_loaded` |
+| The same, and the redaction now refuses a kept capture of the source | The sweep loads no kept copy of this source and lists it in `sources_unread`. An older copy could bring back what the refused capture ended. [Withdraw it](raw-archive.md#boundaries) and fetch again |
 | `withdraw: true` or `retention_days: 0` is in force for the source | A run is refused with `retentionEnded` before its first request. A load that the rule overtook ends `blocked` with `permission_denied` |
 | The rule ended | The next run loads the content |
 | The content was purged | It stays out. Each run ends `partial` with the condition `content_purged`, also when the page did not change. Other values of the page load |
@@ -790,6 +792,10 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
+- A relation whose target has no single current object is left unstated, and each run that reads it ends
+  `partial` with `relation_unresolved`. After the target arrives, the relation loads only with a new
+  version of its record, or with the next changed page of a source without `version_field`. The planned
+  task `late-relation-targets` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed
@@ -808,8 +814,7 @@ environment.
   reviewed configuration binds it through the capture's configuration digest, and each run
   counts the types it used. Reopen when a consumer needs the type per claim.
 - Relations load as object-valued item sets on the relation field. The engine does not open
-  `relation_assertions` rows. A relation whose target has no single current object is left
-  unstated and the run ends `partial`. Reopen when a consumer reads relation assertions.
+  `relation_assertions` rows. Reopen when a consumer reads relation assertions.
 - Identifiers below `authoritative` are refused, because the identity registry matches only
   authoritative keys. Map them as `identity_attributes`.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under

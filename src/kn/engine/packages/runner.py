@@ -213,7 +213,8 @@ def _unchanged(
 
 def _stays_out(archive: Archive, source_id: str, snapshot: str) -> bool:
     """Whether this package was purged, no kept capture holds it and no rule admits it again."""
-    captures = archive.captures_named(source_id, package_key(snapshot))
+    named = archive.captures_named(source_id, package_key(snapshot))
+    captures = [located.entry for located in named]
     if not any(is_purged(archive.root, item.record_id) for item in captures):
         return False
     scope = deletion_scope(source_id)

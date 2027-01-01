@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from kn.archive import Archive
-from kn.archive.model import HttpExchange, Retention
+from kn.archive import Archive, inputs
+from kn.archive.model import ArchiveError, HttpExchange, Retention
 from kn.archive.rules import RetentionPolicy
 from tests.archive.fixtures import AT, LIMITS, SAMPLE, batch, capture, committed_path
 from tests.archive.withdrawals import enforce, withdraw
@@ -75,6 +75,30 @@ def test_expiry_and_reviewed_scope_apply_independently_and_are_idempotent(tmp_pa
     files = {path: path.stat().st_mtime_ns for path in archive.root.rglob("*.json")}
     assert enforce(archive, cutoff, policy) == []
     assert {path: path.stat().st_mtime_ns for path in archive.root.rglob("*.json")} == files
+
+
+def test_a_capture_that_a_stricter_redaction_refuses_can_be_withdrawn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    archive = Archive(tmp_path / "archive")
+    refused, other = batch(), batch(source="other")
+    uri = "https://example.test/catalog?session=abcdef"
+    entry = archive.commit(refused, [capture(origin_uri=uri)], limits=LIMITS).captures[0]
+    kept = archive.commit(other, [capture()], limits=LIMITS).captures[0]
+    stricter = inputs._SECRET_QUERY | {"session"}
+    monkeypatch.setattr(inputs, "_SECRET_QUERY", stricter)
+    with pytest.raises(ArchiveError, match="capture_redaction"):
+        list(archive.iter_metadata())
+    assert enforce(archive, AT, None) == [], "it stops no sweep of another source"
+    policy = RetentionPolicy.model_validate(
+        {
+            "sources": {refused.source_id: {"withdraw": True, "reason": "terms_changed"}},
+            "purge_scopes": ("fixture",),
+        }
+    )
+    assert enforce(archive, AT, policy) == [entry.record_id]
+    assert not committed_path(archive.root, refused, entry.metadata_path).exists()
+    assert [item.record_id for item in archive.iter_metadata()] == [kept.record_id]
 
 
 def test_verify_and_reapply_report_a_partially_restored_blob(

@@ -5,8 +5,9 @@ from collections.abc import Sequence
 import pytest
 
 from kn.identity.model import SourceKey
-from kn.interchange.export.model import ExportLoss, RelationSnapshot
-from kn.interchange.export.observations import TARGET_REASON, Statement, collect_observations
+from kn.interchange.export.declarations import OTHER_READING
+from kn.interchange.export.model import ExportLoss, RelationSnapshot, Statement
+from kn.interchange.export.observations import TARGET_REASON, collect_observations
 from kn.interchange.export.ties import DISPUTED
 from kn.interchange.package_records import record_key
 from tests.every_case import every_case
@@ -75,6 +76,11 @@ def _relation(target: str, kind: str, declarer: str, at: str) -> Relation:
     return {"target": target, "revised": at, KIND: kind, DECLARER: declarer}
 
 
+def _others(*fields: str) -> list[ExportLoss]:
+    """The report of the fields that another record states otherwise about the same substitute."""
+    return [ExportLoss(OTHER_READING, RELATION, PART, field_id) for field_id in fields]
+
+
 FIRST = _declared("a", OTHER_PART, "drop_in", "manufacturer", LATE)
 FIRST_RELATION = _relation(OTHER_PART, "drop_in", "manufacturer", LATE)
 
@@ -105,7 +111,7 @@ def test_records_that_state_one_target_are_one_relation(scheme: str) -> None:
             )
         )
     kept = _relation(SUCCESSOR, "upgrade", "distributor", LATE)
-    assert later == ([FIRST_RELATION, kept], [])
+    assert later == ([FIRST_RELATION, kept], _others(DECLARER, KIND))
     assert disputed == ([kept], [ExportLoss(DISPUTED, RELATION, PART, KIND)])
 
 
@@ -119,8 +125,9 @@ def test_a_revised_kind_keeps_its_own_declarer(scheme: str) -> None:
         ]
         found = _collected(_statements(*FIRST, *other))
         partial = _collected(_statements(*FIRST, *other[:2]))
-    assert found == ([_relation(OTHER_PART, "upgrade", "distributor", LATER)], [])
-    assert partial == ([{"target": OTHER_PART, "revised": LATER, KIND: "upgrade"}], [])
+    lost = _others(DECLARER, KIND)
+    assert found == ([_relation(OTHER_PART, "upgrade", "distributor", LATER)], lost)
+    assert partial == ([{"target": OTHER_PART, "revised": LATER, KIND: "upgrade"}], lost)
 
 
 def test_a_value_still_outranks_an_equal_time_missing_reason() -> None:

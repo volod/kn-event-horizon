@@ -663,11 +663,11 @@ Each entry names the open task that owns it.
 
 ## Boundaries
 
-- Fact history uses the current identity resolution for every version, so a merge or a split also
-  changes the past versions of a fact.
 KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
 environment.
 
+- Fact history uses the current identity resolution for every version, so a merge or a split also
+  changes the past versions of a fact.
 - Cross-contract references are checked by the owning engines, not SQL foreign keys.
 - Condition and qualifier objects are canonical JSON; approved condition field IDs arrive with
   domain contracts.

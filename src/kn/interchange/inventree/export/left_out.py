@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
 
 from kn.evidence.ranking import Audience
+from kn.interchange.export.declarations import OTHER_READING
 from kn.interchange.export.evidenced import permitted
 from kn.interchange.export.model import Reading, Snapshot
 from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, SET_MEMBERS, general_readings
@@ -14,6 +15,8 @@ from kn.interchange.inventree.export.choose import readable
 from kn.interchange.inventree.export.model import Undecided
 from kn.interchange.inventree.profiles import InventreeProfile
 
+# An observation that ties, or a reading beside the one that the observation holds.
+_UNUSED = frozenset({DISPUTED, OTHER_READING})
 NO_FLAG = "InvenTree has no flag of its own for this value"
 
 
@@ -33,7 +36,7 @@ def undecided(
         for (field_id, reason), count in counts.items():
             found[item.class_id, item.kn_id, field_id, reason] += count
     for loss in snapshot.omissions:
-        if loss.reason == DISPUTED and loss.field_id in fields[loss.class_id or ""]:
+        if loss.reason in _UNUSED and loss.field_id in fields[loss.class_id or ""]:
             found[loss.class_id or "", loss.kn_id or "", loss.field_id or "", loss.reason] += 1
     return tuple(Undecided(*key, count) for key, count in sorted(found.items()) if count), excluded
 

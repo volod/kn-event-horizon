@@ -20,7 +20,7 @@ from kn.identity.state import State
 from kn.identity.tracking.delivery import Delivery
 from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.batch import Collected
-from kn.interchange.inventree.imports.gaps import METADATA_PART, object_key
+from kn.interchange.inventree.imports.gaps import object_key
 from kn.interchange.inventree.imports.identify import (
     Claimant,
     Resolved,
@@ -28,6 +28,7 @@ from kn.interchange.inventree.imports.identify import (
     observation_of,
 )
 from kn.interchange.inventree.imports.load import Import
+from kn.interchange.record_parts import METADATA_PART
 
 # The version that a record had, by the key of the record.
 type Wanted = Mapping[str, str]

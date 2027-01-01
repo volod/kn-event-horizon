@@ -31,7 +31,25 @@ def check_payload_locator(located: Located) -> None:
             raise ArchiveError("archive_object_size")
 
 
+class RefusedCapture(ArchiveError):
+    """An intact capture whose stored request or answer the current redaction refuses."""
+
+
 def read_metadata(located: Located) -> Metadata:
+    """The descriptor of a capture whose stored request and answer still pass the redaction."""
+    metadata = read_descriptor(located)
+    try:
+        _check_http(metadata)
+    except ArchiveError as error:
+        raise RefusedCapture(error.code, capture=metadata.record_id) from None
+    return metadata
+
+
+def read_descriptor(located: Located) -> Metadata:
+    """The intact descriptor of a capture, also when a stricter redaction refuses what it stores.
+
+    Such a capture has to be withdrawn, and its retention says how.
+    """
     entry = located.entry
     path = checked_path(located.directory, entry.metadata_path)
     if entry.metadata_member is None:
@@ -64,7 +82,6 @@ def _check_metadata(located: Located, metadata: Metadata) -> None:
     ):
         raise ArchiveError("capture_manifest")
     _check_kind(entry, metadata)
-    _check_http(metadata)
 
 
 def _check_kind(entry: Entry, metadata: Metadata) -> None:

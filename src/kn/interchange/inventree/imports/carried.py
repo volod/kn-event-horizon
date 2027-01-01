@@ -20,7 +20,6 @@ from kn.interchange.inventree.imports.edits import (
     template_name,
     value_mapping,
 )
-from kn.interchange.inventree.imports.gaps import METADATA_PART
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
@@ -28,6 +27,7 @@ from kn.interchange.inventree.imports.places import PARAMETER_CONDITION
 from kn.interchange.inventree.imports.report import ImportReport
 from kn.interchange.inventree.imports.scope import PARAMETER
 from kn.interchange.inventree.imports.statements import VALUE, Reading, StatementBuilder
+from kn.interchange.record_parts import METADATA_PART
 
 
 @dataclass(frozen=True, slots=True)

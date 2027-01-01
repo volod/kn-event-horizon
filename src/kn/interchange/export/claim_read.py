@@ -24,11 +24,11 @@ from kn.interchange.export.model import (
     ObservationSnapshot,
     Reading,
     RelationSnapshot,
+    Statement,
 )
 from kn.interchange.export.observations import (
     SPLIT_SUBJECT,
     WITHDRAWN_CONDITIONS,
-    Statement,
     collect_observations,
     linked_fields,
 )

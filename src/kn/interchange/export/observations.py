@@ -1,31 +1,33 @@
 """Group current claims into observation and relation records.
 
-Claims that share a subject, a class and a condition set are one record. A field stated
-more than once keeps the later statement, so the snapshot has one current reading. A statement that
-empties a field takes no value of another source away. A record
-whose latest statements disagree on a field is left out and reported. A condition set whose keys
-the interchange conditions cannot carry is written as `series`,
-the digest of that set, on every field.
+Claims that share a subject, a class and a condition set are one record. One source record supplies all
+its fields: the one with the latest statement. A field that it states more than once keeps the later
+statement. A source record that empties its reading takes no value of another one away. A record whose
+latest statements disagree on a field is left out and reported, and so is each other reading that
+differs from the written one. A condition set whose keys the interchange conditions cannot carry is
+written as `series`, the digest of that set, on every field.
 
 The claims of a relation are also grouped by the target that their source record states, so each
-substitute of a part is a record of its own. One source record supplies all its fields.
+substitute of a part is a record of its own.
 """
 
 import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from typing import Any
 
 from kn.contracts.model import canonical
 from kn.identity.model import SourceKey
+from kn.interchange.export.declarations import declared
 from kn.interchange.export.model import (
     ExportLoss,
     ObservationSnapshot,
     Reading,
     RelationSnapshot,
+    Statement,
 )
-from kn.interchange.export.ties import DISPUTED, changed, citation, declaration_rank, latest
+from kn.interchange.export.ties import DISPUTED
 from kn.interchange.model import ClassSpec, InterchangeContract
 from kn.review.model import digest
 
@@ -36,19 +38,6 @@ SPLIT_SUBJECT = "a split gave the record of this observation to no successor"
 WITHDRAWN_CONDITIONS = "conditions of an emptied field were withdrawn with its value"
 TARGET_REASON = "relation target is not an object in this snapshot"
 _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")
-
-
-@dataclass(frozen=True, slots=True)
-class Statement:
-    """One current claim, before condition sets are merged into records."""
-
-    kn_id: str
-    class_id: str
-    field_id: str
-    conditions: dict[str, Any]
-    reading: Reading
-    # The source record that states it.
-    record: SourceKey
 
 
 def linked_fields(contract: InterchangeContract) -> dict[str, str]:
@@ -124,25 +113,6 @@ def _without_lost_members(items: Sequence[Statement]) -> list[Statement]:
     ]
 
 
-def _without_ended(items: Sequence[Statement]) -> list[Statement]:
-    """Statements without the sources that emptied a field which another source still states.
-
-    A source empties what it stated itself. The reading of another source under the same conditions
-    stands, although it is older.
-    """
-    stated: dict[tuple[str, str], list[Statement]] = defaultdict(list)
-    for item in items:
-        stated[item.field_id, item.record.source].append(item)
-    newest = {key: latest(held, lambda item: item.reading) for key, held in stated.items()}
-    ended = {key for key, item in newest.items() if item and item.reading.change == "emptied"}
-    valued = {item.field_id for key, item in newest.items() if item and item.reading.has_value}
-    return [
-        item
-        for item in items
-        if (item.field_id, item.record.source) not in ended or item.field_id not in valued
-    ]
-
-
 def _by_target(items: Sequence[Statement]) -> tuple[list[list[Statement]], int]:
     """The statements of each relation, and how many source records state several targets.
 
@@ -164,19 +134,6 @@ def _by_target(items: Sequence[Statement]) -> tuple[list[list[Statement]], int]:
     return list(groups.values()), sum(len(stated) > 1 for stated in targets.values())
 
 
-def _current(
-    kn_id: str, class_id: str, items: Sequence[Statement], omissions: list[ExportLoss]
-) -> tuple[Statement, ...]:
-    """The current statement of each field, or none when the latest of a field disagree."""
-    stated: dict[str, list[Statement]] = defaultdict(list)
-    for item in items:
-        stated[item.field_id].append(item)
-    chosen = {key: latest(stated[key], lambda item: item.reading) for key in sorted(stated)}
-    disputed = [key for key, item in chosen.items() if item is None]
-    omissions.extend(ExportLoss(DISPUTED, class_id, kn_id, key) for key in disputed)
-    return () if disputed else tuple(item for item in chosen.values() if item is not None)
-
-
 def _observation(
     kn_id: str,
     spec: ClassSpec,
@@ -185,7 +142,7 @@ def _observation(
     observations: list[ObservationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
-    items = _current(kn_id, spec.id, _without_ended(stated), omissions)
+    items = declared(kn_id, spec.id, stated, omissions)
     if not items:
         return
     # Of several classes that can be the subject, the first one names it.
@@ -204,7 +161,7 @@ def _relation(
     relations: list[RelationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
-    items = _relation_record(kn_id, spec.id, stated, omissions)
+    items = declared(kn_id, spec.id, stated, omissions)
     if not items:
         return
     source_class, target_class = spec.source_class, spec.target_class
@@ -221,43 +178,6 @@ def _relation(
     relations.append(
         RelationSnapshot(spec.id, kn_id, source_class, target, target_class, _wired(items))
     )
-
-
-def _relation_record(
-    kn_id: str, class_id: str, stated: Sequence[Statement], omissions: list[ExportLoss]
-) -> tuple[Statement, ...]:
-    """Use the record with the latest revision, including its own unchanged fields.
-
-    Check ties for disputed fields before choosing a record by citation and journal order.
-    Never fill gaps from a competing declaration of the same substitute.
-    """
-    newest = max(changed(item.reading) for item in stated)
-    revised = [item for item in stated if changed(item.reading) == newest]
-    records = {item.record for item in revised}
-    candidates = [item for item in stated if item.record in records]
-    if len(records) == 1:
-        return _current(kn_id, class_id, candidates, omissions)
-    if not _current(kn_id, class_id, candidates, omissions):
-        return ()
-    chosen = _preferred_record(candidates, revised)
-    return _current(kn_id, class_id, chosen, omissions)
-
-
-def _preferred_record(
-    candidates: Sequence[Statement], revised: Sequence[Statement]
-) -> list[Statement]:
-    """Break a tie between records revised at the same time without comparing their keys."""
-    by_record: dict[SourceKey, list[Statement]] = defaultdict(list)
-    for item in candidates:
-        by_record[item.record].append(item)
-    ranks = {
-        record: declaration_rank(item.reading for item in items)
-        for record, items in by_record.items()
-    }
-    best = max(ranks.values())
-    tied = (item for item in revised if ranks[item.record] == best)
-    chosen = min(tied, key=lambda item: citation(item.reading)).record
-    return by_record[chosen]
 
 
 def _target(items: Sequence[Statement]) -> str | None:

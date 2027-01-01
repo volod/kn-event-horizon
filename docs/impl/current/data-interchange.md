@@ -245,24 +245,35 @@ current claims. A fact whose field belongs to an observation or relation class i
 the object, so it is not a loss for belonging to the wrong class. A high-impact field that stays
 `review_pending`, including stock, is still exported from its claim.
 
-Claims that share a subject, a class and a condition set are one record. One field in that set keeps
-the statement with the latest evidence fetch time. At one time a value stands before a missing
-reason, and that before an empty statement. Statements with equal content differ only in what they
-cite: the export cites the first by source, rights and origin, then by journal position. Different
-values of one time, or different missing reasons without a value, have no order, so the record is
-left out, and each disputed field is `unrepresentable` with reason
-`statements of one time disagree on this field`. A source empties only what it stated itself: when its
-newest statement of a field is empty and another source still has a value there, the field keeps that
-value, although it is older. Keys, record IDs and version IDs take no part
-(`kn.interchange.export.ties`). A claim that another claim supersedes is not current.
+Claims that share a subject, a class and a condition set are one record, and one source record supplies
+all its fields. The fields of a reading belong together, so no value of one source record stands beside
+the currency or the qualifier of another one, also when both are of one source. An InvenTree object and
+its metadata are two source records of one reading (`kn.interchange.record_parts`):
+
+1. The newest record of a source, by the latest evidence fetch time of any field, speaks for that source,
+   also when it has no value any more. An older one can be of an object that the source has deleted.
+2. Of several sources, one that still states a price, a quantity, a lead time or a parameter value
+   stands before one that does not, because a source empties only what it stated itself. Then the newest
+   one stands.
+
+Each field that another record states otherwise is `unrepresentable` with reason
+`a record holds one reading, and another one states this field otherwise`, except the observed time.
+
+Of several statements of one field by that record, the latest stands. At one time a value stands
+before a missing reason, and that before an empty statement. Statements with equal content differ only
+in what they cite: the export cites the first by source, rights and origin, then by journal position.
+Different values of one time, or different missing reasons without a value, have no order, also between
+two records, so the record is left out, and each disputed field is `unrepresentable` with reason
+`statements of one time disagree on this field`. Keys, record IDs and version IDs take no part
+(`kn.interchange.export.ties`, `declarations`). A claim that another claim supersedes is not current.
 
 A relation is also told apart by its target, so each substitute of a part is a record with its own
 kind and declarer. The target is the one that the source record of the claim states. When several
-records name the same target, the export takes all fields from the record with the latest fetch of
-any field. It leaves absent fields absent. For records tied at that time, the disagreement rule
-above still applies. Otherwise the export compares their statements from newest to oldest,
-preferring a value over a missing or empty statement at the same time. Citation and journal order
-settle a remaining tie.
+records name the same target, the rule above chooses the one that supplies all fields, and absent
+fields stay absent. For
+records tied at one time, the disagreement rule still applies. Otherwise the export compares
+their statements from newest to oldest, preferring a value over a missing or empty statement at the
+same time. Citation and journal order settle a remaining tie.
 
 A record that states several targets has no single relation for its other fields: it is left out, and
 `substitute.target_part` is `unrepresentable` with reason
@@ -651,6 +662,16 @@ uv run pytest tests/integration/test_exchange_sync.py \
   tests/integration/test_inventree_ledger_history.py
 ```
 
+## Known limitations
+
+Each entry names the open task that owns it.
+
+- An export chooses between two sources of one observation by the fetch time of their claims, before
+  it applies the rights. A fact counts the repeats of a value and chooses for its audience. So a
+  package can hold the price of another source than the fact, or none when the newest one is not for
+  its audience. The loss report names the fields. The planned task `observation-source-choice` owns
+  this.
+
 ## Boundaries
 
 KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
@@ -664,11 +685,10 @@ environment.
   references. Both limits are the version `0.1.0` subject rules.
 - Foreign verification does not create local acceptance.
 - The contract is not a message bus, and no deletion is propagated.
-- Two observations that share a subject, a class and a condition set are one record. A second
-  statement of the same field keeps the later fetch, and two values of one fetch time are a
-  conflict. Readings that must stay apart need different
-  conditions. A condition key the wire cannot carry is exported as `series`, the digest of the
-  set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
+- Two observations that share a subject, a class and a condition set are one record with the reading
+  of one source record, and the loss report names the fields of the others. Readings that must stay apart
+  need different conditions. A condition key the wire cannot carry is exported as `series`, the digest
+  of the set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - `kn interchange diff` classifies a field newly allowed on another class as breaking, because a

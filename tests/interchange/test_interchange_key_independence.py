@@ -20,8 +20,8 @@ from kn.identity.projection import rows
 from kn.identity.state import replay
 from kn.interchange.errors import InterchangeError
 from kn.interchange.export.evidenced import readable_attributes
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
-from kn.interchange.export.observations import Statement, collect_observations, wire_conditions
+from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot, Statement
+from kn.interchange.export.observations import collect_observations, wire_conditions
 from kn.interchange.export.package import build_package, verify_bytes
 from kn.interchange.export.query import _fact
 from kn.interchange.export.select import UNKNOWN_FIELD, select
