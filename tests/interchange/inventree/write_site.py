@@ -26,6 +26,8 @@ _BREAKS = "/api/company/price-break/"
 _TEMPLATES = "/api/parameter/template/"
 # The longest text that InvenTree takes, by endpoint and field.
 _LENGTHS = {_TEMPLATES: {"name": 100, "units": 25}, _PARAMETERS: {"data": 500}}
+# The units that the instance knows. Its owner can add others.
+UNITS = frozenset({"", "V", "mV", "A", "K"})
 # What each of these names, which InvenTree refuses when it is not there and deletes together with it.
 _PARENTS = {
     _BREAKS: ("part", "/api/company/part/"),
@@ -48,6 +50,16 @@ class Planted:
     headers: dict[str, str] = field(default_factory=dict)
     # Planted after the server did the work, as a reply lost on the way back.
     after: bool = False
+    body: object = field(default_factory=lambda: {"detail": "planted"})
+    # An answer that is not JSON, such as the page of a proxy.
+    text: str | None = None
+    # How many matching requests pass before this one.
+    skip: int = 0
+
+    def response(self) -> httpx.Response:
+        if self.text is not None:
+            return httpx.Response(self.status, content=iter([self.text.encode("ascii")]))
+        return _json(self.body, self.status, self.headers)
 
 
 class WriteSite:
@@ -61,6 +73,7 @@ class WriteSite:
         self.planted: list[Planted] = []
         self.token = TOKEN
         self.defaults: dict[str, Json] = {"/api/company/": {"is_supplier": True}}
+        self.units = set(UNITS)
         # Text fields as DRF stores them: surrounding whitespace is trimmed.
         self.trimmed = True
         self._next = 1
@@ -93,17 +106,19 @@ class WriteSite:
             return _json({"detail": "Invalid token."}, 401)
         planted = self._planted(method, path)
         if planted is not None and not planted.after:
-            return _json({"detail": "planted"}, planted.status, planted.headers)
+            return planted.response()
         answer = self._answer(method, path, request)
         if planted is not None:
-            return _json({"detail": "planted"}, planted.status, planted.headers)
+            return planted.response()
         return answer
 
     def _planted(self, method: str, path: str) -> Planted | None:
         for item in self.planted:
             # A create names its endpoint, which can be the start of another one.
             matched = path == item.path if method == "POST" else path.startswith(item.path)
-            if item.method == method and matched:
+            if item.method == method and matched and item.skip:
+                item.skip -= 1
+            elif item.method == method and matched:
                 self.planted.remove(item)
                 return item
         return None
@@ -120,8 +135,10 @@ class WriteSite:
             return _json(refused, 400)
         if method == "POST" and (refused := self._misplaced(endpoint, _body(request))):
             return _json(refused, 400)
+        if writes and (refused := self._unfit(endpoint, key, _body(request))):
+            return _json(refused, 400)
         if key is None and method == "GET":
-            return self._list(rows, dict(parse_qsl(request.url.query.decode("ascii"))))
+            return self._list(endpoint, dict(parse_qsl(request.url.query.decode("ascii"))))
         if key is None and method == "POST":
             body = {**self.defaults.get(endpoint, {}), **self._stored(_body(request), endpoint)}
             row = {**body, "pk": self._next}
@@ -160,6 +177,28 @@ class WriteSite:
             return {"non_field_errors": [hint]}
         return None
 
+    def _unfit(self, endpoint: str, key: int | None, body: Json) -> Json | None:
+        """A unit that the instance does not know, or a value that its template does not take."""
+        stated = key is None or "units" in body
+        if endpoint == _TEMPLATES and stated and _text(body.get("units")) not in self.units:
+            return {"units": ["Invalid physical unit"]}
+        if endpoint != _PARAMETERS or "data" not in body:
+            return None
+        row = body if key is None else self.objects[endpoint].get(key, {})
+        template = self.objects[_TEMPLATES].get(row.get("template"), {})
+        data = _text(body["data"])
+        choices = [item.strip() for item in _text(template.get("choices")).split(",")]
+        if choices != [""] and data not in choices:
+            return {"data": ["Invalid choice for parameter value"]}
+        held = [
+            item["data"]
+            for pk, item in self.objects[endpoint].items()
+            if pk != key and item["template"] == row.get("template")
+        ]
+        if template.get("unique") and data in held:
+            return {"data": ["Parameter value must be unique"]}
+        return None
+
     def _stored(self, body: Json, endpoint: str) -> Json:
         if endpoint == _PARAMETERS and "data" in body:
             # A text field, so a number comes back as its text.
@@ -170,9 +209,13 @@ class WriteSite:
             name: value.strip() if isinstance(value, str) else value for name, value in body.items()
         }
 
-    def _list(self, rows: dict[int, Json], query: dict[str, str]) -> httpx.Response:
+    def _list(self, endpoint: str, query: dict[str, str]) -> httpx.Response:
         filters = {name: value for name, value in query.items() if name not in {"limit", "offset"}}
-        found = [row for row in rows.values() if _matches(row, filters)]
+        native, parent = _PARENTS.get(endpoint, ("", ""))
+        if native in filters and int(filters[native]) not in self.objects[parent]:
+            hint = "Select a valid choice. That choice is not one of the available choices."
+            return _json({native: [hint]}, 400)
+        found = [row for row in self.objects[endpoint].values() if _matches(row, filters)]
         offset, limit = int(query.get("offset", "0")), int(query.get("limit", "100"))
         page = found[offset : offset + limit]
         more = offset + limit < len(found)

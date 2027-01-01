@@ -148,8 +148,8 @@ and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a
   pagination. The 1.7.6 server also answers without it. KN always sends it.
 - `403` means permission denied. On 1.7.6 a locked part refuses a change of its parameters with
   `400` (`Cannot modify parameters of a locked part`), and `409` is answered only by the SCIM
-  endpoints. KN reports `409` as `permission_denied` for a locked object and a refused write as
-  `payload_invalid` with a hint that names the lock. API throttling, `429` with `Retry-After`, maps
+  endpoints. KN reports `409` as `permission_denied` for a locked object. A write that is refused with
+  `400` leaves out its object, and the apply continues. API throttling, `429` with `Retry-After`, maps
   to the `rate_limited` error code.
 - A company that a create call leaves without roles is a supplier (`is_supplier` defaults to
   true), so KN states every role flag it owns when it creates a company.

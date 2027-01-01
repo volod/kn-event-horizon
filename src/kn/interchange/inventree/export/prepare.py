@@ -107,8 +107,10 @@ def apply_export(root: Path, data_dir: Path, plan_id: str) -> dict[str, object]:
         "left": [asdict(item) for item in result.left],
         "plan_id": result.plan_id,
         "receipts": len(result.receipts),
+        "refused": [asdict(item) for item in result.refused],
         "skipped": result.skipped,
         "status": "applied",
+        "waiting": [asdict(item) for item in result.waiting],
     }
 
 

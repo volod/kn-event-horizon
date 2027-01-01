@@ -4,7 +4,8 @@ import json
 from decimal import Decimal
 
 from kn.contracts.model import decimal_text
-from kn.interchange.inventree.export.errors import ExportError, GoneError
+from kn.interchange.inventree.export.errors import ExportError, GoneError, RefusedError
+from kn.interchange.inventree.export.refused import named_fields
 from kn.interchange.inventree.export.remote import (
     METADATA_PATH,
     metadata_fields,
@@ -17,7 +18,7 @@ from kn.interchange.inventree.imports.pages import document, parse
 from kn.interchange.inventree.imports.wire import json_value
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
-from kn.interchange.inventree.session import Connection, InstanceError
+from kn.interchange.inventree.session import BAD_REQUEST, Connection, InstanceError
 from kn.interchange.ledger.keys import value_text
 
 _PAGE = 100
@@ -166,6 +167,9 @@ class HttpWriter:
             try:
                 page = parse(self._connection.get(endpoint, query).body)
             except InstanceError as error:
+                if not filters.keys().isdisjoint(_named(error) or ()):
+                    # A filter names an object that is gone, and what belongs to it is gone too.
+                    return []
                 raise ExportError(error.code, error.hint) from error
             keys.extend(str(item["pk"]) for item in page.items)
             if page.last or not page.items or len(keys) >= page.count:
@@ -179,11 +183,18 @@ class HttpWriter:
         except InstanceError as error:
             if error.http_status == _ABSENT:
                 raise GoneError(error.code, error.hint) from error
+            if (named := _named(error)) is not None:
+                raise RefusedError(error.code, error.hint, named) from error
             raise ExportError(error.code, error.hint) from error
         payload = document(reply.body) if reply.body else {}
         if not isinstance(payload, dict):
             raise ExportError("payload_invalid", "the instance did not answer with an object")
         return {str(key): value for key, value in payload.items()}
+
+
+def _named(error: InstanceError) -> tuple[str, ...] | None:
+    """The fields that a refusal of values names, or None when this failure is another one."""
+    return named_fields(error.answer) if error.http_status == BAD_REQUEST else None
 
 
 def _field(mapping: ResourceMapping, field_id: str) -> FieldMapping | None:

@@ -3,6 +3,8 @@
 A create is recorded before it is sent (`creates`). After a stop, the object that the create may
 have made is found by its natural key and bound, so an apply resumes without a second object.
 
+A create that InvenTree refused made no object. Its record is closed, so a later apply sends it again.
+
 A create can replace an object that InvenTree no longer has. Its binding ends first. After a stop the
 object has no binding, and the create goes on like any other one. The owner may have entered the same
 object again, so apply looks for one before it creates.
@@ -14,7 +16,7 @@ from datetime import datetime
 from typing import Protocol
 
 from kn.interchange.inventree.export.creates import CreateLog
-from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.export.errors import ExportError, RefusedError
 from kn.interchange.inventree.export.model import ExportPlan, ObjectChange, PlanConflict
 from kn.interchange.inventree.export.shapes import members
 from kn.interchange.inventree.mapping import ResourceMapping
@@ -101,12 +103,12 @@ def _ends(
     if writer.exists(item.resource, existing.counterpart_key):
         return False
     # Recorded first: whenever this binding has ended, the create looks for an object before it sends.
-    _log(session).begin(item.resource, item.kn_id, item.series)
+    create_log(session).begin(item.resource, item.kn_id, item.series)
     session.end(existing, at)
     return True
 
 
-def _log(session: Session) -> CreateLog:
+def create_log(session: Session) -> CreateLog:
     return CreateLog(session.journal.path.parent)
 
 
@@ -116,10 +118,10 @@ def _create(
     """Send a create once. After a stop, the object it may have made is found and taken.
 
     The key of the object, and whether this call created it."""
-    log = _log(session)
+    log = create_log(session)
     if not log.started(item.resource, item.kn_id, item.series):
         log.begin(item.resource, item.kn_id, item.series)
-        return writer.create(item.resource, body), True
+        return _sent(item, body, log, writer), True
     taken = {
         row.counterpart_key
         for row in session.rows().bindings
@@ -131,7 +133,15 @@ def _create(
     if found:
         logger.info("found the object of a stopped create resource=%s", item.resource)
         return found[0], False
-    return writer.create(item.resource, body), True
+    return _sent(item, body, log, writer), True
+
+
+def _sent(item: ObjectChange, body: dict[str, object], log: CreateLog, writer: Writer) -> str:
+    try:
+        return writer.create(item.resource, body)
+    except RefusedError:
+        log.refuse(item.resource, item.kn_id, item.series)
+        raise
 
 
 def _body(

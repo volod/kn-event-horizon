@@ -38,37 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-refused-objects
-
-One object that InvenTree refuses ends an apply, and the objects after it are never written.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0211](records/0211-inventree-exchange-inventree-parameter-templates.md), D-1
-- Dependencies: An HTTP 400 is an answer about one object, and apply treats it as the end of the run
-  (`export/http.py`, `_submit`). The plan knows only some rules of InvenTree. Observed:
-  - The test stack refuses a template with the unit `VAC` with HTTP 400. InvenTree checks a unit against
-    its own registry, which the owner can extend, so a plan cannot know every unit.
-  - By the models of 1.7.6 it also refuses a value of a KN template to which the owner added choices
-    or the setting `unique`, and what a validation plugin refuses.
-  - The owner can enter a template or a parameter between the plan and its apply. The create is then
-    refused, and only a new plan blocks it.
-  - Each repeat stops at the same object. A locked part answers 400 too.
-- User-visible outcome: An apply writes every object that InvenTree accepts, and names each one that
-  it refused.
-- Scope boundary: HTTP 400 for the create or the update of one object. An answer about the access, the
-  budget or the network still ends the run. No retry with another value.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`, `src/kn/i18n/`,
-  `tests/interchange/inventree/`.
-- Execution path: Add the observed cases to the scripted write site as failing tests. Leave the refused
-  object out like one that is gone (`gone.py`), with every object that refers to it, and report it with
-  the fields that InvenTree names, without their values.
-- Acceptance gates: After a refused template, parameter, value and locked part every other object is
-  written, and the command and its JSON output name the refused ones. A create that was refused is not
-  taken for one that may have landed. A repeated apply sends no write twice. `make ci` and
-  `make test-inventree` pass.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### inventree-partial-edits
 
 An owner who edits only one part of a price or of a parameter that KN wrote gives KN a fragment of
@@ -108,7 +77,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-refused-objects`, `inventree-partial-edits`
+- Requires: `inventree-partial-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

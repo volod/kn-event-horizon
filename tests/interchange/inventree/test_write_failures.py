@@ -89,13 +89,6 @@ def test_a_locked_object_stops_apply_and_names_the_lock(tmp_path: Path, site: Wr
         _apply(tmp_path, _company(name="KN Locked"))
     assert stopped.value.reason == "permission_denied"
     assert "locked" in stopped.value.hint
-    # A locked part refuses a parameter with 400 on InvenTree 1.7.6.
-    site.fail("PATCH", COMPANIES, 400)
-    (tmp_path / "other").mkdir()
-    with pytest.raises(ExportError) as refused:
-        _apply(tmp_path / "other", _company(name="KN Refused"))
-    assert refused.value.reason == "payload_invalid"
-    assert "locked" in refused.value.hint
 
 
 def test_an_object_found_by_its_natural_key_is_bound_and_not_created(

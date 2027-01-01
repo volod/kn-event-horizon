@@ -1920,7 +1920,9 @@ dependency order: companies, parameter templates, manufacturer parts, supplier p
 then parameters. Each write is idempotent through bindings, read back, and compared, and a receipt
 is appended. InvenTree has one parameter template of a name and one parameter of a template and
 object. The plan gives such a place to one reading, the same in each plan, and blocks the others
-with the reason. Creating internal parts and categories is off by default. The owner can enable it per
+with the reason. An instance can have rules that a plan does not know. An object that it refuses is left
+out with what refers to it and named, and every other object is written. A repeated apply tries it
+again. Creating internal parts and categories is off by default. The owner can enable it per
 export profile.
 
 **Connectivity.** The `vl-itree` instance listens on loopback and serves HTTPS as

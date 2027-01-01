@@ -13,7 +13,7 @@ from kn.interchange.inventree.client import Client, ClientError, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.choose import collect
 from kn.interchange.inventree.export.creates import CreateLog
-from kn.interchange.inventree.export.errors import ExportError, GoneError
+from kn.interchange.inventree.export.errors import ExportError, GoneError, RefusedError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import NAME_TAKEN, PLACE_TAKEN, ExportPlan
 from kn.interchange.inventree.export.remote import (
@@ -21,6 +21,7 @@ from kn.interchange.inventree.export.remote import (
     counterpart_objects,
     with_metadata,
 )
+from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.imports.pages import parse
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection
@@ -274,9 +275,98 @@ def test_a_live_name_of_the_owner_and_a_second_reading_end_no_apply(tmp_path: Pa
             ("parameter_template", {"name": f"{name} unit", "units": "VAC"}),
         )
         for resource, body in refused:
-            with pytest.raises(ExportError) as error:
+            with pytest.raises(RefusedError):
                 writer.create(resource, body)
-            assert error.value.reason == "payload_invalid"
+
+
+def test_a_live_refusal_leaves_out_one_object(tmp_path: Path) -> None:
+    """A unit that the instance does not know, a name that the owner enters after the plan, and then a
+    value outside the choices that the owner gave a template of KN."""
+    name = f"KN export {uuid4().hex[:12]}"
+    company = company_object(kn("b1"), Reading(NAME, "added", name, True, rights="permitted"))
+
+    def reading(called: str, raw: str, unit: str) -> ObservationSnapshot:
+        stated = {
+            "parameter.native_name": called,
+            "parameter.raw_value": raw,
+            "parameter.unit": unit,
+        }
+        return ObservationSnapshot(
+            "core.parameter_observation",
+            company.kn_id,
+            company.class_id,
+            tuple(
+                Reading(key, "added", value, True, conditions={"name": called}, rights="permitted")
+                for key, value in stated.items()
+            ),
+        )
+
+    def planned(raw: str) -> ExportPlan:
+        observations = (
+            reading(f"{name} mains", "230", "VAC"),
+            reading(f"{name} taken", "3", "V"),
+            reading(f"{name} supply", raw, "V"),
+        )
+        with Connection(_instance(_SEED)) as connection:
+            remotes = counterpart_objects(connection, _adapter())
+        session = _session(tmp_path)
+        return _plan(
+            Snapshot("2026-06-15T00:00:00Z", (company,), observations),
+            bindings=session.rows().bindings,
+            remotes=remotes,
+            last_writes=sent_values(session.journal.read()),
+            history=FieldHistory.of(session.rows(), ()),
+            started=CreateLog(session.journal.path.parent).keys(),
+        )
+
+    plan = planned("5")
+    with Connection(_instance(_SEED)) as connection:
+        HttpWriter(connection, _adapter()).create("parameter_template", {"name": f"{name} taken"})
+    result = _apply_live(tmp_path, plan, _SEED)
+    template = "parameter_template"
+    assert sorted((item.resource, item.fields) for item in result.refused) == [
+        (template, ("name",)),
+        (template, ("units",)),
+    ]
+    assert [item.resource for item in result.waiting] == ["parameter", "parameter"]
+    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
+    again = _apply_live(tmp_path, plan, _SEED)
+    assert (again.receipts, again.refused) == ((), result.refused)
+    after = planned("5")
+    assert [item.reason for item in after.blocked] == [NAME_TAKEN]
+    bound = {row.resource: row.counterpart_key for row in _session(tmp_path).rows().bindings}
+    seed = _instance(_SEED)
+    with Client(Endpoint(seed.url, seed.ca_file or Path(), seed.token_file)) as client:
+        client.update(f"/api/parameter/template/{bound[template]}/", {"choices": "5, 7"})
+    result = _apply_live(tmp_path, planned("9"), _SEED)
+    assert [(item.resource, item.fields) for item in result.refused] == [
+        (template, ("units",)),
+        ("parameter", ("data",)),
+    ]
+    with Connection(seed) as connection:
+        writer = HttpWriter(connection, _adapter())
+        assert writer.current("parameter", bound["parameter"], "parameter.raw_value", "") == '"5"'
+
+
+def test_a_live_locked_part_refuses_a_parameter_without_naming_a_field() -> None:
+    seed = _instance(_SEED)
+    name = f"KN export {uuid4().hex[:12]}"
+    with (
+        Client(Endpoint(seed.url, seed.ca_file or Path(), seed.token_file)) as client,
+        Connection(seed) as connection,
+    ):
+        writer = HttpWriter(connection, _adapter())
+        template = int(writer.create("parameter_template", {"name": name}))
+        part = next(iter(client.items("/api/part/")))
+        path = f"/api/part/{part['pk']}/"
+        owner = {"model_type": "part.part", "model_id": part["pk"]}
+        client.update(path, {"locked": True})
+        try:
+            with pytest.raises(RefusedError) as refused:
+                writer.create("parameter", {"template": template, **owner, "data": "9"})
+        finally:
+            client.update(path, {"locked": False})
+    assert refused.value.fields == ()
 
 
 def test_the_live_instance_answers_404_for_what_is_gone() -> None:
@@ -290,6 +380,8 @@ def test_the_live_instance_answers_404_for_what_is_gone() -> None:
             assert not writer.exists(resource, _NO_KEY)
         with pytest.raises(GoneError):
             writer.current("parameter", _NO_KEY, "parameter.max", "null")
+        # The list filter of a parent that is gone answers 400, so its object is not there either.
+        assert writer.find("supplier_price_break", {"part": int(_NO_KEY)}, "") == ()
 
 
 def _live_plan(data_dir: Path, name: str, *roles: str, create: bool = False) -> ExportPlan:

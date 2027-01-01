@@ -80,7 +80,7 @@ The others are ingestion error codes:
 | `permission_denied` | The certificate does not fit the host and CA, HTTP 403, or HTTP 409 (a locked object) |
 | `auth_failed` | The token file is missing, empty, or readable by others, or HTTP 401 |
 | `rate_limited` | HTTP 429 |
-| `payload_invalid` | The host is not InvenTree, a redirect, invalid JSON, a schema that does not fit the API root, or a refused write (HTTP 400; the hint names the lock of a part) |
+| `payload_invalid` | The host is not InvenTree, a redirect, invalid JSON, a schema that does not fit the API root, or HTTP 400. An apply continues after a [refused object](#refused-objects) |
 | `budget_exhausted` | A response is larger than the profile's `max_response_bytes` |
 
 The code is in `src/kn/interchange/inventree/`: `instance.py` (profile and host variables),
@@ -527,7 +527,8 @@ prints
 `not written, it or its template was deleted since the plan; make a new plan: <resource> <KN ID> <series>`.
 The JSON output lists them under `gone`. The estimate counts two requests for each replaced object
 and one for each existing template that a new parameter names. Another object that is deleted after
-the plan still ends the apply with `payload_invalid`, and the next plan blocks it.
+the plan ends the apply with `payload_invalid` when apply reads or updates it. A create that names it
+is [refused](#refused-objects) alone. The next plan blocks both.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
 values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also
@@ -609,18 +610,20 @@ the objects under `left`. The next plan lists the conflict.
 
 **Pace and failures.** Plan and apply send at most `access.rate_limit` and, in all,
 `access.request_budget.max_requests` requests. HTTP 429 waits for `Retry-After` and is sent again,
-also a create, because the server did not do the work; a pause of more than two minutes ends the
-run with `rate_limited`. A read or a field update is sent again after a transient failure. A create
-is not: it may have landed. Any other failure stops apply with its code (the
-[table](#api-schema-registry)). Nothing that apply already did is lost.
+also a create, because the server did not do the work; a pause of more than two minutes ends the run
+with `rate_limited`. A read or a field update is sent again after a transient failure. A create is
+not: it may have landed. An object that InvenTree [refuses](#refused-objects) is left out. Any other
+failure stops apply with its code (the [table](#api-schema-registry)). Nothing that apply already
+did is lost.
 
 **Resume.** Run `kn inventree apply --plan <plan-id>` again. A field write whose intent is in the
-journal is read back, not sent again. A create is recorded in
+journal is read back, not sent again, unless InvenTree refused it. A create is recorded in
 `$DATA_DIR/exchange/<instance-id>/creates-v1.jsonl` before it is sent. When that object has no
 binding yet, apply looks it up with the declared list filters of the create body, such as the
 company name or the supplier and SKU, skips objects bound in the ledger or naming another KN ID in
 their metadata, and binds the one it finds. It creates the object only when none is found, and
-stops with `integrity_lost` when several are.
+stops with `integrity_lost` when several are. The same file closes the record of a create that
+InvenTree refused, because it made no object, and names each refused field write by its ledger operation.
 
 The binding stored on the object is `{"kn": {"kn_id", "binding_version"}}` in its metadata. A price
 break has no metadata, so its binding is only in the ledger. A parameter keeps its observation
@@ -637,8 +640,9 @@ before an update), `place.py` (bind or create each object), `creates.py` (the cr
 `pacing.py` (rate limit and budget), and `http.py` (the calls), `compare.py` (one field against
 InvenTree), `unique.py` (the one place of a name and of a parameter), `left_out.py` (the values
 without a place), `roles.py` (the flags that parts need), `unflagged.py` (parts that apply leaves
-out) and `gone.py` (what the owner deleted). `test_gone_observations.py` covers the deleted
-observations. `test_company_roles.py` covers each role case, and
+out), `gone.py` (what the owner deleted) and `refused.py` (what InvenTree refuses).
+`test_gone_observations.py` covers the deleted observations, and `test_refused_objects.py` each refusal,
+its repeat and the answers that still end an apply. `test_company_roles.py` covers each role case, and
 `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
@@ -655,12 +659,13 @@ checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the revi
 the next plan does with each decision, and `tests/integration/test_exchange_decisions.py` covers the
 queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py` apply over
 the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a lost create
-reply and a refused create, each resumed without a second object; 409 and 400; role flags; a trimmed
+reply and a create that never arrived, each resumed without a second object; 409; role flags; a trimmed
 name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
 `test_write_export_live.py` creates companies on the test stack with the seed token, checks the
 read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
 the refused view-only token, a parameter and a template in place of keys that InvenTree does not
-have, and a name of the owner and a second reading of one parameter. It runs with
+have, a name of the owner and a second reading of one parameter, and a refused unit, name and value and
+a locked part. It runs with
 `make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
@@ -677,6 +682,36 @@ source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
+
+### Refused objects
+
+A plan cannot know every rule of an instance. Its owner can extend the unit
+registry, give a template of KN choices or the setting `unique`, install a validation plugin, or enter
+a template or a parameter after the plan was made. InvenTree answers HTTP 400 to such a create or update
+of one object. Apply leaves that object out, sends no other value, and continues with the other objects
+(`refused.py`):
+
+| Refused | Left out with it |
+| --- | --- |
+| A create | Every object that names it, and what names those: the parts, offers and prices of a company, or the parameters of a template |
+| The update of a template, such as its unit | Each new parameter of it, because the template says what its value means |
+| The update of another object | Nothing. The object is still there, but the rest of its planned fields is not sent |
+
+The role flags of a company are sent first, because its parts need them, and the metadata of an object
+last. So the new details of a parameter never stand beside an old value whose change was refused.
+
+The command prints `refused by InvenTree: <resource> <KN ID> <series>; fields: <fields>` and
+`not written, it refers to an object that InvenTree refused: <resource> <KN ID> <series>`. The JSON
+output lists them under `refused` and `waiting`. `fields` holds the native fields that InvenTree names,
+without what it says about them, because its text can repeat a value. It is empty when InvenTree names
+none, for example for a parameter of a locked part or for a second object in one place.
+
+A repeated apply sends nothing again that InvenTree accepted. It tries each refused object once
+more, so it writes the object after the owner has removed the reason, and names it again otherwise.
+A new plan does the same, or blocks the reading when a template or a parameter of the owner has its
+place. An edit that the owner makes after a refused update stays. HTTP 400 without a JSON answer,
+such as the page of a proxy, says nothing about one object and ends the apply, like each answer
+about the access, the budget or the network.
 
 ### Identity changes
 
@@ -893,9 +928,6 @@ Each entry names the open task that owns it.
 
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- A template with a unit that InvenTree does not know, such as `VAC`, and any other single object
-  that InvenTree refuses with HTTP 400, ends the apply. The objects after it are not written. The
-  planned task `inventree-refused-objects` owns this.
 - An owner who changes only a detail of a parameter that KN wrote, such as its qualifier, gives KN that
   detail without the value, the name and the unit, because those are echoes. A change of only the
   quantity or the currency of a price break that KN wrote gives no claim and no report. The planned task

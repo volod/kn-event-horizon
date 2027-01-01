@@ -3,7 +3,8 @@
 A second apply finds the receipts and sends nothing. A counterpart edit is observed and
 reviewed; it is not written over. A field that changed since the plan is left alone and reported
 (`stale`), and so are a part whose company lost its role (`unflagged`) and an observation that was
-deleted since then (`gone`). An apply that stopped resumes (`place`).
+deleted since then (`gone`). An object that InvenTree refuses is left out with what refers to it
+(`refused`). An apply that stopped resumes (`place`).
 """
 
 import logging
@@ -12,9 +13,10 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from kn.evidence.reviews import ReviewItem
-from kn.interchange.inventree.export.errors import GoneError
+from kn.interchange.inventree.export.errors import GoneError, RefusedError
 from kn.interchange.inventree.export.gone import REPLACED, Gone
 from kn.interchange.inventree.export.model import (
+    METADATA,
     ExportPlan,
     FieldChange,
     ObjectChange,
@@ -25,9 +27,12 @@ from kn.interchange.inventree.export.place import (
     Writer,
     bind_conflict,
     bound_keys,
+    create_log,
     place,
 )
+from kn.interchange.inventree.export.refused import Refused, RefusedObject
 from kn.interchange.inventree.export.review import FieldHistory, opened_conflicts
+from kn.interchange.inventree.export.roles import ROLE
 from kn.interchange.inventree.export.stale import ChangedField, Standing, changed_field, standing
 from kn.interchange.inventree.export.unflagged import LeftObject, Unflagged
 from kn.interchange.inventree.profiles import InventreeProfile
@@ -57,6 +62,9 @@ class ApplyResult:
     changed: tuple[ChangedField, ...] = ()
     left: tuple[LeftObject, ...] = ()
     gone: tuple[LeftObject, ...] = ()
+    refused: tuple[RefusedObject, ...] = ()
+    # Left out because they refer to a refused object.
+    waiting: tuple[LeftObject, ...] = ()
 
 
 @dataclass(slots=True)
@@ -106,15 +114,18 @@ def apply_plan(
     claims = _conflicts(plan, session, keys, at, origin)
     done = _Done()
     unflagged, gone = Unflagged(writer, adapter, keys), Gone(writer, keys)
+    refused = Refused(adapter, keys)
     for item in plan.objects:
         require_current()
-        if unflagged.leaves(item) or gone.leaves(item):
+        if refused.leaves(item) or unflagged.leaves(item) or gone.leaves(item):
             continue
-        placed = place(item, session, writer, adapter, keys, owned, at, origin)
-        unflagged.placed(item, placed)
-        gone.placed(item, placed)
         try:
+            placed = place(item, session, writer, adapter, keys, owned, at, origin)
+            unflagged.placed(item, placed)
+            gone.placed(item, placed)
             _fields(item, placed, session, writer, unflagged, at, done)
+        except RefusedError as error:
+            refused.refuse(item, error.fields)
         except GoneError:
             if item.resource not in REPLACED:
                 raise
@@ -124,7 +135,8 @@ def apply_plan(
     # The journal comes first: a rebuild opens the items again from it.
     record_reviews(open_conflicts(session.journal, opened))
     logger.info(
-        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s left=%s gone=%s",
+        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s left=%s gone=%s"
+        " refused=%s waiting=%s",
         plan.plan_id,
         len(done.receipts),
         claims,
@@ -132,6 +144,8 @@ def apply_plan(
         len(done.changed),
         len(unflagged.left),
         len(gone.left),
+        len(refused.objects),
+        len(refused.waiting),
     )
     return ApplyResult(
         plan.plan_id,
@@ -141,6 +155,8 @@ def apply_plan(
         tuple(done.changed),
         tuple(unflagged.left),
         tuple(gone.left),
+        tuple(refused.objects),
+        tuple(refused.waiting),
     )
 
 
@@ -153,17 +169,47 @@ def _fields(
     at: datetime,
     done: _Done,
 ) -> None:
-    """Send the planned fields of one object, except those that need no write or have changed."""
-    for change in item.fields:
-        write = _write(placed.binding, change, at)
+    """Send the planned fields of one object, except those that need no write or have changed.
+
+    When InvenTree refuses one, the rest of the object is not sent."""
+    for change in sorted(item.fields, key=_turn):
+        write = _unrefused(session, writer, _write(placed.binding, change, at))
         found = _standing(session, writer, placed, item, change, write, unflagged)
         if found == "held":
             done.skipped += 1
         elif found == "changed":
             done.changed.append(changed_field(item, placed, change))
         else:
-            calls = _Calls(writer, value_text(change.after))
-            done.receipts.append(session.perform(calls, write))
+            done.receipts.append(_perform(session, writer, write))
+
+
+def _turn(change: FieldChange) -> tuple[bool, bool]:
+    """The flags of a company go first, because its parts need them. The metadata goes last, so that the
+    new details of a parameter never stand beside a value whose change was refused."""
+    return (change.carrier == METADATA, change.field_id != ROLE)
+
+
+def _perform(session: Session, writer: Writer, write: Write) -> Receipt:
+    """Send one field. A refused write is recorded before its read-back gives it a receipt."""
+    calls = _Calls(writer, write.after.value)
+    try:
+        return session.perform(calls, write)
+    except RefusedError:
+        create_log(session).refuse_write(session.operation(write))
+        session.perform(calls, write)
+        raise
+
+
+def _unrefused(session: Session, writer: Writer, write: Write) -> Write:
+    """The same write as a new operation when InvenTree refused it before.
+
+    The ledger never sends an operation twice. Nothing of a refused one landed, so its receipt starts
+    another one, as it does in a new plan."""
+    log = create_log(session)
+    while log.refused_write(session.operation(write)):
+        receipt = session.perform(_Calls(writer, write.after.value), write)
+        write = replace(write, last_receipt=receipt_reference(receipt))
+    return write
 
 
 def _shared(
