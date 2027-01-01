@@ -329,12 +329,23 @@ place or not, so the value of the write before it is an echo too. A value that t
 KN's value after a claim of their own is a claim. The same rule holds for a field that KN wrote as a
 parameter of its object, such as `compliance.rohs_status`.
 
-A parameter for which KN wrote a detail is the exception, because a limit without its qualifier
-reads as a plain value. The listed value decides in each import. While it is not KN's, every detail
-beside it is a claim, so the owner's `12000` keeps `absolute_maximum` and the conditions. When it is
-KN's again, the import empties what the parameter stated, and each detail that is KN's too, so only
-KN's own limit is left. A detail that the owner changed stays a claim. An empty value takes no
-detail with it.
+A price break or a parameter that KN wrote is the exception, because it is one reading (`edits.py`).
+Each import decides for all of it. It is KN's while every part reads back as KN's last write, and
+the owner's as soon as one part differs:
+
+| The owner edits | What KN gets |
+| --- | --- |
+| The price, quantity or currency of a price break | The price under its new conditions |
+| The value of a parameter | The value, name and unit at once, and the details in their turn |
+| The name or the unit, which are in the template | The same, for each parameter of that template |
+| A detail: changes it, adds one or removes one | In its turn, the value, name and unit with every detail that is left |
+| A detail or a quantity to something that KN cannot read, such as the quantity 2.5 | The report names it. A parameter is a claim without that detail, and a price is left out |
+| Every part back to KN's | The reading ends: each field that it stated is emptied. Only KN's own reading is left |
+
+An import without the turn of a parameter takes what the last turn found from the identity journal: the
+value is a claim since before that turn, so an edit was there. After a value is set back, the whole limit
+therefore stays a claim until the turn shows that its details are KN's. An empty value takes no detail
+with it.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
 matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. Those
@@ -399,7 +410,7 @@ The fingerprint includes the semantic fields and the reviewed crosswalks of that
 The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `acquire.py` and
 `pages.py` (reading), `rotation.py` (the turns of the metadata), `times.py` (time zone), `batch.py`
 (archive), `identify.py`, `objects.py` and `matched.py` (identity), `statements.py`, `claims.py`,
-`carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an import says anything
+`edits.py`, `carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an import says anything
 new), `native.py`, `classify.py`, `classify_rows.py` and `semantic_store.py` (categories, tags and
 reviewed classification), `ledger.py`, `fingerprint.py`, `report.py`, `load.py`, `apply.py` and
 `runner.py`. `kn.interchange.inventree.crosswalks` reads the reviewed file. `kn.engine.runner` sends
@@ -649,7 +660,9 @@ apply, a value set back after a change, scale read-back, an owner edit, an unapp
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
 covers complete and incomplete price breaks. `test_parameter_details.py` covers the details of a
 parameter, `tests/integration/test_inventree_parameter_details.py` their echoes and the edits of an
-owner, and `tests/integration/test_inventree_edited_limits.py` a changed value with its details.
+owner, and `tests/integration/test_inventree_edited_limits.py` each part of a limit that an owner can
+edit and set back, also between two turns. `tests/integration/test_inventree_partial_edits.py` does the
+same for a price break.
 `test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value, a
 concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
 commands. `test_plan_objects.py` checks the owner keys, template links, read-back and second apply,
@@ -928,10 +941,10 @@ Each entry names the open task that owns it.
 
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- An owner who changes only a detail of a parameter that KN wrote, such as its qualifier, gives KN that
-  detail without the value, the name and the unit, because those are echoes. A change of only the
-  quantity or the currency of a price break that KN wrote gives no claim and no report. The planned task
-  `inventree-partial-edits` owns both.
+- An owner who moves a price break or a parameter that KN wrote to another object, or a parameter to
+  another template of KN, gives KN no claim and no report. With an update cursor, a new name or unit
+  of a template reaches KN only when a parameter of it changes as well. The planned task
+  `inventree-moved-observations` owns both.
 
 ## Boundaries
 
@@ -940,8 +953,8 @@ environment.
 
 - An owner's edit in the metadata of a bound object is imported within the number of runs that
   `metadata_reads.runs` states, not at once. One request for each object would exceed the budget. The
-  same number of runs holds for the details beside a changed value of a limit. Until their turn, KN has
-  the new value without them.
+  same number of runs holds for the details of a parameter: beside a changed value, KN has the new value
+  without them until their turn, and a reading whose value is set back ends in their turn.
 - A parameter whose reading KN no longer has stays in InvenTree, because KN deletes nothing there. A
   new reading of the same field, for example with other conditions, is blocked in each plan until
   the owner deletes that parameter.

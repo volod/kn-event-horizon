@@ -158,5 +158,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0217 | `unstated-load-order` | [The order of loads that state no record version](0217-ingestion-engine-unstated-load-order.md) |
 | 0218 | `stopped-archive-rebuild` | [Rebuild after a stopped rebuild of a whole archive](0218-ingestion-engine-stopped-archive-rebuild.md) |
 | 0219 | `inventree-refused-objects` | [InvenTree objects that are refused](0219-inventree-exchange-inventree-refused-objects.md) |
+| 0220 | `inventree-partial-edits` | [InvenTree partial edits](0220-inventree-exchange-inventree-partial-edits.md) |
 
-Next unused sequence is `0220`.
+Next unused sequence is `0221`.

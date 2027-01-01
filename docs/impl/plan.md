@@ -38,37 +38,42 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### inventree-partial-edits
+#### inventree-moved-observations
 
-An owner who edits only one part of a price or of a parameter that KN wrote gives KN a fragment of
-it, or nothing.
+An owner who moves a price or a parameter that KN wrote, or edits a template under an update cursor,
+tells KN nothing.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Discovered in: [Record 0212](records/0212-inventree-exchange-inventree-edited-limits.md), D-1 and D-3
-- Dependencies: Both findings have one cause: an observation is one reading, and the echo rule decides
-  each field alone. The exception in the echo rule covers only a changed value of a parameter. Observed:
-  - KN wrote `10000` with the qualifier `absolute_maximum`, and the owner changed only the qualifier.
-    KN then holds the new qualifier without a value, a name or a unit, because those are echoes.
-  - KN wrote a price break for the quantity 1, and the owner changed the quantity to 77. The price
-    is an echo, so `_fragment` in `imports/claims.py` returns nothing. The import has the status
-    `success`, 0 claims and no report.
-- User-visible outcome: An owner's edit of any part of a price or a parameter reaches KN as one complete
-  reading.
-- Scope boundary: Observations of `parameter` and `supplier_price_break` that KN wrote. The echo rule
-  stays for the fields of objects, and for an observation that the owner did not change.
-- Data and artifact paths: `docs/design/spec.md`, `src/kn/interchange/inventree/imports/`,
-  `tests/integration/test_inventree_edited_limits.py`,
-  `tests/integration/test_inventree_parameter_details.py`.
-- Execution path: List each part that an owner can edit and set back with the promised result. Widen
-  the exception in the specification from the value to the whole observation. Add both cases as
-  failing tests. A changed detail is read in the turn of the parameter, so settle how a later import
-  without that turn still knows that the value belongs to it.
-- Acceptance gates: After an edit of only a detail, the observation of the owner has the value, the
-  name, the unit and every detail. After an edit of only the quantity or the currency of a price
-  break, KN has the price with the new condition. When the owner sets KN's part back, no claim of
-  the observation stays. An unchanged observation gives no claim. A repeated import adds nothing and
-  a rebuild is equal. `make ci`, `make test-inventree` and the changed database tests pass.
+- Discovered in: [Record 0220](records/0220-inventree-exchange-inventree-partial-edits.md), D-2 and D-3
+- Dependencies: Both findings have one cause: an import compares and lists the fields of an observation,
+  but not the objects that it refers to. Observed with the scripted instance, each time with the status
+  `success`, 0 claims and no report:
+  - KN wrote a price break of one supplier part, and the owner moved it to another one. The ledger
+    binding has the KN ID of the subject, and the import does not compare it.
+  - KN wrote a parameter of one template, and the owner gave it another template of KN with the same
+    unit. No ledger row says which template KN gave to a parameter. A template that KN did not write
+    is already an edit.
+  - With `updated_since`, the owner changed the unit of a template. InvenTree does not change the time
+    of its parameters, so the import does not list them and keeps the old unit. This also holds for a
+    parameter that the owner entered.
+- User-visible outcome: A price or a parameter that its owner moved, and a new name or unit of a
+  template, reach KN as one complete reading.
+- Scope boundary: The subject and the template of a `parameter`, the subject of a
+  `supplier_price_break`, and parameters that an update cursor leaves out after a change of their
+  template. No export writes a subject or moves an observation back.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/`,
+  `src/kn/interchange/inventree/export/`, `tests/integration/test_inventree_partial_edits.py`,
+  `tests/integration/test_inventree_edited_limits.py`.
+- Execution path: Add the three cases as failing tests. Compare the subject with the binding as of the
+  import, so that a rebuild decides the same, and allow for a merge. Record the template that an apply
+  gave to a parameter. Read the parameters of a changed template also when the cursor leaves them out,
+  within the request budget.
+- Acceptance gates: After each move KN has the whole reading for the new object or under the new
+  template, and none for the old one. After it is moved back no claim of the observation stays. With
+  an update cursor a changed unit reaches every parameter of the template. An object that a merge
+  redirected is no edit. A repeated import adds nothing and a rebuild is equal. `make ci`,
+  `make test-inventree` and the changed database tests pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
 #### documented-limits-implementation-audit
@@ -77,7 +82,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `inventree-partial-edits`
+- Requires: `inventree-moved-observations`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

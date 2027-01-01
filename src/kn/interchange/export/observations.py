@@ -1,7 +1,8 @@
 """Group current claims into observation and relation records.
 
 Claims that share a subject, a class and a condition set are one record. A field stated
-more than once keeps the later statement, so the snapshot has one current reading. A record
+more than once keeps the later statement, so the snapshot has one current reading. A statement that
+empties a field takes no value of another source away. A record
 whose latest statements disagree on a field is left out and reported. A condition set whose keys
 the interchange conditions cannot carry is written as `series`,
 the digest of that set, on every field.
@@ -123,6 +124,25 @@ def _without_lost_members(items: Sequence[Statement]) -> list[Statement]:
     ]
 
 
+def _without_ended(items: Sequence[Statement]) -> list[Statement]:
+    """Statements without the sources that emptied a field which another source still states.
+
+    A source empties what it stated itself. The reading of another source under the same conditions
+    stands, although it is older.
+    """
+    stated: dict[tuple[str, str], list[Statement]] = defaultdict(list)
+    for item in items:
+        stated[item.field_id, item.record.source].append(item)
+    newest = {key: latest(held, lambda item: item.reading) for key, held in stated.items()}
+    ended = {key for key, item in newest.items() if item and item.reading.change == "emptied"}
+    valued = {item.field_id for key, item in newest.items() if item and item.reading.has_value}
+    return [
+        item
+        for item in items
+        if (item.field_id, item.record.source) not in ended or item.field_id not in valued
+    ]
+
+
 def _by_target(items: Sequence[Statement]) -> tuple[list[list[Statement]], int]:
     """The statements of each relation, and how many source records state several targets.
 
@@ -165,7 +185,7 @@ def _observation(
     observations: list[ObservationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
-    items = _current(kn_id, spec.id, stated, omissions)
+    items = _current(kn_id, spec.id, _without_ended(stated), omissions)
     if not items:
         return
     # Of several classes that can be the subject, the first one names it.

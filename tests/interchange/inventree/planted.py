@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import sqlalchemy as sa
+from pydantic import JsonValue
 
 from kn.archive import Archive
 from kn.engine.loader import load_records
@@ -28,13 +29,27 @@ PUBLISHED = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
 
 def vendor(
-    engine: sa.Engine, profile: ProfileFile, class_id: str, key: str, fields: dict[str, Any]
+    engine: sa.Engine,
+    profile: ProfileFile,
+    class_id: str,
+    key: str,
+    fields: dict[str, Any],
+    observed: dict[str, Any] | None = None,
+    conditions: dict[str, JsonValue] | None = None,
 ) -> str:
-    """One object that a manufacturer's own source stated before the import."""
+    """One object that a manufacturer's own source stated before the import, and one observation of it
+    with its conditions."""
     record = SourceKey(source=VENDOR, key=key)
     statements = tuple(
-        Statement(field_id=name, value=value, original_value=None, locator=f"/{name}")
-        for name, value in fields.items()
+        Statement(
+            field_id=name,
+            value=value,
+            original_value=None,
+            locator=f"/{name}",
+            conditions=stated or {},
+        )
+        for values, stated in ((fields, None), (observed or {}, conditions))
+        for name, value in values.items()
     )
     delivery = Delivery(
         record=record,
@@ -84,7 +99,12 @@ def _session(profile: ProfileFile) -> Session:
 
 
 def bind(
-    profile: ProfileFile, resource: str, class_id: str, key: str, kn_id: str, series: str = ""
+    profile: ProfileFile,
+    resource: str,
+    class_id: str,
+    key: str,
+    kn_id: str | None,
+    series: str = "",
 ) -> Binding:
     session = _session(profile)
     binding = Binding(

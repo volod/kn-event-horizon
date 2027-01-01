@@ -8,7 +8,7 @@ object stay. A field that the response does not have is not stated.
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from pydantic import JsonValue
@@ -35,9 +35,6 @@ VALUE = "value_invalid"
 TIME = "time_unclear"
 # The KN ID behind a reference field, or None when that object is not resolved.
 type Refer = Callable[[FieldMapping, Item], str | None]
-# What a value gives that reads as KN's last write. `echo`: nothing, unless the owner stated another one
-# since. `end`: nothing, and an earlier claim of the field ends. `claim`: a claim as any other value.
-type Written = Literal["echo", "end", "claim"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,9 +76,10 @@ class StatementBuilder:
         item: Item,
         mappings: Iterable[FieldMapping],
         record: SourceKey,
-        written: Written = "echo",
+        *,
+        whole: bool = False,
     ) -> Reading:
-        """The fields of one object that are evidence."""
+        """The fields of one object that are evidence. `whole` takes what KN wrote there as well."""
         result = Reading()
         history = self.echoes.history(record, self.before)
         for mapping in mappings:
@@ -99,21 +97,45 @@ class StatementBuilder:
             stated = self._stated(item, mapping, value, locator)
             if stated is None:
                 result.sets.pop(mapping.field_id, None)
-            elif (claim := self._claim(item, mapping, stated, history, written)) is None:
+            elif self._left_out(item, mapping, stated, history, whole):
                 result.echoed.add(mapping.field_id)
                 self.report.echoes[item.resource] += 1
             else:
-                result.stated.append(claim)
+                result.stated.append(stated)
         for name in result.echoed - {stated.field_id for stated in result.stated}:
             result.sets.pop(name, None)
         return result
 
-    def author(self, item: Item, mapping: FieldMapping) -> Literal["kn", "owner"] | None:
-        """Who the value of a field is from, or None without a usable one."""
+    def observe(
+        self, item: Item, mappings: Iterable[FieldMapping], record: SourceKey, *, edited: bool
+    ) -> Reading:
+        """An observation that stands as a whole. Without an edit of the owner it is KN's own, and
+        each field that the record ever stated ends."""
+        entries = tuple(mappings)
+        reading = self.read(item, entries, record, whole=True)
+        if edited:
+            return reading
+        sent = {entry.field_id for entry in entries if entry.owner == "kn"}
+        self.report.echoes[item.resource] += sum(
+            stated.field_id in sent and stated.wire is not None for stated in reading.stated
+        )
+        fields = sorted(self.echoes.history(record, self.before).slots)
+        return Reading([Stated(name, None, item.pointer or "/") for name in fields])
+
+    def is_changed(self, item: Item, mapping: FieldMapping) -> bool:
+        """Whether a field holds something else than KN left there. A value that cannot be read is
+        a change as well. Its own reading reports it."""
         stated = self._silent(item, mapping)
-        if stated is None or stated.wire is None:
-            return None
-        return "kn" if self._is_written(item, mapping, stated) else "owner"
+        if stated is None:
+            return True
+        key = (item.resource, item.key, mapping.field_id)
+        if stated.wire is None:
+            return self.echoes.is_left(*key)
+        return not self.echoes.is_written(*key, stated.wire, mapping.scale)
+
+    def has_value(self, item: Item, mapping: FieldMapping) -> bool:
+        stated = self._silent(item, mapping)
+        return stated is not None and stated.wire is not None
 
     def echoed_as(
         self, item: Item, mapping: FieldMapping, record: SourceKey, field_id: str
@@ -124,11 +146,6 @@ class StatementBuilder:
             return False
         self.report.echoes[item.resource] += 1
         return True
-
-    def ended(self, item: Item, record: SourceKey) -> Reading | None:
-        """An empty value for each field that the record ever stated, or None when it stated none."""
-        fields = sorted(self.echoes.history(record, self.before).slots)
-        return Reading([Stated(name, None, item.pointer) for name in fields]) if fields else None
 
     def constant(self, field_id: str, value: Wire, item: Item) -> Stated:
         """A value that the adapter profile adds to every object of a kind."""
@@ -198,6 +215,11 @@ class StatementBuilder:
         original = canonical(wire) if isinstance(wire, dict) else str(value)
         return Stated(mapping.field_id, wire, locator, None if wire is None else original)
 
+    def _left_out(
+        self, item: Item, mapping: FieldMapping, stated: Stated, history: Fields, whole: bool
+    ) -> bool:
+        return not whole and self._echo(item, mapping, stated, history)
+
     def _echo(
         self,
         item: Item,
@@ -215,24 +237,6 @@ class StatementBuilder:
             history,
             claimed_as,
         )
-
-    def _is_written(self, item: Item, mapping: FieldMapping, stated: Stated) -> bool:
-        return self.echoes.is_written(
-            item.resource, item.key, mapping.field_id, stated.wire, mapping.scale
-        )
-
-    def _claim(
-        self, item: Item, mapping: FieldMapping, stated: Stated, history: Fields, written: Written
-    ) -> Stated | None:
-        """What a value gives as evidence, or None for an echo."""
-        if written == "claim":
-            return stated
-        if written == "echo":
-            return None if self._echo(item, mapping, stated, history) else stated
-        if not self._is_written(item, mapping, stated):
-            return stated
-        claimed = history.latest(mapping.field_id)
-        return replace(stated, wire=None, original=None) if claimed else None
 
     def _scalars(self, reading: Reading, context: dict[str, Any]) -> Iterable[Statement]:
         for item in reading.stated:

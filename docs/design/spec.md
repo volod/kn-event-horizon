@@ -1808,11 +1808,14 @@ another unit of the same quantity, or rounded to the scale the adapter profile d
 counterpart field, and text whose whitespace the counterpart trimmed or collapsed, are the same
 value. A read-back after a write uses the same equality. Only values that differ from KN's last
 write are counterpart claims, at the counterpart's source rank. KN's own exports therefore never
-come back as owner entries that would freeze them. One exception holds for a parameter for which KN
-wrote a detail: a qualifier, conditions or a limit. The value and its details are one reading. When
-the counterpart changed the value, the details that it shows beside the value are claims as well,
-also those that equal KN's last write. When the value is KN's last write again, that reading ends:
-the value and each detail that is KN's are claims no more.
+come back as owner entries that would freeze them. One exception holds for a price break and a
+parameter that KN wrote, because each is one reading. The parts of a price are its amount, quantity
+and currency. The parts of a parameter are its value, its name, its unit and its details: a
+qualifier, conditions or a limit. When the counterpart changed, added or removed one part, every
+part that it shows is a claim, also those that equal KN's last write. When every part is KN's last
+write again, that reading ends and none of its parts is a claim any more. The details are read in
+turns, so an edit of them, and the end of a reading, can wait for the next turn. Until then the
+reading stays whole as it was last known, with the parts that each import lists.
 
 A three-way comparison of base, KN current, and counterpart current gives:
 

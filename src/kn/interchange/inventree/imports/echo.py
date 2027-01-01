@@ -52,6 +52,11 @@ class Echoes:
         """Whether a value reads as a last write of KN, whatever the owner stated since."""
         return any(True for _ in self._written(resource, key, field_id, value, scale))
 
+    def is_left(self, resource: str, key: str, field_id: str) -> bool:
+        """Whether KN surely left a value there. An unconfirmed first write can have failed."""
+        sent = self.writes.get((resource, key, field_id), ())
+        return bool(sent) and all(entry.value is not None for entry in sent)
+
     def _written(
         self, resource: str, key: str, field_id: str, value: Wire, scale: int | None
     ) -> Iterator[Sent]:

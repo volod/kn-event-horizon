@@ -251,7 +251,9 @@ reason, and that before an empty statement. Statements with equal content differ
 cite: the export cites the first by source, rights and origin, then by journal position. Different
 values of one time, or different missing reasons without a value, have no order, so the record is
 left out, and each disputed field is `unrepresentable` with reason
-`statements of one time disagree on this field`. Keys, record IDs and version IDs take no part
+`statements of one time disagree on this field`. A source empties only what it stated itself: when its
+newest statement of a field is empty and another source still has a value there, the field keeps that
+value, although it is older. Keys, record IDs and version IDs take no part
 (`kn.interchange.export.ties`). A claim that another claim supersedes is not current.
 
 A relation is also told apart by its target, so each substitute of a part is a record with its own

@@ -50,6 +50,7 @@ from tests.key_schemes import SCHEMES, keys_from
 A, B = {"warehouse": "a"}, {"warehouse": "b"}
 STOCK_CLASS = "core.stock_observation"
 OTHER_RECORD = SourceKey(source="fixture", key="other")
+OTHER_SOURCE = SourceKey(source="counterpart", key="other")
 
 
 def _observation(*fields: dict[str, Any]) -> dict[str, Any]:
@@ -186,6 +187,18 @@ def test_a_set_that_lost_one_member_is_not_an_emptied_reading() -> None:
     other = _statement("lost", None, A, record=OTHER_RECORD)
     assert _readings([held, other]) == [(A, "source_empty")]
     assert _readings([lost]) == [(A, "source_empty")]
+
+
+def test_a_source_empties_only_what_it_stated_itself() -> None:
+    """A counterpart that takes its value back leaves the older one of another source."""
+    held = _statement("held", 40, A, at=EARLY)
+    ended = _statement("ended", None, A, record=OTHER_SOURCE)
+    assert _readings([held, ended]) == [(A, 40)]
+    assert _readings([ended]) == [(A, "source_empty")]
+    # An earlier value of the source that emptied the field does not return either.
+    other = SourceKey(source=OTHER_SOURCE.source, key="earlier")
+    earlier = _statement("earlier", 50, A, at=EARLY, record=other)
+    assert _readings([held, earlier, ended]) == [(A, 40)]
 
 
 def test_an_emptied_reading_names_the_record_of_its_value() -> None:

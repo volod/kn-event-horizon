@@ -16,12 +16,10 @@ from kn.interchange.field_values import typed_value
 from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.carried import (
     PARAMETER_CONDITION,
-    RAW_VALUE,
     carried,
-    has_details,
     template_name,
-    value_mapping,
 )
+from kn.interchange.inventree.imports.edits import ParameterEdits, is_edited, value_mapping
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key
 from kn.interchange.inventree.imports.objects import Matcher
@@ -42,7 +40,7 @@ from kn.interchange.inventree.imports.statements import (
 )
 from kn.interchange.inventree.imports.times import UnclearTime
 from kn.interchange.inventree.imports.wire import wire_value
-from kn.interchange.inventree.mapping import Derived, FieldMapping, ResourceMapping
+from kn.interchange.inventree.mapping import Derived, ResourceMapping
 from kn.supply.dictionary import Dictionary
 
 PRICE = "price.unit_price"
@@ -63,6 +61,10 @@ class ClaimBuilder:
     def matched(self) -> Matched:
         return self.matcher.result
 
+    @property
+    def edits(self) -> ParameterEdits:
+        return ParameterEdits(self.collected, self.builder)
+
     def records(self) -> Iterator[MappedRecord]:
         """Every delivery of the import. A tracked parent comes before its fragments."""
         yield from self._objects()
@@ -70,7 +72,7 @@ class ClaimBuilder:
         yield from self._derived()
         yield from self._prices()
         yield from self._parameters()
-        for held in carried(self.collected, self.matcher, self.builder):
+        for held in carried(self.collected, self.matcher, self.builder, self.edits):
             yield self._record(held.subject, held.item, held.reading, held.record, held.conditions)
 
     def _objects(self) -> Iterator[MappedRecord]:
@@ -115,20 +117,24 @@ class ClaimBuilder:
                     # An unclear time is reported with the field that states it.
                     event = self.builder.clock(item).time(item.native.get("availability_updated"))
                     yield from self._fragment(
-                        offer, item, reading, record, STOCK, STOCK_CONDITIONS, None, event
+                        offer, item, reading, record, STOCK, STOCK_CONDITIONS, event
                     )
 
     def _prices(self) -> Iterator[MappedRecord]:
         for item, _, subject in self._fragments(PRICE_BREAK):
             mapping = self._mapping(PRICE_BREAK)
             record = source_key(self._source, PRICE_BREAK, item.key)
-            reading = self.builder.read(item, mapping.fields, record)
+            edited = is_edited(self.builder, item, mapping.fields)
+            reading = self.builder.observe(item, mapping.fields, record, edited=edited)
+            if not edited:
+                if reading.stated:
+                    # Each field empties what it stated before, under the conditions of that time.
+                    yield self._record(subject, item, reading, record)
+                continue
             self._constants(reading, mapping.constants, item)
-            # The conditions tell the breaks of an offer apart, also when KN wrote them.
-            conditions = [entry for entry in mapping.fields if entry.field_id in PRICE_CONDITIONS]
             event = self.builder.clock(item).time(item.native.get(UPDATED))
             for found in self._fragment(
-                subject, item, reading, record, PRICE, PRICE_CONDITIONS, conditions, event
+                subject, item, reading, record, PRICE, PRICE_CONDITIONS, event
             ):
                 self.builder.report.loaded[PRICE_BREAK] += 1
                 yield found
@@ -141,18 +147,10 @@ class ClaimBuilder:
         record: SourceKey,
         value: str,
         names: tuple[str, ...],
-        mappings: list[FieldMapping] | None,
         event: datetime | None,
     ) -> Iterator[MappedRecord]:
         """One observation. Without its value or a condition it says nothing."""
         found = {stated.field_id: stated.wire for stated in reading.stated}
-        for mapping in mappings or ():
-            if mapping.field_id in reading.echoed:
-                spec = self.builder.contract.fields_by_id[mapping.field_id]
-                clock = self.builder.clock(item)
-                found[mapping.field_id] = wire_value(item.native[mapping.native], spec, clock)
-        if value in reading.echoed:
-            return
         if value not in found or any(found.get(name) is None for name in names):
             self.builder.report.skip(item.resource, item.key, "value_invalid")
             return
@@ -211,11 +209,11 @@ class ClaimBuilder:
         self, item: Item, template: Item, name: str, record: SourceKey
     ) -> Reading | None:
         """A parameter under its own name, and under a dictionary ID when name and unit agree."""
-        if (ended := self._ended(item, record)) is not None:
-            return ended
-        reading = self.builder.read(item, [value_mapping(self._mapping(PARAMETER))], record)
-        if RAW_VALUE in reading.echoed:
-            return None
+        edited = self.edits.is_edited(item.key)
+        fields = [value_mapping(self._mapping(PARAMETER))]
+        reading = self.builder.observe(item, fields, record, edited=edited)
+        if not edited:
+            return reading if reading.stated else None
         reading.stated.append(Stated("parameter.native_name", name, f"{item.pointer}/template"))
         units = template.native.get("units")
         symbol = units.strip() if isinstance(units, str) else ""
@@ -232,16 +230,6 @@ class ClaimBuilder:
                 stated = Stated("parameter.field_id", name, f"{item.pointer}/template")
                 reading.stated.append(stated)
         return reading
-
-    def _ended(self, item: Item, record: SourceKey) -> Reading | None:
-        """The end of an owner's reading, when KN's value is back in a parameter with details of KN. A
-        plain value of the owner beside KN's limit would be wrong."""
-        mapping = self._mapping(PARAMETER)
-        if not has_details(mapping, item, self.builder.echoes.writes):
-            return None
-        if self.builder.author(item, value_mapping(mapping)) != "kn":
-            return None
-        return self.builder.ended(item, record)
 
     def _fragments(self, resource: str) -> Iterator[tuple[Item, str, Resolved]]:
         """The observations of a resource with the object each one describes."""

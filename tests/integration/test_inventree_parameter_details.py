@@ -8,8 +8,10 @@ import sqlalchemy as sa
 from tests.interchange.inventree.detail_support import (
     CLASS,
     CONDITIONS,
+    KN_VALUE,
     MAX,
     MIN,
+    NAMED,
     QUALIFIER,
     TEMPLATE,
     TYP,
@@ -65,12 +67,18 @@ def test_kn_details_are_echoes_and_owner_edits_are_one_observation(
         CONDITIONS: [('{"load":2,"rail":["io",1.5],"temperature_k":398.15}', named)],
         MIN: [],
         MAX: [("10500", named)],
-        "parameter.normalized_unit": [],
+        "parameter.normalized_unit": [("ohm", named)],
     }
 
-    # KN's value is an echo, so only the edited details are here (task `inventree-partial-edits`).
     held = observed(import_engine, instance_profile, part)
-    assert held == {QUALIFIER: "recommended_operating", CONDITIONS: edited, MAX: "10500"}
+    assert held == {
+        VALUE: KN_VALUE,
+        **NAMED,
+        QUALIFIER: "recommended_operating",
+        CONDITIONS: edited,
+        MAX: "10500",
+        "parameter.normalized_unit": "ohm",
+    }
 
     adds_nothing(import_engine, instance_profile, imported)
     del fields[QUALIFIER]
