@@ -1,7 +1,7 @@
 """Parsed native records and their mapped or refused results."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from kn.archive.model import Metadata
@@ -37,11 +37,17 @@ class InvalidRecord:
 
 @dataclass(frozen=True, slots=True)
 class RelationRef:
-    """A stated relation whose target records resolve to KN IDs after identity resolution."""
+    """A stated relation whose target records resolve to KN IDs after identity resolution.
+
+    `many` is a set of targets; otherwise there is one or none. `stated` holds the claim times and
+    the revision kind of the record, as its other fields have them.
+    """
 
     field_id: str
     locator: str
     targets: tuple[tuple[SourceKey, str], ...]
+    many: bool = True
+    stated: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

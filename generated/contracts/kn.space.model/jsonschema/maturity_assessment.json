@@ -261,7 +261,15 @@
         ],
         "method": "btree",
         "name": "maturity_assessment_subject_basis_idx",
-        "unique": true
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "maturity_assessment_version_idx",
+        "unique": false
       }
     ],
     "temporalProfile": {

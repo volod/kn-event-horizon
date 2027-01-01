@@ -359,7 +359,7 @@
       }
     }
   ],
-  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
+  "kn.contractDigest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {
@@ -415,7 +415,15 @@
         ],
         "method": "btree",
         "name": "visibility_statistic_grain_idx",
-        "unique": true
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "visibility_statistic_version_idx",
+        "unique": false
       }
     ],
     "lineageRefs": [

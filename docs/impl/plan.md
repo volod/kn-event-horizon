@@ -38,44 +38,12 @@ archive.
 
 ### Canonical space rows -- `space-rows`
 
-#### space-row-writer
-
-The canonical space tables have typed rows and fixtures, but no production writer fills them, and every
-space source needs one.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: CLEAR
-- Discovered in: [Record 0177](records/0177-adhoc-space-portfolio-programs.md), D-1, and
-  [record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-10
-- Dependencies: The typed rows and `kn.domains.space.store.write`. Observed: the engine stores claims
-  only, and the [space page](current/space-domain.md) states that no source loader or fact projection
-  writes canonical space rows. `space.service.enabling_constellations` collects several objects in one
-  text column without a declared key, and only a fixture writes it. `terminal_model.compatible_systems`
-  names systems in the same way.
-- User-visible outcome: Objects and observations of a mapped space source are in the `space` tables with
-  their evidence.
-- Scope boundary: One writer for every registered space table, driven by the table specs: object and
-  set rows project the selected facts, and observation rows come from their claims. A table added
-  later needs no writer change. No source parser.
-- Data and artifact paths: `src/kn/domains/space/`, `src/kn/engine/`, `tests/domains/space/`,
-  `tests/integration/test_space_model.py`.
-- Execution path: Start from a synthetic curated source that states every table kind. Add the failing
-  load, correction and rebuild, then the writer in the transaction of the batch.
-- Acceptance gates: The synthetic source fills each table kind. A repeated load adds nothing. Observation
-  keys are deterministic. A changed fact updates its projection and a new reading adds a row. A merge
-  moves the rows of an object. A withdrawn claim leaves no current row. A rebuild gives identical rows.
-  The constellations of a service and the systems of a terminal are rows with declared KN IDs, and
-  `tests/integration/undeclared_keys.py` lists no planned exception.
-  `make ci` and `make ci-local` pass.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
 #### space-rows-implementation-audit
 
 Every space source and program record goes through this writer, so its errors would repeat in each.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-row-writer`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Space sources build on a verified writer with known limitations.
@@ -674,7 +642,8 @@ A relation stays unstated after its target arrives, until the source states a ne
 - User-visible outcome: A relation loads in the first run after its target has one current object.
 - Scope boundary: Relations of mapped sources to records of the same source. A relation that loaded
   keeps its object. No `relation_assertions` rows.
-- Data and artifact paths: `src/kn/engine/loader.py`, `src/kn/engine/snapshot_skip.py`,
+- Data and artifact paths: `src/kn/engine/relations.py`, `src/kn/engine/loader.py`,
+  `src/kn/engine/snapshot_skip.py`,
   `src/kn/identity/tracking/`, `tests/engine/test_relation_targets.py`.
 - Execution path: Extend the two tests of the file with the late claim. Then let a version state a
   field that it left unresolved, as the [same content again](current/ingestion-engine.md#the-same-content-again)

@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from kn.domains.space.bands import ieee_band, matrix_cell
+from kn.domains.space.bands import band_columns, matrix_cell
 from kn.domains.space.schema import TABLES
 from kn.domains.space.vocab import MATURITY_STAGES
 
@@ -15,8 +15,8 @@ SEPARATE_FIELDS = {
     "spacecraft_model": ("dry_mass_kg", "launch_mass_kg"),
 }
 MATURITY_INDEX = "maturity_assessment_subject_basis_idx"
-# One key with the storage index, so the policy and PostgreSQL refuse the same duplicates.
-MATURITY_KEY = dict(next(table for table in TABLES if table.name == "maturity_assessment").unique)[
+# The fields by which the storage index finds the assessments of one date.
+MATURITY_KEY = dict(next(table for table in TABLES if table.name == "maturity_assessment").indexes)[
     MATURITY_INDEX
 ]
 
@@ -52,23 +52,17 @@ def _coverage_separation(tables: dict[str, set[str]]) -> list[str]:
 
 def assignment_cell(row: Mapping[str, Any]) -> tuple[str, str]:
     """Place one band assignment in exactly one matrix cell, with the derived IEEE band."""
-    band, method = ieee_band(
-        medium=str(row["medium"]),
-        low_hz=row.get("frequency_low_hz"),
-        high_hz=row.get("frequency_high_hz"),
-        designation=row.get("band_concept"),
-    )
-    if row.get("ieee_band") not in {None, band}:
-        raise ValueError("stored ieee_band differs from the reviewed derivation")
-    if row.get("ieee_band_method") not in {None, method}:
-        raise ValueError("stored ieee_band_method differs from the reviewed derivation")
-    return matrix_cell(str(row["role"]), band)
+    derived = band_columns(row)
+    for name, value in derived.items():
+        if row.get(name) not in {None, value}:
+            raise ValueError(f"stored {name} differs from the reviewed derivation")
+    return matrix_cell(str(row["role"]), derived["ieee_band"])
 
 
 def maturity_pair_problems(rows: list[Mapping[str, Any]]) -> list[str]:
     """Current and historical-peak assessments of one configuration stay separate rows.
 
-    The key is the storage index's, date included: a later assessment, such as a failed
+    The key is that of the storage index, date included: a later assessment, such as a failed
     replication that lowers `current`, is a new dated reading and never a duplicate.
     """
     seen: dict[tuple[object, ...], object] = {}

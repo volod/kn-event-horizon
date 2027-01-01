@@ -13,6 +13,7 @@ from kn.db.governance import deployment, upgrade, verify, verify_key_registry
 from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import register_geometry, verify_compiled_catalog
+from kn.domains.space.schema import CONTRACT_ID as SPACE_MODEL
 from kn.engine.replay import replay_archive
 from kn.engine.retention import restore_claim_status
 from kn.engine.state import CONTRACT_ID as INGESTION_CONTRACT
@@ -124,7 +125,7 @@ def _replay_reviews(
         journals(directory),
         resolver,
         restored_ids=restored_ids,
-        orphan_contracts=frozenset({evidence}),
+        orphan_contracts=frozenset({evidence, SPACE_MODEL}),
     )
     return (*direct, *queued)
 

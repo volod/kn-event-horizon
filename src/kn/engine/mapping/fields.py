@@ -101,6 +101,14 @@ def _reading(
     }
 
 
+def stated_revision(row: NativeRecord) -> RevisionKind | None:
+    """The revision kind that the record states for all its fields, when it is a valid one."""
+    try:
+        return _row_revision(row)
+    except ValueError:
+        return None
+
+
 def _row_revision(row: NativeRecord) -> RevisionKind | None:
     """A curated or native row states revision_kind for every mapped field."""
     native = row.fields.get("revision_kind")

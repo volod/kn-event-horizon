@@ -266,6 +266,16 @@
       "resolver": "contract-v1",
       "strategy": "external"
     },
+    "index": [
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "launch_payload_version_idx",
+        "unique": false
+      }
+    ],
     "presence": [
       {
         "fields": [

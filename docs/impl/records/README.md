@@ -164,5 +164,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0220 | `inventree-partial-edits` | [InvenTree partial edits](0220-inventree-exchange-inventree-partial-edits.md) |
 | 0221 | `inventree-moved-observations` | [InvenTree moved observations](0221-inventree-exchange-inventree-moved-observations.md) |
 | 0222 | `documented-limits-implementation-audit` | [Documented limits audit](0222-evidence-model-documented-limits-implementation-audit.md) |
+| 0223 | `space-row-writer` | [Space row writer](0223-space-elt-space-row-writer.md) |
 
-Next unused sequence is `0223`.
+Next unused sequence is `0224`.

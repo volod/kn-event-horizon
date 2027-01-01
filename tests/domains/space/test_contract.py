@@ -33,7 +33,7 @@ def test_the_registered_contract_binds_every_reviewed_table() -> None:
     assert binding_problems(contract) == []
     assert satcom_boundary_problems() == []
     assert tuple(table.name for table in contract.tables) == table_names()
-    assert len(TABLES) == 29
+    assert len(TABLES) == 34
 
 
 def test_reviewed_and_packaged_contract_bytes_stay_identical() -> None:

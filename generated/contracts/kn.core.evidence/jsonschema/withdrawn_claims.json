@@ -302,6 +302,15 @@
         "method": "btree",
         "name": "withdrawn_claims_precedes_idx",
         "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id",
+          "field_id"
+        ],
+        "method": "btree",
+        "name": "withdrawn_claims_version_idx",
+        "unique": false
       }
     ]
   }

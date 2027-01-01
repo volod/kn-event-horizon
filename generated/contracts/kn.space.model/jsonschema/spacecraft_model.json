@@ -299,33 +299,6 @@
         }
       ]
     },
-    "rf_bands": {
-      "anyOf": [
-        {
-          "type": "string",
-          "x-kn": {
-            "fieldId": "space.spacecraft_model.rf_bands",
-            "updatePolicy": {
-              "emptyValueHandling": "review",
-              "freshnessSeconds": 0,
-              "minimumEvidenceClass": "secondary",
-              "minimumSourceRank": "third_party",
-              "mode": "accumulate",
-              "priorityCriteria": [
-                "source_rank",
-                "evidence_class",
-                "data_time"
-              ],
-              "timeBasis": "published",
-              "valueTolerance": 0
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "throughput_basis": {
       "anyOf": [
         {
@@ -375,7 +348,6 @@
         "space.spacecraft_model.dimensions",
         "space.spacecraft_model.design_life_s",
         "space.spacecraft_model.payload_type",
-        "space.spacecraft_model.rf_bands",
         "space.spacecraft_model.throughput_basis",
         "space.spacecraft_model.propulsion_type",
         "space.spacecraft_model.projected_at",

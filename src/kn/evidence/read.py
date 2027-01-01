@@ -133,6 +133,20 @@ def related_claims(
     return _models(found.values(), lookup(connection, records, records.c.evidence_id, cited))
 
 
+def version_claims(
+    connection: Connection,
+    tables: Mapping[str, sa.Table],
+    versions: Collection[str],
+    fields: Collection[str],
+) -> list[Claim]:
+    """What these versions of source records state about these fields."""
+    table, records = tables["claims"], tables["evidence_records"]
+    limit = table.c.field_id.in_(sorted(fields))
+    rows = list(lookup(connection, table, table.c.source_version_id, versions, limit))
+    cited = {row["evidence_id"] for row in rows}
+    return _models(rows, lookup(connection, records, records.c.evidence_id, cited))
+
+
 def _place(row: RowMapping) -> str:
     return str(row["renews"] or row["claim_key"])
 

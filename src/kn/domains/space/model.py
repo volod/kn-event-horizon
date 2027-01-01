@@ -1,8 +1,13 @@
 """Field and table shapes of the canonical space model."""
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from kn.domains.space.vocab import MISSING
+
+# Derived columns of a row from its stated ones; a `ValueError` refuses the row.
+type Derive = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -29,7 +34,11 @@ class Table:
     match_profile: str | None = None
     identity_fields: tuple[str, ...] = ()
     presence: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
-    unique: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # Never unique: two records, two sources or a merge can state one grain, and both rows stay.
+    indexes: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    derive: Derive | None = None
+    # The object table whose objects have the rows of a set table.
+    owner: str | None = None
 
 
 def _f(
@@ -70,6 +79,7 @@ def _proj(*fields: Field) -> tuple[Field, ...]:
 
 def _set(*fields: Field) -> tuple[Field, ...]:
     return (
+        _f("kn_id", required=True, pk=True, description="KN ID of the object"),
         *fields,
         _f("projected_at", "timestamp", required=True, description="UTC knowledge time"),
         _f("fact_digest", required=True, description="SHA-256 of selected fact versions"),

@@ -8,6 +8,8 @@ from kn.domains.space.model import Field, Table
 from kn.domains.space.schema import field_id
 from kn.domains.space.vocab import IDENTITY_WEAK
 
+# WGS 84 longitude and latitude.
+SRID = 4326
 PRIORITY = {
     "mode": "priority",
     "priorityCriteria": ["source_rank", "evidence_class", "data_time"],
@@ -61,13 +63,14 @@ def table_document(table: Table) -> dict[str, Any]:
                 ],
             }
         )
-    if table.unique:
+    indexes = [*table.indexes, *_record_index(table)]
+    if indexes:
         custom.append(
             {
                 "property": "kn.index",
                 "value": [
-                    {"name": name, "fields": list(fields), "method": "btree", "unique": True}
-                    for name, fields in table.unique
+                    {"name": name, "fields": list(fields), "method": "btree", "unique": False}
+                    for name, fields in indexes
                 ],
             }
         )
@@ -79,6 +82,13 @@ def table_document(table: Table) -> dict[str, Any]:
         "properties": properties,
         "customProperties": custom,
     }
+
+
+def _record_index(table: Table) -> list[tuple[str, tuple[str, ...]]]:
+    """The writer finds the stored readings of a source record by its versions."""
+    if table.kind != "observation":
+        return []
+    return [(f"{table.name}_version_idx", ("source_version_id",))]
 
 
 def _projection_traits() -> list[dict[str, Any]]:
@@ -191,7 +201,7 @@ def _property(table: Table, field: Field) -> dict[str, Any]:
                 "property": "kn.spatialProfile",
                 "value": {
                     "geometryType": field.spatial,
-                    "srid": 4326,
+                    "srid": SRID,
                     "precision": 6,
                     "coverageSemantics": "space.reported_geometry",
                     "validity": "allow_empty",

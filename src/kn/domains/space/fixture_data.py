@@ -27,6 +27,9 @@ SPECIAL: dict[str, dict[str, Any]] = {
         "jurisdiction": "US",
         "legal_id_value": "OP-1",
     },
+    "constellation_service_tag": {"service_tag": "broadband"},
+    "spacecraft_model_band": {"rf_band": "Ka"},
+    "terminal_model_band": {"rf_band": "Ku"},
     "organization_alias": {"kn_id": ORG, "alias": "Fixture Op"},
     "organization_role": {"kn_id": ORG, "role": "operator"},
     "launch_vehicle": {
@@ -51,7 +54,6 @@ SPECIAL: dict[str, dict[str, Any]] = {
     "constellation": {
         "native_system_id": "SYS-1",
         "system_name": "Fixture Constellation",
-        "service_tags": "broadband",
     },
     "spacecraft_model": {
         "name": "Fixture Bus",
@@ -140,7 +142,6 @@ SPECIAL: dict[str, dict[str, Any]] = {
     "service": {
         "provider_kn_id": ORG,
         "named_offer": "Fixture Service",
-        "enabling_constellations": CONSTELLATION,
     },
     "regulatory_record": {"administration": "FCC", "filing_id": "SAT-1"},
     "facility": {"facility_class": "ground_station", "country": "US", "organization_kn_id": ORG},
@@ -165,6 +166,11 @@ def object_id(table: str) -> str:
         "organization_alias": ORG,
         "organization_role": ORG,
         "spacecraft_identifier": CRAFT,
+        "constellation_service_tag": CONSTELLATION,
+        "spacecraft_model_band": MODEL,
+        "terminal_model_band": TERMINAL,
+        "terminal_model_system": TERMINAL,
+        "service_constellation": SERVICE,
     }.get(table, f"fixture:{table}")
 
 

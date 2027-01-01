@@ -29,33 +29,6 @@
         }
       ]
     },
-    "enabling_constellations": {
-      "anyOf": [
-        {
-          "type": "string",
-          "x-kn": {
-            "fieldId": "space.service.enabling_constellations",
-            "updatePolicy": {
-              "emptyValueHandling": "review",
-              "freshnessSeconds": 0,
-              "minimumEvidenceClass": "secondary",
-              "minimumSourceRank": "third_party",
-              "mode": "accumulate",
-              "priorityCriteria": [
-                "source_rank",
-                "evidence_class",
-                "data_time"
-              ],
-              "timeBasis": "published",
-              "valueTolerance": 0
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "fact_digest": {
       "pattern": "^[0-9a-f]{64}$",
       "type": "string",
@@ -240,7 +213,6 @@
         "space.service.kn_id",
         "space.service.provider_kn_id",
         "space.service.service_type",
-        "space.service.enabling_constellations",
         "space.service.customer_class",
         "space.service.mobility_class",
         "space.service.named_offer",

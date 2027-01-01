@@ -379,7 +379,15 @@
         ],
         "method": "btree",
         "name": "orbital_element_set_catalog_epoch_idx",
-        "unique": true
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "orbital_element_set_version_idx",
+        "unique": false
       }
     ],
     "temporalProfile": {

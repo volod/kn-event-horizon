@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "contract_digest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
+    "contract_digest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
     "contract_version": "1.0.0",
     "decimal_encoding": "exact base-10 strings"
   },
@@ -43,9 +43,6 @@
       "type": "date"
     },
     "propulsion_type": {
-      "type": "keyword"
-    },
-    "rf_bands": {
       "type": "keyword"
     },
     "throughput_basis": {

@@ -72,14 +72,14 @@ overwritten attribute. `NULL` with a missing reason means unknown, never zero.
 | `launch_performance` | Vehicle, target orbit class, altitude or perigee/apogee, inclination, payload capacity, recovery mode, conditions, documented price, claim; one observation per scenario |
 | `launch_event` | Native event IDs, vehicle configuration, provider, site, scheduled time and precision, actual time and precision, result, mission name, last observed. Planned and actual stay separate. |
 | `launch_payload` | Event, spacecraft or unresolved manifest entry, relationship status, claim; no invented spacecraft identity |
-| `constellation` | System name, operator relation (temporal), service tags, lifecycle, orbit class, parent program, planned and authorized counts as dated claims separate from observed counts |
+| `constellation` | System name, operator relation (temporal), service tags (separate table), lifecycle, orbit class, parent program, planned and authorized counts as dated claims separate from observed counts |
 | `orbital_shell` | Constellation, native shell ID, altitude, inclination, planned planes, spacecraft per plane, regulatory or deployed basis, validity |
-| `spacecraft_model` | Manufacturer relation, platform or bus, dry and launch mass, dimensions, design life, payload type, RF bands, throughput basis, propulsion type |
+| `spacecraft_model` | Manufacturer relation, platform or bus, dry and launch mass, dimensions, design life, payload type, RF bands (separate table), throughput basis, propulsion type |
 | `spacecraft` | Model (nullable), qualified identifiers, constellation membership as a relation, launch event, operator and owner relations, lifecycle, commissioning and decay dates where evidenced |
 | `orbital_element_set` | Catalog identifier, spacecraft (nullable), epoch (UTC), received time, OMM numeric fields, frame, time system, theory; append-only and source-policy restricted |
 | `facility` | Class (spaceport, pad, teleport, ground station, AIT), organization relation, country, optional public point `geometry(Point,4326)` with precision and source, lifecycle |
-| `terminal_model` | Model or MPN, manufacturer, compatible systems, fixed or mobile, RF bands, antenna type, peak and typical power with conditions, data rates, dimensions, mass, environment, lifecycle |
-| `service` | Provider relation, service type, enabling constellations, customer class, mobility class, named offer, lifecycle |
+| `terminal_model` | Model or MPN, manufacturer, compatible systems (separate table), fixed or mobile, RF bands (separate table), antenna type, peak and typical power with conditions, data rates, dimensions, mass, environment, lifecycle |
+| `service` | Provider relation, service type, enabling constellations (separate table), customer class, mobility class, named offer, lifecycle |
 | `tariff_plan` | Named offer with immutable identity across price changes; service foreign key |
 | `tariff_observation` | Plan, service, market country or region, customer class, original currency (ISO 4217), recurring amount and cadence, data allowance and fair-use policy, rate limits and priority, activation and equipment cost, tax inclusion, promotion and term, availability conditions, validity, claim |
 | `service_metric` | Service, plan, or model; metric ID; min, typical, and max or percentile; value and unit; test or advertised conditions; geography; validity; claim |

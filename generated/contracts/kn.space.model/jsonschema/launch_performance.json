@@ -413,7 +413,15 @@
         ],
         "method": "btree",
         "name": "launch_performance_scenario_idx",
-        "unique": true
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "launch_performance_version_idx",
+        "unique": false
       }
     ],
     "temporalProfile": {

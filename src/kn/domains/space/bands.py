@@ -7,7 +7,9 @@ range the stated designation maps to its IEEE letter band. Optical assignments f
 column.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
 from kn.domains.space.vocab import IEEE_BANDS
 
@@ -78,6 +80,17 @@ def ieee_band(
         if mapped:
             return mapped, METHOD_DESIGNATION
     return "unknown", METHOD_UNKNOWN
+
+
+def band_columns(row: Mapping[str, Any]) -> dict[str, str]:
+    """The derived columns of one band assignment."""
+    band, method = ieee_band(
+        medium=str(row["medium"]),
+        low_hz=row.get("frequency_low_hz"),
+        high_hz=row.get("frequency_high_hz"),
+        designation=row.get("band_concept"),
+    )
+    return {"ieee_band": band, "ieee_band_method": method}
 
 
 def matrix_cell(role: str, band: str) -> tuple[str, str]:

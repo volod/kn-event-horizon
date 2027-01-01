@@ -11,6 +11,8 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
+from kn.domains.space.projection import project
+from kn.domains.space.schema import CONTRACT_ID as SPACE_MODEL
 from kn.evidence.fact_store import delete_unanswered, delete_versions, write
 from kn.evidence.facts import fact_key
 from kn.evidence.model import Claim
@@ -48,17 +50,19 @@ def refresh(
     *,
     touched: Collection[tuple[str, str]] | None = None,
     arrived: Arrived | None = None,
+    records: Collection[str] | None = None,
     replace_history: bool = False,
-) -> None:
+) -> int:
     """Rewrite the fact histories of declared fields from the current identity journal."""
     state = identity.state()
-    refresh_from(
+    return refresh_from(
         connection,
         state,
         contracts,
         tables,
         touched=touched,
         arrived=arrived,
+        records=records,
         replace_history=replace_history,
     )
 
@@ -71,8 +75,9 @@ def refresh_from(
     *,
     touched: Collection[tuple[str, str]] | None = None,
     arrived: Arrived | None = None,
+    records: Collection[str] | None = None,
     replace_history: bool = False,
-) -> None:
+) -> int:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
     A touched KN ID stands for its current survivors, so a load that claims about a merged
@@ -80,13 +85,31 @@ def refresh_from(
     load added. They can change stored versions that the rows before them explain
     (`kn.evidence.fact_store`), and a confirmation touches the facts that it can change.
     `replace_history` first deletes the stored histories, also those of objects that now redirect.
+
+    The typed rows of the domains follow in the same transaction. `records` names the source records
+    whose claims changed; without it every record of a touched fact is read. Return how many rows or
+    values have no place in the typed tables.
     """
     tables = tables or evidence_tables()
     arrived = arrived or Arrived()
     touched = _with_repeated(connection, tables, state, contracts, touched, arrived)
     policies = _policies(contracts, touched)
-    if not policies:
-        return
+    if policies:
+        _rewrite(connection, state, tables, policies, touched, arrived, replace_history)
+    if all(contract.contract_id != SPACE_MODEL for contract in contracts):
+        return 0
+    return project(connection, state, tables, touched=touched, records=records)
+
+
+def _rewrite(
+    connection: Connection,
+    state: State,
+    tables: Mapping[str, sa.Table],
+    policies: Mapping[str, UpdatePolicy],
+    touched: Collection[tuple[str, str]] | None,
+    arrived: Arrived,
+    replace_history: bool,
+) -> None:
     scope = _scope(state, touched)
     related = None if scope is None else family(state, {kn_id for kn_id, _ in scope})
     if replace_history:

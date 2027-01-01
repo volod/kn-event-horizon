@@ -2108,6 +2108,15 @@
               ],
               "method": "btree",
               "unique": false
+            },
+            {
+              "name": "withdrawn_claims_version_idx",
+              "fields": [
+                "source_version_id",
+                "field_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }

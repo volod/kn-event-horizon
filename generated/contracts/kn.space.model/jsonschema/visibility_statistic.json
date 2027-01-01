@@ -392,7 +392,15 @@
         ],
         "method": "btree",
         "name": "visibility_statistic_grain_idx",
-        "unique": true
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "visibility_statistic_version_idx",
+        "unique": false
       }
     ],
     "lineageRefs": [

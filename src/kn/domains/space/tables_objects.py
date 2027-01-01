@@ -1,6 +1,6 @@
 """Canonical space organization, facility, service and award tables."""
 
-from kn.domains.space.model import MASS, POWER, Table, _f, _obs, _proj
+from kn.domains.space.model import MASS, POWER, Table, _f, _obs, _proj, _set
 from kn.domains.space.tables_craft import CRAFT_TABLES
 from kn.domains.space.vocab import (
     AVAILABILITY,
@@ -19,8 +19,8 @@ CORE_TABLES: tuple[Table, ...] = (
             _f("facility_class", policy="priority"),
             _f("organization_kn_id", policy="priority"),
             _f("country", policy="priority"),
-            _f("geometry", spatial="Point"),
-            _f("geometry_precision", "integer"),
+            _f("geometry", spatial="Point", policy="priority"),
+            _f("geometry_precision", "integer", policy="priority"),
             _f("geometry_source", policy="priority"),
             _f("lifecycle", policy="latest_observed"),
         ),
@@ -35,9 +35,7 @@ CORE_TABLES: tuple[Table, ...] = (
         _proj(
             _f("model_or_mpn", policy="fixed"),
             _f("manufacturer_kn_id", policy="fixed"),
-            _f("compatible_systems", policy="accumulate"),
             _f("mobility", policy="priority"),
-            _f("rf_bands", policy="accumulate"),
             _f("antenna_type", policy="priority"),
             _f("peak_power_w", "number", policy="priority", unit=POWER),
             _f("typical_power_w", "number", policy="priority", unit=POWER),
@@ -56,12 +54,25 @@ CORE_TABLES: tuple[Table, ...] = (
         presence=(("mass_pair", "all_or_none", ("mass_kg", "mass_basis")),),
     ),
     Table(
+        "terminal_model_system",
+        "Systems that a terminal model works with, one row per system.",
+        _set(_f("system_kn_id", required=True, pk=True, policy="accumulate")),
+        "set",
+        owner="terminal_model",
+    ),
+    Table(
+        "terminal_model_band",
+        "RF bands of a terminal model, one row per stated band.",
+        _set(_f("rf_band", required=True, pk=True, policy="accumulate")),
+        "set",
+        owner="terminal_model",
+    ),
+    Table(
         "service",
         "Named service offer, distinct from constellation and program.",
         _proj(
             _f("provider_kn_id", policy="priority"),
             _f("service_type", policy="priority"),
-            _f("enabling_constellations", policy="accumulate"),
             _f("customer_class", policy="priority"),
             _f("mobility_class", policy="priority"),
             _f("named_offer", policy="priority"),
@@ -71,6 +82,13 @@ CORE_TABLES: tuple[Table, ...] = (
         "space.ontology.Service",
         "identity.space_service",
         ("provider_kn_id", "named_offer"),
+    ),
+    Table(
+        "service_constellation",
+        "Constellations that enable a service, one row per constellation.",
+        _set(_f("constellation_kn_id", required=True, pk=True, policy="accumulate")),
+        "set",
+        owner="service",
     ),
     Table(
         "tariff_plan",

@@ -7,11 +7,12 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, RowMapping
 
 from kn.contracts.registry import registered_contracts
+from kn.domains.space.projection import project
 from kn.evidence.read import lookup
 from kn.evidence.store import evidence_tables
 from kn.identity.claim_placement import chosen_later
 from kn.identity.events import Event
-from kn.identity.model import Link, Merge, Reclassify, Split, Unlink
+from kn.identity.model import ClassStated, Link, Merge, Reclassify, Split, Unlink
 from kn.identity.state import State
 from kn.review.fact_scope import family
 from kn.review.facts import refresh_from
@@ -49,12 +50,36 @@ def settle(connection: Connection, data_dir: Path, state: State, events: Iterabl
     """Settle the facts and the exchange bindings that the projected events moved."""
     found = tuple(events)
     settle_facts(connection, state, found)
+    _settle_classes(connection, state, found)
     # An object that loses a class also loses the bindings of the class.
     if not any(isinstance(item.payload, Merge | Split | Reclassify | Unlink) for item in found):
         return
     from kn.interchange.inventree.moves import settle_bindings
 
     settle_bindings(data_dir, state)
+
+
+def _settle_classes(connection: Connection, state: State, events: Iterable[Event]) -> None:
+    """An object has typed rows only in the tables of its classes, whatever its facts are."""
+    objects = {
+        event.payload.kn_id
+        for event in events
+        if isinstance(event.payload, Reclassify)
+        or (isinstance(event.payload, ClassStated) and _is_new(state, event, event.payload))
+    }
+    if not objects:
+        return
+    tables = evidence_tables()
+    touched = _subjects(connection, tables["claims"], family(state, objects))
+    project(connection, state, tables, touched=touched, records=())
+
+
+def _is_new(state: State, event: Event, stated: ClassStated) -> bool:
+    """Whether no statement before this one gave the object its class."""
+    return not any(
+        item.entity_class == stated.entity_class and item.since < event.sequence
+        for item in state.classes.held(stated.kn_id)
+    )
 
 
 def _subjects(

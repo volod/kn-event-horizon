@@ -74,10 +74,9 @@ def state_again(
     """Add the observations. The import gets no entry in the exchange ledger and no checkpoint."""
     withdrawals = Withdrawn(archive, "as_recorded" if restoring else "as_withheld")
     journal = Journal(item.data_dir)
-    stated, _ = track_all(
+    return track_all(
         item.connection, journal, deliveries, contracts, REPEAT_ACTOR, withdrawals
-    )
-    return stated
+    ).stated
 
 
 def recorded_repeats(state: State, collected: Collected) -> Wanted:
