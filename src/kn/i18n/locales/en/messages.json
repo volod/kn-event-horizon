@@ -122,7 +122,7 @@
   "cli.raw_root_required": "E_RAW_ARCHIVE: set {variable} before using the raw archive.",
   "cli.raw_error": "E_RAW_ARCHIVE: archive operation failed ({reason}).",
   "cli.raw_package_error": "E_RAW_ARCHIVE: capture {capture} is an interchange package, and KN imports no packages. The database is unchanged.",
-  "cli.raw_claims_not_loaded": "E_RAW_ARCHIVE: the database does not know the claims of capture {capture}, so their places would be lost. Nothing was withdrawn. Run its source again, or rebuild the database.",
+  "cli.raw_claims_not_loaded": "E_RAW_ARCHIVE: the database and the identity journal do not hold the same claims of capture {capture}, so their places would be lost. Nothing was withdrawn. Run its source again, or rebuild the database.",
   "cli.raw_receipt_missing": "E_RAW_ARCHIVE: the claims of the withdrawn capture {capture} have no receipt. Restore claim-withdrawals/ of the raw archive from the backup. The database is unchanged.",
   "cli.raw_earlier_missing": "E_RAW_ARCHIVE: capture {capture} was not loaded, because the database does not know the earlier claims of its records. Rebuild the database first.",
   "cli.raw_verified": "Verified {batches} batches, {captures} retained captures, and {tombstones} tombstones.",

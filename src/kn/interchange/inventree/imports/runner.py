@@ -15,7 +15,7 @@ from kn.archive.model import ArchiveError, BatchKey, Metadata
 from kn.contracts.model import Contract
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
-from kn.engine.first_runs import name_first_run
+from kn.engine.first_runs import name_first_run, require_loaded_archive
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
@@ -78,6 +78,7 @@ def instance_operation(
             _check_ledger(data_dir, source)
             archive = Archive.configured()
             require_retained_source(archive, stream.source_id)
+            require_loaded_archive(data_dir, stream.source_id)
             instance = None if archive_run_id is not None else _instance(root, data_dir, source)
             code = code_sha256()
             attempt = register(connection, source, code, archive_run_id)

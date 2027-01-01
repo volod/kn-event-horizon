@@ -156,5 +156,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0215 | `set-field-exports` | [Set field exports](0215-data-interchange-set-field-exports.md) |
 | 0216 | `empty-page-rebuild` | [Rebuild after a page without valid records](0216-ingestion-engine-empty-page-rebuild.md) |
 | 0217 | `unstated-load-order` | [The order of loads that state no record version](0217-ingestion-engine-unstated-load-order.md) |
+| 0218 | `stopped-archive-rebuild` | [Rebuild after a stopped rebuild of a whole archive](0218-ingestion-engine-stopped-archive-rebuild.md) |
 
-Next unused sequence is `0218`.
+Next unused sequence is `0219`.

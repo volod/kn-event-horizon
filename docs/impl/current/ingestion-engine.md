@@ -138,6 +138,7 @@ rebuild gives the state of the live database for each of them:
 | Stopped before the load recorded anything | Left out until the next run completes it | The same | The same | The same |
 | Stopped between that record and the commit | Loaded, and the next run completes it | The same | The same | The same |
 | In an archive without a history of the source | Loaded, also when its load failed elsewhere | The same | The same | Loaded, unless the database refuses it |
+| In such an archive, after [a rebuild of it stopped](#rebuilds-of-a-whole-archive-that-stopped) | Loaded in the order of the first rebuild | The same | The same | Loaded, unless the database refuses it |
 
 A page without a valid record is an empty listing, or one whose records are all quarantined. A page
 whose records all wait for the restoration of their objects has valid records, and the journal cites
@@ -157,11 +158,33 @@ failed here. `$DATA_DIR/identity/first-runs/<source-id>.json` tells them apart
 - After the first load that stated a record, no further run is named there for this reason.
 - The file is kept with the journal and not in the archive. A copy of the archive alone has no history,
   and all of it is loaded.
-- An unreadable file stops a run with `integrity_lost` before it fetches, and a rebuild with the reason
-  `first_runs`. Restore it from the backup, or delete it and run the source before a rebuild.
+- An unreadable file stops a run, a replay and a rebuild with `E_RAW_ARCHIVE` and the reason
+  `first_runs`. Restore it from the backup. Delete it only when the last rebuild ended, because after
+  one that stopped it is the only record of the pages that are still to be loaded. Then run the
+  source before a rebuild.
 
 `tests/engine/test_failed_first_load.py` and `tests/integration/test_inventree_replay.py` check two
 rebuilds on each path.
+
+### Rebuilds of a whole archive that stopped
+
+The load of its first page gives a source a history. When a rebuild of an archive without one stops,
+its other pages would then look like failed loads. So a rebuild names all of them before it loads
+the first one, in the list `rebuilding` of the same file, and removes the names after the last one
+(`kn.engine.whole_archive`). Every source without a history is named before any of them is loaded.
+
+- Repeat a rebuild that stopped. The repeat loads the whole archive in the same order, and gives the
+  claims and checkpoints of a rebuild that did not stop. It can stop and be repeated again.
+- Until then `kn source run` and `kn source replay` refuse the source with `E_SOURCE_CONFIG` and the
+  rule `stoppedRebuild`, before they fetch or register anything. The journal would put the new page
+  before the older ones that are still to come. Other sources are not affected.
+- When one page stops every rebuild, correct what its error names. The source waits until then.
+- A batch that the stopped rebuild passed and that stated nothing, such as an unchanged import,
+  stays out of the repeat.
+- A package has [its own history](#packages-that-were-loaded) and is not named.
+
+`tests/engine/test_stopped_rebuild.py` and `tests/integration/test_inventree_replay.py` stop a rebuild
+before each page and inside a load, and compare two repeats with a rebuild that did not stop.
 
 ### Pages without a valid record
 
@@ -580,7 +603,7 @@ the database stay as they were (`tests/engine/test_unknown_claims.py`):
 
 | Reason | Refused | What to do |
 | --- | --- | --- |
-| `claims_not_loaded` | A sweep that withdraws a capture whose claims the database does not know, or that finds one withdrawn. The database is empty or older than the identity journal, or a load stopped | Run the source again to complete a load that stopped. Otherwise rebuild the database |
+| `claims_not_loaded` | A sweep that withdraws a capture whose claims the database does not know, or that finds one withdrawn. The database is empty or older than the identity journal, a load stopped, or the journal was lost and the database still holds its claims | Run the source again to complete a load that stopped. Otherwise rebuild the database |
 | `claim_withdrawal_missing` | A rebuild with a tombstone whose claims have no receipt, as after an incomplete restore | Restore `claim-withdrawals/` from the backup |
 
 A source run or a replay on such a database ends with the reason `earlier_claims_missing` when a record
@@ -767,8 +790,6 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- When the first rebuild of an archive without a history stops, the next one leaves out the pages of
-  a source that the first one did not reach. The planned task `stopped-archive-rebuild` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed

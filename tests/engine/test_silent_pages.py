@@ -10,7 +10,6 @@ from kn.cli import main
 from kn.engine import captures, snapshot
 from kn.engine.curated import archive as curated
 from kn.engine.first_runs import first_runs_path
-from kn.engine.outcomes import RunFailure
 from tests.engine.recapture_support import Source
 from tests.engine.test_recapture import source as source
 from tests.engine.test_snapshot import invoke
@@ -133,14 +132,14 @@ def test_a_silent_load_that_stopped_before_its_commit_is_completed(
     _rebuilds_give_the_live_state(source)
 
 
-def test_a_silent_load_that_cannot_be_named_fails(source: Source) -> None:
+def test_unreadable_names_stop_a_run_of_a_loaded_source(source: Source) -> None:
     source.run(JANUARY)
     path = first_runs_path(source.root, SOURCE)
     kept = path.read_bytes()
     path.write_text("{", encoding="ascii")
     source.show(EMPTY)
     result = invoke(source.profile, source.caplog, exit_code=1)
-    assert (result["status"], result["error_code"]) == ("failed", RunFailure("integrity_lost").code)
+    assert (result["error"]["code"], result["error"]["reason"]) == ("E_RAW_ARCHIVE", "first_runs")
     assert [revision for revision, _ in source.checkpoints()] == [1]
     assert main(["--json", "db", "rebuild"]) == 1
     path.write_bytes(kept)

@@ -38,37 +38,6 @@ archive.
 
 ### Documented limitations -- `documented-limits`
 
-#### stopped-archive-rebuild
-
-When the first rebuild of an archive without a history stops, the next one loads only a part of the
-archive and reports success.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0216](records/0216-ingestion-engine-empty-page-rebuild.md), D-3
-- Dependencies: A rebuild writes the identity journal before its transaction commits, and
-  `kn.engine.replay_order.journaled_batches` loads a source as a whole only while the journal does
-  not know it. Observed on the HTTP and the curated path: three pages of one source are loaded, the
-  identity directory is lost, and a rebuild stops before its second page. The next two rebuilds pass
-  and hold only the first page: 1 of 3 checkpoints on both paths, with 9 of 11 claims on the HTTP
-  path and 2 of 4 on the curated one. By the code an InvenTree import does the same. Packages have
-  their own history and do not.
-- User-visible outcome: A rebuild that stopped can be repeated, and the repeat loads the whole archive.
-- Scope boundary: HTTP, curated and InvenTree batches of an archive without a history of their source,
-  until one rebuild has loaded all of them. No change for a source with a history.
-- Data and artifact paths: `src/kn/engine/replay.py`, `src/kn/engine/replay_order.py`,
-  `src/kn/engine/first_runs.py`, `tests/engine/test_failed_first_load.py`,
-  `tests/integration/test_inventree_replay.py`.
-- Execution path: Add the observed case as a failing test. Then keep the names of the batches to
-  load as a whole before the first of them is loaded, and remove them after the last one. Settle
-  what a source run between the two rebuilds does, because its load would come before the older
-  pages in the journal.
-- Acceptance gates: After a rebuild that stopped at any page, two more give the claims and
-  checkpoints of a rebuild that did not stop, on each path. A source run in between loses no page
-  without a report. A failed run keeps only its own batch out, as before. `make ci`,
-  `make test-inventree` and the changed database tests pass.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#batches-that-a-rebuild-loads).
-
 #### inventree-refused-objects
 
 One object that InvenTree refuses ends an apply, and the objects after it are never written.
@@ -139,7 +108,7 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Requires: `stopped-archive-rebuild`, `inventree-refused-objects`, `inventree-partial-edits`
+- Requires: `inventree-refused-objects`, `inventree-partial-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.

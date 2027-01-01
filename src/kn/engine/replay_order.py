@@ -115,10 +115,12 @@ def journaled_batches(captures: Iterable[Metadata], journal: Journal) -> dict[Ba
             found[capture.batch] = "renewed" if actor == RENEWAL_ACTOR else "loaded"
             continue
         source_id, run_id = capture.batch.source_id, capture.batch.run_id
-        if named(source_id).names_silent(run_id):
+        names = named(source_id)
+        if names.names_silent(run_id):
             found[capture.batch] = "loaded"
-        elif source_id not in known and run_id not in named(source_id).runs:
-            found[capture.batch] = "first"
+        elif run_id in names.rebuilding or (source_id not in known and run_id not in names.runs):
+            # Another capture of the batch can be cited.
+            found.setdefault(capture.batch, "first")
     return found
 
 
@@ -127,13 +129,18 @@ def as_loaded(
     recorded: Mapping[str, int],
     repeating: Collection[str] = (),
     unstated: Mapping[BatchKey, Position] = MappingProxyType({}),
+    whole: Collection[BatchKey] = (),
 ) -> list[Metadata]:
     """Captures by the place of their batch in the order of loads; within a batch the order stays.
 
     A batch takes the first journal position of its captures, or its `unstated` one. No other batch follows one whose captures
-    are `repeating`, because it was captured before batches that were loaded earlier.
+    are `repeating`, because it was captured before batches that were loaded earlier. The `whole` ones have
+    no place in the journal, also when a stopped rebuild loaded some of them, so each rebuild repeats one order.
     """
     captures = list(captures)
+    cited = {item.record_id for item in captures if item.batch in whole}
+    recorded = {key: at for key, at in recorded.items() if key not in cited}
+    unstated = {batch: at for batch, at in unstated.items() if batch not in whole}
     _report_ties(captures, recorded, unstated)
     streams: dict[str, dict[BatchKey, list[Metadata]]] = {}
     for item in captures:

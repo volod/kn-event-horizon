@@ -9,11 +9,15 @@ A page without a valid record states nothing in the journal, also when it was lo
 each run that loaded such a silent page, and a rebuild leaves out one that it does not name. Each name has
 the length of the journal at its load, because neither the journal nor a capture time gives its place.
 
+While a rebuild loads an archive without a history, the file also names the runs of that archive
+(`kn.engine.whole_archive`). When the rebuild stops, they tell the next one to load all of them.
+
 The file is no part of the archive: a copy of the archive alone has no history, and all of it is loaded.
 """
 
 import logging
 import os
+from collections.abc import Collection
 from pathlib import Path
 
 from pydantic import NonNegativeInt
@@ -25,6 +29,7 @@ from kn.engine.attempts import Attempt
 from kn.engine.outcomes import RunFailure
 from kn.identity.journal import Journal
 from kn.identity.store import knows_source
+from kn.sources.config.schema import CrawlerConfigError
 
 FIRST_RUNS_DIRECTORY = "first-runs"
 _PRIVATE_DIRECTORY = 0o700
@@ -44,6 +49,8 @@ class FirstRuns(Document):
     runs: tuple[Segment, ...] = ()
     # Loaded a page without a valid record, in the order of the loads.
     silent: tuple[SilentLoad, ...] = ()
+    # Came with the archive, and no rebuild has loaded all of them yet.
+    rebuilding: tuple[Segment, ...] = ()
 
     def names_silent(self, run_id: str) -> bool:
         return any(item.run == run_id for item in self.silent)
@@ -83,6 +90,35 @@ def name_first_run(connection: Connection, data_dir: Path, attempt: Attempt) -> 
     except (ArchiveError, OSError) as error:
         _LOG.error("the first runs of %s cannot be kept: %s", source_id, error)
         raise RunFailure("integrity_lost") from None
+
+
+def require_loaded_archive(data_dir: Path, source_id: str) -> None:
+    """Refuse a run or a replay of a source after a rebuild that stopped before it loaded all of its pages.
+
+    The journal would put the new page before the older ones. Called under the source lock, which keeps
+    a rebuild out, and before the attempt is registered.
+    """
+    if first_runs(data_dir, source_id).rebuilding:
+        raise CrawlerConfigError(
+            ("identity", "source_id"),
+            "stoppedRebuild",
+            "the last rebuild stopped before it loaded every archived page; repeat it first",
+        )
+
+
+def name_rebuilding(data_dir: Path, source_id: str, runs: Collection[str]) -> None:
+    """Name what a rebuild loads as a whole, or nothing once all of it was loaded."""
+    known = first_runs(data_dir, source_id)
+    rebuilding = tuple(sorted(runs))
+    if rebuilding != known.rebuilding:
+        _write(data_dir, source_id, known.model_copy(update={"rebuilding": rebuilding}))
+
+
+def rebuilding_sources(data_dir: Path) -> list[str]:
+    """The sources of which a rebuild has still to load a page."""
+    directory = first_runs_path(data_dir, "").parent
+    sources = sorted(path.stem for path in directory.glob("*.json"))
+    return [source_id for source_id in sources if first_runs(data_dir, source_id).rebuilding]
 
 
 def name_silent_load(data_dir: Path, batch: BatchKey, after: int) -> None:

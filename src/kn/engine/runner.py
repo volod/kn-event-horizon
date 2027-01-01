@@ -17,7 +17,7 @@ from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
 from kn.engine.curated.profile import CURATED_FILE, CuratedProfile
 from kn.engine.curated.runner import curated_operation
-from kn.engine.first_runs import name_first_run
+from kn.engine.first_runs import name_first_run, require_loaded_archive
 from kn.engine.http.profiles import retain_profile
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
@@ -97,6 +97,7 @@ def _http_operation(
             adapter = load_adapter(profile.entry_point)
             archive = Archive.configured()
             require_retained_source(archive, profile.stream.source_id)
+            require_loaded_archive(data_dir, profile.stream.source_id)
             retain_profile(archive.root, profile.config)
             attempt = register(connection, profile, adapter.code_digest, archive_run_id)
             checkpoint = latest_checkpoint(connection, profile.stream)

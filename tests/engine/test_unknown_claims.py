@@ -99,6 +99,18 @@ def test_a_sweep_needs_the_places_of_earlier_withdrawals(
     source.rebuilds_give_the_same()
 
 
+def test_a_sweep_refuses_claims_that_the_identity_journal_lost(source: Source) -> None:
+    first = source.run(100000)
+    shutil.rmtree(source.root / "identity")
+    error = _refused(source, _sweep_at(source, 1))
+    assert (error["code"], error["reason"]) == ("E_RAW_ARCHIVE", "claims_not_loaded")
+    assert _run_of(error) == first["run_id"]
+    assert _rebuild() == 0
+    assert source.masses() == [("100000", first["run_id"])]
+    source.sweep(until=1)
+    assert source.tables()["claims"] == []
+
+
 def test_a_sweep_waits_for_a_load_that_stopped(
     source: Source, monkeypatch: pytest.MonkeyPatch
 ) -> None:

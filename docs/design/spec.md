@@ -276,7 +276,8 @@ Runtime data, relative to `$DATA_DIR`:
 ```text
 decisions/<domain>/                  append-only review decision logs (JSON Lines)
 identity/                            append-only identity event log (JSON Lines), never rewritten
-identity/first-runs/                 runs before a first load, and loads that stated nothing
+identity/first-runs/                 runs before a first load, loads that stated nothing, and
+                                     archived runs that a rebuild has still to load
 exchange/<counterpart>/              append-only exchange ledger: bindings, plans, receipts
 exchange/<counterpart>/<run-id>/     dry-run plans, change reports, and loss reports of one run
 interchange/<run-id>/                interchange packages (ZIP) and manifests
