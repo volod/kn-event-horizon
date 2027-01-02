@@ -367,8 +367,11 @@ effort on accounts, hosting and more domains.
 
 Delivery priorities, in this order:
 
-1. **Integrity first.** A change to a stored schema, a key, an identity rule or the way archived
-   data is read again comes before the first real load of the domain.
+1. **One early trial, then integrity first.** One approved source goes once from a request to one
+   simple dashboard, to show early whether the whole path works. The trial loads into a disposable
+   database and keeps the archived response. After it, a change to a stored schema, a key, an
+   identity rule or the way archived data is read again comes before the first real load of the
+   domain.
 2. **Fetch once.** Every permitted page, document and dataset enters the [raw archive](#raw-archive)
    before KN interprets it. A better mapping, a new parser, an experiment and a
    [change of the computer](#one-data-lake-on-several-computers) send no request.
@@ -1665,8 +1668,8 @@ errors are never retried.
 3. The agent captures a sample within a declared request budget into the raw archive and writes an
    investigation report: native keys, gaps, proposed mappings, and risks.
 4. The agent writes the crawler configuration, parser, sanitized fixtures from the archive,
-   and tests. Engine changes this source needs go into the core with tests, and every earlier
-   source's suite is rerun.
+   and tests. Engine changes this source needs go into the core with tests. The milestone
+   audit reruns the suite of every source.
 5. Review and merge.
 6. The owner approves enablement (a human-lane task).
 7. Runs follow the approved cron schedule or start on operator request for a manual profile.
@@ -1797,10 +1800,10 @@ Network acquisition fetches approved remote source sites and APIs under the sour
 safety rules. Google Drive publication and package import are possible future extensions.
 
 **TDD growth rule.** The engine starts as a skeleton proven on a synthetic fixture source. Each real
-source then adds failing fixture tests first, then the general engine change that makes them pass.
-The core never branches on a source ID. For changes to source processing, `make ci-task` checks
-affected suites and an appropriate ingestion or recovery path. Shared or uncertain impact widens to
-the group gate. `make ci-local` verifies the ordinary suites and a synthetic history across
+source then adds a failing fixture test of its main path first, then the general engine change that
+makes it pass. The core never branches on a source ID. For changes to source processing, `make ci-task`
+runs every unit test and an appropriate ingestion or recovery path. All source suites run together at
+the audit of the milestone. `make ci-local` verifies the ordinary suites and a synthetic history across
 transactions and clean rebuilds. At each group audit and before release, `make ci-release` adds the
 remaining heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured
 English JSON with secrets redacted.
@@ -2832,7 +2835,8 @@ available implementation. Capabilities that the starter template provides are de
 project's own product behavior. A shipped capability may still have optional extension work.
 
 Registry rows identify capability owners. The agent lane orders delivery groups by their
-prerequisites and the result each group supplies. Each ends with an implementation audit.
+prerequisites and the result each group supplies. Each group is a milestone and ends with an
+implementation audit.
 The human lane retains registry grouping. MODEL and DELIVERY classify task evidence. Select
 ready required tasks in written order before optional work.
 

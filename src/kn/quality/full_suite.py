@@ -1,4 +1,4 @@
-"""Record the tested content for group audits and escalated checks."""
+"""Record the tested content for milestone audits and escalated checks."""
 
 import argparse
 import json
@@ -72,12 +72,14 @@ def status_line(root: Path, data_dir: Path | None = None) -> str:
     try:
         state = read_state(root, data_dir)
     except FullSuiteError as error:
-        return f"full suite: {error}. Run {AUDIT_COMMAND} for the group audit"
+        return f"full suite: {error}. Run {AUDIT_COMMAND} for the milestone audit"
     if state is None:
-        return "full suite: no pass recorded, required at group audit"
+        return "full suite: no pass recorded, required at the milestone audit"
     if is_covered(root, data_dir):
         return f"full suite: the pass covers the current content ({state.passed_at})"
-    return f"full suite: changed since {state.passed_at}, run {AUDIT_COMMAND} at group audit"
+    return (
+        f"full suite: changed since {state.passed_at}, run {AUDIT_COMMAND} at the milestone audit"
+    )
 
 
 def start(root: Path, data_dir: Path | None = None) -> None:

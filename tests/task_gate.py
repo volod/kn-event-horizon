@@ -1,4 +1,8 @@
-"""Run the task gate. Resolve indirect service fixtures before starting any service."""
+"""Run the checks of a task, and the group gate of a milestone.
+
+A task runs the static checks, every unit test and the few database cases of the changed paths. All
+other database, heavy and adapter tests wait for the milestone.
+"""
 
 import argparse
 import io
@@ -11,71 +15,56 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from kn.quality.full_suite import FULL_SUITE_COMMAND, is_covered
-from kn.quality.task_tests import ChangeError, Selection, adapters, changed_paths, task_tests
+from kn.quality.full_suite import AUDIT_COMMAND, FULL_SUITE_COMMAND, is_covered
+from kn.quality.task_tests import ChangeError, Selection, changed_paths, task_tests
 
 
 def _matches(node: str, selector: str) -> bool:
-    return node == selector or node.startswith((selector + "::", selector + "[", selector + "/"))
-
-
-def _includes(node: str, paths: tuple[str, ...]) -> bool:
-    return any(_matches(node, case) for case in paths)
+    return node == selector or node.startswith((selector + "::", selector + "["))
 
 
 class Probe:
+    """Sorts the collected tests by the service that their fixtures and markers need."""
+
     def __init__(self, choice: Selection) -> None:
         self.choice = choice
         self.services: set[str] = set()
-        self.units: set[str] = set()
         self.heavy: set[str] = set()
 
     def pytest_collection_finish(self, session: pytest.Session) -> None:
-        # Collect whole files once even when paths and required cases overlap.
-        explicit = self.choice.files + self.choice.boundaries
+        wanted = self.choice.files + self.choice.cases
         for item in session.items:
-            if item.get_closest_marker("heavy"):
-                if item.nodeid.partition("::")[0] in self.choice.files:
-                    self.heavy.add(item.nodeid)
+            if not any(_matches(item.nodeid, selector) for selector in wanted):
                 continue
-            if item.get_closest_marker("integration"):
-                if _includes(item.nodeid, explicit):
-                    self.services.add(item.nodeid)
-            elif _includes(item.nodeid, self.choice.units + self.choice.files):
-                self.units.add(item.nodeid)
+            if item.get_closest_marker("heavy"):
+                self.heavy.add(item.nodeid)
+            elif item.get_closest_marker("integration"):
+                self.services.add(item.nodeid)
 
-    def selected(self) -> list[str]:
-        selected = self.services | self.units
-        for cases, actual in (
-            (self.choice.units, self.units),
-            (self.choice.boundaries, self.services),
-            (self.choice.files, selected | self.heavy),
-        ):
-            for case in cases:
-                if not any(_matches(node, case) for node in actual):
-                    raise ChangeError(f"no eligible test for {case}. check the path and markers")
-        return sorted(selected)
+    def check_cases(self) -> None:
+        for case in self.choice.cases:
+            if not any(_matches(node, case) for node in self.services):
+                raise ChangeError(f"no eligible test for {case}. check the path and markers")
 
 
 def _collect(choice: Selection) -> Probe:
-    paths = {case.partition("::")[0] for case in choice.units + choice.files + choice.boundaries}
-    paths = {p for p in paths if not any(p.startswith(q + "/") for q in paths)}
+    """Resolve indirect service fixtures before starting any service."""
     probe = Probe(choice)
+    paths = sorted({case.partition("::")[0] for case in choice.files + choice.cases})
+    if not paths:
+        return probe
+    options = ["--collect-only", "-p", "no:cacheprovider", "-p", "no:tests.garbage_guard"]
     with redirect_stdout(io.StringIO()) as output:
-        status = pytest.main(
-            [
-                "--collect-only",
-                "-p",
-                "no:cacheprovider",
-                "-p",
-                "no:tests.garbage_guard",
-                *sorted(paths),
-            ],
-            plugins=[probe],
-        )
-    if status:
+        status = pytest.main([*options, *paths], plugins=[probe])
+    if status not in (pytest.ExitCode.OK, pytest.ExitCode.NO_TESTS_COLLECTED):
         raise ChangeError(output.getvalue())
+    probe.check_cases()
     return probe
+
+
+def _say(text: str) -> None:
+    sys.stdout.write(text + "\n")
+    sys.stdout.flush()
 
 
 def _make(*goals: str, **extra: str) -> int:
@@ -85,47 +74,38 @@ def _make(*goals: str, **extra: str) -> int:
 
 
 def run(choice: Selection, checks: bool, data_dir: Path | None) -> int:
-    if choice.mode == "adapter":
-        return _make("ci-checks") if checks else 0
-    if choice.mode == "docs":
-        sys.stdout.write("Prose changes only. No pytest or services.\n")
+    if not choice.code:
+        _say("Prose changes only. No pytest or services.")
         return _make("lint-md", "lint-spec-plan") if checks else 0
-    if choice.mode == "broad":
-        if checks and is_covered(Path.cwd(), data_dir):
-            return group(data_dir)
-        sys.stdout.write("Shared or unknown impact. Every unit test and named service case runs.\n")
-    return _focused(_collect(choice), checks)
+    if checks and is_covered(Path.cwd(), data_dir):
+        return group(data_dir)
+    probe = _collect(choice)
+    _say(f"Task checks: every unit test and {len(probe.services)} database tests of this change.")
+    status = _make("ci" if checks else "test")
+    if status == 0 and probe.services:
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "selected"
+            path.write_text("".join(f"{node}\n" for node in sorted(probe.services)), "utf-8")
+            status = _make("task-local", TASK_LIST=str(path))
+    _report_waiting(probe)
+    return status
+
+
+def _report_waiting(probe: Probe) -> None:
+    files = sorted({node.partition("::")[0] for node in probe.heavy})
+    waiting = [f"make test-heavy TESTS={path}" for path in files]
+    waiting += [f"make {name}" for name in probe.choice.adapters]
+    if waiting:
+        _say(f"Changed, but left to {AUDIT_COMMAND} at the milestone: {', '.join(waiting)}")
 
 
 def group(data_dir: Path | None) -> int:
     """The group gate. A pass that tested the same content leaves only the static checks."""
     if is_covered(Path.cwd(), data_dir):
-        sys.stdout.write("The recorded group run covers these inputs. Rechecking static rules.\n")
-        sys.stdout.flush()
+        _say("The recorded group run covers these inputs. Rechecking static rules.")
         return _make("ci-checks")
-    sys.stdout.write("No group run covers these inputs. Running the broad checks.\n")
-    sys.stdout.flush()
+    _say("No group run covers these inputs. Running the broad checks.")
     return _make(FULL_SUITE_COMMAND.split()[-1])
-
-
-def _focused(probe: Probe, checks: bool) -> int:
-    nodes = probe.selected()
-    goals = ["ci-checks"] if checks else []
-    if nodes:
-        goals.append("task-local" if probe.services else "task-unit")
-    sys.stdout.write(
-        f"Task checks include {len(probe.units)} units, {len(probe.services)} service tests "
-        f"and {len(probe.heavy)} heavy tests in changed files.\n"
-    )
-    sys.stdout.flush()
-    with TemporaryDirectory() as directory:
-        path = Path(directory) / "selected"
-        path.write_text("".join(node + "\n" for node in nodes), encoding="utf-8")
-        status = _make(*goals, TASK_LIST=str(path)) if goals else 0
-        if status or not probe.heavy:
-            return status
-        path.write_text("".join(node + "\n" for node in sorted(probe.heavy)), encoding="utf-8")
-        return _make("task-heavy", TASK_LIST=str(path))
 
 
 def main() -> int:
@@ -135,17 +115,11 @@ def main() -> int:
     parser.add_argument("--base")
     parser.add_argument("--data-dir", type=Path)
     args = parser.parse_args()
-    root = Path.cwd()
     if args.group:
         return group(args.data_dir)
+    root = Path.cwd()
     try:
-        changed = changed_paths(root, args.base)
-        status = run(task_tests(root, changed), args.checks, args.data_dir)
-        for target in adapters(changed):
-            if status:
-                break
-            status = _make(target)
-        return status
+        return run(task_tests(root, changed_paths(root, args.base)), args.checks, args.data_dir)
     except ChangeError as error:
         sys.stderr.write(f"Task selection failed. {error}\n")
         return 1

@@ -182,5 +182,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0235 | Direct request | [Decision on further source access](0235-adhoc-source-access-decisions.md) |
 | 0236 | `object-classifications` | [Object classifications](0236-object-identity-object-classifications.md) |
 | 0237 | `parameter-version-and-missing-value` | [Parameter version and missing value](0237-part-supply-model-parameter-version-and-missing-value.md) |
+| 0238 | Direct request | [Milestone checks](0238-adhoc-milestone-checks.md) |
+| 0239 | Direct request | [Post-release rules](0239-adhoc-post-release-rules.md) |
 
-Next unused sequence is `0238`.
+Next unused sequence is `0240`.

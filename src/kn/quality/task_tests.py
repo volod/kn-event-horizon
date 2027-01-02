@@ -1,4 +1,4 @@
-"""Resolve a Git change to a task gate. Pytest resolves fixture and marker dependencies."""
+"""Resolve a Git change to its task checks. Pytest resolves fixture and marker dependencies."""
 
 import subprocess
 from collections.abc import Sequence
@@ -6,17 +6,21 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kn.quality.project_content import prose
-from kn.quality.task_policy import BOUNDARIES, FULL, LOCAL_ADAPTERS, UNITS
-
-SOURCE = "src/kn/"
+from kn.quality.task_policy import BOUNDARIES, LOCAL_ADAPTERS
 
 
 @dataclass(frozen=True)
 class Selection:
-    mode: str
-    units: tuple[str, ...] = ()
+    """What a change needs beyond the static checks."""
+
+    code: bool
+    """Anything but prose changed, so every unit test runs."""
     files: tuple[str, ...] = ()
-    boundaries: tuple[str, ...] = ()
+    """Changed test files. Their database tests run, and their heavy tests wait."""
+    cases: tuple[str, ...] = ()
+    """Database cases of the changed production paths."""
+    adapters: tuple[str, ...] = ()
+    """Make targets with a disposable service that wait for the milestone."""
 
 
 class ChangeError(Exception):
@@ -41,52 +45,28 @@ def changed_paths(root: Path, base: str | None = None) -> list[str]:
     return sorted({path for path in (changed + new).split("\0") if path})
 
 
-def _impact(path: str) -> tuple[str, tuple[str, ...]] | None:
-    if path.startswith(FULL) or Path(path).name == "journal.py":
-        return None
-    for prefix, suite in UNITS.items():
-        if path.startswith(prefix):
-            return suite, ()
-    for prefix, cases in BOUNDARIES.items():
-        if path.startswith(SOURCE + prefix) and cases:
-            return "tests/" + prefix.partition("/")[0], cases
-    return None
+def _cases(path: str) -> tuple[str, ...]:
+    return next((cases for prefix, cases in BOUNDARIES.items() if path.startswith(prefix)), ())
 
 
-def adapters(changed: Sequence[str]) -> tuple[str, ...]:
-    """Disposable services needed even if the broader group gate runs."""
-    return tuple(
-        name for name, paths in LOCAL_ADAPTERS.items() if any(p.startswith(paths) for p in changed)
-    )
-
-
-def _separate(path: str) -> bool:
-    return prose(path) or (path.startswith("tests/") and bool(adapters([path])))
-
-
-def _is_test(root: Path, path: str) -> bool:
-    return path.startswith("tests/") and Path(path).match("test_*.py") and (root / path).is_file()
-
-
-def _broad(files: set[str]) -> Selection:
-    """Every unit test and every named transaction case. The group gate runs the other services."""
-    named = {case for cases in BOUNDARIES.values() for case in cases}
-    return Selection("broad", ("tests",), tuple(sorted(files)), tuple(sorted(named)))
-
-
-def _focused(files: set[str], impacts: Sequence[tuple[str, tuple[str, ...]]]) -> Selection:
-    suites = {suite for suite, _ in impacts}
-    cases = {case for _, named in impacts for case in named}
-    return Selection("focused", tuple(sorted(suites)), tuple(sorted(files)), tuple(sorted(cases)))
+def _is_test(path: str) -> bool:
+    return path.startswith("tests/") and Path(path).match("test_*.py")
 
 
 def task_tests(root: Path, changed: Sequence[str]) -> Selection:
-    """No diff, deleted tests, shared setup and unknown impact call for the broad selection."""
-    relevant = [path for path in changed if not _separate(path)]
-    files = {path for path in relevant if _is_test(root, path)}
-    impacts = [_impact(path) for path in relevant if path not in files]
-    if not changed or None in impacts:
-        return _broad(files)
-    if not relevant:
-        return Selection("adapter" if adapters(changed) else "docs")
-    return _focused(files, [impact for impact in impacts if impact])
+    """Every unit test for a change of code, and the database cases of the changed paths."""
+    relevant = [path for path in changed if not prose(path)]
+    tests = [path for path in relevant if _is_test(path)]
+    return Selection(
+        # Without a diff there is nothing to select from, so the unit tests run.
+        code=bool(relevant) or not changed,
+        files=tuple(path for path in tests if (root / path).is_file()),
+        cases=tuple(
+            sorted({case for path in relevant if path not in tests for case in _cases(path)})
+        ),
+        adapters=tuple(
+            name
+            for name, paths in LOCAL_ADAPTERS.items()
+            if any(path.startswith(paths) for path in relevant)
+        ),
+    )

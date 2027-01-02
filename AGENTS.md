@@ -49,6 +49,9 @@ form of a question and the option of a human task follow
   and datasets. Name the target and what will be lost, ask the owner for confirmation and wait for a
   yes before acting. Use the normal reset or rebuild workflow once confirmed. This permission
   excludes shared and released environments.
+- **Good enough until the milestone:** A task has to work and keep data safe. It does not have to be
+  complete for every rare case, because a later task can still change the design. Perfect only what a
+  milestone audit has decided to keep.
 - **Earlier formats:** No instance exists before the first release. Add no code that reads an earlier
   development format, journal, package or rule. Change the format and rebuild the local data.
 - **Python:** Support Python 3.12 or newer. Use `uv`, `uv.lock`, and `pyproject.toml` for dependency
@@ -99,18 +102,22 @@ form of a question and the option of a human task follow
   memory, and refuse to start without memory for one worker. Do not raise `PYTEST_WORKERS` to get
   past this. Below 24 GiB run one database or heavy test command at a time. With more, two can run at
   once on their own databases: follow the [parallel run rules](docs/guide/development.md#parallel-runs).
-- During editing, run the smallest check for the failure. Finish with `make ci-task` and every named
-  acceptance gate. Include the regression and the smallest real transaction or recovery check for
-  changes that can corrupt data, even if the selector misses it. Widen uncertain impact.
-- Before a release the repository and its data need not be correct after every task. The group audit
-  finds what the task checks miss. `make ci-release` runs there and before a release, and nowhere else.
-  It includes `make ci-local`, which a task runs only when it names that gate. Both reuse a recorded
-  group pass only for identical tested inputs.
+- During editing, run the smallest check for the failure. Finish a task with `make ci-task`, once.
+  It runs the static checks, every unit test and the few database cases of the changed paths, and it
+  includes `make ci`. After a later fix rerun only the related tests, and repeat `make ci-task` only
+  when code changed after its last pass.
+- Do not run `make ci-local`, `make ci-release`, the whole database suite or the InvenTree stack for
+  an ordinary task, unless its plan text names one. The
+  [milestone audit](docs/guide/planning-workflow.md#task-and-milestone-checks) runs them and finds
+  what the task checks miss.
+- **Exception:** a task that changes keys, identity, deletion or the raw archive also tests recovery
+  and a repeated load of what it changes. A mistake there spreads into everything that is built
+  later.
 - Keep one direct check per meaningful failure. Add another level only for a distinct risk.
   Before removing coverage, name the surviving assertion and show it catches the defect.
-- Run changed heavy tests separately when the task selection did not run them. Use
-  `make test-heavy TESTS=<path>` for a specific file. A task that needs a heavy or
-  adapter check names that check, not `make ci-release`. Skips cannot certify required behavior.
+- `make ci-task` names the changed heavy and adapter tests that it leaves to the milestone. Run one
+  of them in the task only when nothing smaller can show the result. Skips cannot certify required
+  behavior.
 - The group gate includes the isolated recovery history. Use scripted InvenTree inputs for mapping
   and `make test-inventree` for adapter groups, compatibility, access or write changes. Use only
   disposable pinned services during development. Reserve real-instance reads for release review.
@@ -131,11 +138,13 @@ form of a question and the option of a human task follow
   Check its dependencies and acceptance gates and open a numbered
   [task record](docs/guide/planning-workflow.md#record-file-naming) before editing. When asked to
   pick work, use `make plan-status` and check any external or manual dependencies.
-- For a planned task that changes code, list its
-  [failure cases](docs/guide/planning-workflow.md#failure-cases) in the record before coding and
-  write their tests first.
+- For a planned task that changes code, write the test of its main path first. Under the exception
+  for keys, identity, deletion and the raw archive also list the
+  [failure cases](docs/guide/planning-workflow.md#failure-cases) in the record and write their tests
+  first.
 - Keep the planned work to the scope boundary of the task and test the behavior that it promises. Do
-  not search outside it for more, but resolve every issue that you meet there.
+  not search for rare cases, inside or outside it: the milestone audit does. Resolve every issue
+  that you meet.
 - Fixes and maintenance can start directly when the request defines the scope. For new capabilities
   or changes to product promises, follow the [planning workflow](docs/guide/planning-workflow.md)
   before implementation.
@@ -143,10 +152,12 @@ form of a question and the option of a human task follow
 ## Finish work
 
 - Review the diff against the requested scope and check the normal entry point and failure paths.
-- Do not start a review agent for an ordinary task: check the failure cases and gates yourself. A
-  group audit starts one [independent group review](docs/guide/task-review.md) of the whole group in
-  a fresh subagent. This is a standing request from the project owner; do not ask again. Fix
-  confirmed findings in the audited group before the audit leaves the plan.
+- Do not start a review agent for an ordinary task: check the result and the gates yourself. A
+  milestone audit decides first what stays, in its
+  [direction check](docs/guide/planning-workflow.md#direction-check). It then starts one
+  [independent group review](docs/guide/task-review.md) of the whole group in a fresh subagent. This
+  is a standing request from the project owner; do not ask again. Fix confirmed findings in the
+  audited group before the audit leaves the plan.
 - Update the narrowest [current-state page](docs/impl/current.md) for changes to available behavior.
   Keep verification methods and durable findings there. Tooling and checks that come with the
   template are described in the [development guide](docs/guide/development.md).
@@ -157,12 +168,13 @@ form of a question and the option of a human task follow
 - Capture every bug, issue or corner case as
   [discovered work](docs/guide/planning-workflow.md#discovered-work) while the context is fresh.
   Include the trigger, evidence, impact and expected behavior.
-- Before closing, [fix or plan](docs/guide/planning-workflow.md#fix-it-now-or-plan-it) every finding.
-  Fix and verify in-scope findings, and small ones outside the scope, in the current task. Collect the
-  others in a bugfix [plan task](docs/impl/plan.md) of at most medium size, or add them to the open
-  task that owns them, with the evidence and an acceptance check for each. Report each task ID or
-  verified fix. Never drop a finding or leave it only in a record, a page or a report for a person to
-  remember, even if rare, minor or outside scope.
+- Before closing, [fix or plan](docs/guide/planning-workflow.md#fix-it-now-or-plan-it) every
+  finding. Fix a bug in the task that finds it, while the context is fresh, and rerun only the
+  related tests. Plan it when the fix is large or changes the design. Collect the others in a bugfix
+  [plan task](docs/impl/plan.md) of at most medium size, or add them to the open task that owns
+  them, with the evidence and an acceptance check for each. Report each task ID or verified fix.
+  Never drop a finding or leave it only in a record, a page or a report for a person to remember,
+  even if rare, minor or outside scope.
 - When a decision needs a person, [ask the operator at once](docs/guide/planning-workflow.md#ask-for-a-decision)
   with the options, a recommendation and the option to create a human task. Create that task when they
   choose it or cannot answer. Do not leave decisions for the final report.

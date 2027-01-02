@@ -14,8 +14,8 @@ DATA_ROOT := $(shell source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_loa
 	printf '%s' "$$DATA_DIR")
 $(if $(DATA_ROOT),,$(error cannot resolve DATA_DIR with scripts/shared/common.sh))
 PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
-# Test tiers. GitHub Actions runs only the lightweight unit tests (make ci). A task runs the
-# affected suites and required database checks (make ci-task, kn.quality.task_policy).
+# Test tiers. GitHub Actions runs only the lightweight unit tests (make ci). A task adds the
+# few database cases of its changed paths (make ci-task, kn.quality.task_policy).
 # The full suite adds every database test that is not heavy and the Jena check (make ci-local). The
 # heavy tests, which need large memory or a long run time, run before a release or after a change of
 # the storage design (make ci-release), one at a time on a computer with less than 24 GiB of memory.
@@ -114,15 +114,9 @@ test-integration: ## Run the database integration tests that are not heavy, in p
 test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed; TESTS=<path>)
 	@$(LOCAL_PYTEST) -m "$(HEAVY_TESTS)" $(TESTS)
 
-.PHONY: task-unit task-local task-heavy
-test-task: ## Run affected tests for the working tree (BASE=<revision>)
+.PHONY: task-local
+test-task: ## Run the unit tests and the database cases of the changed paths (BASE=<revision>)
 	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --data-dir "$(DATA_ROOT)" --base "$(BASE)"
-
-task-unit:
-	@env -u KN_TEST_DATABASE_URL "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) --require-runs=task -m "$(UNIT_TESTS)" "@$$TASK_LIST"
-
-task-heavy:
-	@$(LOCAL_PYTEST) --require-runs=task -m "heavy" "@$$TASK_LIST"
 
 task-local:
 	@$(LOCAL_PYTEST) --require-runs=task -m "not heavy" "@$$TASK_LIST"
@@ -197,7 +191,7 @@ ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
-ci-task: ## Check affected behavior and static rules, with every unit test for shared inputs
+ci-task: ## Finish a task: make ci and the few database cases of the changed paths (BASE=<revision>)
 	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --data-dir "$(DATA_ROOT)" --base "$(BASE)"
 
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
@@ -223,7 +217,7 @@ ci-local: full-suite-start ci test-group ## Record the group gate including dura
 # The group gate reuses a pass that tested the same content, as ci-task does. The heavy tests and the
 # adapter run together when memory allows it, on one server that outlives both. The adapter is one
 # process, so it gets the smaller share.
-ci-release: group-gate ## Group gate or its recorded pass, scale and the pinned disposable adapter, for group audits and releases
+ci-release: group-gate ## Group gate or its recorded pass, scale and the pinned disposable adapter, for milestone audits and releases
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_with_test_database \
 		"$(PY)" -m tests.shared_runs --data-dir "$(DATA_ROOT)" release-heavy=75 test-inventree=25
 .PHONY: release-heavy group-gate

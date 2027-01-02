@@ -12,8 +12,8 @@ scope in place of the task ID, and the reviewer uses them as the contract.
 
 ## Start the review
 
-Start it after `make ci-release` passes, and before the audit leaves the plan: `make plan-task` reads
-open tasks only.
+Start it after the [direction check](planning-workflow.md#direction-check), when `make ci-release`
+passes, and before the audit leaves the plan: `make plan-task` reads open tasks only.
 
 The implementing agent starts the review itself, without asking the user. Use a new subagent with
 an empty context, not a copy of the current session. In a tool without subagents, give the user

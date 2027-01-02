@@ -208,7 +208,7 @@ image's default version and the manifest. The tests change nothing on a database
 
 | Stage | Command | Evidence |
 | --- | --- | --- |
-| Task | `make ci-task` | Static checks and affected tests selected by changed inputs ([Task tests](#task-tests)) |
+| Task | `make ci-task` | `make ci` and the few database cases of the changed paths ([Task tests](#task-tests)) |
 | Merge and GitHub Actions | `make ci` or `make ci-github` | Static checks and all lightweight unit tests |
 | Optional development run | `make ci-dev` | `make ci` and ordinary integration tests |
 | Group gate | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
@@ -379,10 +379,11 @@ finish, so the run becomes slower and does not stop. The summary says how many t
 ### Task tests
 
 The [task selection rules](../../guide/development.md#how-a-task-selects-tests) are shared with the
-template. KN defines its checks in `src/kn/quality/task_policy.py`. For example, an identity store
-edit runs identity units and the rollback and concurrent writer cases. A translation edit selects
-localization tests. A change to the schema, a shared journal or an unmapped input requires the group
-gate. Pinned adapter checks are additional and use only the disposable test stack.
+template. KN defines its checks in `src/kn/quality/task_policy.py`. Every change of code runs all
+unit tests. An identity store edit adds the rollback and concurrent writer cases, and a change of
+the raw archive adds the replay and withdrawal cases. A translation edit adds no database case.
+Other database tests, heavy tests and the pinned adapter checks wait for the milestone audit, and
+the gate names the changed ones.
 
 ## Verification
 
