@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f`
+Digest: `baae075e4e5b48c3420daf6cf31a1272a6f6f810dbab29073b58191c4bb6d386`
 
 Storage schema: `supply`
 
@@ -213,17 +213,6 @@ Cited parent or control relations between organizations; never inferred from nam
 | evidence_id | supply.organization_control.evidence_id | string | True | False | Evidence record carrying the full provenance |
 | assertion_type | supply.organization_control.assertion_type | string | True | False | How the source asserts the row |
 | recorded_at | supply.organization_control.recorded_at | timestamp | True | False | UTC knowledge time KN recorded the row |
-
-## organization_roles
-
-Selected supply roles of an organization.
-
-| Field | Stable ID | Type | Required | Primary key | Description |
-| --- | --- | --- | --- | --- | --- |
-| kn_id | supply.organization_roles.kn_id | string | True | True | Organization KN ID |
-| role | organization.role | string | True | True | organization.role |
-| projected_at | supply.organization_roles.projected_at | timestamp | True | False | UTC knowledge time of the selected facts |
-| fact_digest | supply.organization_roles.fact_digest | string | True | False | SHA-256 over the canonical fact versions the row reflects |
 
 ## organization_tax_ids
 

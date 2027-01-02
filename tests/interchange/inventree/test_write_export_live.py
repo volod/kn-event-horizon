@@ -40,9 +40,9 @@ from tests.interchange.inventree.test_write_export import (
     company_object,
 )
 from tests.interchange.ledger_fixture import kn
+from tests.organization_roles import DISTRIBUTOR, MANUFACTURER, ROLE
 
 pytestmark = pytest.mark.inventree
-ROLE = "organization.role"
 _PARTS = "/api/company/part/manufacturer/"
 # A key that the test stack never gives.
 _NO_KEY = "999999999"
@@ -85,8 +85,8 @@ def test_a_live_apply_stopped_after_its_create_resumes_with_one_object(tmp_path:
 
 def test_a_live_edit_after_the_plan_stays_and_the_next_plan_lists_it(tmp_path: Path) -> None:
     name = f"KN export {uuid4().hex[:12]}"
-    _apply_live(tmp_path, _live_plan(tmp_path, name, "manufacturer", create=True), _SEED)
-    plan = _live_plan(tmp_path, f"{name} renamed", "distributor")
+    _apply_live(tmp_path, _live_plan(tmp_path, name, MANUFACTURER, create=True), _SEED)
+    plan = _live_plan(tmp_path, f"{name} renamed", DISTRIBUTOR)
     (row,) = _companies(name)
     seed = _instance(_SEED)
     with Client(Endpoint(seed.url, seed.ca_file or Path(), seed.token_file)) as client:
@@ -97,7 +97,7 @@ def test_a_live_edit_after_the_plan_stays_and_the_next_plan_lists_it(tmp_path: P
     assert [(item.field_id, item.outcome) for item in result.receipts] == [
         (ROLE, "read_back_equal")
     ]
-    after = _live_plan(tmp_path, f"{name} renamed", "distributor")
+    after = _live_plan(tmp_path, f"{name} renamed", DISTRIBUTOR)
     assert [(item.field_id, item.counterpart_value) for item in after.conflicts] == [
         (NAME, f"{name} edited")
     ]
@@ -116,7 +116,7 @@ def test_the_live_instance_takes_a_company_for_a_part_only_with_its_flag(tmp_pat
         try:
             with pytest.raises(ClientError, match="object does not exist"):
                 client.update(path, {"manufacturer": row["pk"]})
-            plan = _live_plan(tmp_path, name, "manufacturer", "distributor")
+            plan = _live_plan(tmp_path, name, MANUFACTURER, DISTRIBUTOR)
             result = _apply_live(tmp_path, plan, _SEED)
             assert [(item.field_id, item.outcome) for item in result.receipts] == [
                 (ROLE, "read_back_equal")

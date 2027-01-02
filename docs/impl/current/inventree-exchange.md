@@ -142,7 +142,7 @@ interchange catalog:
 
 | Classification | Fields | Where |
 | --- | --- | --- |
-| `native` | 26 | A field of the resource. KN only reads three of them: the observed time of a price, and the quantity and time of an availability. `organization.role` has no place for `brand_owner` and `contract_manufacturer` |
+| `native` | 26 | A field of the resource. KN only reads three of them: the observed time of a price, and the quantity and time of an availability. The organization roles have no place for `brand_owner`, `contract_manufacturer`, `finance_company` and `publisher` |
 | `parameter` | 38 | A parameter of the company, manufacturer part, or supplier part. Only single-valued fields |
 | `metadata` | 19 | The metadata of the manufacturer part, parameter, or attachment |
 | `not_representable` | 38 | Nowhere. The report gives the reason |
@@ -421,7 +421,9 @@ stays as a deprecated concept.
 
 Tags of an imported internal part become entity tags of the manufacturer part it stands for.
 Tags of a supplier part become entity tags of that offer. Both use method `InvenTree tag` and
-verification `unreviewed`.
+verification `unreviewed`. A tag names its source record and follows it through a merge or a split. An
+object that an import read and could not place, such as the second of two merged ones, keeps its tags
+until it is settled. A withdrawn page takes its tags along.
 
 `interchange/inventree/crosswalks.yaml` holds reviewed analyst crosswalks. A row names the
 instance, the category path string, the target KN concept, the method and the review reference.
@@ -641,24 +643,25 @@ An equal-rank disagreement becomes a `fact_conflict` review item. Both are liste
 list` when the evidence database is open, and an operator [decides them](#conflict-decisions) there.
 
 An object that the plan found by its natural key, without a binding, is bound and updated; apply
-never creates a second one. A company create states every role flag that KN owns, because
-InvenTree makes a company without roles a supplier. `organization.role` writes and reads the flag
-of its value: `manufacturer` is `is_manufacturer`, `distributor` is `is_supplier`. A company with
-both flags holds either value, so it is no conflict.
+never creates a second one. A company create states every role flag that KN owns, because InvenTree
+makes a company without roles a supplier. The field `classification.core.organization_roles.scheme`,
+here the role field, writes and reads the flag of its [concept](object-identity.md#classifications):
+`manufacturer` is `is_manufacturer`, `distributor` is `is_supplier`. A company with both flags holds
+either value, so it is no conflict.
 
 **Role flags for parts.** InvenTree refuses a part whose company does not have the flag of its role.
 A part that a plan creates, or gives another company, therefore sets the flag, whatever
-`organization.role` says (`roles.py`):
+the role field says (`roles.py`):
 
 | Flag that the part needs | Plan |
 | --- | --- |
 | The company has it | Nothing to do |
-| InvenTree is not known to have had it | The company gets it before its part. The plan lists it as `organization.role` |
+| InvenTree is not known to have had it | The company gets it before its part. The plan lists it as the role field |
 | The owner removed it: KN wrote it, an import once read it, or a part in InvenTree still names the company | A conflict. The part is blocked with `the company has no role flag for part.manufacturer` or `offer.supplier`. A rejected edit sets the flag, an accepted one keeps the part blocked |
-| The instance profile gives `organization.role` to the counterpart | The part is blocked |
+| The instance profile gives the role field to the counterpart | The part is blocked |
 
 Each flag is decided on its own. A blocked part asks for no flag, and an update of a part that
-exists needs none. `organization.role` does not change in KN: one write names every flag that KN has
+exists needs none. The role field does not change in KN: one write names every flag that KN has
 set, as a list when there are several, so the next import reads each of them as an echo. An existing
 company that is found by its name is bound only when the plan changes it. Otherwise its parts wait
 for the import.

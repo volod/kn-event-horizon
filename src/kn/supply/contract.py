@@ -18,6 +18,7 @@ from kn.contracts.physical import extensions
 from kn.contracts.schemas import RESOURCES
 from kn.contracts.sqlalchemy import metadata
 from kn.evidence.policy import UpdatePolicy
+from kn.semantic.classification import classified_scheme
 from kn.supply.coverage_model import Coverage, SupplyField
 
 CONTRACT_ID = "kn.core.supply"
@@ -76,8 +77,16 @@ def supply_namespaces(coverage: Coverage) -> frozenset[str]:
 def binding_problems(coverage: Coverage, contract: Contract) -> list[str]:
     """Every difference between the fixed matrix and the storage contract."""
     found = columns(contract)
-    matrix = {field.id: field for group in coverage.groups for field in group.fields}
+    fields = [field for group in coverage.groups for field in group.fields]
+    # A classification is an entity tag. The semantic contract keeps it for every domain.
+    tagged = {field.id for field in fields if field.type == "classification"}
+    matrix = {field.id: field for field in fields if field.id not in tagged}
     return [
+        *(
+            f"matrix field {field_id} names no classification scheme"
+            for field_id in sorted(tagged)
+            if classified_scheme(field_id) is None
+        ),
         *(
             f"matrix field {field_id} is not a contract column"
             for field_id in sorted(set(matrix) - set(found))

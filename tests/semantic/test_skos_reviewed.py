@@ -6,6 +6,7 @@ import pytest
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDF, SKOS
 
+from kn.semantic.proposals import DOMAINS
 from kn.semantic.seeds import reviewed_snapshot
 from kn.semantic.skos import KN, export_scheme, term_uri
 
@@ -53,8 +54,10 @@ def test_reviewed_scheme_export(scheme_id: str, tmp_path: Path) -> None:
     for subject in graph.subjects(RDF.type, SKOS.ConceptScheme):
         assert graph.value(subject, KN.origin) is not None
         assert graph.value(subject, KN.verificationState) is not None
-        assert len(list(graph.objects(subject, SKOS.scopeNote))) == 2
-        assert graph.value(subject, KN.contentSha256) is not None
+        # An owner decided the core vocabulary, so no workbook review describes it.
+        reviewed = scheme_id.partition(".")[0] in DOMAINS
+        assert len(list(graph.objects(subject, SKOS.scopeNote))) == 1 + reviewed
+        assert (graph.value(subject, KN.contentSha256) is not None) is reviewed
     second = export_scheme(scheme_id, tmp_path)
     assert path != Path(str(second["path"]))
     assert path.read_bytes() == Path(str(second["path"])).read_bytes()

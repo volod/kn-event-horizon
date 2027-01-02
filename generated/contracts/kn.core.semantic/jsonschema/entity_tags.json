@@ -17,6 +17,20 @@
         },
         "key": {
           "role": "logical_id"
+        },
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
         }
       }
     },
@@ -40,28 +54,27 @@
         }
       }
     },
-    "id": {
+    "method": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.entity_tags.id",
-        "foreignKey": {
-          "fields": [
-            "id"
-          ],
-          "table": "terms",
-          "targetFields": [
-            "id"
-          ]
-        },
+        "fieldId": "semantic.entity_tags.method",
         "key": {
           "role": "logical_id"
         }
       }
     },
-    "method": {
+    "record_id": {
+      "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.entity_tags.method"
+        "fieldId": "semantic.entity_tags.record_id",
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "valid_from": {
@@ -116,9 +129,9 @@
     }
   },
   "required": [
-    "id",
     "entity_id",
     "concept_id",
+    "record_id",
     "method",
     "evidence_id",
     "verification_state"
@@ -129,9 +142,9 @@
       "defaultFieldContext": "record",
       "fieldContexts": {},
       "recordFields": [
-        "semantic.entity_tags.id",
         "semantic.entity_tags.entity_id",
         "semantic.entity_tags.concept_id",
+        "semantic.entity_tags.record_id",
         "semantic.entity_tags.method",
         "semantic.entity_tags.evidence_id",
         "semantic.entity_tags.verification_state",

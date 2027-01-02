@@ -726,7 +726,7 @@
       }
     }
   ],
-  "kn.contractDigest": "ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f",
+  "kn.contractDigest": "baae075e4e5b48c3420daf6cf31a1272a6f6f810dbab29073b58191c4bb6d386",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "core.manufacturer_part",

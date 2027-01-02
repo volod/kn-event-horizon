@@ -19,9 +19,10 @@ from kn.quality.project_root import discover_project_root
 from tests.interchange.builders import ORG, held, identity, provenance
 from tests.interchange.inventree.test_write_export import _plan
 from tests.interchange.sealing import read_records
+from tests.organization_roles import BRAND_OWNER, DISTRIBUTOR, MANUFACTURER, ROLE
 
 CONTRACT = load(discover_project_root())
-ALIAS, ROLE, TAX = "organization.alias", "organization.role", "organization.tax_id"
+ALIAS, TAX = "organization.alias", "organization.tax_id"
 NAME = "organization.name"
 PUBLIC, PRIVATE = "CC0-1.0", "owner_private"
 SHARED = Audience(name="internal", rights=frozenset({PUBLIC}))
@@ -68,8 +69,8 @@ def _package(*readings: Reading) -> tuple[list[str], dict[str, int], bytes]:
             {RIGHTS_REASON: 2},
         ),
         (
-            [_member(ROLE, "unknown"), _member(ROLE, "distributor")],
-            ["distributor"],
+            [_member(ROLE, "unknown"), _member(ROLE, DISTRIBUTOR)],
+            [DISTRIBUTOR],
             {VALUE_REASON: 1},
         ),
         (
@@ -103,9 +104,9 @@ def test_a_plan_names_the_members_without_a_place_and_counts_the_withheld_ones()
         _member(TAX, "D"),
         _member(TAX, "E", conditions={"region": "fi"}),
         _member(TAX, "SECRET", PRIVATE, conditions={"region": "se"}),
-        _member(ROLE, "manufacturer"),
-        _member(ROLE, "brand_owner"),
-        _member(ROLE, "distributor", PRIVATE),
+        _member(ROLE, MANUFACTURER),
+        _member(ROLE, BRAND_OWNER),
+        _member(ROLE, DISTRIBUTOR, PRIVATE),
         # InvenTree has no field for an alias, and the loss report of the plan says so.
         _member(ALIAS, "A"),
         _member(ALIAS, "E"),
@@ -113,7 +114,7 @@ def test_a_plan_names_the_members_without_a_place_and_counts_the_withheld_ones()
     plan = _plan(snapshot, audience=SHARED)
     (company,) = plan.objects
     sent = {item.field_id: item.after for item in company.fields}
-    assert sent == {NAME: "Example", TAX: "B", ROLE: "manufacturer"}
+    assert sent == {NAME: "Example", TAX: "B", ROLE: MANUFACTURER}
     found = [(item.kn_id, item.field_id, item.reason, item.count) for item in plan.undecided]
     assert found == [
         (ORG, ROLE, NO_FLAG, 1),
@@ -122,6 +123,6 @@ def test_a_plan_names_the_members_without_a_place_and_counts_the_withheld_ones()
     ]
     assert plan.excluded_rights == 3
     assert "SECRET" not in json.dumps(plan.document())
-    general = replace(snapshot.objects[0], readings=(name, _member(ROLE, "distributor", PRIVATE)))
+    general = replace(snapshot.objects[0], readings=(name, _member(ROLE, DISTRIBUTOR, PRIVATE)))
     # Two flags share the field, and the reading is excluded once.
     assert _plan(replace(snapshot, objects=(general,)), audience=SHARED).excluded_rights == 1

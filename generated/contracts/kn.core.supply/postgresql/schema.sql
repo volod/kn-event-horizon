@@ -238,17 +238,6 @@ CREATE TABLE supply.organization_control (
 	CONSTRAINT ck_organization_control_assertion_type_enum CHECK (assertion_type IN ('declared'))
 );
 
-CREATE TABLE supply.organization_roles (
-	kn_id UUID NOT NULL,
-	role TEXT NOT NULL,
-	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest BYTEA NOT NULL,
-	CONSTRAINT pk_organization_roles PRIMARY KEY (kn_id, role),
-	CONSTRAINT ck_organization_roles_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
-	CONSTRAINT ck_organization_roles_role_enum CHECK (role IN ('manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer')),
-	CONSTRAINT ck_organization_roles_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
-);
-
 CREATE TABLE supply.organization_tax_ids (
 	kn_id UUID NOT NULL,
 	jurisdiction TEXT NOT NULL,
@@ -776,16 +765,6 @@ COMMENT ON COLUMN supply.organization_control.evidence_id IS 'Evidence record ca
 COMMENT ON COLUMN supply.organization_control.assertion_type IS 'How the source asserts the row';
 
 COMMENT ON COLUMN supply.organization_control.recorded_at IS 'UTC knowledge time KN recorded the row';
-
-COMMENT ON TABLE supply.organization_roles IS 'Selected supply roles of an organization.';
-
-COMMENT ON COLUMN supply.organization_roles.kn_id IS 'Organization KN ID';
-
-COMMENT ON COLUMN supply.organization_roles.role IS 'organization.role';
-
-COMMENT ON COLUMN supply.organization_roles.projected_at IS 'UTC knowledge time of the selected facts';
-
-COMMENT ON COLUMN supply.organization_roles.fact_digest IS 'SHA-256 over the canonical fact versions the row reflects';
 
 COMMENT ON TABLE supply.organization_tax_ids IS 'Tax or VAT identifiers of an organization, each per jurisdiction.';
 

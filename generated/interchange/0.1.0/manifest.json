@@ -2,14 +2,14 @@
   "artifacts": {
     "classes.json": "f6ad97e60e2b73fd0eb9dca831a06cc8b10e1feb77b71529d68d65a748c65b99",
     "contract.json": "23bdea5bf704c73c40a71929c861e135c7e3fb148c1fa69610fb34a1546f6fef",
-    "fields.json": "a92b95f72c1884df22afb7d4dcbf02793017a57d737beb3c1d9d6de5ea90240b",
-    "jsonschema/loss_report.json": "b846e4f2de89b406f0e45bb6fd02c08bb6cb14930d88615fb364a09136814b75",
-    "jsonschema/object_record.json": "46f5e2dc8408db8e7e7a3a40a0899a91f817c323b38b7dcd51cab2db51dd09bb",
-    "jsonschema/observation_record.json": "33062519e7a582de6926505944aea8480b9decd7441424f51c5e88bb9bdad1a4",
-    "jsonschema/package_manifest.json": "ddfc3cc324eb8021327fdb9cf81230a66b11dc70cd3d81d23ef64674d5f64349",
-    "jsonschema/relation_record.json": "975ebfd05df0f7c8fe25681f9e707f94d2df4629f47939cfd2fde8afe4381bb1"
+    "fields.json": "1ac354c6f2086429d5930bf8e613bd18b76754cc80c07626f09e300d49e0eb67",
+    "jsonschema/loss_report.json": "337cf2634401fbf4a13f2f8d716bc970079e9b3bf095294440a5d99ff7040354",
+    "jsonschema/object_record.json": "b1f4795b177e5566570537a6ed2796fe4390e0787224832c92e86e3b07fad42c",
+    "jsonschema/observation_record.json": "6c2b25e5ebb37fb019f23d6ad9323acf91a358363ed885ab4effb7683aebb8e2",
+    "jsonschema/package_manifest.json": "8ea5ecd8cd7249dc531cf30f1cdf8ce38c47f65fd3831414df5071c88c81f950",
+    "jsonschema/relation_record.json": "498dd8ba442cc0e946dd06a2f7c8b40ede9f5a6e92657ac57dbe53babcc0db72"
   },
-  "contract_digest": "6cfd06b865b6ff9edeede1c99bcd50723b031601b8fb62f8d501094b17c97373",
+  "contract_digest": "17c3d9524667291be91a29831ca52b991081c1e01102eb3f37f06443715e7caa",
   "contract_id": "kn.interchange",
   "contract_version": "0.1.0"
 }

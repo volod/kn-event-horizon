@@ -72,10 +72,13 @@ lineage. It registers 24 tables and 255 fields, after the evidence claims in the
 | Kind | Tables | Rows |
 | --- | --- | --- |
 | Object projections | `organizations`, `product_families`, `product_models`, `manufacturer_parts`, `orderable_variants`, `supplier_offers`, `document_references` | One row per KN ID with the selected facts, `kn.entityClass`, `kn.identity` and its match profile |
-| Set projections | `organization_roles`, `organization_brands`, `organization_aliases`, `organization_tax_ids`, `part_aliases` | One row per accumulated item |
+| Set projections | `organization_brands`, `organization_aliases`, `organization_tax_ids`, `part_aliases` | One row per accumulated item |
 | Offer time series | `price_observations`, `stock_observations`, `leadtime_observations` | One row per reading; never overwritten |
 | Cited declarations | `lifecycle_declarations`, `compliance_declarations`, `trade_declarations`, `organization_control` | One declared statement per row |
 | Observations and links | `parameter_observations`, `document_links`, `media_references`, `vendor_categories`, `substitute_relations` | One stated item per row |
+
+The roles of an organization are [classifications](object-identity.md#classifications). The coverage
+matrix names their field with the type `classification`, which no supply table has.
 
 Projection rows carry `projected_at` and `fact_digest`, the SHA-256 over the canonical fact
 versions they reflect, with lineage to `evidence.canonical_facts`. Claim-backed rows carry the
@@ -128,7 +131,7 @@ Every matrix field declares its `kn.updatePolicy`, which canonical fact selectio
 | --- | --- | --- |
 | `fixed` | Legal manufacturer, exact MPN, variant part and ordering suffix, offer supplier, SKU and variant, family and model manufacturer | Third-party rank; `part.mpn_normalized` is derived |
 | `latest_observed` | Price, stock and lead-time fields; declared lifecycle status and dates | First-party rank; freshness 7 days for prices and lead times, 1 day for stock, 30 days for lifecycle |
-| `accumulate` | Aliases, brands, roles, tax IDs, parent, part aliases, categories, keywords, documents, notices, media, substitutes, parameters | Third-party rank, secondary evidence |
+| `accumulate` | Aliases, brands, tax IDs, parent, part aliases, categories, keywords, documents, notices, media, substitutes, parameters | Third-party rank, secondary evidence |
 | `priority` | Every other descriptive, physical, compliance and trade field | Compliance and trade fields need primary evidence |
 
 Stock, lifecycle, parent and parameter fields are `highImpact`. A derived or extracted origin or

@@ -64,7 +64,7 @@ def test_conversion_runs_are_identical_and_match_reviewed_files(tmp_path: Path) 
     }
     snapshot = reviewed_snapshot()
     validate_model(snapshot, publication_references(RESOURCES))
-    assert len(snapshot["terms"]) == 1418
+    assert len(snapshot["terms"]) == 1426
     assert (ROOT / FIXTURE_PATH).read_bytes() == (left / "fixtures.json").read_bytes()
 
 

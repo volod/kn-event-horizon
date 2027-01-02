@@ -31,7 +31,6 @@ SPECIAL: dict[str, dict[str, Any]] = {
     "spacecraft_model_band": {"rf_band": "Ka"},
     "terminal_model_band": {"rf_band": "Ku"},
     "organization_alias": {"kn_id": ORG, "alias": "Fixture Op"},
-    "organization_role": {"kn_id": ORG, "role": "operator"},
     "launch_vehicle": {
         "family": "Fixture",
         "variant": "F1",
@@ -164,7 +163,6 @@ def object_id(table: str) -> str:
         "program": PROGRAM,
         "contract_award": AWARD,
         "organization_alias": ORG,
-        "organization_role": ORG,
         "spacecraft_identifier": CRAFT,
         "constellation_service_tag": CONSTELLATION,
         "spacecraft_model_band": MODEL,

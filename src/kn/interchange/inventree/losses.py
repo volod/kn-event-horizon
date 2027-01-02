@@ -13,6 +13,8 @@ from typing import Any
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.model import FieldSpec, InterchangeContract
+from kn.semantic.classification import classified_scheme
+from kn.semantic.reviewed_concepts import reviewed_concepts
 
 NATIVE = "native"
 PARAMETER = "parameter"
@@ -29,7 +31,7 @@ class FieldLoss:
     classification: str
     carriers: tuple[str, ...] = ()
     written: bool = False
-    # Enum values that the carrier has no place for.
+    # Known values that the carrier has no place for.
     lost_values: tuple[str, ...] = ()
     reason: str | None = None
 
@@ -81,8 +83,14 @@ def _classify(profile: InventreeProfile, spec: FieldSpec, reasons: dict[str, str
     )
 
 
+def known_values(spec: FieldSpec) -> tuple[str, ...]:
+    """The values of an enum, or the reviewed concepts of a scheme. A source can state others."""
+    scheme = classified_scheme(spec.field_id)
+    return spec.enum if scheme is None else reviewed_concepts(scheme)
+
+
 def _lost_values(profile: InventreeProfile, spec: FieldSpec) -> tuple[str, ...]:
-    """What is left of an enum that flags represent only in part."""
+    """What is left of the known values of a field that flags represent only in part."""
     flags: list[FieldMapping] = [
         item
         for resource in profile.resources
@@ -90,4 +98,4 @@ def _lost_values(profile: InventreeProfile, spec: FieldSpec) -> tuple[str, ...]:
         if item.field_id == spec.field_id and item.values
     ]
     held = {value for item in flags for value in item.values}
-    return tuple(value for value in spec.enum if value not in held) if flags else ()
+    return tuple(value for value in known_values(spec) if value not in held) if flags else ()

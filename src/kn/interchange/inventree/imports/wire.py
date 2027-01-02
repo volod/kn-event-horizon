@@ -35,7 +35,7 @@ def wire_value(value: object, spec: FieldSpec, clock: Clock, unit: str | None = 
     text = native_text(value)
     if spec.value_kind == "enum" and text not in spec.enum:
         raise ValueError("enum")
-    if spec.value_kind not in {"text", "enum", "date"}:
+    if spec.value_kind not in {"text", "enum", "date", "concept"}:
         raise ValueError("value kind")
     return text
 

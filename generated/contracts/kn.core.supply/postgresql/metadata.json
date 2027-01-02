@@ -1,5 +1,5 @@
 {
-  "contract_digest": "ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f",
+  "contract_digest": "baae075e4e5b48c3420daf6cf31a1272a6f6f810dbab29073b58191c4bb6d386",
   "contract_version": "1.0.0",
   "schema": "supply",
   "tables": {
@@ -1294,57 +1294,6 @@
       "partition_by": null,
       "primary_key": [
         "control_id"
-      ],
-      "unique_keys": []
-    },
-    "organization_roles": {
-      "checks": [
-        {
-          "expression": "(octet_length(supply.organization_roles.fact_digest) = 32) IS true",
-          "name": "ck_organization_roles_fact_digest_key"
-        },
-        {
-          "expression": "(get_byte(uuid_send(supply.organization_roles.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_roles.kn_id), 6) >> 4 = 7) IS true",
-          "name": "ck_organization_roles_kn_id_key"
-        },
-        {
-          "expression": "supply.organization_roles.role IN ('manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer')",
-          "name": "ck_organization_roles_role_enum"
-        }
-      ],
-      "columns": [
-        {
-          "comment": "Organization KN ID",
-          "name": "kn_id",
-          "nullable": false,
-          "type": "UUID"
-        },
-        {
-          "comment": "organization.role",
-          "name": "role",
-          "nullable": false,
-          "type": "TEXT"
-        },
-        {
-          "comment": "UTC knowledge time of the selected facts",
-          "name": "projected_at",
-          "nullable": false,
-          "type": "TIMESTAMP WITH TIME ZONE"
-        },
-        {
-          "comment": "SHA-256 over the canonical fact versions the row reflects",
-          "name": "fact_digest",
-          "nullable": false,
-          "type": "BYTEA"
-        }
-      ],
-      "comment": "Selected supply roles of an organization.",
-      "foreign_keys": [],
-      "indexes": [],
-      "partition_by": null,
-      "primary_key": [
-        "kn_id",
-        "role"
       ],
       "unique_keys": []
     },

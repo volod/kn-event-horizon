@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46`
+Digest: `ed44a5e4a33481b721ce5b3d0662bb3d57375364794ef0bb7b52a7366d6a08eb`
 
 Storage schema: `semantic`
 
@@ -118,15 +118,15 @@ Domain-qualified entity classes with a primary parent.
 
 ## entity_tags
 
-Evidence-backed entity concepts with half-open validity.
+The classifications of each object: one row for each concept, source record that states it and method.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| id | semantic.entity_tags.id | string | True | True | Stable qualified identifier |
-| entity_id | semantic.entity_tags.entity_id | string | True | False | KN object reference resolved by caller |
-| concept_id | semantic.entity_tags.concept_id | string | True | False | Reference to concepts |
-| method | semantic.entity_tags.method | string | True | False | Tagging method |
-| evidence_id | semantic.entity_tags.evidence_id | string | True | False | Evidence reference resolved by caller |
+| entity_id | semantic.entity_tags.entity_id | string | True | True | The object that has the classification. It follows a merge and a split. |
+| concept_id | semantic.entity_tags.concept_id | string | True | True | The classification, a concept of a reviewed or native scheme. Its policy holds for the classification field of every scheme. |
+| record_id | semantic.entity_tags.record_id | string | True | True | The source record that states the classification |
+| method | semantic.entity_tags.method | string | True | True | How the record gives the classification |
+| evidence_id | semantic.entity_tags.evidence_id | string | True | False | The evidence of the statement, in the evidence schema |
 | verification_state | semantic.entity_tags.verification_state | string | True | False | Tag review state |
 | valid_from | semantic.entity_tags.valid_from | timestamp | False | False | Inclusive validity start |
 | valid_to | semantic.entity_tags.valid_to | timestamp | False | False | Exclusive validity end |

@@ -180,5 +180,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0233 | `open-source-approval-implementation-audit` | [Open source approval audit](0233-microelectronics-elt-open-source-approval-implementation-audit.md) |
 | 0234 | `authorize-microelectronics-sources` | [Authorize microelectronics sources](0234-microelectronics-elt-authorize-microelectronics-sources.md) |
 | 0235 | Direct request | [Decision on further source access](0235-adhoc-source-access-decisions.md) |
+| 0236 | `object-classifications` | [Object classifications](0236-object-identity-object-classifications.md) |
 
-Next unused sequence is `0236`.
+Next unused sequence is `0237`.

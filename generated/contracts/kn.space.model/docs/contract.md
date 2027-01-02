@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4`
+Digest: `052090833c5a9820c1713d3cd4a66b5f2b27eb62bf8f89afdb843e3769a64e1c`
 
 Storage schema: `space`
 
@@ -315,17 +315,6 @@ Organization aliases accumulate; they never mint a second organization.
 | alias | space.organization_alias.alias | string | True | True | alias |
 | projected_at | space.organization_alias.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.organization_alias.fact_digest | string | True | False | SHA-256 of selected fact versions |
-
-## organization_role
-
-Actor roles of a space organization.
-
-| Field | Stable ID | Type | Required | Primary key | Description |
-| --- | --- | --- | --- | --- | --- |
-| kn_id | space.organization_role.kn_id | string | True | True | KN ID of the object |
-| role | space.organization_role.role | string | True | True | role |
-| projected_at | space.organization_role.projected_at | timestamp | True | False | UTC knowledge time |
-| fact_digest | space.organization_role.fact_digest | string | True | False | SHA-256 of selected fact versions |
 
 ## program
 

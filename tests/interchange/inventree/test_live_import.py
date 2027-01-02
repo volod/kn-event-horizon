@@ -159,12 +159,12 @@ def test_the_live_reviewed_crosswalk_classifies_after_rebuild(
     }
     assert classified == {parts["1"]}
     assert parts["2"] not in classified
-    first = {(row["id"], row["entity_id"], row["concept_id"]) for row in tags}
+    first = {(row["record_id"], row["entity_id"], row["concept_id"]) for row in tags}
     with monkeypatch.context() as offline:
         offline.delattr(session.httpx, "HTTPTransport")
         rebuild_all(import_engine, instance_profile.data_dir)
     again = {
-        (row["id"], row["entity_id"], row["concept_id"])
+        (row["record_id"], row["entity_id"], row["concept_id"])
         for row in rows(
             import_engine, sa.select(metadata(semantic_contract()).tables["semantic.entity_tags"])
         )

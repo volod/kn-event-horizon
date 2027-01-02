@@ -67,7 +67,7 @@ overwritten attribute. `NULL` with a missing reason means unknown, never zero.
 
 | Table | Minimum fields beyond shared fields |
 | --- | --- |
-| `organization` | Legal name, aliases (separate table), jurisdiction (ISO alpha-2 if known), legal identifier scheme and value, actor roles, website, lifecycle |
+| `organization` | Legal name, aliases (separate table), jurisdiction (ISO alpha-2 if known), legal identifier scheme and value, website; actor roles are classifications, lifecycle |
 | `launch_vehicle` | Family, variant or configuration, manufacturer and provider as separate relations, status, stages, reuse capability, length, diameter, launch mass, fairing dimensions, first launch |
 | `launch_performance` | Vehicle, target orbit class, altitude or perigee/apogee, inclination, payload capacity, recovery mode, conditions, documented price, claim; one observation per scenario |
 | `launch_event` | Native event IDs, vehicle configuration, provider, site, scheduled time and precision, actual time and precision, result, mission name, last observed. Planned and actual stay separate. |

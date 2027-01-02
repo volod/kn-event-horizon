@@ -1,5 +1,5 @@
 {
-  "contract_digest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
+  "contract_digest": "052090833c5a9820c1713d3cd4a66b5f2b27eb62bf8f89afdb843e3769a64e1c",
   "contract_version": "1.0.0",
   "schema": "space",
   "tables": {
@@ -1918,53 +1918,6 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ],
-      "unique_keys": []
-    },
-    "organization_role": {
-      "checks": [
-        {
-          "expression": "(octet_length(space.organization_role.fact_digest) = 32) IS true",
-          "name": "ck_organization_role_fact_digest_key"
-        },
-        {
-          "expression": "(get_byte(uuid_send(space.organization_role.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.organization_role.kn_id), 6) >> 4 = 7) IS true",
-          "name": "ck_organization_role_kn_id_key"
-        }
-      ],
-      "columns": [
-        {
-          "comment": "KN ID of the object",
-          "name": "kn_id",
-          "nullable": false,
-          "type": "UUID"
-        },
-        {
-          "comment": "role",
-          "name": "role",
-          "nullable": false,
-          "type": "TEXT"
-        },
-        {
-          "comment": "UTC knowledge time",
-          "name": "projected_at",
-          "nullable": false,
-          "type": "TIMESTAMP WITH TIME ZONE"
-        },
-        {
-          "comment": "SHA-256 of selected fact versions",
-          "name": "fact_digest",
-          "nullable": false,
-          "type": "BYTEA"
-        }
-      ],
-      "comment": "Actor roles of a space organization.",
-      "foreign_keys": [],
-      "indexes": [],
-      "partition_by": null,
-      "primary_key": [
-        "kn_id",
-        "role"
       ],
       "unique_keys": []
     },

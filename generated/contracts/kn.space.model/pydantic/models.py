@@ -305,13 +305,6 @@ class OrganizationAlias(_kn_pydantic.BaseModel):
     projected_at: _KnInstant = _kn_pydantic.Field(alias='projected_at', description='UTC knowledge time', json_schema_extra={'x-kn': {'fieldId': 'space.organization_alias.projected_at'}})
     fact_digest: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^[0-9a-f]{64}$')] = _kn_pydantic.Field(alias='fact_digest', description='SHA-256 of selected fact versions', json_schema_extra={'x-kn': {'fieldId': 'space.organization_alias.fact_digest', 'key': {'role': 'version_digest'}}})
 
-class OrganizationRole(_kn_pydantic.BaseModel):
-    model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
-    kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] = _kn_pydantic.Field(alias='kn_id', description='KN ID of the object', json_schema_extra={'x-kn': {'fieldId': 'space.organization_role.kn_id', 'key': {'role': 'opaque_id', 'unlinked': 'projection'}}})
-    role: _kn_builtins.str = _kn_pydantic.Field(alias='role', description='role', json_schema_extra={'x-kn': {'fieldId': 'space.organization_role.role', 'key': {'role': 'logical_id'}, 'updatePolicy': {'emptyValueHandling': 'review', 'freshnessSeconds': 0, 'minimumEvidenceClass': 'secondary', 'minimumSourceRank': 'third_party', 'mode': 'accumulate', 'priorityCriteria': ['source_rank', 'evidence_class', 'data_time'], 'timeBasis': 'published', 'valueTolerance': 0}}})
-    projected_at: _KnInstant = _kn_pydantic.Field(alias='projected_at', description='UTC knowledge time', json_schema_extra={'x-kn': {'fieldId': 'space.organization_role.projected_at'}})
-    fact_digest: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^[0-9a-f]{64}$')] = _kn_pydantic.Field(alias='fact_digest', description='SHA-256 of selected fact versions', json_schema_extra={'x-kn': {'fieldId': 'space.organization_role.fact_digest', 'key': {'role': 'version_digest'}}})
-
 class Program(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] = _kn_pydantic.Field(alias='kn_id', description='KN ID of the object', json_schema_extra={'x-kn': {'fieldId': 'space.program.kn_id', 'key': {'role': 'opaque_id'}}})

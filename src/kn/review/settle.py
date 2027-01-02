@@ -16,6 +16,7 @@ from kn.identity.model import ClassStated, Link, Merge, Reclassify, Split, Unlin
 from kn.identity.state import State
 from kn.review.fact_scope import family
 from kn.review.facts import refresh_from
+from kn.review.tags import project_tags
 
 
 def moved(state: State, events: Iterable[Event]) -> frozenset[str]:
@@ -44,6 +45,8 @@ def settle_facts(connection: Connection, state: State, events: Iterable[Event]) 
         refresh_from(
             connection, state, registered_contracts(), touched=touched, replace_history=True
         )
+    # The tags that an import wrote itself have no claim.
+    project_tags(connection, state, tables, objects)
 
 
 def settle(connection: Connection, data_dir: Path, state: State, events: Iterable[Event]) -> None:

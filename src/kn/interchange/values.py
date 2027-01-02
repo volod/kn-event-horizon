@@ -18,9 +18,12 @@ from kn.keys.forms import KN_ID_PATTERN, KeyFormError
 from kn.keys.registry import DIGEST_TEXT, in_key_range
 from kn.keys.typed import CLAIM_FORM
 from kn.partial_dates import is_partial_date
+from kn.semantic.classification import classified_scheme, qualifies
 
 _COMPLETE = re.compile(DATE_PATTERN)
 _KN_ID = re.compile(KN_ID_PATTERN)
+CONCEPT_PATTERN = r"^[a-z][a-z0-9_.-]*\.[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+_CONCEPT = re.compile(CONCEPT_PATTERN)
 # kn-ontology derives a key from at most 65,536 bytes. The parts of an evidence key that a package
 # does not state need less than the rest.
 _MAX_PROVENANCE_BYTES = 64_000
@@ -219,6 +222,15 @@ def _condition(key: object, value: object) -> bool:
     return type(value) is bool or value is None
 
 
+def _concept(value: object, spec: FieldSpec, path: Location) -> list[ContractError]:
+    """A concept of the scheme that the field names. A receiver looks it up in its vocabulary."""
+    scheme = classified_scheme(spec.field_id)
+    named = isinstance(value, str) and _CONCEPT.fullmatch(value) is not None
+    if named and (scheme is None or qualifies(scheme, str(value))):
+        return []
+    return [problem(path, "value", "use a concept ID of the scheme of the field")]
+
+
 _CHECKERS = {
     "text": _text,
     "enum": _enum,
@@ -229,4 +241,5 @@ _CHECKERS = {
     "timestamp": _timestamp,
     "kn_id": _kn_id,
     "json": _json,
+    "concept": _concept,
 }

@@ -21,10 +21,17 @@ def test_reviewed_source_labels_are_not_manufactured_translations() -> None:
         assert {row["locale"] for row in snapshot.get(dataset, [])} == {"en"}
 
 
+ROLES = "core.organization_roles"
+
+
+def authored(namespace: str) -> bool:
+    return namespace == ROLES or namespace.removeprefix("space.") in SCHEMES
+
+
 def test_reviewed_definitions_are_prose_or_absent() -> None:
     snapshot = reviewed_snapshot()
     for row in snapshot["terms"]:
-        if row["kind"] == "concept" and row["namespace_id"].removeprefix("space.") not in SCHEMES:
+        if row["kind"] == "concept" and not authored(row["namespace_id"]):
             assert row.get("definition") is None
         elif row.get("definition"):
             with pytest.raises(json.JSONDecodeError):

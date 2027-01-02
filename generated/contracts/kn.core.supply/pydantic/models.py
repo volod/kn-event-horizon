@@ -219,13 +219,6 @@ class OrganizationControl(_kn_pydantic.BaseModel):
     assertion_type: _kn_typing.Literal['declared'] = _kn_pydantic.Field(alias='assertion_type', description='How the source asserts the row', json_schema_extra={'x-kn': {'enum': ['declared'], 'fieldId': 'supply.organization_control.assertion_type'}})
     recorded_at: _KnInstant = _kn_pydantic.Field(alias='recorded_at', description='UTC knowledge time KN recorded the row', json_schema_extra={'x-kn': {'fieldId': 'supply.organization_control.recorded_at'}})
 
-class OrganizationRoles(_kn_pydantic.BaseModel):
-    model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
-    kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] = _kn_pydantic.Field(alias='kn_id', description='Organization KN ID', json_schema_extra={'x-kn': {'fieldId': 'supply.organization_roles.kn_id', 'key': {'role': 'opaque_id', 'unlinked': 'projection'}}})
-    role: _kn_typing.Literal['manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer'] = _kn_pydantic.Field(alias='role', description='organization.role', json_schema_extra={'x-kn': {'enum': ['manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer'], 'fieldId': 'organization.role', 'updatePolicy': {'emptyValueHandling': 'review', 'freshnessSeconds': 0, 'minimumEvidenceClass': 'secondary', 'minimumSourceRank': 'third_party', 'mode': 'accumulate', 'priorityCriteria': ['source_rank', 'evidence_class', 'data_time'], 'timeBasis': 'observed', 'valueTolerance': 0}}})
-    projected_at: _KnInstant = _kn_pydantic.Field(alias='projected_at', description='UTC knowledge time of the selected facts', json_schema_extra={'x-kn': {'fieldId': 'supply.organization_roles.projected_at'}})
-    fact_digest: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^[0-9a-f]{64}$')] = _kn_pydantic.Field(alias='fact_digest', description='SHA-256 over the canonical fact versions the row reflects', json_schema_extra={'x-kn': {'fieldId': 'supply.organization_roles.fact_digest', 'key': {'role': 'version_digest'}}})
-
 class OrganizationTaxIds(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     kn_id: _kn_typing.Annotated[_kn_builtins.str, _kn_pydantic.StringConstraints(strict=True, pattern='^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')] = _kn_pydantic.Field(alias='kn_id', description='Organization KN ID', json_schema_extra={'x-kn': {'fieldId': 'supply.organization_tax_ids.kn_id', 'key': {'role': 'opaque_id', 'unlinked': 'projection'}}})

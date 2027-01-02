@@ -21,6 +21,7 @@ from kn.identity.store import contract as identity_contract
 from kn.interchange.ledger.model import LedgerRows
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.semantic.classification import tag_table
 from kn.sources.ranks import Override
 from tests.integration.harness import ROOT
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
@@ -223,10 +224,11 @@ def objects(engine: sa.Engine) -> dict[str, str]:
 
 
 def signature(engine: sa.Engine) -> dict[str, Any]:
-    """What a rebuild has to reproduce: objects, claims and canonical facts."""
-    table = evidence_tables()["canonical_facts"]
+    """What a rebuild has to reproduce: objects, claims, canonical facts and entity tags."""
+    table, tags = evidence_tables()["canonical_facts"], tag_table()
     return {
         "objects": objects(engine),
         "claims": claims(engine),
         "facts": rows(engine, sa.select(table).order_by(table.c.fact_version_id)),
+        "tags": rows(engine, sa.select(tags).order_by(*tags.primary_key.columns)),
     }

@@ -323,6 +323,8 @@ quantity type that registered contracts declare.
   with the condition recorded. A listing that ended early is not checked against the expected
   volume.
 
+- `classification_unknown` makes the run `partial` after loading: a claim names no concept of the
+  [scheme of its field](object-identity.md#classifications), so the object gets no tag.
 - `row_incomplete` makes the run `partial` after loading: a claim is stored, but a typed
   [space table](space-domain.md#writer) has no place for it. The log names the table, the source
   record or object, and the fields.

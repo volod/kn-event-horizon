@@ -22,7 +22,10 @@ _KIND = {
     "boolean": "boolean",
     "datetime": "timestamp",
     "date": "date",
+    "classification": "concept",
 }
+# The entity tags of the semantic contract store every classification.
+TAGGED = "semantic.entity_tags.concept_id"
 _KIND_ORDER = {"object": 0, "observation": 1, "relation": 2}
 _PARAMETER_SUBJECTS = (
     "core.organization",
@@ -55,7 +58,7 @@ def _field(item: Any) -> dict[str, Any]:
         "compatibility": "stable",
         "field_id": item.id,
         "logical_type": LOGICAL_FOR_KIND[kind],
-        "storage_field_id": item.id,
+        "storage_field_id": TAGGED if item.type == "classification" else item.id,
         "value_kind": kind,
     }
     if item.enum:

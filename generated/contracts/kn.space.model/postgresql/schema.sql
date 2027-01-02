@@ -356,16 +356,6 @@ CREATE TABLE space.organization_alias (
 	CONSTRAINT ck_organization_alias_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
-CREATE TABLE space.organization_role (
-	kn_id UUID NOT NULL,
-	role TEXT NOT NULL,
-	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest BYTEA NOT NULL,
-	CONSTRAINT pk_organization_role PRIMARY KEY (kn_id, role),
-	CONSTRAINT ck_organization_role_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
-	CONSTRAINT ck_organization_role_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
-);
-
 CREATE TABLE space.program (
 	kn_id UUID NOT NULL,
 	native_program_id TEXT,
@@ -1213,16 +1203,6 @@ COMMENT ON COLUMN space.organization_alias.alias IS 'alias';
 COMMENT ON COLUMN space.organization_alias.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.organization_alias.fact_digest IS 'SHA-256 of selected fact versions';
-
-COMMENT ON TABLE space.organization_role IS 'Actor roles of a space organization.';
-
-COMMENT ON COLUMN space.organization_role.kn_id IS 'KN ID of the object';
-
-COMMENT ON COLUMN space.organization_role.role IS 'role';
-
-COMMENT ON COLUMN space.organization_role.projected_at IS 'UTC knowledge time';
-
-COMMENT ON COLUMN space.organization_role.fact_digest IS 'SHA-256 of selected fact versions';
 
 COMMENT ON TABLE space.program IS 'Program identity, distinct from constellation and service.';
 

@@ -27,7 +27,7 @@ groups:
       - {id: organization.website, class: organization, type: uri}
       - {id: organization.domain, class: organization, type: identifier, note: "Registrable domain derived from the website; identity profile key."}
       - {id: organization.country, class: organization, type: country, note: "Legal seat; never a production origin."}
-      - {id: organization.role, class: organization, type: enum, enum: [manufacturer, brand_owner, distributor, authorized_reseller, contract_manufacturer]}
+      - {id: classification.core.organization_roles.scheme, class: organization, type: classification, note: "A concept of the scheme in the field ID, kept as an entity tag."}
       - {id: organization.parent, class: organization, type: relation, note: "Parent or controlling organization with control type and as-of date."}
     items:
       - {content: Legal name, fields: [organization.name]}
@@ -37,7 +37,7 @@ groups:
       - {content: tax or VAT ID, fields: [organization.tax_id]}
       - {content: website, fields: [organization.website, organization.domain]}
       - {content: country, fields: [organization.country]}
-      - {content: roles, fields: [organization.role]}
+      - {content: roles, fields: [classification.core.organization_roles.scheme]}
       - {content: parent or control, fields: [organization.parent], unsourced: "No studied channel publishes ownership; GLEIF level-2 relationships (microelectronics:C07) are the candidate."}
 
   - id: part_identity
@@ -512,7 +512,7 @@ channels:
       - {native: Company.name, mapped: [organization.name]}
       - {native: Company.website, mapped: [organization.website]}
       - {native: Company.tax_id, mapped: [organization.tax_id]}
-      - {native: [Company.is_manufacturer, Company.is_supplier], mapped: [organization.role]}
+      - {native: [Company.is_manufacturer, Company.is_supplier], mapped: [classification.core.organization_roles.scheme]}
       - {native: [Company.is_customer, Company.is_internal, Company.active, Company.description, Company.link, Company.currency], raw_only: "Owner's commercial relations and notes; counterpart-owned and never exported."}
       - {native: [Company.phone, Company.email, Company.contact, Contact.name, Contact.email, Contact.phone, Contact.role], excluded: "Personal and contact data are outside the boundary."}
       - {native: Company.primary_address, mapped: [organization.country]}

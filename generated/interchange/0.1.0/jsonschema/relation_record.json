@@ -214,6 +214,26 @@
           "if": {
             "properties": {
               "field_id": {
+                "const": "classification.core.organization_roles.scheme"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[a-z][a-z0-9_.-]*\\.[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
                 "const": "compliance.conflict_minerals_report"
               }
             },
@@ -1281,32 +1301,6 @@
             "properties": {
               "value": {
                 "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-                "type": "string"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "field_id": {
-                "const": "organization.role"
-              }
-            },
-            "required": [
-              "field_id"
-            ]
-          },
-          "then": {
-            "properties": {
-              "value": {
-                "enum": [
-                  "manufacturer",
-                  "brand_owner",
-                  "distributor",
-                  "authorized_reseller",
-                  "contract_manufacturer"
-                ],
                 "type": "string"
               }
             }
@@ -2709,6 +2703,7 @@
         "field_id": {
           "description": "Interchange field ID.",
           "enum": [
+            "classification.core.organization_roles.scheme",
             "compliance.conflict_minerals_report",
             "compliance.halogen_free",
             "compliance.lead_free",
@@ -2762,7 +2757,6 @@
             "organization.lei",
             "organization.name",
             "organization.parent",
-            "organization.role",
             "organization.tax_id",
             "organization.website",
             "parameter.conditions",
@@ -2967,6 +2961,7 @@
         "field_id": {
           "description": "Filtered field.",
           "enum": [
+            "classification.core.organization_roles.scheme",
             "compliance.conflict_minerals_report",
             "compliance.halogen_free",
             "compliance.lead_free",
@@ -3020,7 +3015,6 @@
             "organization.lei",
             "organization.name",
             "organization.parent",
-            "organization.role",
             "organization.tax_id",
             "organization.website",
             "parameter.conditions",
@@ -3250,6 +3244,7 @@
         "field_id": {
           "description": "Affected field.",
           "enum": [
+            "classification.core.organization_roles.scheme",
             "compliance.conflict_minerals_report",
             "compliance.halogen_free",
             "compliance.lead_free",
@@ -3303,7 +3298,6 @@
             "organization.lei",
             "organization.name",
             "organization.parent",
-            "organization.role",
             "organization.tax_id",
             "organization.website",
             "parameter.conditions",
@@ -3801,7 +3795,7 @@
   ],
   "title": "relation_record",
   "type": "object",
-  "x-kn-contract-digest": "6cfd06b865b6ff9edeede1c99bcd50723b031601b8fb62f8d501094b17c97373",
+  "x-kn-contract-digest": "17c3d9524667291be91a29831ca52b991081c1e01102eb3f37f06443715e7caa",
   "x-kn-contract-id": "kn.interchange",
   "x-kn-contract-version": "0.1.0"
 }

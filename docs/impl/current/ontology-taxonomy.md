@@ -24,7 +24,7 @@ The contract has 19 tables:
 | `concept_schemes` | Origin, publisher, edition, publication URI, checksum and verification reason |
 | `concepts` | Scheme, primary parent and replacement link |
 | `concept_mappings` | SKOS mapping type or analyst crosswalk, method and evidence |
-| `entity_tags` | Entity, concept, method, evidence, review state and validity |
+| `entity_tags` | The [classifications](object-identity.md#classifications) of an object: concept, source record, method, evidence, review state and validity. A tag is no term |
 | `attribute_definitions` | Entity class, value type, unit and quantity type |
 | `condition_sets`, `condition_values` | Named observation conditions and exact original values |
 | `comparison_profiles`, `profile_attributes` | Entity class, condition set, attributes and required fields |

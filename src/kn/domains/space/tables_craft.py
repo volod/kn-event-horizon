@@ -37,15 +37,6 @@ CRAFT_TABLES: tuple[Table, ...] = (
         owner="organization",
     ),
     Table(
-        "organization_role",
-        "Actor roles of a space organization.",
-        _set(
-            _f("role", required=True, pk=True, policy="accumulate"),
-        ),
-        "set",
-        owner="organization",
-    ),
-    Table(
         "launch_vehicle",
         "Launch vehicle family or configuration.",
         _proj(

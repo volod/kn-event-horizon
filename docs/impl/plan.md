@@ -38,40 +38,6 @@ archive.
 
 ### Data integrity before collection -- `data-integrity`
 
-#### object-classifications
-
-An organization can hold only five supply roles, so KN cannot say that one legal entity is also a
-publisher or a finance company.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Discovered in: [Record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-1
-- Dependencies: The owner asked for it. Observed: `organization.role` already holds several
-  values for one object, but `kn.supply.objects.Role` and the interchange contract fix them to
-  `manufacturer`, `brand_owner`, `distributor`, `authorized_reseller` and `contract_manufacturer`.
-  `space.organization_role` has a list of its own. No production writer fills either table. Entity
-  tags already give any object several concepts with evidence and validity.
-- User-visible outcome: One object shows all that it is from every point of view, each with its source
-  and validity, and a new kind of classification needs only vocabulary rows.
-- Scope boundary: The [classification rule](../design/spec.md#object-identity): entity tags are the one
-  relation from an object to any number of classifications, for all domains. One open role scheme
-  replaces both fixed lists, and the two role tables are removed. Sources, curated files and the
-  InvenTree import write the tags. The [entity classes](current/object-identity.md#entity-classes) are
-  available.
-- Data and artifact paths: `src/kn/supply/objects.py`, `src/kn/semantic/`, `src/kn/engine/`,
-  `src/kn/domains/space/`, `src/kn/contracts/resources/`, `contracts/interchange/`,
-  `interchange/inventree/profiles/`, `tests/supply/`, `tests/integration/`.
-- Execution path: Add the failing load of one organization that three sources describe as a manufacturer,
-  a publisher and a finance company. Then write the tags, replace the fixed lists by the scheme, and
-  rebuild the local data after the owner confirms it.
-- Acceptance gates: The organization keeps one KN ID and shows the three roles, each with its evidence.
-  A source that stops or withdraws one role changes only that role. An unknown role is reported and
-  creates no term. A new role and a second scheme load from fixture rows without a code or contract
-  change. A merge keeps the roles of both objects once. InvenTree still maps the two company
-  flags and reports the roles that it cannot hold. A rebuild gives the same rows. `make ci` and
-  `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### parameter-version-and-missing-value
 
 A parameter observation cannot say which product version it applies to, and it cannot record that a
@@ -98,6 +64,36 @@ source leaves an expected value out.
   one definition. Existing readings keep their meaning. `make model-baseline` and `make ci-local`
   pass.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### native-tag-claims
+
+InvenTree tags and crosswalk classes are written beside the claims, so a withdrawal can leave the live
+database without a tag that a rebuild restores.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Discovered in: [Record 0236](records/0236-object-identity-object-classifications.md), D-4 and D-5
+- Dependencies: The [classification fields](current/object-identity.md#classifications). Observed in
+  `src/kn/interchange/inventree/imports/classify.py`: the import writes its entity tags directly. No
+  receipt tells about them. When every page of a later import was withdrawn and an earlier import
+  was kept, the live tags lacked the tag of part 1 and a rebuild gave it. Each import also reads
+  every KN ID and evidence ID of the database to validate its tags.
+- User-visible outcome: A tag of InvenTree appears, moves and ends by the same rules as any other
+  classification, and the cost of an import does not grow with objects of other sources.
+- Scope boundary: The native tags and the crosswalk classes become claims of the classification
+  field of their scheme, and the projection writes their rows. Remove the direct writer, its rules
+  for waiting and moved records, and the validation against all KN and evidence IDs. The package
+  export does not change. No new scheme and no write to InvenTree.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/`, `src/kn/review/tags.py`,
+  `src/kn/engine/claim_withdrawals.py`, `tests/integration/test_inventree_categories.py`.
+- Execution path: Add the failing case: two imports, the withdrawal of every page of the second, then
+  a rebuild. Then state the tags in the deliveries of their records and remove the direct writer.
+- Acceptance gates: The failing case gives the same tags live and after a rebuild. The existing
+  merge, withdrawal and crosswalk cases keep their results. A tag that the owner removed ends, also
+  when its object waits for the owner. An import runs the same number of queries with 10 and with
+  1,000 objects of another source, and reads none of their IDs. An export has no new record.
+  `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
 
 #### space-coverage-shape-key
 
@@ -130,7 +126,6 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
 - Agent status: CLEAR
 - Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-101, L-105
   and L-107
-- Requires: `object-classifications`
 - Dependencies: The typed rows and `kn.supply.store.write`. Observed: the engine and the InvenTree
   import store claims only. A supply row names no predecessor, so a curated correction with the time
   of the row that it corrects stays a `conflict`. No rule says which kind of value a condition name
@@ -410,7 +405,7 @@ collection would touch all collected data.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `object-classifications`, `parameter-version-and-missing-value`,
+- Requires: `parameter-version-and-missing-value`, `native-tag-claims`,
   `space-coverage-shape-key`, `supply-row-writer`, `manufacturer-name-resolution`,
   `engine-identity-decisions`, `inventree-rejected-matches`, `late-relation-targets`,
   `archive-reinterpretation`, `observation-source-choice`, `batch-reference-check-cost`,

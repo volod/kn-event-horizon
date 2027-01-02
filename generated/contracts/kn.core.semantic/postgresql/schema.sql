@@ -84,16 +84,17 @@ CREATE TABLE semantic.entity_classes (
 );
 
 CREATE TABLE semantic.entity_tags (
-	id TEXT NOT NULL,
 	entity_id UUID NOT NULL,
 	concept_id TEXT NOT NULL,
+	record_id UUID NOT NULL,
 	method TEXT NOT NULL,
 	evidence_id TEXT NOT NULL,
 	verification_state TEXT NOT NULL,
 	valid_from TIMESTAMP WITH TIME ZONE,
 	valid_to TIMESTAMP WITH TIME ZONE,
-	CONSTRAINT pk_entity_tags PRIMARY KEY (id),
+	CONSTRAINT pk_entity_tags PRIMARY KEY (entity_id, concept_id, record_id, method),
 	CONSTRAINT ck_entity_tags_entity_id_key CHECK ((get_byte(uuid_send(entity_id), 8) & 192 = 128 AND get_byte(uuid_send(entity_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_entity_tags_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
 	CONSTRAINT ck_entity_tags_verification_state_enum CHECK (verification_state IN ('unreviewed', 'corroborated', 'verified', 'disputed', 'rejected'))
 );
 
@@ -167,7 +168,7 @@ CREATE TABLE semantic.terms (
 	status TEXT NOT NULL,
 	definition TEXT,
 	CONSTRAINT pk_terms PRIMARY KEY (id),
-	CONSTRAINT ck_terms_kind_enum CHECK (kind IN ('entity_class', 'relation_type', 'concept_scheme', 'concept', 'concept_mapping', 'entity_tag', 'attribute_definition', 'condition_set', 'comparison_profile', 'rubric')),
+	CONSTRAINT ck_terms_kind_enum CHECK (kind IN ('entity_class', 'relation_type', 'concept_scheme', 'concept', 'concept_mapping', 'attribute_definition', 'condition_set', 'comparison_profile', 'rubric')),
 	CONSTRAINT ck_terms_status_enum CHECK (status IN ('draft', 'active', 'deprecated', 'replaced'))
 );
 
@@ -315,19 +316,17 @@ COMMENT ON COLUMN semantic.entity_classes.parent_id IS 'Reference to entity_clas
 
 ALTER TABLE semantic.entity_tags ADD CONSTRAINT fk_entity_tags_concept_id FOREIGN KEY(concept_id) REFERENCES semantic.concepts (id) DEFERRABLE INITIALLY DEFERRED;
 
-ALTER TABLE semantic.entity_tags ADD CONSTRAINT fk_entity_tags_id FOREIGN KEY(id) REFERENCES semantic.terms (id) DEFERRABLE INITIALLY DEFERRED;
+COMMENT ON TABLE semantic.entity_tags IS 'The classifications of each object: one row for each concept, source record that states it and method.';
 
-COMMENT ON TABLE semantic.entity_tags IS 'Evidence-backed entity concepts with half-open validity.';
+COMMENT ON COLUMN semantic.entity_tags.entity_id IS 'The object that has the classification. It follows a merge and a split.';
 
-COMMENT ON COLUMN semantic.entity_tags.id IS 'Stable qualified identifier';
+COMMENT ON COLUMN semantic.entity_tags.concept_id IS 'The classification, a concept of a reviewed or native scheme. Its policy holds for the classification field of every scheme.';
 
-COMMENT ON COLUMN semantic.entity_tags.entity_id IS 'KN object reference resolved by caller';
+COMMENT ON COLUMN semantic.entity_tags.record_id IS 'The source record that states the classification';
 
-COMMENT ON COLUMN semantic.entity_tags.concept_id IS 'Reference to concepts';
+COMMENT ON COLUMN semantic.entity_tags.method IS 'How the record gives the classification';
 
-COMMENT ON COLUMN semantic.entity_tags.method IS 'Tagging method';
-
-COMMENT ON COLUMN semantic.entity_tags.evidence_id IS 'Evidence reference resolved by caller';
+COMMENT ON COLUMN semantic.entity_tags.evidence_id IS 'The evidence of the statement, in the evidence schema';
 
 COMMENT ON COLUMN semantic.entity_tags.verification_state IS 'Tag review state';
 

@@ -26,6 +26,7 @@ from tests.interchange.inventree.import_support import (
     signature,
 )
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
+from tests.organization_roles import ROLE
 
 # Four companies, four parts, the packagings they are sold in, six offers and three documents.
 EXPECTED_OBJECTS = {
@@ -266,6 +267,6 @@ def test_a_withdrawn_page_takes_only_its_own_claims(
     assert claims(import_engine) == swept
     kept = {row["claim_key"] for row in swept}
     lost = [row for row in before if row["claim_key"] not in kept]
-    assert {row["field_id"] for row in lost} == {"organization.name", "organization.role"}
+    assert {row["field_id"] for row in lost} == {"organization.name", ROLE}
     assert len(lost) == 8
     assert Counter(objects(import_engine).values()) == EXPECTED_OBJECTS

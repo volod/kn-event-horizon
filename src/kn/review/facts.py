@@ -5,6 +5,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import batched
+from typing import NamedTuple
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -32,6 +33,9 @@ from kn.review.fact_scope import applied, decisions_about, family
 from kn.review.model import Decision
 from kn.review.repeats import moved, stored_repeats
 from kn.review.selection import accepted_reviews
+from kn.review.tags import classification_fields, project_tags
+from kn.semantic.classification import classification_policy, classified_scheme
+from kn.semantic.structure import semantic_contract
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,15 @@ class Arrived:
 
     claims: frozenset[str] = frozenset()
     confirmations: frozenset[str] = frozenset()
+
+
+class Unplaced(NamedTuple):
+    """What the projections of a refresh could not place."""
+
+    # Rows or values without a place in the typed tables.
+    rows: int = 0
+    # Claims of a classification field that name no concept of its scheme.
+    classifications: int = 0
 
 
 def refresh(
@@ -52,7 +65,7 @@ def refresh(
     arrived: Arrived | None = None,
     records: Collection[str] | None = None,
     replace_history: bool = False,
-) -> int:
+) -> Unplaced:
     """Rewrite the fact histories of declared fields from the current identity journal."""
     state = identity.state()
     return refresh_from(
@@ -77,7 +90,7 @@ def refresh_from(
     arrived: Arrived | None = None,
     records: Collection[str] | None = None,
     replace_history: bool = False,
-) -> int:
+) -> Unplaced:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
     A touched KN ID stands for its current survivors, so a load that claims about a merged
@@ -86,19 +99,32 @@ def refresh_from(
     (`kn.evidence.fact_store`), and a confirmation touches the facts that it can change.
     `replace_history` first deletes the stored histories, also those of objects that now redirect.
 
-    The typed rows of the domains follow in the same transaction. `records` names the source records
-    whose claims or history changed; without it every record of a touched fact is read. Return how many rows or
-    values have no place in the typed tables.
+    The typed rows of the domains and the entity tags follow in the same transaction. `records` names
+    the source records whose claims or history changed; without it every record of a touched fact is
+    read.
     """
     tables = tables or evidence_tables()
     arrived = arrived or Arrived()
     touched = _with_repeated(connection, tables, state, contracts, touched, arrived)
-    policies = _policies(contracts, touched)
+    policies = _policies(connection, contracts, touched)
     if policies:
         _rewrite(connection, state, tables, policies, touched, arrived, replace_history)
-    if all(contract.contract_id != SPACE_MODEL for contract in contracts):
-        return 0
-    return project(connection, state, tables, touched=touched, records=records)
+    deployed = {contract.contract_id for contract in contracts}
+    rows = classifications = 0
+    if SPACE_MODEL in deployed:
+        rows = project(connection, state, tables, touched=touched, records=records)
+    if semantic_contract().contract_id in deployed:
+        classified = _classified(touched)
+        if classified is None or classified:
+            classifications = project_tags(connection, state, tables, classified)
+    return Unplaced(rows, classifications)
+
+
+def _classified(touched: Collection[tuple[str, str]] | None) -> set[str] | None:
+    """The objects with a touched classification, or none when every fact is refreshed."""
+    if touched is None:
+        return None
+    return {kn_id for kn_id, field_id in touched if classified_scheme(field_id) is not None}
 
 
 def _rewrite(
@@ -181,7 +207,7 @@ def _with_repeated(
     """The touched facts and those that the new confirmations can change; none stands for all."""
     if touched is None or not arrived.confirmations:
         return touched
-    ranked = _ranked(_policies(contracts, None))
+    ranked = _ranked(_policies(connection, contracts, None))
     return {*touched, *moved(connection, tables, state, ranked, arrived.confirmations)}
 
 
@@ -250,11 +276,13 @@ def _ranked(policies: Mapping[str, UpdatePolicy]) -> set[str]:
 
 
 def _policies(
-    contracts: Sequence[Contract], touched: Collection[tuple[str, str]] | None
+    connection: Connection,
+    contracts: Sequence[Contract],
+    touched: Collection[tuple[str, str]] | None,
 ) -> dict[str, UpdatePolicy]:
     """Declared update policies by field ID, limited to touched fields when given."""
     fields = None if touched is None else {field_id for _, field_id in touched}
-    return {
+    policies = {
         field.field_id: UpdatePolicy.model_validate(value)
         for contract in contracts
         for table in contract.tables
@@ -262,3 +290,7 @@ def _policies(
         if (value := extensions(field).get("updatePolicy")) is not None
         and (fields is None or field.field_id in fields)
     }
+    shared = classification_policy(contracts)
+    if shared is not None:
+        policies.update(dict.fromkeys(classification_fields(connection, fields), shared))
+    return policies

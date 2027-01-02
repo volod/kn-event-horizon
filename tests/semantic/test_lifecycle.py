@@ -9,6 +9,8 @@ from kn.semantic.lifecycle import lifecycle_report
 from kn.semantic.structure import Snapshot
 from tests.semantic.conftest import REFERENCES
 
+(ENTITY,) = REFERENCES.entity_ids
+
 
 def retire(model: Snapshot, concept: str, status: str, successor: str | None = None) -> Snapshot:
     data = copy.deepcopy(model)
@@ -30,7 +32,7 @@ def test_an_unchanged_model_reports_nothing(model: Snapshot) -> None:
     ("concept", "expected"),
     [
         ("space.demo.001", [("child", "space.demo.002")]),
-        ("space.demo.002", [("mapping", "space.demo.mapping"), ("entity_tag", "space.demo.tag")]),
+        ("space.demo.002", [("mapping", "space.demo.mapping"), ("entity_tag", ENTITY)]),
         ("space.demo.003", [("mapping", "space.demo.mapping")]),
     ],
 )

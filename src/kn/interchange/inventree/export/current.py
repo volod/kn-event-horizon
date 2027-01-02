@@ -78,9 +78,9 @@ def _stated_roles(
     """A role that the instance stated once and no longer holds is a flag that its owner removed."""
     claims = evidence_tables()[Claim.TABLE]
     query = (
-        sa.select(claims.c.kn_id, claims.c.value_text)
+        sa.select(claims.c.kn_id, claims.c.value_concept)
         .where(claims.c.source_id == source_id, claims.c.field_id == ROLE)
-        .where(claims.c.value_text.is_not(None))
+        .where(claims.c.value_concept.is_not(None))
         .distinct()
     )
     found: dict[str, set[str]] = defaultdict(set)

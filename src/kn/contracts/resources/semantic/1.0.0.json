@@ -336,7 +336,6 @@
                 "concept_scheme",
                 "concept",
                 "concept_mapping",
-                "entity_tag",
                 "attribute_definition",
                 "condition_set",
                 "comparison_profile",
@@ -1542,46 +1541,15 @@
       "name": "entity_tags",
       "logicalType": "object",
       "physicalType": "table",
-      "description": "Evidence-backed entity concepts with half-open validity.",
+      "description": "The classifications of each object: one row for each concept, source record that states it and method.",
       "properties": [
-        {
-          "name": "id",
-          "logicalType": "string",
-          "required": true,
-          "primaryKey": true,
-          "description": "Stable qualified identifier",
-          "customProperties": [
-            {
-              "property": "kn.fieldId",
-              "value": "semantic.entity_tags.id"
-            },
-            {
-              "property": "kn.key",
-              "value": {
-                "role": "logical_id"
-              }
-            },
-            {
-              "property": "kn.foreignKey",
-              "value": {
-                "table": "terms",
-                "fields": [
-                  "id"
-                ],
-                "targetFields": [
-                  "id"
-                ]
-              }
-            }
-          ]
-        },
         {
           "name": "entity_id",
           "logicalType": "string",
           "physicalType": "uuid",
           "required": true,
-          "primaryKey": false,
-          "description": "KN object reference resolved by caller",
+          "primaryKey": true,
+          "description": "The object that has the classification. It follows a merge and a split.",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -1600,9 +1568,26 @@
           "name": "concept_id",
           "logicalType": "string",
           "required": true,
-          "primaryKey": false,
-          "description": "Reference to concepts",
+          "primaryKey": true,
+          "description": "The classification, a concept of a reviewed or native scheme. Its policy holds for the classification field of every scheme.",
           "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "accumulate",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "observed",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
             {
               "property": "kn.fieldId",
               "value": "semantic.entity_tags.concept_id"
@@ -1628,15 +1613,45 @@
           ]
         },
         {
+          "name": "record_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "description": "The source record that states the classification",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "semantic.entity_tags.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "srcrecord"
+                ],
+                "unlinked": "other_contract"
+              }
+            }
+          ]
+        },
+        {
           "name": "method",
           "logicalType": "string",
           "required": true,
-          "primaryKey": false,
-          "description": "Tagging method",
+          "primaryKey": true,
+          "description": "How the record gives the classification",
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "semantic.entity_tags.method"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -1645,7 +1660,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Evidence reference resolved by caller",
+          "description": "The evidence of the statement, in the evidence schema",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -1716,9 +1731,9 @@
             "strategy": "external",
             "resolver": "contract-v1",
             "recordFields": [
-              "semantic.entity_tags.id",
               "semantic.entity_tags.entity_id",
               "semantic.entity_tags.concept_id",
+              "semantic.entity_tags.record_id",
               "semantic.entity_tags.method",
               "semantic.entity_tags.evidence_id",
               "semantic.entity_tags.verification_state",

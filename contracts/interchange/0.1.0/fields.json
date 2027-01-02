@@ -2,6 +2,16 @@
   "fields": [
     {
       "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "classification.core.organization_roles.scheme",
+      "logical_type": "string",
+      "storage_field_id": "semantic.entity_tags.concept_id",
+      "value_kind": "concept"
+    },
+    {
+      "classes": [
         "core.manufacturer_part"
       ],
       "compatibility": "stable",
@@ -581,23 +591,6 @@
       "logical_type": "string",
       "storage_field_id": "organization.parent",
       "value_kind": "kn_id"
-    },
-    {
-      "classes": [
-        "core.organization"
-      ],
-      "compatibility": "stable",
-      "enum": [
-        "manufacturer",
-        "brand_owner",
-        "distributor",
-        "authorized_reseller",
-        "contract_manufacturer"
-      ],
-      "field_id": "organization.role",
-      "logical_type": "string",
-      "storage_field_id": "organization.role",
-      "value_kind": "enum"
     },
     {
       "classes": [

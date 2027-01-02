@@ -35,7 +35,6 @@ VOCABULARIES: list[tuple[str, Any]] = [
     ("lifecycle.status", declarations.LifecycleStatus),
     ("compliance.rohs_status", declarations.RohsStatus),
     ("supply.organization_control.control_type", declarations.ControlType),
-    ("organization.role", objects.Role),
     ("physical.msl", objects.Msl),
     ("document.kind", objects.DocumentKind),
     ("notice.kind", objects.NoticeKind),
@@ -49,8 +48,10 @@ def test_the_contract_is_registered_and_binds_every_matrix_field() -> None:
     contract = supply_contract()
     assert contract.schema == "supply"
     assert binding_problems(matrix(), contract) == []
-    fields = {field.id for group in matrix().groups for field in group.fields}
-    assert fields <= set(columns(contract))
+    fields = [field for group in matrix().groups for field in group.fields]
+    tagged = {field.id for field in fields if field.type == "classification"}
+    assert {field.id for field in fields} - tagged <= set(columns(contract))
+    assert tagged == {"classification.core.organization_roles.scheme"}
 
 
 def _changed(contract: Contract, target: str, **changes: Any) -> Contract:

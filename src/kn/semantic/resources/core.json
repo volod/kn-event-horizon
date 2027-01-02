@@ -2,9 +2,55 @@
   "domain": "core",
   "format": "kn.semantic.reviewed-seeds.v1",
   "provenance": {
-    "decision": "docs/impl/records/0185-object-identity-object-entity-classes.md"
+    "decision": "docs/impl/records/0185-object-identity-object-entity-classes.md",
+    "roles": "docs/impl/records/0236-object-identity-object-classifications.md"
   },
   "snapshot": {
+    "concept_schemes": [
+      {
+        "id": "core.organization_roles.scheme",
+        "origin": "kb_extension",
+        "verification_reason": "Local vocabulary of the owner; no official edition or publication is claimed.",
+        "verification_state": "unverified"
+      }
+    ],
+    "concepts": [
+      {
+        "id": "core.organization_roles.authorized_reseller",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      },
+      {
+        "id": "core.organization_roles.brand_owner",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      },
+      {
+        "id": "core.organization_roles.contract_manufacturer",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      },
+      {
+        "id": "core.organization_roles.distributor",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      },
+      {
+        "id": "core.organization_roles.finance_company",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      },
+      {
+        "id": "core.organization_roles.manufacturer",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      },
+      {
+        "id": "core.organization_roles.publisher",
+        "parent_id": null,
+        "scheme_id": "core.organization_roles.scheme"
+      }
+    ],
     "disjoint_classes": [
       {
         "class_id": "core.document_reference",
@@ -83,6 +129,46 @@
         "term_id": "core.organization"
       },
       {
+        "label": "Authorized reseller",
+        "locale": "en",
+        "term_id": "core.organization_roles.authorized_reseller"
+      },
+      {
+        "label": "Brand owner",
+        "locale": "en",
+        "term_id": "core.organization_roles.brand_owner"
+      },
+      {
+        "label": "Contract manufacturer",
+        "locale": "en",
+        "term_id": "core.organization_roles.contract_manufacturer"
+      },
+      {
+        "label": "Distributor",
+        "locale": "en",
+        "term_id": "core.organization_roles.distributor"
+      },
+      {
+        "label": "Finance company",
+        "locale": "en",
+        "term_id": "core.organization_roles.finance_company"
+      },
+      {
+        "label": "Manufacturer",
+        "locale": "en",
+        "term_id": "core.organization_roles.manufacturer"
+      },
+      {
+        "label": "Publisher",
+        "locale": "en",
+        "term_id": "core.organization_roles.publisher"
+      },
+      {
+        "label": "Organization roles",
+        "locale": "en",
+        "term_id": "core.organization_roles.scheme"
+      },
+      {
         "label": "Product family",
         "locale": "en",
         "term_id": "core.product_family"
@@ -103,6 +189,11 @@
         "label": "Core",
         "locale": "en",
         "namespace_id": "core"
+      },
+      {
+        "label": "Organization roles",
+        "locale": "en",
+        "namespace_id": "core.organization_roles"
       }
     ],
     "namespaces": [
@@ -111,6 +202,12 @@
         "definition": "The classes of the core contracts, which the records of every domain can state.",
         "domain": "core",
         "id": "core"
+      },
+      {
+        "code": "organization_roles",
+        "definition": "What an organization is from the point of view of a market or of a source. It can have several roles at the same time.",
+        "domain": "core",
+        "id": "core.organization_roles"
       }
     ],
     "terms": [
@@ -144,6 +241,70 @@
         "id": "core.organization",
         "kind": "entity_class",
         "namespace_id": "core",
+        "status": "active"
+      },
+      {
+        "code": "authorized_reseller",
+        "definition": "Sells products with a stated authorization of their maker.",
+        "id": "core.organization_roles.authorized_reseller",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "brand_owner",
+        "definition": "Owns a brand under which products are sold. A brand is not a legal manufacturer.",
+        "id": "core.organization_roles.brand_owner",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "contract_manufacturer",
+        "definition": "Makes products on behalf of another organization.",
+        "id": "core.organization_roles.contract_manufacturer",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "distributor",
+        "definition": "Sells products of other makers.",
+        "id": "core.organization_roles.distributor",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "finance_company",
+        "definition": "Lends, invests, insures or manages money as a business.",
+        "id": "core.organization_roles.finance_company",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "manufacturer",
+        "definition": "Makes products and publishes them under its own part numbers.",
+        "id": "core.organization_roles.manufacturer",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "publisher",
+        "definition": "Issues publications, such as journals, standards or data.",
+        "id": "core.organization_roles.publisher",
+        "kind": "concept",
+        "namespace_id": "core.organization_roles",
+        "status": "active"
+      },
+      {
+        "code": "scheme",
+        "definition": "Roles of an organization, for every domain.",
+        "id": "core.organization_roles.scheme",
+        "kind": "concept_scheme",
+        "namespace_id": "core.organization_roles",
         "status": "active"
       },
       {

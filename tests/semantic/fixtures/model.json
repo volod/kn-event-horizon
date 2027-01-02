@@ -85,14 +85,6 @@
       "definition": "mapping definition"
     },
     {
-      "id": "space.demo.tag",
-      "namespace_id": "space.demo",
-      "code": "tag",
-      "kind": "entity_tag",
-      "status": "active",
-      "definition": "tag definition"
-    },
-    {
       "id": "space.demo.power",
       "namespace_id": "space.demo",
       "code": "power",
@@ -358,9 +350,9 @@
   ],
   "entity_tags": [
     {
-      "id": "space.demo.tag",
       "entity_id": "kn:019b76da-a800-7000-8000-0000000000e1",
       "concept_id": "space.demo.002",
+      "record_id": "srcrecord-20168f3dadd48b2d86b4fd439578906a",
       "method": "fixture",
       "evidence_id": "fixture.evidence",
       "verification_state": "unreviewed",

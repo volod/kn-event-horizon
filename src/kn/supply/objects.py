@@ -18,9 +18,6 @@ from kn.keys.registry import Digest
 from kn.review.model import Frozen, Instant, Text, digest
 from kn.supply.rows import Amount, Count, Country, Language, PartialDate, PositiveCount
 
-type Role = Literal[
-    "manufacturer", "brand_owner", "distributor", "authorized_reseller", "contract_manufacturer"
-]
 type Msl = Literal["1", "2", "2a", "3", "4", "5", "5a", "6"]
 type DocumentKind = Literal[
     "datasheet",
@@ -69,12 +66,6 @@ class Organization(Projected):
     website: Text | None = None
     domain: Text | None = None
     country: Country | None = None
-
-
-class OrganizationRole(Projected):
-    TABLE: ClassVar[str] = "organization_roles"
-    KEYS: ClassVar[tuple[str, ...]] = ("kn_id", "role")
-    role: Role
 
 
 class OrganizationBrand(Projected):

@@ -1,12 +1,12 @@
 """Read and write native InvenTree vocabulary in the semantic schema."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, RowMapping
 
 from kn.contracts.sqlalchemy import metadata
 from kn.evidence.store import evidence_tables
@@ -22,18 +22,34 @@ TABLES = (
     "concept_schemes",
     "concepts",
     "concept_mappings",
-    "entity_tags",
 )
+TAGS = "entity_tags"
 
 
 def read_snapshot(connection: Connection) -> Snapshot:
-    """The stored semantic rows, in the contract's JSON wire encoding."""
+    """The stored vocabulary, in the contract's JSON wire encoding. Entity tags are no vocabulary."""
     model = metadata(semantic_contract())
     snapshot: Snapshot = {}
     for table in semantic_contract().tables:
+        if table.name == TAGS:
+            continue
         rows = connection.execute(sa.select(model.tables[f"semantic.{table.name}"])).mappings()
         snapshot[table.name] = [_wire(dict(row)) for row in rows]
     return snapshot
+
+
+def own_tags(
+    connection: Connection, source_id: str, methods: Collection[str]
+) -> tuple[sa.Table, list[RowMapping]]:
+    """The stored tags that these methods gave for the records of one source."""
+    table = metadata(semantic_contract()).tables[f"semantic.{TAGS}"]
+    records = metadata(identity_contract()).tables["identity.source_records"]
+    query = (
+        sa.select(table)
+        .join(records, records.c.record_id == table.c.record_id)
+        .where(records.c.source == source_id, table.c.method.in_(sorted(methods)))
+    )
+    return table, list(connection.execute(query).mappings())
 
 
 def write_rows(connection: Connection, snapshot: Snapshot) -> None:
@@ -74,7 +90,7 @@ def merge(base: Snapshot, extra: Snapshot) -> Snapshot:
 
 
 def entity_ids(connection: Connection) -> frozenset[str]:
-    """Every KN ID, also of an object that was merged or retired: a tag keeps the one it recorded."""
+    """Every KN ID, also of a retired or a split object, which a tag can still name."""
     table = metadata(identity_contract()).tables["identity.objects"]
     rows = connection.execute(sa.select(table.c.kn_id))
     return frozenset(row[0] for row in rows)
@@ -87,12 +103,12 @@ def evidence_ids(connection: Connection) -> frozenset[str]:
 
 
 def delete_terms(connection: Connection, identifiers: frozenset[str]) -> None:
-    """Remove mapping and tag terms that this import no longer holds."""
+    """Remove mapping terms that this import no longer holds."""
     if not identifiers:
         return
     model = metadata(semantic_contract())
     ids = list(identifiers)
-    for name in ("entity_tags", "concept_mappings", "labels"):
+    for name in ("concept_mappings", "labels"):
         table = model.tables[f"semantic.{name}"]
         column = table.c.id if "id" in table.c else table.c.term_id
         connection.execute(sa.delete(table).where(column.in_(ids)))

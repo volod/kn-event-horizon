@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
+        "contract_digest": "052090833c5a9820c1713d3cd4a66b5f2b27eb62bf8f89afdb843e3769a64e1c",
         "contract_id": "kn.space.model"
       },
       "name": "space",
@@ -3883,89 +3883,6 @@
             }
           },
           "name": "organization_alias"
-        },
-        {
-          "columns": [
-            {
-              "description": "KN ID of the object",
-              "meta": {
-                "fieldId": "space.organization_role.kn_id",
-                "key": {
-                  "role": "opaque_id",
-                  "unlinked": "projection"
-                }
-              },
-              "name": "kn_id"
-            },
-            {
-              "description": "role",
-              "meta": {
-                "fieldId": "space.organization_role.role",
-                "key": {
-                  "role": "logical_id"
-                },
-                "updatePolicy": {
-                  "emptyValueHandling": "review",
-                  "freshnessSeconds": 0,
-                  "minimumEvidenceClass": "secondary",
-                  "minimumSourceRank": "third_party",
-                  "mode": "accumulate",
-                  "priorityCriteria": [
-                    "source_rank",
-                    "evidence_class",
-                    "data_time"
-                  ],
-                  "timeBasis": "published",
-                  "valueTolerance": 0
-                }
-              },
-              "name": "role"
-            },
-            {
-              "description": "UTC knowledge time",
-              "meta": {
-                "fieldId": "space.organization_role.projected_at"
-              },
-              "name": "projected_at"
-            },
-            {
-              "description": "SHA-256 of selected fact versions",
-              "meta": {
-                "fieldId": "space.organization_role.fact_digest",
-                "key": {
-                  "role": "version_digest"
-                }
-              },
-              "name": "fact_digest"
-            }
-          ],
-          "description": "Actor roles of a space organization.",
-          "meta": {
-            "humanVerification": {
-              "defaultFieldContext": "record",
-              "fieldContexts": {},
-              "recordFields": [
-                "space.organization_role.kn_id",
-                "space.organization_role.role",
-                "space.organization_role.projected_at",
-                "space.organization_role.fact_digest"
-              ],
-              "resolver": "contract-v1",
-              "strategy": "external"
-            },
-            "lineageRefs": [
-              {
-                "dataset": "kn.core.evidence.canonical_facts",
-                "mapping": "space.canonical-projection-v1"
-              }
-            ],
-            "temporalProfile": {
-              "asOf": "knowledge_time",
-              "nullSemantics": "unknown",
-              "recordedTime": "projected_at"
-            }
-          },
-          "name": "organization_role"
         },
         {
           "columns": [

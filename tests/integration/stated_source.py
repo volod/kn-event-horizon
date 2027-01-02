@@ -37,6 +37,7 @@ from kn.interchange.load import load
 from kn.interchange.package_records import owner_id
 from kn.quality.project_root import discover_project_root
 from kn.review.facts import Arrived, refresh
+from kn.semantic.classification import tag_table
 from kn.sources.ranks import Override
 from tests.interchange.sealing import read_records
 from tests.interchange.supply_package import PRODUCER
@@ -258,19 +259,20 @@ def instance_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 
 
 def settle(connection: Connection, *, deferred: bool = False) -> None:
-    """Fire deferred evidence checks so a later rebuild can drop the tables.
+    """Fire deferred checks of evidence and tags so a later rebuild can drop the tables.
 
     With `deferred`, later changes are checked at the end again, as in a transaction of their own.
     """
-    names = tuple(
-        sorted(
-            str(key.name)
-            for table in evidence_tables().values()
-            for key in table.foreign_key_constraints
-            if key.name
+    for schema, tables in (("evidence", evidence_tables().values()), ("semantic", [tag_table()])):
+        names = tuple(
+            sorted(
+                str(key.name)
+                for table in tables
+                for key in table.foreign_key_constraints
+                if key.name
+            )
         )
-    )
-    connection.execute(SetConstraints("evidence", names, deferred=deferred))
+        connection.execute(SetConstraints(schema, names, deferred=deferred))
 
 
 def evidence_rows(connection: Connection) -> Rows:

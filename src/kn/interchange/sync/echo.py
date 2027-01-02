@@ -18,7 +18,7 @@ from kn.engine.mapping.units import UNITS
 from kn.interchange.ledger.keys import value_text
 
 NUMBER_KINDS = frozenset({"decimal", "integer"})
-TEXT_KINDS = frozenset({"enum", "text"})
+TEXT_KINDS = frozenset({"enum", "text", "concept"})
 _QUANTITY_KEYS = frozenset({"unit", "value"})
 
 

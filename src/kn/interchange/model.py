@@ -44,12 +44,14 @@ VALUE_KINDS = (
     "timestamp",
     "kn_id",
     "json",
+    "concept",
 )
 LOGICAL_FOR_KIND = {
     "text": "string",
     "enum": "string",
     "kn_id": "string",
     "json": "string",
+    "concept": "string",
     "date": "string",
     "timestamp": "timestamp",
     "integer": "integer",
@@ -64,7 +66,7 @@ DOCUMENT_FOR_KIND = {
 RECORD_DOCUMENTS = frozenset(DOCUMENT_FOR_KIND.values())
 
 type ValueKind = Literal[
-    "text", "enum", "integer", "decimal", "boolean", "date", "timestamp", "kn_id", "json"
+    "text", "enum", "integer", "decimal", "boolean", "date", "timestamp", "kn_id", "json", "concept"
 ]
 type ClassKind = Literal["object", "observation", "relation"]
 type Compatibility = Literal["stable", "experimental", "deprecated"]

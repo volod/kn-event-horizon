@@ -38,6 +38,7 @@ from kn.quality.project_root import discover_project_root
 from tests.books.export_rights import BookCase, Exported, check_export
 from tests.interchange.builders import ORG, evident, identity, provenance
 from tests.interchange.ledger_fixture import claim, kn
+from tests.organization_roles import MANUFACTURER, ROLE
 
 ROOT = discover_project_root()
 AT = datetime(2026, 6, 15, tzinfo=UTC)
@@ -45,7 +46,6 @@ ORIGIN = "https://inventree.localhost/api"
 INSTANCE = "fixture"
 SOURCE = f"microelectronics:{INSTANCE}"
 NAME = "organization.name"
-ROLE = "organization.role"
 _AS_OF = "2026-06-15T00:00:00Z"
 
 
@@ -272,7 +272,7 @@ def _book_export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase
         snapshot=_books(cases),
         audience=audience,
         owners=_adapter().field_owners(INSTANCE, "owner_private"),
-        remotes=(Remote("company", "1", {ROLE: "manufacturer"}),),
+        remotes=(Remote("company", "1", {ROLE: MANUFACTURER}),),
         bindings=(_binding("company", "core.organization", ORG, "1"),),
         last_writes={},
     )
@@ -349,7 +349,7 @@ def _part_plan(*, create_parts: bool):
         snapshot,
         ExportProfile(profile_id="supply", create_parts=create_parts),
         bindings=(_binding("company", company.class_id, company.kn_id, "1"),),
-        remotes=(Remote("company", "1", {ROLE: "manufacturer"}),),
+        remotes=(Remote("company", "1", {ROLE: MANUFACTURER}),),
     )
 
 

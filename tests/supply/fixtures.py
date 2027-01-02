@@ -23,7 +23,6 @@ from kn.supply.objects import (
     Organization,
     OrganizationAlias,
     OrganizationBrand,
-    OrganizationRole,
     OrganizationTaxId,
     PartAlias,
     ProductFamily,
@@ -173,7 +172,6 @@ def objects() -> list[SupplyRow]:
     return [
         Organization(kn_id=MAKER, name="Example Sensortec GmbH", country="DE", **lineage()),
         Organization(kn_id=DISTRIBUTOR, name="Example Distribution Inc.", **lineage()),
-        OrganizationRole(kn_id=MAKER, role="manufacturer", **lineage()),
         OrganizationBrand(kn_id=MAKER, brand="Example Sensors", **lineage()),
         OrganizationAlias(kn_id=MAKER, alias="Example Sensortec", **lineage()),
         OrganizationTaxId(kn_id=MAKER, jurisdiction="DE", tax_id="DE000000000", **lineage()),
