@@ -121,6 +121,8 @@ form of a question and the option of a human task follow
 - The group gate includes the isolated recovery history. Use scripted InvenTree inputs for mapping
   and `make test-inventree` for adapter groups, compatibility, access or write changes. Use only
   disposable pinned services during development. Reserve real-instance reads for release review.
+- No regular test or gate starts Superset, because its start is slow. `make test-superset` is its own
+  test section: run it in a milestone audit whose group changed the service, or when the person asks.
 - Prefer a unit test. Add a database test only for behavior that needs PostgreSQL, and extend an
   existing one before writing another. Follow the
   [database test rules](docs/guide/development.md#database-tests).

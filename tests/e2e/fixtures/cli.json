@@ -53,7 +53,7 @@
     "expected": {
       "exit_code": 0,
       "stderr": "",
-      "stdout": "usage: kn db [-h] {upgrade,verify,rebuild}\n\narguments:\n  {upgrade,verify,rebuild}\n\noptions:\n  -h, --help            show this help message and exit\n"
+      "stdout": "usage: kn db [-h] {upgrade,verify,rebuild,superset}\n\narguments:\n  {upgrade,verify,rebuild,superset}\n\noptions:\n  -h, --help            show this help message and exit\n"
     },
     "id": "database-help"
   },

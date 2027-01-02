@@ -110,5 +110,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0237 | `parameter-version-and-missing-value` | [Parameter version and missing value](0237-part-supply-model-parameter-version-and-missing-value.md) |
 | 0238 | Direct request | [Milestone checks](0238-adhoc-milestone-checks.md) |
 | 0239 | Direct request | [Post-release rules](0239-adhoc-post-release-rules.md) |
+| 0240 | `superset-service` | [Superset service](0240-space-dashboards-superset-service.md) |
+| 0241 | Direct request | [Superset test section](0241-adhoc-superset-test-section.md) |
 
-Next unused sequence is `0240`.
+Next unused sequence is `0242`.

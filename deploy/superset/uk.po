@@ -1,0 +1,793 @@
+# Ukrainian texts that Superset 6.1.0 lacks or has only as an unchecked guess: the screens of a viewer,
+# an account and SQL Lab. deploy/superset/catalog.py puts them over the bundled catalog and refuses a
+# text that Superset does not use. review-ukrainian-terminology reviews them before the release.
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# Login and account
+
+msgid "Sign in"
+msgstr "Увійти"
+
+msgid "Sign in with"
+msgstr "Увійти через"
+
+msgid "Login"
+msgstr "Увійти"
+
+msgid "Enter your login and password below:"
+msgstr "Введіть логін і пароль:"
+
+msgid "Username:"
+msgstr "Логін:"
+
+msgid "Password:"
+msgstr "Пароль:"
+
+msgid "Password is required"
+msgstr "Введіть пароль"
+
+msgid "Please enter your password"
+msgstr "Введіть свій пароль"
+
+msgid "Please enter your username"
+msgstr "Введіть свій логін"
+
+msgid "Invalid username or password"
+msgstr "Неправильний логін або пароль"
+
+msgid "Your user information"
+msgstr "Ваш обліковий запис"
+
+msgid "User info"
+msgstr "Користувач"
+
+msgid "Personal info"
+msgstr "Особисті дані"
+
+msgid "First name"
+msgstr "Ім'я"
+
+msgid "Last name"
+msgstr "Прізвище"
+
+msgid "Email"
+msgstr "Ел. пошта"
+
+msgid "Is active?"
+msgstr "Активний?"
+
+msgid "Groups"
+msgstr "Групи"
+
+msgid "Login count"
+msgstr "Кількість входів"
+
+msgid "Fail login count"
+msgstr "Кількість невдалих входів"
+
+msgid "Last login"
+msgstr "Останній вхід"
+
+msgid "Reset my password"
+msgstr "Змінити мій пароль"
+
+msgid "Reset password"
+msgstr "Змінити пароль"
+
+msgid "Confirm Password"
+msgstr "Підтвердьте пароль"
+
+msgid "Confirm password"
+msgstr "Підтвердьте пароль"
+
+msgid "Please confirm your password"
+msgstr "Підтвердьте свій пароль"
+
+msgid "Passwords do not match!"
+msgstr "Паролі не збігаються!"
+
+msgid "The two passwords that you entered do not match!"
+msgstr "Введені паролі не збігаються!"
+
+msgid "The password reset was successful"
+msgstr "Пароль змінено"
+
+msgid "List Users"
+msgstr "Користувачі"
+
+msgid "List Roles"
+msgstr "Ролі"
+
+msgid "List Groups"
+msgstr "Групи"
+
+msgid "Users"
+msgstr "Користувачі"
+
+msgid "Permissions"
+msgstr "Дозволи"
+
+msgid "Edit user"
+msgstr "Редагувати користувача"
+
+msgid "Edit User"
+msgstr "Редагувати користувача"
+
+msgid "Edit role"
+msgstr "Редагувати роль"
+
+msgid "Edit Role"
+msgstr "Редагувати роль"
+
+msgid "Delete user"
+msgstr "Видалити користувача"
+
+msgid "Delete User?"
+msgstr "Видалити користувача?"
+
+msgid "Delete role"
+msgstr "Видалити роль"
+
+msgid "Delete Role?"
+msgstr "Видалити роль?"
+
+msgid "Add User"
+msgstr "Додати користувача"
+
+msgid "Add Role"
+msgstr "Додати роль"
+
+msgid "Role Name"
+msgstr "Назва ролі"
+
+msgid "Select roles"
+msgstr "Виберіть ролі"
+
+msgid "No users yet"
+msgstr "Користувачів ще немає"
+
+msgid "No roles yet"
+msgstr "Ролей ще немає"
+
+msgid "Forbidden"
+msgstr "Доступ заборонено"
+
+msgid "Request Access"
+msgstr "Запросити доступ"
+
+msgid "Languages"
+msgstr "Мови"
+
+# Lists, statuses and missing values
+
+msgid "Nothing here yet"
+msgstr "Тут ще нічого немає"
+
+msgid "There is currently no information to display."
+msgstr "Наразі немає даних для показу."
+
+msgid "No matching results found"
+msgstr "Нічого не знайдено"
+
+msgid "No items"
+msgstr "Немає елементів"
+
+msgid "No databases available"
+msgstr "Немає доступних баз даних"
+
+msgid "Not defined"
+msgstr "Не визначено"
+
+msgid "Not set"
+msgstr "Не задано"
+
+msgid "Blanks"
+msgstr "Порожні значення"
+
+msgid "False"
+msgstr "Ні"
+
+msgid "Choose..."
+msgstr "Виберіть..."
+
+msgid "Changed on"
+msgstr "Змінено"
+
+msgid "Changed by"
+msgstr "Хто змінив"
+
+msgid "Modified by: %s"
+msgstr "Змінено: %s"
+
+msgid "On dashboards"
+msgstr "На дашбордах"
+
+msgid "File upload"
+msgstr "Завантаження файлів"
+
+msgid "Featured"
+msgstr "Рекомендовані"
+
+msgid "Gantt Chart"
+msgstr "Діаграма Ганта"
+
+msgid "Waterfall Chart"
+msgstr "Каскадна діаграма"
+
+msgid "Chart type"
+msgstr "Тип діаграми"
+
+msgid "Chart Type"
+msgstr "Тип діаграми"
+
+msgid "Chart not found"
+msgstr "Діаграму не знайдено"
+
+msgid "Details"
+msgstr "Подробиці"
+
+msgid "Default"
+msgstr "Типово"
+
+msgid "Summary"
+msgstr "Підсумок"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Page"
+msgstr "Сторінка"
+
+msgid "Page Size:"
+msgstr "Розмір сторінки:"
+
+msgid "Select page size"
+msgstr "Виберіть розмір сторінки"
+
+msgid "Show entries per page"
+msgstr "Записів на сторінці"
+
+msgid "Show %s entries"
+msgstr "Показати записів: %s"
+
+msgid "Showing %s of %s items"
+msgstr "Показано %s з %s"
+
+msgid "Search %s records"
+msgstr "Шукати серед записів: %s"
+
+msgid "Search columns..."
+msgstr "Шукати стовпці..."
+
+msgid "Select all"
+msgstr "Вибрати все"
+
+msgid "Select All"
+msgstr "Вибрати все"
+
+msgid "Confirm"
+msgstr "Підтвердити"
+
+msgid "Retry"
+msgstr "Повторити"
+
+msgid "Saving..."
+msgstr "Збереження..."
+
+msgid "Theme"
+msgstr "Тема"
+
+msgid "Themes"
+msgstr "Теми"
+
+msgid "Match system"
+msgstr "Як у системі"
+
+msgid "Extensions"
+msgstr "Розширення"
+
+msgid "Queued"
+msgstr "У черзі"
+
+msgid "Error: %s"
+msgstr "Помилка: %s"
+
+msgid "Network Error"
+msgstr "Помилка мережі"
+
+msgid "Sorry, something went wrong. Please try again."
+msgstr "Сталася помилка. Спробуйте ще раз."
+
+# Dashboards and filters
+
+msgid "Filters and controls"
+msgstr "Фільтри та елементи керування"
+
+msgid "Add or edit filters and controls"
+msgstr "Додати або змінити фільтри та елементи керування"
+
+msgid "Apply Filter"
+msgstr "Застосувати фільтр"
+
+msgid "Applied filters (%s)"
+msgstr "Застосовані фільтри (%s)"
+
+msgid "Clear all filters"
+msgstr "Очистити всі фільтри"
+
+msgid "Select Filter"
+msgstr "Виберіть фільтр"
+
+msgid "Select a tab"
+msgstr "Виберіть вкладку"
+
+msgid "Select tab"
+msgstr "Виберіть вкладку"
+
+msgid "Select values"
+msgstr "Виберіть значення"
+
+msgid "Select Value"
+msgstr "Виберіть значення"
+
+msgid "Range type"
+msgstr "Тип діапазону"
+
+msgid "Range Type"
+msgstr "Тип діапазону"
+
+msgid "Configure Time Range: Current..."
+msgstr "Налаштувати діапазон часу: поточний..."
+
+msgid "Custom date"
+msgstr "Довільна дата"
+
+msgid "Custom..."
+msgstr "Довільний..."
+
+msgid "CUSTOM"
+msgstr "ДОВІЛЬНИЙ"
+
+msgid "Current"
+msgstr "Поточний"
+
+msgid "Current day"
+msgstr "Поточний день"
+
+msgid "Current week"
+msgstr "Поточний тиждень"
+
+msgid "Current month"
+msgstr "Поточний місяць"
+
+msgid "Current quarter"
+msgstr "Поточний квартал"
+
+msgid "Current year"
+msgstr "Поточний рік"
+
+msgid "Last day"
+msgstr "Останній день"
+
+msgid "Last week"
+msgstr "Останній тиждень"
+
+msgid "Last month"
+msgstr "Останній місяць"
+
+msgid "Last quarter"
+msgstr "Останній квартал"
+
+msgid "Last year"
+msgstr "Останній рік"
+
+msgid "Start (inclusive)"
+msgstr "Початок (включно)"
+
+msgid "End (exclusive)"
+msgstr "Кінець (не включно)"
+
+msgid "Numbers must be within %(min)s and %(max)s"
+msgstr "Числа мають бути від %(min)s до %(max)s"
+
+msgid "Min value cannot be greater than max value"
+msgstr "Мінімум не може бути більшим за максимум"
+
+msgid "Please choose a valid value"
+msgstr "Виберіть допустиме значення"
+
+msgid "Set auto-refresh"
+msgstr "Налаштувати автооновлення"
+
+msgid "Refresh settings"
+msgstr "Параметри оновлення"
+
+msgid "Don't refresh"
+msgstr "Не оновлювати"
+
+msgid "Refresh interval set for this session"
+msgstr "Інтервал оновлення задано для цього сеансу"
+
+msgid "Refresh frequency must be at least %s seconds"
+msgstr "Оновлення можливе не частіше ніж раз на %s с"
+
+msgid "Last queried at"
+msgstr "Останній запит"
+
+msgid "Dashboard name is required"
+msgstr "Введіть назву дашборда"
+
+msgid "Dashboard cannot be favorited."
+msgstr "Дашборд не вдалося додати до улюблених."
+
+msgid "Dashboard cannot be unfavorited."
+msgstr "Дашборд не вдалося вилучити з улюблених."
+
+msgid "Your dashboard is near the size limit."
+msgstr "Дашборд наближається до граничного розміру."
+
+msgid "More Options"
+msgstr "Інші дії"
+
+msgid "Copy URL"
+msgstr "Копіювати посилання"
+
+msgid "Email link"
+msgstr "Надіслати посилання поштою"
+
+msgid "Data for %s"
+msgstr "Дані для «%s»"
+
+msgid "Query data in SQL Lab"
+msgstr "Відкрити запит у SQL Lab"
+
+msgid "Ascending"
+msgstr "За зростанням"
+
+msgid "Descending"
+msgstr "За спаданням"
+
+msgid "Sort Ascending"
+msgstr "Сортувати за зростанням"
+
+msgid "Sort by data"
+msgstr "Сортувати за даними"
+
+msgid "Show total"
+msgstr "Показати підсумок"
+
+# Chart states and errors
+
+msgid "The row limit set for the chart was reached. The chart may show partial data."
+msgstr "Досягнуто обмеження рядків діаграми. Діаграма може показувати не всі дані."
+
+msgid "The result size exceeds the allowed limit."
+msgstr "Результат перевищує дозволений розмір."
+
+msgid "The number of results displayed is limited to %(rows)d."
+msgstr "Кількість показаних результатів обмежено: %(rows)d."
+
+msgid "One or more annotation layers failed loading."
+msgstr "Не вдалося завантажити один або кілька шарів приміток."
+
+msgid "Unable to parse SQL"
+msgstr "Не вдалося розібрати SQL"
+
+msgid "Authorization needed"
+msgstr "Потрібна авторизація"
+
+msgid "This option has been disabled by the administrator."
+msgstr "Адміністратор вимкнув цю можливість."
+
+# Export
+
+msgid "Data Export Options"
+msgstr "Експорт даних"
+
+msgid "Export All Data"
+msgstr "Експортувати всі дані"
+
+msgid "Export Current View"
+msgstr "Експортувати поточний вигляд"
+
+msgid "Export YAML"
+msgstr "Експортувати YAML"
+
+msgid "Export to PDF"
+msgstr "Експортувати в PDF"
+
+msgid "Export to Pivoted .CSV"
+msgstr "Експортувати зведену таблицю в CSV"
+
+msgid "Export to Pivoted Excel"
+msgstr "Експортувати зведену таблицю в Excel"
+
+msgid "Export to full Excel"
+msgstr "Експортувати все в Excel"
+
+msgid "Export screenshot (jpeg)"
+msgstr "Експортувати знімок (jpeg)"
+
+msgid "Download as Image"
+msgstr "Завантажити як зображення"
+
+msgid "Download is on the way"
+msgstr "Завантаження почалося"
+
+msgid "Processing export..."
+msgstr "Підготовка експорту..."
+
+msgid "Processing export for %s"
+msgstr "Підготовка експорту «%s»"
+
+msgid "Export failed"
+msgstr "Експорт не вдався"
+
+msgid "Export failed: %s"
+msgstr "Експорт не вдався: %s"
+
+msgid "Export failed - please try again"
+msgstr "Експорт не вдався, спробуйте ще раз"
+
+msgid "Export cancelled"
+msgstr "Експорт скасовано"
+
+msgid "Export successful: %s"
+msgstr "Експорт завершено: %s"
+
+msgid "PDF download failed, please refresh and try again."
+msgstr "Не вдалося завантажити PDF. Оновіть сторінку й спробуйте ще раз."
+
+msgid "The screenshot has been downloaded."
+msgstr "Знімок завантажено."
+
+msgid "The screenshot is being generated. Please, do not leave the page."
+msgstr "Знімок створюється. Не залишайте сторінку."
+
+msgid "The screenshot could not be downloaded. Please, try again later."
+msgstr "Знімок не вдалося завантажити. Спробуйте пізніше."
+
+# SQL Lab
+
+msgid "Select Database and Schema"
+msgstr "Виберіть базу даних і схему"
+
+msgid "Select a database"
+msgstr "Виберіть базу даних"
+
+msgid "Select database"
+msgstr "Виберіть базу даних"
+
+msgid "Select a schema"
+msgstr "Виберіть схему"
+
+msgid "Select a dataset"
+msgstr "Виберіть набір даних"
+
+msgid "Select schema"
+msgstr "Виберіть схему"
+
+msgid "Run current query"
+msgstr "Виконати поточний запит"
+
+msgid "Format SQL"
+msgstr "Форматувати SQL"
+
+msgid "Format SQL query"
+msgstr "Форматувати SQL-запит"
+
+msgid "Keyboard shortcuts"
+msgstr "Сполучення клавіш"
+
+msgid "Query State"
+msgstr "Стан запиту"
+
+msgid "Start Time"
+msgstr "Початок"
+
+msgid "Elapsed"
+msgstr "Тривалість"
+
+msgid "Duration Ms"
+msgstr "Тривалість, мс"
+
+msgid "No SQL query found"
+msgstr "SQL-запит не знайдено"
+
+msgid "Query cannot be loaded."
+msgstr "Не вдалося завантажити запит."
+
+msgid "Failed to stop query."
+msgstr "Не вдалося зупинити запит."
+
+msgid "Copy the current data"
+msgstr "Копіювати поточні дані"
+
+msgid "Copy SELECT statement"
+msgstr "Копіювати інструкцію SELECT"
+
+msgid "Refresh table schema"
+msgstr "Оновити схему таблиці"
+
+msgid "Retry fetching results"
+msgstr "Повторити отримання результатів"
+
+msgid "In this view you can preview the first 25 rows. "
+msgstr "Тут показано перші 25 рядків. "
+
+# Plural forms
+
+msgid "%s option"
+msgid_plural "%s options"
+msgstr[0] "%s варіант"
+msgstr[1] "%s варіанти"
+msgstr[2] "%s варіантів"
+
+msgid "%s row"
+msgid_plural "%s rows"
+msgstr[0] "%s рядок"
+msgstr[1] "%s рядки"
+msgstr[2] "%s рядків"
+
+msgid "%s record"
+msgid_plural "%s records..."
+msgstr[0] "%s запис"
+msgstr[1] "%s записи..."
+msgstr[2] "%s записів..."
+
+msgid "Added to 1 dashboard"
+msgid_plural "Added to %s dashboards"
+msgstr[0] "Додано до %s дашборда"
+msgstr[1] "Додано до %s дашбордів"
+msgstr[2] "Додано до %s дашбордів"
+
+msgid "Drop a column here or click"
+msgid_plural "Drop columns here or click"
+msgstr[0] "Перетягніть стовпець або натисніть"
+msgstr[1] "Перетягніть стовпці або натисніть"
+msgstr[2] "Перетягніть стовпці або натисніть"
+
+msgid "Drop a column/metric here or click"
+msgid_plural "Drop columns/metrics here or click"
+msgstr[0] "Перетягніть стовпець чи метрику або натисніть"
+msgstr[1] "Перетягніть стовпці чи метрики або натисніть"
+msgstr[2] "Перетягніть стовпці чи метрики або натисніть"
+
+msgid "Chart Owner: %s"
+msgid_plural "Chart Owners: %s"
+msgstr[0] "Власник діаграми: %s"
+msgstr[1] "Власники діаграми: %s"
+msgstr[2] "Власники діаграми: %s"
+
+msgid "Please reach out to the Chart Owner for assistance."
+msgid_plural "Please reach out to the Chart Owners for assistance."
+msgstr[0] "Зверніться по допомогу до власника діаграми."
+msgstr[1] "Зверніться по допомогу до власників діаграми."
+msgstr[2] "Зверніться по допомогу до власників діаграми."
+
+msgid "This was triggered by:"
+msgid_plural "This may be triggered by:"
+msgstr[0] "Причина:"
+msgstr[1] "Можливі причини:"
+msgstr[2] "Можливі причини:"
+
+msgid "We’re having trouble loading this visualization. Queries are set to timeout after %s second."
+msgid_plural "We’re having trouble loading this visualization. Queries are set to timeout after %s seconds."
+msgstr[0] "Не вдалося завантажити діаграму. Запит зупиняється через %s секунду."
+msgstr[1] "Не вдалося завантажити діаграму. Запит зупиняється через %s секунди."
+msgstr[2] "Не вдалося завантажити діаграму. Запит зупиняється через %s секунд."
+
+msgid "We’re having trouble loading these results. Queries are set to timeout after %s second."
+msgid_plural "We’re having trouble loading these results. Queries are set to timeout after %s seconds."
+msgstr[0] "Не вдалося завантажити результати. Запит зупиняється через %s секунду."
+msgstr[1] "Не вдалося завантажити результати. Запит зупиняється через %s секунди."
+msgstr[2] "Не вдалося завантажити результати. Запит зупиняється через %s секунд."
+
+# Corrections of texts that upstream counts as checked, and frequent words beside them
+
+msgid "Apply"
+msgstr "Застосувати"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Stop"
+msgstr "Зупинити"
+
+msgid "Run"
+msgstr "Виконати"
+
+msgid "Running"
+msgstr "Виконується"
+
+msgid "running"
+msgstr "виконується"
+
+msgid "failed"
+msgstr "помилка"
+
+msgid "Failed"
+msgstr "Помилка"
+
+msgid "Home"
+msgstr "Головна"
+
+msgid "Enter fullscreen"
+msgstr "На весь екран"
+
+msgid "Exit fullscreen"
+msgstr "Вийти з повноекранного режиму"
+
+msgid "Share"
+msgstr "Поділитися"
+
+msgid "Download"
+msgstr "Завантажити"
+
+msgid "Drill to detail"
+msgstr "Показати деталі"
+
+msgid "Drill by"
+msgstr "Деталізувати за"
+
+msgid "Drill to detail by"
+msgstr "Показати деталі за"
+
+msgid "Draft"
+msgstr "Чернетка"
+
+msgid "Published"
+msgstr "Опубліковано"
+
+msgid "Required"
+msgstr "Обов'язково"
+
+msgid "Value"
+msgstr "Значення"
+
+msgid "Column"
+msgstr "Стовпець"
+
+msgid "See more"
+msgstr "Показати більше"
+
+msgid "See less"
+msgstr "Показати менше"
+
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "Edit dashboard"
+msgstr "Редагувати дашборд"
+
+msgid "Refresh dashboard"
+msgstr "Оновити дашборд"
+
+msgid "Fetched %s"
+msgstr "Отримано: %s"
+
+msgid "Cached %s"
+msgstr "З кешу: %s"
+
+msgid "Limit"
+msgstr "Обмеження"
+
+msgid "Validate query"
+msgstr "Перевірити запит"
+
+msgid "Connect to engine"
+msgstr "З'єднатися з базою даних"
+
+msgid "Download to client"
+msgstr "Передати в браузер"
+
+msgid "This database does not allow for DDL/DML, but the query mutates data. Please contact your administrator for more assistance."
+msgstr "Тут дозволено лише запити на читання. Зверніться по допомогу до адміністратора."

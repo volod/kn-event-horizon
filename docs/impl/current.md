@@ -50,6 +50,7 @@ documentation checks that came with the template are described in the
 | --- | --- |
 | [Product core](current/product-core.md) | Package, CLI and plan commands |
 | [Runtime platform](current/runtime-platform.md) | Compose, roles, database commands and test isolation |
+| [Dashboard platform](current/dashboard-platform.md) | Superset service, roles, query limits and interface languages |
 | [Localization](current/localization.md) | CLI output, catalogs, formatting and source-language fallback |
 | [Data contracts and SATCOM](current/data-contracts.md) | ODCS registry, compiler, keys, migrations, rebuild and snapshot import |
 | [Space domain model](current/space-domain.md) | Canonical tables, bands, visibility, coverage and match profiles |

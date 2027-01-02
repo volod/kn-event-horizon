@@ -149,7 +149,7 @@ def test_db_up_creates_separate_private_login_secrets(tmp_path: Path) -> None:
     result = _run(tmp_path, "kn_db_govern() { :; }; kn_db_up")
     assert result.returncode == 0
     secrets = tmp_path / "data" / "secrets"
-    files = [secrets / f"{name}-password" for name in ("postgres", "loader", "reader")]
+    files = [secrets / f"{name}-password" for name in ("postgres", "loader", "reader", "analyst")]
     assert len({file.read_text() for file in files}) == len(files)
     for file in files:
         assert _mode(file) == 0o600
@@ -164,7 +164,7 @@ def test_a_deployment_creates_the_login_passwords_that_it_applies(
     kn = tmp_path / "project" / ".venv" / "bin" / "kn"
     kn.parent.mkdir(parents=True)
     kn.write_text(
-        '#!/bin/sh\ncat "$KN_LOADER_PASSWORD_FILE" "$KN_READER_PASSWORD_FILE" >/dev/null\n'
+        '#!/bin/sh\ncat "$KN_LOADER_PASSWORD_FILE" "$KN_READER_PASSWORD_FILE" "$KN_ANALYST_PASSWORD_FILE" >/dev/null\n'
     )
     kn.chmod(0o755)
     secrets = tmp_path / "data" / "secrets"
@@ -174,7 +174,11 @@ def test_a_deployment_creates_the_login_passwords_that_it_applies(
     assert not secrets.exists()
     result = _run(tmp_path, script + action)
     assert result.returncode == 0, result.stderr
-    assert {path.name for path in secrets.iterdir()} == {"loader-password", "reader-password"}
+    assert {path.name for path in secrets.iterdir()} == {
+        "loader-password",
+        "reader-password",
+        "analyst-password",
+    }
 
     configured = str(tmp_path / "missing")
     refused = _run(tmp_path, script + action, KN_LOADER_PASSWORD_FILE=configured)

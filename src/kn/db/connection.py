@@ -12,34 +12,41 @@ from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import ConnectionPoolEntry
 
+from kn.db.analyst import ANALYST
 from kn.db.platform import LOGINS, share_platform
 from kn.quality.project_root import discover_project_root
 
 SESSION_TIME_ZONE = "UTC"
 
 
-type Role = Literal["reader", "loader", "postgres"]
+type Role = Literal["reader", "loader", "analyst", "postgres"]
 
 
-def _password(role: str) -> str:
+def login_password(role: str) -> str:
     value = os.environ.get(f"KN_{role.upper()}_PASSWORD_FILE")
     if value:
         path = Path(value)
         if not path.is_absolute():
             path = discover_project_root() / path
         try:
-            password = path.read_text(encoding="utf-8").rstrip("\r\n")
+            secret = path.read_text(encoding="utf-8").rstrip("\r\n")
         except (OSError, UnicodeError):
-            password = ""
-        if password and "\x00" not in password:
-            return password
+            secret = ""
+        if secret and "\x00" not in secret:
+            return secret
     raise ValueError(f"a non-empty database password file is required for {role}")
 
 
 def provision_logins(connection: Connection) -> None:
     """libpq computes SCRAM verifiers locally, outside SQLAlchemy statement logging."""
-    secrets = {login: _password(role) for login, role in LOGINS.items()}
-    if len({*secrets.values(), _password("postgres")}) != len(secrets) + 1:
+    secrets = {login: login_password(role) for login, role in LOGINS.items()}
+    secrets[ANALYST] = login_password("analyst")
+    set_passwords(connection, secrets)
+
+
+def set_passwords(connection: Connection, secrets: dict[str, str]) -> None:
+    """Every login has a password of its own, also apart from the administrator."""
+    if len({*secrets.values(), login_password("postgres")}) != len(secrets) + 1:
         raise ValueError("database logins need distinct passwords")
     session = connection.connection.driver_connection
     assert isinstance(session, psycopg.Connection)
@@ -72,7 +79,7 @@ def engine_from_env(role: Role = "reader") -> Engine:
     engine = sa.create_engine(
         url.set(drivername="postgresql+psycopg", username=username),
         hide_parameters=True,
-        connect_args={"connect_timeout": 10, "password": _password(role)},
+        connect_args={"connect_timeout": 10, "password": login_password(role)},
     )
     _set_time_zone(engine)
     return engine

@@ -44,25 +44,6 @@ rebuild from the fixture archive.
 This milestone is small on purpose. It shows early if the whole path works, before many sources,
 contracts and dashboards are built on it.
 
-#### superset-service
-
-Dashboards need a pinned, bilingual, read-only BI service.
-
-- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
-- Agent status: CLEAR
-- Dependencies: A pinned Superset release that bundles a `uk` catalog.
-- User-visible outcome: Superset runs with `en` and `uk` enabled, its own `superset` metadata
-  database, a read-only `analytics` connection, and SQL Lab restrictions.
-- Scope boundary: The service, roles, the overlay catalog for missing critical strings, and
-  configuration. The proxy comes later, so Superset binds only to the internal network until then.
-- Data and artifact paths: `deploy/superset/`, `deploy/compose.yaml`, `deploy/versions.yaml`.
-- Execution path: Pin by digest, check the language switch, and test that the read-only role cannot
-  reach other schemas.
-- Acceptance gates: Both locales render. SQL Lab cannot read `raw`, `evidence`, or domain schemas
-  directly. Timeouts and row limits apply through database roles.
-- Documentation target: A new `current/dashboard-platform.md` page listed in the
-  [areas index](current.md#areas).
-
 #### first-path-trial
 
 No real source has gone through KN from a request to a dashboard. A wrong direction would show only
@@ -71,8 +52,9 @@ after the whole MVP is built.
 - Serves: `microelectronics-dashboards`
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: RUN NEEDED
-- Requires: `superset-service`
-- Dependencies: The Crossref (`D15`) sample authorized in
+- Dependencies: The running [BI service](current/dashboard-platform.md). It has no host port, so the
+  owner opens it through the [temporary view](current/dashboard-platform.md#temporary-view). The
+  Crossref (`D15`) sample authorized in
   [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
   budget and expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/crossref.md).
   It is the only authorized source whose route, one `http_json` endpoint, the engine has today. A
@@ -113,7 +95,8 @@ The next milestones build on this path, so its problems have to change the plan 
 - User-visible outcome: The owner knows if the architecture carries a real source to a dashboard,
   and the plan follows what the trial showed.
 - Scope boundary: Focus: the decision to keep, change or drop each step; work in the plan that the trial
-  made needless or wrong; read-only database roles and loopback ports of Superset. Fixes only; new
+  made needless or wrong; read-only database roles of Superset, and that it
+  has no host port. Fixes only; new
   behavior becomes plan tasks.
 - Data and artifact paths: `deploy/superset/`, `$DATA_DIR/first-path/<run-id>/`,
   `docs/impl/plan.md`, and the task record.
@@ -121,7 +104,7 @@ The next milestones build on this path, so its problems have to change the plan 
   direction. Then work through the audit checks for the service that stays.
 - Acceptance gates: Each step of the path has a decision, and each change of direction has the
   answer of the owner and its plan tasks. Every finding has a severity, evidence, and a disposition,
-  and no `blocker` is accepted. `make ci-release` passes.
+  and no `blocker` is accepted. `make test-superset` and `make ci-release` pass.
 - Documentation target: `current/dashboard-platform.md` listed in the [areas index](current.md#areas).
 
 ### Data integrity before collection -- `data-integrity`
@@ -1247,7 +1230,8 @@ Dashboards must deploy reproducibly from one definition in both locales.
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
 - Requires: `first-path-implementation-audit`
-- Dependencies: The pinned Superset import and export API.
+- Dependencies: The import and export API of the pinned [Superset](current/dashboard-platform.md). A
+  bundle names the `analytics` connection by its fixed UUID.
 - User-visible outcome: `kn dashboards build` and `kn dashboards deploy` generate `en` and `uk`
   twin bundles with stable UUIDs from a semantic definition and detect drift.
 - Scope boundary: The generator, deployment, and drift check, plus a fixture dashboard. Domain
@@ -4423,7 +4407,10 @@ both languages.
   `make bilingual-acceptance` to require all release paths. Retain screenshots and fallback metadata
   for both languages.
 - Acceptance gates: Both languages pass on every dashboard and map with no untranslated critical
-  strings. Missing data translations use the documented fallback and retain original metadata.
+  strings. That includes the texts that Superset 6.1.0 keeps in English in its code
+  ([language gaps](current/dashboard-platform.md#language-gaps)): each is translated, avoided by the
+  dashboards or recorded as a release blocker. Missing data translations use the documented fallback
+  and retain original metadata.
 - Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
 
 #### core-efficiency-comparison
@@ -4475,14 +4462,17 @@ Superset and Kestra must not be reachable without TLS and authentication.
 - Requires: `space-views-implementation-audit`
 - Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: The owner's choice of authentication backend; the default is proxy basic or OIDC
-  authentication on a private network.
+  authentication on a private network. Until the proxy exists, the
+  [Superset configuration](current/dashboard-platform.md#configuration) sends cookies over plain HTTP,
+  ignores forwarded headers, and counts login attempts in each process by itself.
 - User-visible outcome: Caddy fronts Superset and Kestra with TLS and authentication. Superset
   roles map to database roles.
 - Scope boundary: The proxy, its certificates, and role mapping. No public exposure.
 - Data and artifact paths: `deploy/proxy/`, `deploy/compose.yaml`, `tests/integration/`.
 - Execution path: Pin by digest, and test unauthenticated, analyst, and admin access.
 - Acceptance gates: Unauthenticated requests are refused. An analyst cannot reach Kestra. No
-  service port bypasses the proxy.
+  service port bypasses the proxy. Superset sets secure cookies and sees the address of the client,
+  and one login limit holds across its processes.
 - Documentation target: A new `current/operations.md` page listed in the
   [areas index](current.md#areas).
 
@@ -4716,7 +4706,9 @@ Core Ukrainian terminology needs review by a Ukrainian technical speaker.
   context and the [translation review fields](current/ontology-taxonomy/text.md#label-and-review-rules).
 - User-visible outcome: Reviewed Ukrainian terminology for dashboards, maps, and vocabulary labels.
 - Scope boundary: Review and corrections of catalogs and labels.
-- Data and artifact paths: `locales/uk/`, `domains/<domain>/seeds/`, and the task record.
+- Data and artifact paths: `locales/uk/`, `deploy/superset/uk.po`, `domains/<domain>/seeds/`, and the
+  task record. The bundled Superset catalog mixes two words for a dashboard and has machine
+  translations, so the review covers the merged catalog of the service.
 - Execution path: The agent exports the glossary. The reviewer annotates it. The agent applies the
   corrections and reruns the bilingual checks.
 - Acceptance gates: The reviewer signs off in the task record, and the bilingual checks pass after

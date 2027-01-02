@@ -148,6 +148,10 @@ back.
 Between two audits a combination of features can be broken without anyone knowing. Before a release
 that is acceptable. One commit for each task keeps the search short.
 
+`make test-superset` is in no gate, also not in `make ci-release`, because Superset is slow to
+start. A milestone audit runs it when its group changed the service: `make ci-task` names it after
+such a change. An ordinary task does not run it, unless the person asks.
+
 An acceptance gate of a source task that names fixtures or replay covers the source of that task. The
 audit reruns the suites of all sources.
 

@@ -2327,8 +2327,9 @@ constrained worker service takes its place. The Docker socket is still never mou
 
 dbt models build the `analytics` marts listed in the [space design](domains/space.md#analytical-marts),
 including `data_freshness`, `run_quality`, and `fact_evidence_lookup`. Superset reads only
-`analytics` through a read-only role. SQL Lab is restricted to permitted schemas, with timeouts and
-row limits enforced by database roles independent of UI settings.
+`analytics` through a read-only role. SQL Lab is restricted to permitted schemas. The database role
+limits the time, the temporary disk space and the sessions of its queries. PostgreSQL has no row
+limit for a role, so the Superset server configuration caps the rows, and no user can raise it.
 
 The dbt project, Superset, the dashboard generator and "Why this fact?" form one service for every domain.
 It is built and audited on fixtures before the first domain uses it, and a domain adds only marts and

@@ -78,6 +78,17 @@ LIVE_CASES = (
     "tests/interchange/inventree/test_write_export_live.py::test_a_live_apply_stopped_after_its_create_resumes_with_one_object",
 )
 
+# The service takes long to start, so no gate runs its test, also not make ci-release. The audit of a
+# group that changed it runs the test, and a person can ask for it.
+ON_REQUEST: dict[str, tuple[str, ...]] = {
+    "test-superset": (
+        "deploy/superset/",
+        "scripts/shared/superset.sh",
+        "src/kn/db/analyst.py",
+        "src/kn/db/bi_metadata.py",
+    ),
+}
+
 # Changes that the seeded InvenTree test stack checks at the milestone. Until then tests use scripted
 # inputs.
 _ADAPTER = "src/kn/interchange/inventree/"

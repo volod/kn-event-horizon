@@ -80,6 +80,47 @@ services:
       start_period: 1m
       start_interval: 1s
 
+  # BI over the analytics schema (docs/impl/current/dashboard-platform.md). Started by make superset-up.
+  # No host port: until the reverse proxy exists, only the internal network reaches it.
+  superset:
+    image: kn-event-horizon/superset:6.1.0
+    build:
+      context: ./superset
+    # Built here from the pinned official image, never pulled under this name.
+    pull_policy: never
+    user: "${KN_UID:?run through make superset-up}:${KN_GID:?run through make superset-up}"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The starting budget of the specification. One process takes about 0.5 GB.
+    mem_limit: 3g
+    environment:
+      SERVER_WORKER_AMOUNT: "2"
+      SERVER_THREADS_AMOUNT: "8"
+      # Above SUPERSET_WEBSERVER_TIMEOUT, so that a slow request ends with its own message.
+      GUNICORN_TIMEOUT: "75"
+    secrets:
+      - analyst_password
+      - superset_password
+      - superset_secret_key
+      - superset_admin_password
+    # Every lasting state is in the metadata database.
+    tmpfs:
+      - /tmp
+      - /app/superset_home:uid=${KN_UID},gid=${KN_GID},mode=0700
+    networks:
+      - internal
+    dns:
+      - 127.0.0.1
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --output, /dev/null, "http://127.0.0.1:8088/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
+      start_interval: 2s
+
 networks:
   internal:
     internal: true
@@ -100,3 +141,11 @@ networks:
 secrets:
   postgres_password:
     file: ${KN_POSTGRES_PASSWORD_FILE:?run through make db-up}
+  analyst_password:
+    file: ${KN_ANALYST_PASSWORD_FILE:-${DATA_DIR}/secrets/analyst-password}
+  superset_password:
+    file: ${DATA_DIR}/secrets/superset-password
+  superset_secret_key:
+    file: ${DATA_DIR}/secrets/superset-secret-key
+  superset_admin_password:
+    file: ${DATA_DIR}/secrets/superset-admin-password

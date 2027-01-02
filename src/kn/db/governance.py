@@ -14,8 +14,8 @@ from kn.contracts.model import canonical
 from kn.contracts.registry import marker_table, registered_contracts, validate_registry
 from kn.db.catalog import PG_EXTENSION
 from kn.db.platform import (
+    ALL_LOGINS,
     EXTENSION,
-    LOGINS,
     MIGRATION_SCHEMA,
     ROLE_KINDS,
     SCHEMAS,
@@ -90,7 +90,7 @@ def verify(connection: Connection, contracts: Sequence[Contract] | None = None) 
     postgis = connection.scalar(
         sa.select(PG_EXTENSION.c.extversion).where(PG_EXTENSION.c.extname == EXTENSION)
     )
-    return f"kn roles verified: {len(SCHEMAS)} schemas, {len(SCHEMAS) * len(ROLE_KINDS) + len(LOGINS)} roles, postgis {postgis}"
+    return f"kn roles verified: {len(SCHEMAS)} schemas, {len(SCHEMAS) * len(ROLE_KINDS) + len(ALL_LOGINS)} roles, postgis {postgis}"
 
 
 def verify_contracts(connection: Connection, contracts: Sequence[Contract] | None = None) -> None:

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kn.quality.project_content import prose
-from kn.quality.task_policy import BOUNDARIES, LOCAL_ADAPTERS
+from kn.quality.task_policy import BOUNDARIES, LOCAL_ADAPTERS, ON_REQUEST
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,8 @@ class Selection:
     """Database cases of the changed production paths."""
     adapters: tuple[str, ...] = ()
     """Make targets with a disposable service that wait for the milestone."""
+    on_request: tuple[str, ...] = ()
+    """Make targets that no gate runs. The milestone audit of this change runs them."""
 
 
 class ChangeError(Exception):
@@ -53,6 +55,14 @@ def _is_test(path: str) -> bool:
     return path.startswith("tests/") and Path(path).match("test_*.py")
 
 
+def _targets(policy: dict[str, tuple[str, ...]], paths: Sequence[str]) -> tuple[str, ...]:
+    return tuple(
+        name
+        for name, prefixes in policy.items()
+        if any(path.startswith(prefixes) for path in paths)
+    )
+
+
 def task_tests(root: Path, changed: Sequence[str]) -> Selection:
     """Every unit test for a change of code, and the database cases of the changed paths."""
     relevant = [path for path in changed if not prose(path)]
@@ -64,9 +74,6 @@ def task_tests(root: Path, changed: Sequence[str]) -> Selection:
         cases=tuple(
             sorted({case for path in relevant if path not in tests for case in _cases(path)})
         ),
-        adapters=tuple(
-            name
-            for name, paths in LOCAL_ADAPTERS.items()
-            if any(path.startswith(paths) for path in relevant)
-        ),
+        adapters=_targets(LOCAL_ADAPTERS, relevant),
+        on_request=_targets(ON_REQUEST, relevant),
     )

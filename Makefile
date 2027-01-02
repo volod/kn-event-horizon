@@ -16,6 +16,7 @@ include $(PROJECT_ROOT)/make/tests.mk
 include $(PROJECT_ROOT)/make/docs.mk
 include $(PROJECT_ROOT)/make/contracts.mk
 include $(PROJECT_ROOT)/make/database.mk
+include $(PROJECT_ROOT)/make/superset.mk
 include $(PROJECT_ROOT)/make/sources.mk
 include $(PROJECT_ROOT)/make/inventree.mk
 

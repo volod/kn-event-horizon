@@ -97,6 +97,8 @@ def _report_waiting(probe: Probe) -> None:
     waiting += [f"make {name}" for name in probe.choice.adapters]
     if waiting:
         _say(f"Changed, but left to {AUDIT_COMMAND} at the milestone: {', '.join(waiting)}")
+    for name in probe.choice.on_request:
+        _say(f"Changed, and no gate runs it: make {name}, in the milestone audit or on request")
 
 
 def group(data_dir: Path | None) -> int:

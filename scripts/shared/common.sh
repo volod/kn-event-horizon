@@ -132,7 +132,9 @@ kn_db_env() {
   KN_POSTGRES_PASSWORD_FILE="$(kn_db_password_file)"
   KN_LOADER_PASSWORD_FILE="$(kn_resolve_path "${KN_LOADER_PASSWORD_FILE:-$DATA_DIR/secrets/loader-password}")"
   KN_READER_PASSWORD_FILE="$(kn_resolve_path "${KN_READER_PASSWORD_FILE:-$DATA_DIR/secrets/reader-password}")"
+  KN_ANALYST_PASSWORD_FILE="$(kn_resolve_path "${KN_ANALYST_PASSWORD_FILE:-$DATA_DIR/secrets/analyst-password}")"
   export KN_POSTGRES_PASSWORD_FILE KN_LOADER_PASSWORD_FILE KN_READER_PASSWORD_FILE
+  export KN_ANALYST_PASSWORD_FILE
 }
 
 # Generate only at the default locations. A configured file must exist.
@@ -144,18 +146,25 @@ kn_db_ensure_password() {
     echo "ERROR: database password file $file is missing or empty" >&2
     return 1
   fi
-  (
-    umask 077
-    mkdir -p "$(dirname "$file")"
-    od -An -tx1 -N"$KN_DB_PASSWORD_BYTES" /dev/urandom | tr -d ' \n' >"$file"
-  ) || return 1
+  kn_db_ensure_secret "$file" || return 1
   echo "Created database $role password file $file"
 }
 
-# The files of the two application logins. The caller has run kn_db_env.
+# Write a random value into a private file that does not exist yet.
+kn_db_ensure_secret() {
+  [ -s "$1" ] && return 0
+  (
+    umask 077
+    mkdir -p "$(dirname "$1")"
+    od -An -tx1 -N"$KN_DB_PASSWORD_BYTES" /dev/urandom | tr -d ' \n' >"$1"
+  )
+}
+
+# The files of the application logins. The caller has run kn_db_env.
 kn_db_ensure_logins() {
   kn_db_ensure_password loader "$KN_LOADER_PASSWORD_FILE" || return 1
-  kn_db_ensure_password reader "$KN_READER_PASSWORD_FILE"
+  kn_db_ensure_password reader "$KN_READER_PASSWORD_FILE" || return 1
+  kn_db_ensure_password analyst "$KN_ANALYST_PASSWORD_FILE"
 }
 
 # Run docker compose on the KN stack as the invoking non-root user.
@@ -212,7 +221,7 @@ kn_db_down() {
   kn_compose down
 }
 
-# An upgrade and a rebuild apply the passwords of the two logins, so their files have to exist.
+# An upgrade and a rebuild apply the passwords of the application logins, so their files have to exist.
 kn_db_govern() {
   kn_db_env || return 1
   if [ "$1" != "verify" ]; then

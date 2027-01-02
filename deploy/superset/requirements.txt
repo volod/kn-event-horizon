@@ -1,0 +1,4 @@
+# The PostgreSQL driver at the version that Superset 6.1.0 pins in its own "postgres" extra. The image
+# has none. CPython 3.10 on linux/amd64, as the base image.
+psycopg2-binary==2.9.9 \
+    --hash=sha256:ed1184ab8f113e8d660ce49a56390ca181f2981066acc27cf637d5c1e10ce46e

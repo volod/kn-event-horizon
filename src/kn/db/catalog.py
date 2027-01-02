@@ -13,6 +13,14 @@ PG_ROLES = sa.table(
     sa.column("rolreplication"),
     sa.column("rolbypassrls"),
     sa.column("rolinherit"),
+    sa.column("rolconnlimit"),
+    schema=CATALOG_SCHEMA,
+)
+PG_ROLE_SETTINGS = sa.table(
+    "pg_db_role_setting",
+    sa.column("setdatabase"),
+    sa.column("setrole"),
+    sa.column("setconfig"),
     schema=CATALOG_SCHEMA,
 )
 PG_NAMESPACE = sa.table(

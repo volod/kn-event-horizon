@@ -91,7 +91,7 @@ def build_parser(
     contracts.add_argument("--references", type=Path, help=tr.text("cli.references_help"))
     contracts.add_argument("--check", action="store_true", help=tr.text("cli.check_help"))
     database = subcommands.add_parser("db", help=tr.text("cli.db_help"))
-    database.add_argument("action", choices=("upgrade", "verify", "rebuild"))
+    database.add_argument("action", choices=("upgrade", "verify", "rebuild", "superset"))
     identity = subcommands.add_parser("identity", help=tr.text("cli.identity_help"))
     _identity_arguments(identity, parser_class, tr)
     review = subcommands.add_parser("review", help=tr.text("cli.review_help"))

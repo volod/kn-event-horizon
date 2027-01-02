@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 
 from kn.db import event_lock
 from kn.db.access import APPEND, READ, SEQUENCE, table_rights
+from kn.db.analyst import verify_analyst_limits
 from kn.db.catalog import (
     PG_ATTRIBUTE,
     PG_CLASS,
@@ -20,6 +21,7 @@ from kn.db.catalog import (
     UNSAFE_ROLE_ATTRIBUTES,
 )
 from kn.db.platform import (
+    ALL_LOGINS,
     LOGINS,
     ROLE_KINDS,
     SCHEMAS,
@@ -43,7 +45,7 @@ def verify_privileges(connection: Connection) -> None:
 
 def _roles(connection: Connection) -> None:
     groups = {role_name(schema, kind) for schema in SCHEMAS for kind in ROLE_KINDS}
-    expected = {**dict.fromkeys(groups, False), **dict.fromkeys(LOGINS, True)}
+    expected = {**dict.fromkeys(groups, False), **dict.fromkeys(ALL_LOGINS, True)}
     roles = PG_ROLES.c
     query = sa.select(roles.rolname, roles.rolcanlogin).where(
         roles.rolname.in_(expected),
@@ -57,6 +59,7 @@ def _roles(connection: Connection) -> None:
     if drift:
         group, member, *_ = min(drift)
         raise ValueError(f"role membership mismatch: {group} to {member}")
+    verify_analyst_limits(connection)
 
 
 def _acl(column: sa.ColumnElement[Any]) -> sa.TableValuedAlias:
