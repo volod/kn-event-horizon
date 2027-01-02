@@ -29,21 +29,21 @@ registrations:
   access_notes:
     primary_entity_coverage: 'EU dual-use and trade measures'
     access_format: 'XML and HTML by document number'
-    access_terms: 'Reuse statement of EUR-Lex not read at the source'
+    access_terms: 'EUR-Lex permits reuse of legal documents; consolidated texts CC BY 4.0'
     url: 'https://publications.europa.eu'
     checked: '2027-01-02'
   approver: agent-proposal
   reference: microelectronics-source-terms-review-0231
   date: '2027-01-02'
 - source_id: microelectronics:us-federal-register
-  label: 'US Federal Register API'
+  label: 'US Federal Register'
   priority: P1
   cadence: Weekly
   access_notes:
     primary_entity_coverage: 'Rules and notices of US authorities'
-    access_format: 'JSON API'
+    access_format: 'XML bulk files of GPO'
     access_terms: 'Public domain, 17 U.S.C. 105'
-    url: 'https://www.federalregister.gov/developers/documentation/api/v1'
+    url: 'https://www.govinfo.gov/bulkdata'
     checked: '2027-01-02'
   approver: agent-proposal
   reference: microelectronics-source-terms-review-0231
@@ -238,3 +238,111 @@ decisions:
   approver: agent-proposal
   reference: microelectronics-source-terms-review-0231
   date: '2027-01-02'
+- source_id: microelectronics:D16
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:D04
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:D15
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:raspberry-pi
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V17
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V20
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V07
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:eu-cellar
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:us-federal-register
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:us-ecfr-bulk
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:ca-justice-laws
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V03
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V04
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V13
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V18
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V08
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V09
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V10
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.

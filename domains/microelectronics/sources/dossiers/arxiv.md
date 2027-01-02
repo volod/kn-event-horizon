@@ -33,7 +33,9 @@
   period of seven days, 10 requests, 20 MiB, one request in 5 seconds. The XML method must exist
   first.
 - Retention: raw 3,650 days. Export policy `permitted` for metadata without author names.
-- Owner decision: pending in `authorize-microelectronics-sources`.
+- Owner decision: on hold since 2027-01-02
+  ([record 0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
+  Nothing is collected.
 
 [tou]: https://info.arxiv.org/help/api/tou.html
 [lic]: https://info.arxiv.org/help/license/index.html

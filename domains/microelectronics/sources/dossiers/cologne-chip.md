@@ -3,7 +3,8 @@
 ## Source and documentation
 
 - Source ID `microelectronics:V07`. Owner: Cologne Chip AG. Read by an agent on 2027-01-02.
-- Terms: [imprint][imprint], section 3 "Copyright and Trademark". The site has no terms of use.
+- Terms: [imprint][imprint], under "Terms of Use / Disclaimer", section 3 "Copyright and
+  Trademark".
 
 ## Rights and controls
 
@@ -17,8 +18,9 @@
 | Redistribution and export | Forbidden without permission | The same clause |
 
 - Rate limits: none published.
-- The inference needs the owner to confirm private use, as for Bosch Sensortec.
-- Disposition: `investigating`, recommended for approval under that condition. It is the only manufacturer
+- The inference needs private use, as for Bosch Sensortec. The owner confirmed private,
+  non-commercial use on 2027-01-02.
+- Disposition: `investigating`, recommended for approval. It is the only manufacturer
   found with a route to FPGA pages.
 
 ## Sampling decision
@@ -29,7 +31,8 @@
 - Budget: 15 requests including `robots.txt`, redirects and retries, 60 MiB in total, 20 MiB per
   file, one request in 10 seconds, expiry 180 days after approval.
 - Retention: pages 1,095 days, documents 1,095 days. Export policy `owner_private`.
-- Owner decision: pending in `authorize-microelectronics-sources`.
+- Owner decision: sample authorized on 2027-01-02, until 2027-07-01 ([record
+  0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 
 [imprint]: https://colognechip.com/imprint/
 [robots]: https://colognechip.com/robots.txt

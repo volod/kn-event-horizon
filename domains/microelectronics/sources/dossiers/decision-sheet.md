@@ -1,51 +1,72 @@
 # Decision sheet for the open microelectronics sources
 
-Prepared by an agent on 2027-01-02 for `authorize-microelectronics-sources`. The group audit checks
-it first. Nothing here is approved. No data endpoint was called for it.
+Prepared by an agent on 2027-01-02 for `authorize-microelectronics-sources` and checked by the group
+audit on the same day ([record
+0233](../../../../docs/impl/records/0233-microelectronics-elt-open-source-approval-implementation-audit.md)).
+The owner decided on every line on the same day. No data endpoint was called for it.
 
-The owner approves, narrows or rejects each line. A missing answer means no collection.
+An approval covers a bounded sample or curated observations, and no full collection. A line on hold
+means no collection.
 
 ## Questions for the owner
 
-1. **Is the use of KN private and non-commercial?** The terms of Bosch Sensortec and ams OSRAM turn
-   on it, and the silence of Sensirion and Cologne Chip is acceptable only for private copies.
-   - Yes (recommended if it is true): KN keeps their pages and datasheets in the private archive.
-   - No or not sure: these manufacturers move to curated observations, and ams OSRAM is excluded.
-     The MVP then has one manufacturer with archived documents, Raspberry Pi. The others count
-     through cited pages.
-2. **May KN request author names from Crossref?** The institutes of authors stand only in the author
-   field.
-   - No (recommended): no personal data is stored. Publications show publisher and funders, not institutes.
-   - Yes: the private archive holds names. The database keeps only the institutes.
-3. **Do the Ukrainian phrases in [watch-topics.json](watch-topics.json) match your usage?** An agent
-   proposed them. Read them with `python3 -m json.tool --no-ensure-ascii <file>`.
+The owner answered all three on 2027-01-02 ([record
+0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 
-## Sources to decide
+1. **Is the use of KN private and non-commercial?** Yes. KN can keep the pages and datasheets of Bosch
+   Sensortec, Sensirion and Cologne Chip in the private archive. NXP and ams OSRAM can enter as curated
+   values. The terms of these two say "personal", so the answer counts for the use by the owner alone.
+   When others work with KN or its use becomes commercial, the owner decides on these five sources
+   again. Without the condition the first three move to curated observations, and NXP and ams OSRAM are
+   excluded. NXP is the only source for `C03` and `C06`.
+2. **May KN request author names from Crossref?** No. No personal data is stored. Publications show
+   publisher and funders, and not the institutes of authors.
+3. **Do the Ukrainian phrases in [watch-topics.json](watch-topics.json) match the usage of the owner?**
+   Yes, without a change.
 
-| Source | Route | No account | Raw data kept | Export | Sample budget | Topics | Proposal |
+## Decisions on the sources
+
+The owner stated that all use of KN is private and non-commercial, and applied that to this table. The
+proposals became the decisions. A sample of a policy source expires on 2028-01-02, any other on
+2027-07-01. After that date the owner decides again.
+
+| Source | Route | No account | Raw data kept | Export | Sample budget | Topics | Decision |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [MLPerf Tiny](mlperf-tiny.md) | Archive of each round | Yes | Dataset 3,650 days | Permitted | 6 requests, 300 MiB | 2 | Approve |
-| [CORDIS](cordis.md) | SPARQL queries | Yes | Dataset 3,650 days | Permitted | 20 requests, 50 MiB | 1-4 | Approve |
-| [Crossref](crossref.md) | API without names and abstracts | Yes | Dataset 3,650 days | Permitted | 40 requests, 20 MiB | 1-4 | Approve |
-| [arXiv](arxiv.md) | OAI-PMH, reserve | Yes | Dataset 3,650 days | Permitted | None now | 1-4 | Hold |
-| [Raspberry Pi](raspberry-pi.md) | Datasheet files | Yes | Documents 3,650 days | Private | 10 requests, 60 MiB | 2 | Approve |
-| [Bosch Sensortec](bosch-sensortec.md) | Pages and datasheets | Yes, ten datasheets excepted | Pages and documents 1,095 days | Private | 25 requests, 80 MiB | 1 | Approve if question 1 is yes |
-| [Sensirion](sensirion.md) | Pages and datasheets | Yes | Pages and documents 1,095 days | Private | 25 requests, 80 MiB | None | Approve if question 1 is yes |
-| [Cologne Chip](cologne-chip.md) | Pages and datasheets | Pages yes, documents unknown | Pages and documents 1,095 days | Private | 15 requests, 60 MiB | 2 | Approve if question 1 is yes |
-| [Boreas](boreas.md) | Pages | Pages yes, documents unknown | Pages and documents 1,095 days | Private | 10 requests, 20 MiB | None | Hold |
-| [NXP](nxp.md) | Curated only | Yes, some documents excepted | None | Private | No request | 2 | Approve as curated |
-| [ams OSRAM](curated-only-manufacturers.md#ams-osram) | Curated only | Unknown for each document | None | Private | No request | 4 | Approve if question 1 is yes |
-| [NanoXplore](curated-only-manufacturers.md#nanoxplore) | Curated only | Unknown for each document | None | Private | No request | 2 | Approve as curated |
-| [Blumind](curated-only-manufacturers.md#blumind) | Curated only | Unknown for each document | None | Private | No request | 2 | Approve as curated |
-| [SPARK](curated-only-manufacturers.md#spark-microsystems) | Curated only | Unknown for each document | None | Private | No request | None | Approve as curated |
-| [Teledyne DALSA](curated-only-manufacturers.md#teledyne-dalsa) | Curated only | Unknown for each document | None | Private | No request | 4 | Hold, benchmark |
-| [Teledyne e2v](curated-only-manufacturers.md#teledyne-e2v) | Curated only | Unknown for each document | None | Private | No request | 4 | Hold, benchmark |
-| [EU acts](trade-policy.md#european-union) | CELLAR | Yes | Texts 3,650 days | Private until confirmed | 10 requests, 50 MiB | Policy | Approve |
-| [US Federal Register](trade-policy.md#united-states-federal-register) | API | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approve |
-| [US regulations](trade-policy.md#united-states-code-of-federal-regulations) | Bulk file | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approve |
-| [UK legislation](trade-policy.md#united-kingdom) | API | Yes | Texts 3,650 days | Private until confirmed | 10 requests, 50 MiB | Policy | Approve after the licence page is read |
-| [Canadian laws](trade-policy.md#canada) | GitHub repository | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approve |
-| [Ukrainian laws](trade-policy.md#ukraine) | None, `robots.txt` bars KN | Yes | None | - | None | Policy | Hold |
+| [MLPerf Tiny](mlperf-tiny.md) | Archive of each round through the GitHub API | Yes | Dataset 3,650 days | Permitted, with the footnote of MLCommons | 10 requests, 300 MiB | 2 | Approved |
+| [CORDIS](cordis.md) | SPARQL queries | Yes | Dataset 3,650 days | Permitted, objectives private until the sample shows their licence | 20 requests, 50 MiB | 1-4 | Approved |
+| [Crossref](crossref.md) | API without names and abstracts | Yes | Dataset 3,650 days | Permitted | 40 requests, 20 MiB | 1-4 | Approved |
+| [arXiv](arxiv.md) | OAI-PMH, reserve | Yes | Dataset 3,650 days | Permitted | None now | 1-4 | On hold |
+| [Raspberry Pi](raspberry-pi.md) | Datasheet files | Yes | Documents 3,650 days | Private | 15 requests, 60 MiB | 2 | Approved |
+| [Bosch Sensortec](bosch-sensortec.md) | Pages and datasheets | Yes, ten datasheets excepted | Pages and documents 1,095 days | Private | 25 requests, 80 MiB | 1 | Approved |
+| [Sensirion](sensirion.md) | Pages and datasheets | Yes | Pages and documents 1,095 days | Private | 25 requests, 80 MiB | None | Approved |
+| [Cologne Chip](cologne-chip.md) | Pages and datasheets | Pages yes, documents unknown | Pages and documents 1,095 days | Private | 15 requests, 60 MiB | 2 | Approved |
+| [Boreas](boreas.md) | Pages | Pages yes, documents unknown | Pages and documents 1,095 days | Private | 10 requests, 20 MiB | None | On hold |
+| [NXP](nxp.md) | Curated only, read by a person | Yes, some documents excepted | None | Private | No request | 2 | Approved as curated |
+| [ams OSRAM](curated-only-manufacturers.md#ams-osram) | Curated only | Unknown for each document | None | Private | No request | 4 | Approved as curated |
+| [NanoXplore](curated-only-manufacturers.md#nanoxplore) | Curated only | Unknown for each document | None | Private | No request | 2 | Approved as curated |
+| [Blumind](curated-only-manufacturers.md#blumind) | Curated only | Unknown for each document | None | Private | No request | 2 | Approved as curated |
+| [SPARK](curated-only-manufacturers.md#spark-microsystems) | Curated only | Unknown for each document | None | Private | No request | None | Approved as curated |
+| [Teledyne DALSA](curated-only-manufacturers.md#teledyne-dalsa) | Curated only | Unknown for each document | None | Private | No request | 4 | On hold, benchmark |
+| [Teledyne e2v](curated-only-manufacturers.md#teledyne-e2v) | Curated only | Unknown for each document | None | Private | No request | 4 | On hold, benchmark |
+| [EU acts](trade-policy.md#european-union) | CELLAR | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approved |
+| [US Federal Register](trade-policy.md#united-states-federal-register) | Bulk files of GPO. Its own API is unknown | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approved |
+| [US regulations](trade-policy.md#united-states-code-of-federal-regulations) | Bulk file | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approved |
+| [UK legislation](trade-policy.md#united-kingdom) | API | Yes | Unknown, nothing kept until the licence is read | Private, licence unknown | 10 requests, 50 MiB | Policy | On hold until its licence page and `robots.txt` are read |
+| [Canadian laws](trade-policy.md#canada) | GitHub repository | Yes | Texts 3,650 days | Permitted | 10 requests, 50 MiB | Policy | Approved |
+| [Ukrainian laws](trade-policy.md#ukraine) | None, `robots.txt` bars KN | Yes | None | - | None | Policy | On hold |
+
+### What rests on an inference
+
+No text states these points. The approval accepts them.
+
+| Sources | Inference |
+| --- | --- |
+| MLPerf Tiny, Canadian laws | GitHub permits the download of openly licensed files through its API for a private archive |
+| CORDIS | The open licence of the bulk datasets also covers the same data from SPARQL |
+| EU acts | The reuse right of EUR-Lex also covers the copy in CELLAR |
+| Raspberry Pi | The Creative Commons grant prevails over a later restrictive paragraph |
+| Bosch Sensortec, Sensirion, Cologne Chip, Boreas | Private copies are allowed where the text is silent, for private non-commercial use |
+| All curated sources | One cited value is a fact and no copy. This is weakest for NanoXplore, whose terms also forbid "use". The terms of NXP and ams OSRAM do so for other than personal non-commercial use |
 
 Not proposed: Melexis is blocked, and LYNRED and X-FAB are excluded by their terms. See
 [sources without a dossier](blocked-sources.md).
@@ -57,6 +78,7 @@ Not proposed: Melexis is blocked, and LYNRED and X-FAB are excluded by their ter
 | MLPerf Tiny | The benchmark source, and the only matched values for `C02` |
 | CORDIS and Crossref, both | The research source, and every priority topic |
 | One of CORDIS and Crossref | Projects or publications. The MVP still has a research source |
+| NXP | The only source for the profiles `C03` and `C06` |
 | Two or more of the manufacturers | The goal of three manufacturers, unless curated ones replace them |
 | Trade policy | The market panel of `microelectronics-context`. The MVP does not need it |
 
@@ -87,8 +109,9 @@ match is a lead and confirms no tag.
 | 3. Intermittent coverage | `MT3` | Crossref, CORDIS | low-power mesh network, store-and-forward gateway, satellite IoT | Products |
 | 4. Optical sensing | `MT4A`-`MT4E` | Crossref, CORDIS | event camera, polarimetric imaging, computational spectrometer, metasurface optics, distributed fiber sensing | Products, and a tag for the last two |
 
-## How an approval is recorded
+## How the approval is recorded
 
-For each approved line the record names the approver, a decision reference, the scope, the budget
-and the expiry. An agent then adds `sampling_authorized` to the
-[lifecycle registry](../../seeds/source-lifecycle.yaml). Curated sources go to `approved`.
+[Record 0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)
+names the scope, budget and expiry. In the [lifecycle registry](../../seeds/source-lifecycle.yaml) a
+source with a sample is `sampling_authorized`, and a curated one is `approved`. A source on hold
+stays `investigating`.

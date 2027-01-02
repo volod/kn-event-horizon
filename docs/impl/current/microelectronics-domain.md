@@ -11,8 +11,8 @@ sample budget. A permission cites its text. Anything else is marked as an infere
 
 | File | Content |
 | --- | --- |
-| [Decision sheet](../../../domains/microelectronics/sources/dossiers/decision-sheet.md) | All sources for the owner, three questions, class coverage and topics |
-| [Watch topics](../../../domains/microelectronics/sources/dossiers/watch-topics.json) | Proposed phrases in English and Ukrainian with full concept IDs |
+| [Decision sheet](../../../domains/microelectronics/sources/dossiers/decision-sheet.md) | All sources for the owner, three answered questions, the inferences, class coverage and topics |
+| [Watch topics](../../../domains/microelectronics/sources/dossiers/watch-topics.json) | Phrases in English and Ukrainian with full concept IDs, confirmed by the owner |
 | `mlperf-tiny.md`, `cordis.md`, `crossref.md`, `arxiv.md` | Open data sources |
 | `raspberry-pi.md`, `bosch-sensortec.md`, `sensirion.md`, `cologne-chip.md`, `boreas.md` | Manufacturers with a proposed route to files or pages |
 | `nxp.md`, `curated-only-manufacturers.md` | Manufacturers for curated observations only |
@@ -20,12 +20,22 @@ sample budget. A permission cites its text. Anything else is marked as an infere
 | `vendor-search.md` | Terms of the ten vendors on the [search page](vendor-search.md) |
 | `blocked-sources.md` | Blocked and excluded entries of the watchlist |
 
-Nothing is approved. 24 sources are `investigating` in the
-[lifecycle registry](source-management.md#reviewed-lifecycle-registry). Blocked and excluded sources
-stay `candidate`.
+The owner uses KN privately and non-commercially, leaves author names out of Crossref requests and
+confirmed the phrases
+([record 0234](../records/0234-microelectronics-elt-authorize-microelectronics-sources.md)). The
+owner then decided on all 24 sources. In the
+[lifecycle registry](source-management.md#reviewed-lifecycle-registry) 11 are `sampling_authorized`,
+seven are `approved` for curated observations, and six are on hold as `investigating`. Blocked and
+excluded sources stay `candidate`. No sample has run.
 
 ## Findings that shape collection
 
+- **The terms were read twice.** The
+  [group audit](../records/0233-microelectronics-elt-open-source-approval-implementation-audit.md)
+  compared each statement with its page. The decision sheet lists what rests on an inference.
+- **Two publishers stay unknown.** The licence page of legislation.gov.uk and the API documentation of
+  federalregister.gov did not open. UK data stays `owner_private` and waits. US notices come from the
+  bulk files of GPO.
 - **`robots.txt` decides the route.** The [engine](ingestion-engine.md#http-acquisition) honours it.
   It bars the arXiv query API, the CORDIS folder `/data/`, the full text API of `ecfr.gov` and the
   Ukrainian parliament. Crossref, CORDIS SPARQL and the GPO bulk files stay open.
@@ -43,3 +53,5 @@ stay `candidate`.
   decision beyond `investigating` fails.
 - [Record 0231](../records/0231-microelectronics-elt-microelectronics-source-terms-review.md) lists
   the pages read, their status and the findings.
+- [Record 0233](../records/0233-microelectronics-elt-open-source-approval-implementation-audit.md) lists
+  the corrections of the audit.

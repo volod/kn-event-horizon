@@ -177,5 +177,8 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0230 | Direct request | [Waiting lane in the plan status](0230-adhoc-plan-status-waiting-lane.md) |
 | 0231 | `microelectronics-source-terms-review` | [Microelectronics source terms review](0231-microelectronics-elt-microelectronics-source-terms-review.md) |
 | 0232 | `vendor-search` | [Vendor search page](0232-adhoc-vendor-search.md) |
+| 0233 | `open-source-approval-implementation-audit` | [Open source approval audit](0233-microelectronics-elt-open-source-approval-implementation-audit.md) |
+| 0234 | `authorize-microelectronics-sources` | [Authorize microelectronics sources](0234-microelectronics-elt-authorize-microelectronics-sources.md) |
+| 0235 | Direct request | [Decision on further source access](0235-adhoc-source-access-decisions.md) |
 
-Next unused sequence is `0233`.
+Next unused sequence is `0236`.

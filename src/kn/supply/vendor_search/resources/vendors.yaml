@@ -36,7 +36,7 @@ vendors:
   home: https://www.nxp.com/
   links: allowed
   search: {url: 'https://www.nxp.com/search?keyword={query}', address: unconfirmed}
-  terms: {uri: 'https://www.nxp.com/company/about-nxp/our-standards/terms-of-use:TERMSOFUSE', basis: quoted}
+  terms: {uri: 'https://www.nxp.com/company/about-nxp/our-standards/terms-of-use:TERMSOFUSE', basis: read}
 - id: teledyne-dalsa
   name: Teledyne DALSA
   kind: manufacturer

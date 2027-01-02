@@ -15,7 +15,7 @@ without an account or consent. The approval changes no state in the lifecycle re
 | --- | --- | --- |
 | STMicroelectronics | Terms (`www.st.com/content/st_com/en/about/terms-of-use.html`), quoted by a search result: one may not "create a link to any part of the ST Sites other than the home page", and may not access the site "through automated means". The site did not answer a program | Home page. The request is copied |
 | Infineon | [Terms of use][ifx], read: permission to "download, reproduce, display and distribute the Materials" "solely for informational and non-commercial or personal use", unchanged and with the source named. `robots.txt` bars `*/search*` for programs | Search page. The request is copied, because the address form is not confirmed |
-| NXP | See the [NXP dossier](nxp.md): "for personal non-commercial use only" | Search address, not confirmed |
+| NXP | See the [NXP dossier](nxp.md), read: "for personal non-commercial use only". `robots.txt` bars `/search` for programs | Search address, not confirmed |
 | Teledyne DALSA | [Terms][dalsa], read: no right to "reproduce, duplicate, copy", and a ban to "spider, crawl, or scrape". No clause on links | Search form of the site |
 | CMC Microsystems | [Terms page][cmc], read: conditions for accounts and subscriptions, all rights reserved. None on website content. The PDF catalogue that the owner named was not found | Search form of the site |
 | Datasheet Locator | [Disclaimer][dsl], read: free tool, no licence text. It links to the manufacturer and needs the manufacturer and an exact part number | Home page. The request is copied |
@@ -29,7 +29,8 @@ without an account or consent. The approval changes no state in the lifecycle re
   only for manufacturers and services. Notes from distributors and directories are neither stored
   nor exported.
 - Infineon and NXP tie use to non-commercial or personal purposes. The
-  [decision sheet](decision-sheet.md#questions-for-the-owner) asks the owner about that.
+  [decision sheet](decision-sheet.md#questions-for-the-owner) holds the answer of the owner:
+  private and non-commercial.
 
 ## Results of several vendors inside KN
 

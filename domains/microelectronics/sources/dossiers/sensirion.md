@@ -23,8 +23,9 @@
 - Terms of sale: section 13 keeps confidential what the parties learn in "discussions, negotiations and
   other communications". Public pages are not that. No section covers website content.
 - Rate limits: none published.
-- As for Bosch Sensortec, the inference needs the owner to confirm private, non-commercial use.
-- Disposition: `investigating`, recommended for approval under that condition.
+- As for Bosch Sensortec, the inference needs private, non-commercial use. The owner confirmed
+  private, non-commercial use on 2027-01-02.
+- Disposition: `investigating`, recommended for approval.
 
 ## Sampling decision
 
@@ -36,7 +37,8 @@
   request in 10 seconds, expiry 180 days after approval.
 - Full scope later: the catalogue pages of active sensors, at most 120 requests a month.
 - Retention: pages 1,095 days, documents 1,095 days. Export policy `owner_private`.
-- Owner decision: pending in `authorize-microelectronics-sources`.
+- Owner decision: sample authorized on 2027-01-02, until 2027-07-01 ([record
+  0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 
 [legal]: https://sensirion.com/legal-notice
 [disc]: https://sensirion.com/legal-notice/disclaimer

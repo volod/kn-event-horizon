@@ -27,7 +27,9 @@
 - If the owner wants it: `html_permitted` for five product pages on `www.boreas.ca`, 10 requests, 20
   MiB, one request in 10 seconds, expiry 180 days after approval.
 - Retention: pages 1,095 days, documents 1,095 days. Export policy `owner_private`.
-- Owner decision: pending in `authorize-microelectronics-sources`.
+- Owner decision: on hold since 2027-01-02
+  ([record 0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
+  Nothing is collected.
 
 [tc]: https://www.boreas.ca/pages/general-terms-and-conditions
 [tos]: https://www.boreas.ca/policies/terms-of-service

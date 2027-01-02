@@ -1,9 +1,9 @@
 {
   "format": "kn.watch-topics.proposal.v1",
-  "status": "proposal, waits for authorize-microelectronics-sources",
+  "status": "phrases confirmed and sources decided by the owner on 2027-01-02",
   "prepared_by": "agent",
   "prepared_on": "2027-01-02",
-  "label_note": "Ukrainian phrases are proposals of an agent and need the review of the owner.",
+  "label_note": "An agent proposed the Ukrainian phrases. The owner confirmed them on 2027-01-02 without a change.",
   "watches": [
     {
       "watch_id": "MT1",

@@ -22,10 +22,11 @@
 | Redistribution and export | Forbidden | The same clause, and "This website does not grant a licence" |
 
 - Rate limits: none published.
-- The inference holds only while the use of KN is private and non-commercial. The
-  [decision sheet](decision-sheet.md#questions-for-the-owner) asks the owner to confirm that.
-  Without it the source moves to curated observations.
-- Disposition: `investigating`, recommended for approval under that condition.
+- The inference holds only while the use of KN is private and non-commercial. The owner confirmed
+  private, non-commercial use on 2027-01-02
+  ([decision sheet](decision-sheet.md#questions-for-the-owner)). If that changes, the source moves
+  to curated observations.
+- Disposition: `investigating`, recommended for approval.
 
 ## Sampling decision
 
@@ -37,7 +38,8 @@
   request in 10 seconds, expiry 180 days after approval.
 - Full scope later: the sensors of the product list, at most 120 requests a month.
 - Retention: pages 1,095 days, documents 1,095 days. Export policy `owner_private`.
-- Owner decision: pending in `authorize-microelectronics-sources`.
+- Owner decision: sample authorized on 2027-01-02, until 2027-07-01 ([record
+  0234](../../../../docs/impl/records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 
 [imprint]: https://www.bosch-sensortec.com/en/imprint.html
 [gtc]: https://www.bosch-sensortec.com/media/boschsensortec/downloads/footer_files/bosch_sensortec_general_terms_and_conditions_of_delivery_version_05-2025.pdf

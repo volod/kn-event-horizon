@@ -36,64 +36,6 @@ archive.
 
 ## Implementation Tasks
 
-### Open microelectronics sources and their approval -- `open-source-approval`
-
-#### open-source-approval-implementation-audit
-
-The owner decides from the dossiers, so a misread licence would become an approved collection.
-
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Agent status: CLEAR
-- Dependencies: The accepted
-  [record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), the
-  [dossiers](current/microelectronics-domain.md#source-dossiers) and the
-  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks. Some pages did
-  not open: the legal notice of EUR-Lex, the licence page and `robots.txt` of legislation.gov.uk
-  (maintenance), and the API pages of the Federal Register. Their dossier lines rest on a search
-  result or another page.
-- User-visible outcome: The owner gets a checked decision sheet. The audit record gives every check a
-  result and every finding a disposition.
-- Scope boundary: Focus: permissions against the cited text; automated access and raw retention; the
-  claim that no account is needed; request budgets against published limits; catalogue states; product
-  classes without a source. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, `docs/impl/plan.md`, and the
-  task record.
-- Execution path: Read the cited terms again without the dossier, then compare the route, the
-  retention and the budget. Work through the audit checks that apply to documents. Try the pages that
-  did not open again, without any way around a refusal.
-- Acceptance gates: Each page that did not open is read and its dossier line confirmed or corrected,
-  or the line says unknown and keeps export `owner_private`. Every route and retention statement is
-  confirmed by its cited text or changed to unknown. Every finding has a severity, evidence, and a
-  disposition, and no `blocker` is accepted. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/microelectronics-domain.md` listed in the
-  [areas index](current.md#areas).
-
-#### authorize-microelectronics-sources
-
-Microelectronics sampling needs the owner's authorization.
-
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Requires: `open-source-approval-implementation-audit`
-- Dependencies: The checked dossiers and the
-  [decision sheet](../../domains/microelectronics/sources/dossiers/decision-sheet.md) with its three
-  questions, proposed scope, budget and raw retention, prepared by an agent. No account, key or
-  saved page is needed. The owner can add a saved copy of a terms page that the agent could not
-  read. Without it that source waits for `provide-supply-source-access`.
-- User-visible outcome: One recorded decision for each open source: benchmark results, research
-  datasets, publication metadata, manufacturer pages and documents, and official policy publications.
-  Each names scope, route, raw retention, request budget and expiry. Catalogue state
-  `sampling_authorized` where approved.
-- Scope boundary: Bounded sampling of the open sources only, not full collection.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
-- Execution path: The owner reviews the decision sheet in one session and approves, narrows or rejects
-  each source.
-- Acceptance gates: Each source has a decision. The record names every result of the
-  [MVP](../design/spec.md#microelectronics-mvp) that a rejection removes.
-- Documentation target: `current/microelectronics-domain.md` listed in the
-  [areas index](current.md#areas).
-
 ### Data integrity before collection -- `data-integrity`
 
 #### object-classifications
@@ -718,8 +660,15 @@ archive.
   capture beside the first. A wrong media type, an oversized or truncated file and a redirect off
   the allowlist are refused with their codes and leave no partial batch. An interrupted run resumes
   without fetching finished files. A source without retention permission leaves no bytes. Replay and
-  rebuild send no request. A run under a sampling authorization archives its approved files within the
-  budget and loads nothing (record 0231, D-3). `make ci` passes.
+  rebuild send no request. A run under a sampling authorization archives its approved files within
+  the budget and loads nothing (record 0231, D-3). Such a run follows a redirect, also of
+  `robots.txt`, to a host that the sampling decision names, reads the `robots.txt` of that host
+  first and charges each hop to the budget. A hop to any other host ends as `permission_denied`.
+  Today `http_profile` in `src/kn/engine/profile.py` disables every redirect of a sample, and
+  `test_sample_blocks_redirect_even_to_an_allowlisted_host` pins that. MLPerf Tiny, Raspberry Pi and
+  CELLAR need it
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-11). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### owner-document-citations
@@ -879,11 +828,13 @@ The benchmark layer starts from published MLPerf Tiny results.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization covering MLPerf Tiny results, and its
-  [dossier](../../domains/microelectronics/sources/dossiers/mlperf-tiny.md).
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
+- Dependencies: The sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/mlperf-tiny.md). The
+  route is the archive endpoint of the GitHub API
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-2, A-3).
 - User-visible outcome: Benchmark runs load with version, division, workload, boundary, and
   energy where reported, linked to systems and MPNs only through evidenced identity.
 - Scope boundary: Published results only. No derived rankings across versions.
@@ -891,6 +842,10 @@ The benchmark layer starts from published MLPerf Tiny results.
   `tests/fixtures/microelectronics/mlperf_tiny/`.
 - Execution path: Follow onboarding steps 3-4.
 - Acceptance gates: Results from different versions or divisions never share a comparison group.
+  Each result keeps its
+  division, scenario, verification, result ID, source and date of retrieval. Energy comes only from the
+  measured system power. The archive states its commit, and a result less than two weeks after its
+  official publication is not exported.
   All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
@@ -901,12 +856,12 @@ Funded research projects provide the prospective technology signal.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization covering CORDIS, and its
-  [dossier](../../domains/microelectronics/sources/dossiers/cordis.md). `robots.txt` bars the folder
-  `/data/`, where the bulk files probably are, and the publisher names SPARQL for automated access
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
+- Dependencies: The sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/cordis.md). `robots.txt`
+  bars the folder `/data/`, where the bulk files probably are, and the publisher names SPARQL for
+  automated access
   ([record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-1).
 - User-visible outcome: Relevant projects, participants, funding, and dates load, with technology
   tags as candidates for review.
@@ -918,6 +873,9 @@ Funded research projects provide the prospective technology signal.
 - Execution path: Follow the onboarding steps 3-4 with one reviewed query per topic. Apply the approved
   topic filters from the decision sheet locally.
 - Acceptance gates: No request goes to a path that `robots.txt` bars, and no person is stored.
+  The sample reads the licence of each record before its objective is kept for
+  export, and an objective without an open licence stays `owner_private`
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md), A-4).
   Maturity stays separate from commercial availability. Tags are reviewable candidates. Exercise the
   shared mapping path with a reviewed concept and an unknown concept. Link the known target, keep
   the unknown code available for review, and retain the source locator. Rebuild reproduces the same
@@ -931,17 +889,17 @@ Funded projects show intent. Publications show measured prototypes, often years 
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization for Crossref (`D15`), which its
-  [dossier](../../domains/microelectronics/sources/dossiers/crossref.md) recommends. The query API
-  of arXiv (`D14`) is barred by `robots.txt`. Crossref states institutes only inside the author
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
+- Dependencies: The Crossref (`D15`) sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/crossref.md). The query
+  API of arXiv (`D14`) is barred by `robots.txt`. Crossref states institutes only inside the author
   field ([record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md),
   D-2).
 - User-visible outcome: Publications of the approved topics load with their identifiers, title, dates,
-  organizations and technology tags as candidates for review. The organizations are publisher and funders,
-  and the institutes of authors only if the owner permits that field.
+  organizations and technology tags as candidates for review. The organizations are publisher and funders.
+  The owner decided against the author field, so institutes stay out ([record
+  0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 - Scope boundary: Metadata within the approved topics and budget. No full text, no author names and no
   measured value taken from an abstract. A publication is never treated as a product.
 - Data and artifact paths: `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
@@ -962,8 +920,7 @@ Bosch Sensortec product pages and datasheet revisions need their own crawler.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
+- Requires: `source-acquisition-implementation-audit`
 - Dependencies: The Bosch Sensortec
   [dossier](../../domains/microelectronics/sources/dossiers/bosch-sensortec.md) and sampling
   decision. The legal note forbids commercial copying and dissemination, so facts enter as cited
@@ -988,8 +945,7 @@ Sensirion catalogue pages need their own crawler.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
+- Requires: `source-acquisition-implementation-audit`
 - Dependencies: The Sensirion
   [dossier](../../domains/microelectronics/sources/dossiers/sensirion.md) and sampling decision.
   Neither the legal notice nor the terms of sale has a clause on website content.
@@ -1010,12 +966,13 @@ NXP part identity, lifecycle and package quality data need a crawler for the sta
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
+- Requires: `source-acquisition-implementation-audit`
 - Dependencies: The NXP [dossier](../../domains/microelectronics/sources/dossiers/nxp.md) and
   sampling decision. NXP permits reproduction only unmodified for personal non-commercial use, and
-  its server refused a plain HTTP client, also for `robots.txt`. The dossier proposes curated
-  observations only. If the owner agrees, this task closes without a request.
+  its server refused a plain HTTP client once and answered later on the same day. The owner approved
+  curated observations only
+  ([record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md)), so this
+  task closes without a request.
 - User-visible outcome: The Package/Quality rows of the authorized families (part and package, 12NC,
   status, RoHS, REACH, MSL, reflow) load as cited observations, with links to their documents.
 - Scope boundary: Permitted static pages without a login. Documents stay link-and-hash references unless
@@ -1038,9 +995,8 @@ Three manufacturers cover only some of the product classes that the comparison p
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `supply-crawler-nxp`, `supply-crawler-bosch-sensortec`, `supply-crawler-sensirion`
-- Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: The sampling decisions for further manufacturers whose pages and documents are open.
-  The [decision sheet](../../domains/microelectronics/sources/dossiers/decision-sheet.md) proposes
+  The [decision sheet](../../domains/microelectronics/sources/dossiers/decision-sheet.md) approves
   Raspberry Pi and Cologne Chip, and holds Boreas.
 - User-visible outcome: Up to four more manufacturers load products, parameters and document
   references. A coverage table shows each product class with its manufacturers, products and filled
@@ -1064,11 +1020,13 @@ crawler reads.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
 - Dependencies: Datasheets that the decisions permit, as archived files or as documents of the
   owner. An agent can act as curator. Its rows stay unreviewed until a person verifies them.
+  The terms of NXP can bar an AI system from its documents, so the
+  [dossier](../../domains/microelectronics/sources/dossiers/nxp.md) names a person as curator there,
+  and the owner approved that ([record
+  0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 - User-visible outcome: Curated observations for selected MPNs load with datasheet revision, page,
   table, conditions, and qualifier. Each comparison profile with open datasheets has at least two
   products that it can compare, or the reason why not.
@@ -1077,9 +1035,10 @@ crawler reads.
   `tests/fixtures/microelectronics/datasheets/`.
 - Execution path: Use the curated-file schema for observations, with fixture tests for comparison
   profile gates. Read every row a second time against its page, without the first value in view.
-- Acceptance gates: Records with unknown required fields are excluded from matched groups but stay
-  visible. Each row resolves to its document, page and table. The record gives the differences of the
-  second reading and their correction. All earlier suites pass.
+- Acceptance gates: An agent reads an NXP document only if the decision of the owner says so.
+  Records with unknown required fields are excluded from matched groups but stay visible. Each row
+  resolves to its document, page and table. The record gives the differences of the second reading
+  and their correction. All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -1118,7 +1077,7 @@ A sample shows that a parser works. Useful comparisons need the whole approved s
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: RUN NEEDED
 - Requires: `review-microelectronics-samples`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: A host with network access, a raw archive root with enough space, and the approved
   budgets. The owner decides scored identity matches, which the agent lists with a recommendation.
 - User-visible outcome: The approved scope of every open source is archived and loaded. A coverage
@@ -1145,7 +1104,7 @@ on it.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `microelectronics-open-collection`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The collected captures and journals.
 - User-visible outcome: One command rebuilds the domain from the archive without a network and checks
   identity, units, conditions and provenance. A restored copy of the durable inputs gives the same data.
@@ -1171,7 +1130,7 @@ comparisons depend on them.
   `microelectronics-source-cordis`, `microelectronics-source-publications`,
   `microelectronics-source-open-vendors`, `microelectronics-curated-datasheets`,
   `microelectronics-open-collection`, `microelectronics-elt-integration-gate`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Comparisons rest on verified product identity and observation conditions.
@@ -1326,7 +1285,7 @@ Comparisons need marts that only ever group matched condition sets.
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `microelectronics-elt-implementation-audit`, `dashboard-platform-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds one comparison mart per profile, a technology
   landscape mart over products, projects, publications and benchmark results, a data coverage mart,
@@ -1356,7 +1315,7 @@ Analysts need matched-condition comparisons and the scouting view in both langua
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `microelectronics-comparison-marts`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: Comparison dashboards per profile, a technology landscape with filters by
   class, technology, application, maturity and manufacturer, a technology scouting view that shows
@@ -1371,8 +1330,11 @@ Analysts need matched-condition comparisons and the scouting view in both langua
 - Acceptance gates: An analyst can open "Why this fact?" from a canonical comparison value. A filter
   that matches nothing shows an empty state with its reason. Assert identical product IDs, row
   counts, scores, and ranks in both locales. No chart ranks across comparison groups. Advertised and
-  measured values are labeled. Both locales render the same watch entries and distinguish no matches
-  from missing, stale or partial coverage.
+  measured values are labeled. A chart or table with MLPerf results shows the details and the
+  footnote that the [dossier](../../domains/microelectronics/sources/dossiers/mlperf-tiny.md) lists
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-3). Both locales render the same watch entries and distinguish no matches from missing, stale or
+  partial coverage.
 - Documentation target: `current/microelectronics-dashboards.md` listed in the
   [areas index](current.md#areas).
 
@@ -1385,7 +1347,7 @@ plausible but wrong rankings.
   dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `microelectronics-comparison-marts`, `microelectronics-comparison-dashboards`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Comparisons are shown to group only matched conditions. The audit record
@@ -1521,7 +1483,7 @@ question is a research project of its own.
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
 - Requires: `microelectronics-elt-implementation-audit`, `investigation-core-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: Questions of the owner. Until the owner names some, the agent proposes questions from
   the reviewed watch topics and marks them as proposals. A question is input data.
 - User-visible outcome: A reviewed [technology question](../design/domains/microelectronics.md#technology-questions)
@@ -1552,7 +1514,7 @@ Each part can pass its checks while the whole still answers no question worth as
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: RUN NEEDED
 - Requires: `technology-question-profiles`, `microelectronics-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The collected archive of the domain and the local services.
 - User-visible outcome: One run goes from the archive to dashboards and briefs on real data. Its
   report says what KN shows that no single source shows, where the data is too thin, and which
@@ -1580,7 +1542,7 @@ The owner decides from this milestone whether KN is worth accounts, hosting and 
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: RUN NEEDED
 - Requires: `technology-question-profiles`, `microelectronics-mvp-run`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The owner reviews a milestone with known limits. The audit record gives every
@@ -3417,18 +3379,26 @@ date and jurisdiction.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-elt-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Requires: `microelectronics-elt-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The [dossier](../../domains/microelectronics/sources/dossiers/trade-policy.md) of
-  the official publications and the source-specific approval for live samples. Ukraine has no
-  permitted route, because `robots.txt` bars the agent. It stays visible as missing coverage.
+  the official publications and the samples authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with their
+  expiry. The United Kingdom is on hold. Ukraine has no permitted route, because `robots.txt` bars
+  the agent. It stays visible as missing coverage. The licence page and `robots.txt` of
+  legislation.gov.uk did not open, and the API pages of federalregister.gov answer with a captcha
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-6, A-7).
 - User-visible outcome: Cited trade and export-control measures can be queried by target market
   and effective date, with source coverage and missing classifications visible.
 - Scope boundary: Informational policy evidence, including country and bloc scope.
 - Data and artifact paths: `domains/microelectronics/`, `tests/fixtures/microelectronics/`.
 - Execution path: Use the shared source workflow for each authority. Archive approved publications,
   map revisions and stated conditions, and link evidence to the applicable market scope.
-- Acceptance gates: Offline fixtures cover a cross-border rule, a bloc rule, a superseded
+- Acceptance gates: Before the first UK request its licence page and `robots.txt` are read and the
+  dossier states both, or the United Kingdom stays missing coverage and its data `owner_private`. US
+  notices come from the bulk files of GPO, and no request goes to the API of federalregister.gov
+  before its documentation is read. Offline fixtures cover a cross-border rule, a bloc rule, a superseded
   measure, and missing coverage. Replay reproduces the as-of results and source locators.
 - Documentation target: `current/microelectronics-domain.md` listed in the [areas
   index](current.md#areas).
@@ -3442,7 +3412,7 @@ A technical comparison leaves out the market rules and the media signals about i
 - Agent status: CLEAR
 - Requires: `target-market-policy-observations`, `microelectronics-dashboards-implementation-audit`,
   `gdelt-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`
 - Dependencies: none.
 - User-visible outcome: The comparison dashboards show the cited policy detail of a chosen target market,
@@ -3466,7 +3436,7 @@ Policy detail and media signals stand beside technical facts, so a mixed label w
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `target-market-policy-observations`, `microelectronics-context-panels`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -3859,7 +3829,7 @@ Edge system performance starts from published MLPerf Inference results.
 - Agent status: CLEAR
 - Requires: `distedge-domain-contracts`, `authorize-distedge-sources`,
   `microelectronics-elt-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-distedge-sources`
 - Dependencies: Sampling authorization covering the edge-category results.
 - User-visible outcome: Edge results load with round, division, scenario, model, accuracy target,
@@ -3903,7 +3873,7 @@ Export-control entries cited for RF and edge products need the shared policy evi
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
 - Requires: `distedge-curated-rf-datasheets`, `microelectronics-context-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: The target-market policy observations from the microelectronics group and an
   approval covering the control-list sources named in the dossier.
@@ -3930,7 +3900,7 @@ awareness and whether its comparisons hold.
   `distedge-source-cncf-landscape`, `distedge-source-spectrum-allocations`,
   `distedge-curated-rf-datasheets`, `distedge-source-mlperf-inference`,
   `distedge-policy-references`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -3961,7 +3931,7 @@ RF and edge comparisons need marts that group only matched conditions.
 - Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
 - Agent status: CLEAR
 - Requires: `distedge-elt-implementation-audit`, `space-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds one comparison mart per RF and edge profile,
@@ -3984,7 +3954,7 @@ Analysts need RF, edge platform, allocation, and watch views in both languages.
 - Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
 - Agent status: CLEAR
 - Requires: `distedge-analytics-marts`, `microelectronics-context-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: none.
 - User-visible outcome: RF comparison, edge platform, allocation, and watch dashboards in `en` and
@@ -4008,7 +3978,7 @@ mislead without any visible failure.
 - Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
 - Agent status: CLEAR
 - Requires: `distedge-analytics-marts`, `distedge-comparison-dashboards`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -4235,7 +4205,7 @@ Crawlers for supply sources need terms read in full before any sample is fetched
 - Agent status: CLEAR
 - Research: yes
 - Requires: `provide-supply-source-access`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`
 - Dependencies: The [coverage licence findings](current/part-supply-model.md#licence-findings), the
   owner-saved pages and account terms, and the accepted
@@ -4286,7 +4256,7 @@ Watchlist parts need DigiKey identity, packaging variants, and offers within the
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
 - Requires: `account-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The DigiKey dossier and sampling decision, and the OAuth credentials under their
   alias. The matrix classifies 86 documented Product Information v4 fields.
@@ -4336,7 +4306,7 @@ Mouser offers and compliance fields need their own crawler.
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
 - Requires: `account-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The meaning of the undocumented fields `RTM`, `IPCCode`, `AttributeCost` and
   `ActualMfrName` in the sample. The Mouser dossier, sampling decision, and API key alias. The
@@ -4383,7 +4353,7 @@ Multi-distributor offers come from Nexar only within its 24-hour storage limit.
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
 - Requires: `account-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The introspected type list, which also classifies the document, image, CAD and
   description types. The Nexar dossier, sampling decision, and account alias. Nexar's terms limit
@@ -4434,7 +4404,7 @@ the static pages leave gaps.
 - Research: yes
 - Requires: `microelectronics-elt-implementation-audit`, `account-acquisition-implementation-audit`,
   `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The NXP dossier with its account terms, the sampling decision, and the pages that the
   owner saved.
@@ -4482,7 +4452,7 @@ captures until a network route works.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The ST dossier and sampling decision, read from the owner-saved terms page. The
   owner's saved STM32U5 product pages.
@@ -4533,7 +4503,7 @@ Infineon part pages render their body by script, so its crawler starts from owne
 - Agent status: CLEAR
 - Research: yes
 - Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The Infineon dossier and sampling decision, read from the owner-saved terms page.
   The owner's saved PSOC 6 part pages.
@@ -4584,7 +4554,7 @@ Crawler behavior is hard to change once collected supply data and its licence li
 - Requires: `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`,
   `tune-supply-crawler-nexar`, `tune-supply-crawler-nxp-captures`, `tune-supply-crawler-st`,
   `tune-supply-crawler-infineon`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`,
   `authorize-supply-crawler-sampling`, `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`,
   `tune-supply-crawler-nexar`, `tune-supply-crawler-nxp-captures`, `tune-supply-crawler-st`,
@@ -4682,7 +4652,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
   `microelectronics-context-implementation-audit`, `roboai-elt-implementation-audit`,
   `distedge-elt-implementation-audit`, `supplier-inquiries-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
   `authorize-distedge-sources`
 - Dependencies: The [contract workflow](../guide/schema-first-development.md), registered
@@ -4720,7 +4690,7 @@ Later engines and counterpart adapters will depend on the shared model boundarie
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `development-model-baseline`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
   `authorize-distedge-sources`
 - Dependencies: The model task records and [implementation audit](../guide/planning-workflow.md#implementation-audits)
@@ -4755,7 +4725,7 @@ both languages.
   `gdelt-dashboards-implementation-audit`, `microelectronics-dashboards-implementation-audit`,
   `microelectronics-context-implementation-audit`, `roboai-dashboards-implementation-audit`,
   `distedge-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
   `authorize-distedge-sources`
 - Dependencies: Browser automation when product browser surfaces exist. The available CLI and
@@ -4782,7 +4752,7 @@ Message keys, plural rules, and locale fallback need verification across dashboa
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
 - Requires: `bilingual-acceptance-suite`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
   `authorize-distedge-sources`
 - Dependencies: The accepted task records of the group and the [implementation
@@ -4920,7 +4890,7 @@ Recovery objectives must be measured, not assumed.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `provide-target-server-and-backup`, `security-test-suite`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,
   `approve-space-source-enablement`, `provide-target-server-and-backup`
 - Dependencies: The target server, the off-host backup destination, and the archive
@@ -4951,7 +4921,7 @@ and lose what sources no longer show.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `data-lake-implementation-audit`, `backup-restore-drill`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,
   `approve-space-source-enablement`, `provide-target-server-and-backup`
 - Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules for a
@@ -5013,7 +4983,7 @@ The target host must handle the declared load within the memory budget.
 - Agent status: RUN NEEDED
 - Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`,
   `analyst-views-implementation-audit`, `core-efficiency-comparison`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,
   `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `provide-target-server-and-backup`
@@ -5054,7 +5024,7 @@ exposes the whole host.
 - Agent status: RUN NEEDED
 - Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`, `server-data-lake`,
   `lifecycle-replay-scale`, `performance-gate`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,
   `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `provide-target-server-and-backup`
@@ -5108,7 +5078,9 @@ Leaving the development phase is the owner's decision.
 - Scope boundary: Release decision only.
 - Data and artifact paths: The task record.
 - Execution path: The owner reviews the checklist and decides.
-- Acceptance gates: A recorded decision with its scope.
+- Acceptance gates: A recorded decision with its scope. Every task of the group `source-access` at the
+  end of this plan has left the plan with its decisions. Each follow-up task that the owner wants
+  before the release is accepted.
 - Documentation target: `current/release.md` listed in the [areas index](current.md#areas).
 
 #### release-migration-mode
@@ -5119,7 +5091,7 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,
   `approve-space-source-enablement`, `authorize-space-product-sources`,
   `authorize-discovery-backtest-corpus`, `review-space-dashboards`, `authorize-gdelt-collection`,
@@ -5157,7 +5129,7 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+- Human prerequisites: `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,
   `approve-space-source-enablement`, `authorize-space-product-sources`,
   `authorize-discovery-backtest-corpus`, `review-space-dashboards`, `authorize-gdelt-collection`,
@@ -5278,8 +5250,8 @@ Space-Track would corroborate catalog identity and status.
 - Agent status: CLEAR
 - Requires: `space-elt-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
-- Dependencies: An owner-provided Space-Track account and approval of its terms. Credentials stay
-  in the environment only.
+- Dependencies: The Space-Track account from `provide-space-source-accounts` and approval of its
+  terms. Credentials stay in the environment only.
 - User-visible outcome: Catalog status corroboration claims linked by NORAD ID, kept separate from
   GP data.
 - Scope boundary: Authenticated API use within the documented limits. No redistribution beyond
@@ -5418,8 +5390,8 @@ Selected GKG, Events, and Mentions rows would add native context to watches.
 - Agent status: CLEAR
 - Requires: `gdelt-elt-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`, `authorize-gdelt-collection`
-- Dependencies: Collection authorization for the 15-minute files. BigQuery only with an approved
-  budget.
+- Dependencies: Collection authorization for the 15-minute files. BigQuery only with the
+  account and budget from `provide-gdelt-bigquery-access`.
 - User-visible outcome: Rows that match the watch criteria load with native grain and joins.
   Unselected files are discarded after filtering.
 - Scope boundary: Bounded windows only; no archive mirror.
@@ -5689,3 +5661,223 @@ A gap in the exchange design would return as one defect after another in its cod
 - Acceptance gates: The removed rule fails the model. Every finding has a severity, evidence and a
   disposition. `make ci` passes.
 - Documentation target: [Data interchange](../design/spec.md#data-interchange).
+
+### Decision on further source access -- `source-access`
+
+KN is built and accepted without these sources. When the implementation is complete and before the
+release, the owner decides for each source here if an account, a key, a paid licence or written
+consent is worth it. `approve-release` needs these decisions. "No" and "after the release" are valid.
+
+Rules for every task of this group:
+
+- An agent first updates the list from the catalogue and the dossiers. For each source it states what
+  KN misses without it, the cost, the terms for automated access and storage, and a recommendation.
+- The owner opens each account. Keys and passwords stay in `.env` under an environment alias, and the
+  record names only the alias. A service that several domains use needs one account.
+- Access is no permission to collect. For each "yes" the agent adds plan tasks for the terms dossier,
+  the sampling decision and the crawler. The owner says if they come before or after the release.
+- For each "no" the source keeps its state, and the page of the domain names the missing coverage.
+
+#### provide-microelectronics-source-accounts
+
+Some open registries of microelectronics give full access only to a personal account or key.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `microelectronics-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: OpenAlex (`D12`, key and limits) and EPO
+  Open Patent Services (`D13`, registration and quota). The accounts for DigiKey, Mouser, Nexar and
+  vendor websites belong to `provide-supply-source-access`.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/microelectronics/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/microelectronics-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-microelectronics-commercial-access
+
+Market data, a product classification and several manufacturers are closed without a contract or
+written consent.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `microelectronics-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: SEMI (`C04`) and WSTS (`C05`) market data,
+  the ECLASS data model (`C12`), JEDEC JEP30 (`C13`), and a larger plan of Nexar (`C03`) when its
+  free one is too small. Written consent of NXP, ams OSRAM, NanoXplore, Teledyne, LYNRED, X-FAB and
+  Melexis for copies or automated access, as their
+  [dossiers](../../domains/microelectronics/sources/dossiers/decision-sheet.md) describe.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/microelectronics/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/microelectronics-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-space-source-accounts
+
+Several space catalogues, patent and procurement services answer only a registered user.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: Space-Track (`row-11`), ESA DISCOS
+  (`row-13`), ITU Space Explorer (`row-15`), Copernicus (`row-18`), NASA Earthdata (`row-19`), NASA
+  TechPort (`row-20`), ESA-match (`row-22`), SAM.gov (`row-28`), EPO Open Patent Services
+  (`row-29`), Lens (`row-30`), the ESA radiation reports, the ECSS downloads and NASA DONKI. The
+  Space-Track account opens `space-source-space-track`. SPENVIS permits no automated collection and
+  stays out.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/space/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/space-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-space-commercial-access
+
+Market, launch and product databases of the space industry are sold, and KN has none of them.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: Space Insider (`row-8`), the two Novaspace
+  products (`row-33`, `row-34`), Seradata SpaceTrak (`row-35`), The Space List (`row-36`) and
+  satsearch (`row-23`). Paid plans of Launch Library 2 (`row-4`) and RocketLaunch.Live (`row-5`)
+  when the free ones are too slow, and the API of SatBase (`row-6`) on request.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/space/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/space-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-gdelt-bigquery-access
+
+The full GDELT history can be queried only in BigQuery, which needs a cloud account and can cost money.
+
+- Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `gdelt-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: GDELT v2 in BigQuery (`row-17`). The other
+  GDELT sources need no account. The access would extend `gdelt-selective-native-streams`.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: A cloud account with a hard limit on cost for the listed sources. No crawler, no
+  collection, and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/gdelt/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/gdelt-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-roboai-source-accounts
+
+Research, patent, trade and repository services for AI and robotics limit a user without a key.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `roboai-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: Hugging Face Hub (`R03`, optional token),
+  OpenAlex (`R08`), Semantic Scholar (`R09`), EPO Open Patent Services (`R13`), PatentsView (`R14`),
+  UN Comtrade (`R23`) and GitHub (`R25`).
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/roboai/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/roboai-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-roboai-commercial-access
+
+Robot market figures, standard texts and investment data are sold under licences.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `roboai-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: The full World Robotics report of IFR
+  (`R21`), ISO standard texts (`R18`) and commercial investment databases (`R35`), whose licences
+  usually forbid redistribution.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/roboai/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/roboai-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-distedge-source-accounts
+
+Repository, research, procurement and trade services for the distributed edge need a key.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `distedge-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: GitHub (`E06`), SOSA publications of The
+  Open Group (`E17`), IEEE Xplore (`E21`), OpenAlex (`E22`), SAM.gov (`E32`) and UN Comtrade
+  (`E34`).
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/distedge/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/distedge-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-distedge-commercial-access
+
+Some interface standards and radio datasets are closed without a payment or a licence.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `distedge-dashboards-implementation-audit`, `model-baseline-implementation-audit`
+- Dependencies: The decision of the owner on each source: Paid VITA standards (`E16`), O-RAN
+  specifications under their own licence (`E15`) and the RadioML datasets of DeepSig (`E30`,
+  non-commercial).
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/distedge/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/distedge-domain.md` listed in the
+  [areas index](current.md#areas).
