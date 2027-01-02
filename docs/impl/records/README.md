@@ -173,5 +173,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0226 | Direct request | [Microelectronics MVP priority](0226-adhoc-microelectronics-mvp-priority.md) |
 | 0227 | Direct request | [Request check rule for agents](0227-adhoc-request-check-rule.md) |
 | 0228 | Direct request | [One data lake on several computers](0228-adhoc-data-lake-on-several-computers.md) |
+| 0229 | Direct request | [Topics for periodic review](0229-adhoc-topic-watches.md) |
 
-Next unused sequence is `0229`.
+Next unused sequence is `0230`.

@@ -2506,6 +2506,9 @@ product baselines in parallel; see the [microelectronics design](domains/microel
   [part and supply model](#part-and-supply-model) classes. The domain adds dies, IP blocks, kits,
   facilities, projects, benchmarks, and condition-bound observations.
 - Condition-bound observations follow the attribute dictionary and comparison profiles.
+- [Technology watches](domains/topic-watches.md) combine existing technology and application tags
+  with narrower search terms. A phrase match is a candidate for review. It cannot establish a
+  classification by itself.
 - Legal manufacturer, design location, wafer fab, assembly and test site, and parent ownership are
   separate facts.
 
@@ -2537,21 +2540,24 @@ missing fields listed.
 
 ### Microelectronics dashboards
 
-Bilingual comparison dashboards that compare only matched condition sets, a technology scouting
-view that shows the analyst rubric as an editable policy (not a prediction), a technology landscape over
+Bilingual comparison dashboards that compare only matched condition sets, a technology scouting view
+that shows the analyst rubric as an editable policy (not a prediction), a technology landscape over
 products, projects, publications and benchmark results, a data coverage view, and the technology
-watch. The MVP answers reviewed [technology questions](domains/microelectronics.md#technology-questions)
-from the same data.
+watch. For a selected topic and period the watch shows newly seen records and source revisions
+across those four classes, with the source date, evidence and coverage of each approved source. The
+MVP answers reviewed [technology questions](domains/microelectronics.md#technology-questions) from
+the same data.
 
 Boundary: no ranking across comparison groups, and no comparison of advertised peak values against
 measured results without a label.
 
-Evaluation: bundles deploy in both locales. Fixtures prove that incomparable records never share
-a ranking.
+Evaluation: bundles deploy in both locales. Fixtures prove that incomparable records never share a
+ranking. A record or revision that matches several topics appears once in the combined view.
+Replaying the same archive leaves its review period unchanged.
 
 Negative result: a comparison that cannot be matched is shown as a list of candidates with their
 missing conditions. An MVP whose questions need no second source, or find no evidence, is reported
-as such.
+as such. The watch distinguishes a period with no matches from missing or incomplete coverage.
 
 ### AI and robotics ELT
 

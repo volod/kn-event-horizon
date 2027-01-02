@@ -54,17 +54,22 @@ ones at once only when they are described in the same way.
   already read. The Sensirion terms of sale are unread. Distributor, STMicroelectronics and Infineon
   terms belong to `supply-source-terms-dossiers`.
 - User-visible outcome: A dossier for each source states whether it works without an account, the
-  permitted route, which raw bytes KN may keep locally and for how long, the redistribution and export
-  rights, the rate limits and a proposed request budget. One decision sheet lists all sources for the
-  owner. Catalogue state `investigating`.
+  permitted route, which raw bytes KN may keep locally and for how long, the redistribution and
+  export rights, the rate limits and a proposed request budget. One decision sheet lists all sources
+  for the owner, including the proposed
+  [watch topics](../design/domains/topic-watches.md#first-topics-to-review) each source could cover.
+  Catalogue state `investigating`.
 - Scope boundary: Documentation only; no data endpoint is called. A source that needs an account, a
   login or a page saved by the owner is listed with that reason and waits for `supply-crawlers`.
 - Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
 - Execution path: Follow the dossier template. Propose manufacturers that cover the product classes of
   the comparison profiles, and name the classes that stay without an open source.
 - Acceptance gates: Each source has a dossier or a blocker. Raw retention is stated apart for pages,
-  documents and datasets. Each permission cites the text that grants it, and an inference is marked as
-  one. Prohibitive vendor terms move that vendor to curated datasheet observations or exclusion.
+  documents and datasets. Each permission cites the text that grants it, and an inference is marked
+  as one. Prohibitive vendor terms move that vendor to curated datasheet observations or exclusion.
+  Each priority topic names a candidate open source and its proposed
+  [search terms and concept references](../design/domains/topic-watches.md#how-to-use-the-terms) or
+  states the coverage gap.
 - Documentation target: A new `current/microelectronics-domain.md` page listed in the
   [areas index](current.md#areas).
 
@@ -928,7 +933,8 @@ Funded research projects provide the prospective technology signal.
   treated as a product.
 - Data and artifact paths: `domains/microelectronics/sources/cordis.yaml`,
   `tests/fixtures/microelectronics/cordis/`.
-- Execution path: Follow the onboarding steps 3-4, using the bulk-file method.
+- Execution path: Follow the onboarding steps 3-4, using the bulk-file method. Apply the approved
+  topic filters from the decision sheet locally.
 - Acceptance gates: Maturity stays separate from commercial availability. Tags are reviewable
   candidates. Exercise the shared mapping path with a reviewed concept and an unknown concept.
   Link the known target, keep the unknown code available for review, and retain the source
@@ -954,11 +960,12 @@ Funded projects show intent. Publications show measured prototypes, often years 
 - Data and artifact paths: `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
   `tests/fixtures/microelectronics/publications/`.
 - Execution path: Follow onboarding steps 3-4, with pagination and topic queries through general engine
-  features.
-- Acceptance gates: A preprint and its published version are two records with a stated link and count
-  once. Maturity stays separate from commercial availability. A tag without a reviewed concept stays
-  available for review. A rerun creates no duplicates, and a rebuild gives the same rows. All earlier
-  suites pass.
+  features. Keep the approved phrases and concept references from the decision sheet in the source configuration.
+- Acceptance gates: A preprint and its published version are two records with a stated link and
+  count once. Maturity stays separate from commercial availability. A tag without a reviewed concept
+  stays available for review. In fixtures a specific phrase yields a candidate, an ambiguous
+  abbreviation alone yields none and neither confirms a tag. A rerun creates no duplicates, and a
+  rebuild gives the same rows. All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -1329,17 +1336,22 @@ Comparisons need marts that only ever group matched condition sets.
 - Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds one comparison mart per profile, a technology
-  landscape mart over products, projects, publications and benchmark results, a data coverage mart, a
-  technology scouting mart with rubric inputs and missing-evidence flags, and a watch mart.
+  landscape mart over products, projects, publications and benchmark results, a data coverage mart,
+  a technology scouting mart with rubric inputs and missing-evidence flags, and a watch mart over
+  the same four classes. The watch groups first sightings and source revisions by
+  [topic and review period](../design/domains/topic-watches.md#what-to-read-each-period) and shows
+  coverage per source.
 - Scope boundary: dbt models and tests. Rank from the technical comparison profile.
 - Data and artifact paths: `analytics/dbt/models/microelectronics/`, `tests/analytics/`.
 - Execution path: dbt tests for comparison-group isolation, unit normalization, and unknown
   handling.
 - Acceptance gates: Fixtures prove that incomparable records never share a comparison group. Missing
-  conditions are listed. Landscape counts name their denominator, and a project or publication is never
-  counted as a product. No score is computed with incomplete rubric inputs. The shared [book-rights
-  fixture](current/book-sources.md#export-exclusion) passes `check_export` for every mart that reads
-  evidence.
+  conditions are listed. Landscape counts name their denominator, and a project or publication is
+  never counted as a product. A fixture spanning two periods counts a revision once across
+  overlapping topics, keeps the original source date and adds nothing on replay. No score is
+  computed with incomplete rubric inputs. The shared
+  [book-rights fixture](current/book-sources.md#export-exclusion) passes `check_export` for every
+  mart that reads evidence.
 - Documentation target: A new `current/microelectronics-dashboards.md` page listed in the
   [areas index](current.md#areas).
 
@@ -1354,9 +1366,10 @@ Analysts need matched-condition comparisons and the scouting view in both langua
 - Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: Comparison dashboards per profile, a technology landscape with filters by
-  class, technology, application, maturity and manufacturer, a technology scouting view that shows the
-  rubric as editable policy, a watch view of new projects and publications, and a coverage view that
-  shows what is unknown, all in `en` and `uk`.
+  class, technology, application, maturity and manufacturer, a technology scouting view that shows
+  the rubric as editable policy, a watch filtered by topic and period with links to evidence and the
+  last confirmed fetch per source, and a coverage view that shows what is unknown, all in `en` and
+  `uk`.
 - Scope boundary: Dashboard bundles over the existing marts. No new collection. Market policy and media
   signals belong to `microelectronics-context-panels`.
 - Data and artifact paths: `analytics/dashboards/microelectronics/`, `tests/dashboards/`,
@@ -1365,7 +1378,8 @@ Analysts need matched-condition comparisons and the scouting view in both langua
 - Acceptance gates: An analyst can open "Why this fact?" from a canonical comparison value. A filter
   that matches nothing shows an empty state with its reason. Assert identical product IDs, row
   counts, scores, and ranks in both locales. No chart ranks across comparison groups. Advertised and
-  measured values are labeled. Both locales render.
+  measured values are labeled. Both locales render the same watch entries and distinguish no matches
+  from missing, stale or partial coverage.
 - Documentation target: `current/microelectronics-dashboards.md` listed in the
   [areas index](current.md#areas).
 
