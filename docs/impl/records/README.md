@@ -174,5 +174,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0227 | Direct request | [Request check rule for agents](0227-adhoc-request-check-rule.md) |
 | 0228 | Direct request | [One data lake on several computers](0228-adhoc-data-lake-on-several-computers.md) |
 | 0229 | Direct request | [Topics for periodic review](0229-adhoc-topic-watches.md) |
+| 0230 | Direct request | [Waiting lane in the plan status](0230-adhoc-plan-status-waiting-lane.md) |
 
-Next unused sequence is `0230`.
+Next unused sequence is `0231`.

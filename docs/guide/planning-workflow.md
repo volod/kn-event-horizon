@@ -65,7 +65,8 @@ should name the specific input, decision, or authorization required and what an 
 Both prerequisite lists can continue on the next line with two spaces of indentation.
 
 `make plan-status` reports how many agent tasks have human prerequisites. It skips tasks with an
-open `Requires` entry when it lists priority in each lane.
+open `Requires` entry when it lists priority in each lane. When all tasks of a lane wait, it names the
+first one and what it waits for.
 Check the `Dependencies` field and the task's acceptance gates before starting.
 
 Tasks can label contracts and fixture-based storage work `Execution stage: MODEL`. Other work

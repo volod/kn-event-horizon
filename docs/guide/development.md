@@ -351,8 +351,9 @@ before the next task there, and `make plan-task` repeats the note in the brief o
 agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
 hand-edited task cannot break it. Both prompts require a verified fix or a linked plan task with an
 acceptance check for each [finding](planning-workflow.md#discovered-work), and collect related ones by
-[root cause](planning-workflow.md#find-the-root-cause). A lane with no ready task
-gets no prompt, and `plan-prompt` exits with status 1.
+[root cause](planning-workflow.md#find-the-root-cause). When every task
+of a lane waits, its prompt would start work too early. Both commands then name the first waiting
+task, the number of open tasks before it and the first of them, and `plan-prompt` exits with status 1.
 
 `make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working
 tree by task ID. `plan_diff.py` lists removed tasks with their task records, added tasks, and
