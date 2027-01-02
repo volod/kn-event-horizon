@@ -1,7 +1,7 @@
 """Match decisions and calibration measures do not depend on record keys.
 
 A package import builds record keys from the producer's KN keys, so their order is a key order. The
-expected outcomes are literal: they are part of the key-independent baseline of record 0138.
+expected outcomes are literal: they are part of the key-independent baseline.
 """
 
 import hashlib

@@ -11,7 +11,7 @@ without a defect, and a real slowdown can be taken for noise.
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
 - Dependencies: The integration database and
-  [record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered work D-5.
+  record 0138, discovered work D-5.
   Observed for `tests/integration/test_identity_write_scale.py`, whose limit is a ratio of 2 between
   the medians of five writes at 50,000 and 5,000 objects:
   - 3 of 11 runs failed, with 2.36, 2.52 and 2.76; the others gave 0.87 to 1.26. Two failures came at

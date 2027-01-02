@@ -24,7 +24,7 @@ Every space source and program record goes through this writer, so its errors wo
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 ```
 
-The group is one task, [record 0223](0223-space-elt-space-row-writer.md). It started from revision
+The group is one task, record 0223. It started from revision
 `0bf0fdf` and ends at `b39328b`.
 
 ## Failure cases
@@ -131,7 +131,7 @@ Final verdict: pass, after two rechecks.
 1. The review failed with F-1 to F-6. The reviewer read both records in full before its verdict, which
    the guide does not allow, and said so. It gave its own reproduction or code for each finding.
 2. The first recheck closed F-1 and F-2 and failed, because the fix of F-2 caused N-1 and N-2. The owner
-   then allowed up to five rechecks ([record 0225](0225-adhoc-audit-rechecks.md)).
+   then allowed up to five rechecks (record 0225).
 3. The second recheck closed N-1 and N-2 with 14 probes and passed.
 
 | ID | Severity | Finding and reproduction | Disposition |

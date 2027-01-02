@@ -75,7 +75,7 @@ from revision `5f48a6d`.
 
 | Note and evidence | Outcome |
 | --- | --- |
-| D-1: A session that reads several tables in one transaction without a KN lock can deadlock with a rebuild, before and after this change. Two reads, of `system.source_catalogue` and then `evidence.claims`, around the start of a rebuild give `DeadlockDetected`; the reviewer reproduced it with `read_snapshot` of the interchange export. Affects `data-contracts`. | [`rebuild-reader-deadlock`](0155-data-contracts-rebuild-reader-deadlock.md), in `compact-keys`; the [order of locks](../current/data-contracts/rebuild.md#readers) describes the result |
+| D-1: A session that reads several tables in one transaction without a KN lock can deadlock with a rebuild, before and after this change. Two reads, of `system.source_catalogue` and then `evidence.claims`, around the start of a rebuild give `DeadlockDetected`; the reviewer reproduced it with `read_snapshot` of the interchange export. Affects `data-contracts`. | `rebuild-reader-deadlock` (record 0155), in `compact-keys`; the [order of locks](../current/data-contracts/rebuild.md#readers) describes the result |
 | D-2: `governed_migrations` in `src/kn/db/governance.py` changes the grants of existing tables before the revisions run. The baseline alters no existing table, but a later revision that does has the order of locks that this task removes from the rebuild. Found by reading the code. | New acceptance check of [`release-migration-mode`](../plan.md#release-migration-mode), which adds the first such revision |
 
 ## Acceptance evidence

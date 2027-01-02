@@ -9,7 +9,7 @@ An instance that passes on an imported merge can lose the proof for its next rea
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0169](records/0169-data-interchange-imported-object-merges.md), D-7.
+- Dependencies: Record 0169, D-7.
   Observed: import an own package with two organizations, each with its own LEI and the merged one
   also naming the survivor's LEI. A snapshot of the receiver exports one different LEI on each
   record. The next import stops with `a merge needs a shared authoritative identifier`.

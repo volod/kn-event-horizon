@@ -1,6 +1,6 @@
 """The current record version and its claims do not depend on fetch IDs or event IDs.
 
-The expected outcomes are literal: they are the key-independent baseline of record 0138.
+The expected outcomes are literal: they are the key-independent baseline.
 """
 
 from datetime import timedelta

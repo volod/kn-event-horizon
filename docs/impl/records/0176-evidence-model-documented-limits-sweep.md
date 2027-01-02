@@ -222,7 +222,7 @@ gate asked for a specification section and a test for each boundary;
 | --- | --- | --- |
 | D-4, `src/kn/evidence/values.py`, `src/kn/supply/rows.py`, engine mapping | The limit named only the database check. The typed values also accepted `2026-13`, `2026-02-31` and `0000`, and only the interchange refused them. Root cause: four places had their own date rule | Fixed: `kn.partial_dates` is the one rule. `tests/test_partial_dates.py` failed before |
 | D-5, `supply` tables | No task owned the production writer of the supply rows, although the crawlers and dashboards expect them | New task `supply-row-writer`: a synthetic source fills every row class |
-| D-6, `scripts/shared/common.sh` | Every `kn` command connects as the superuser, so the rule that a loader cannot run DDL holds only in tests | New task `database-role-separation`: a load runs without the superuser |
+| D-6, `scripts/shared/common.sh` | Every `kn` command connects as the superuser, so the rule that a loader cannot run DDL holds only in tests | Fixed by the task `database-role-separation` (record 0191): a load runs without the superuser |
 | D-7, `src/kn/review/selection.py` | A reversed rejection still counted as a dispute of its source | Fixed with D-1. `test_the_latest_decision_about_a_claim_wins_across_items_in_every_order` |
 
 ## Acceptance evidence

@@ -22,7 +22,7 @@ damages data in all of them.
   specification with the code, and plant a missing effect in one cell of each row. Search for
   code that nothing reaches since the removal, and start with the inputs that only tests give:
   `Observation.aliases`, `Reading.named` and `ObjectRef`
-  ([record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-11). Remove each one, or
+  (record 0181, D-11). Remove each one, or
   name the open task that gives it a producer. Then complete the six checks.
 - Acceptance gates: Every group gate reproduces, and each planted defect fails a test. Every finding
   has a severity, evidence, a root cause and a disposition, no `blocker` is accepted, and every fix

@@ -230,7 +230,7 @@ The unit selection is `-m "not integration and not heavy"`, the development sele
 `-m "not heavy"`. `make ci-local` runs the development selection, then the isolated history. Release
 runs the remaining heavy cases and handles the live adapter separately. `tests/conftest.py` defines
 them as `UNIT_SELECTION`, `DEV_SELECTION`, `HEAVY_SELECTION`, and `COVERAGE_SELECTION`, and the
-`Makefile` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`. Keep both equal.
+`make/config.mk` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`. Keep both equal.
 
 Local database checks use pytest-xdist with a clone for each worker
 ([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count and `PYTEST_WORKERS=0`
@@ -494,7 +494,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   its choice at session start.
 - pytest reads the command line before it loads the plugin that defines an option: with
   `--run-evidence DIR` as two arguments it took an existing `DIR` for a test path and its
-  rootdir. The Makefile writes `--run-evidence=DIR`.
+  rootdir. `make/config.mk` writes `--run-evidence=DIR`.
 - The user systemd instance on the development host delegates only the `cpu`, `memory`, and
   `pids` controllers, so `systemd-run --user -p AllowedCPUs=...` is ignored without a message and
   the process keeps every CPU. `taskset` limits the affinity that the sizing rule reads.

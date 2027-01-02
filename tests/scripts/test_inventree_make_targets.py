@@ -26,7 +26,7 @@ from tests.scripts.inventree_shell_support import (
 )
 
 TARGET = re.compile(r"^(inventree-[a-z-]+):.*## ", re.MULTILINE)
-TARGETS = TARGET.findall((ROOT / "Makefile").read_text(encoding="utf-8"))
+TARGETS = TARGET.findall((ROOT / "make" / "inventree.mk").read_text(encoding="utf-8"))
 # Each group runs in order in a root of its own, so that the groups run in parallel.
 GROUPS = (
     "inventree-check",
@@ -122,6 +122,7 @@ def test_no_inventree_target_touches_a_checkout_and_each_names_the_retired_setti
         "KN_TEST_TOKEN": TOKEN,
     }
     targets = [target for target in TARGETS if target.startswith(group)]
+    assert targets
     results = {
         target: subprocess.run(
             ["make", "--no-print-directory", "-C", str(root), target, f"RELEASE={RELEASE_TAG}"],

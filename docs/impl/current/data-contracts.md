@@ -89,7 +89,7 @@ limits, and the pinned external tool's verification command.
 The human lines of `kn contract lint` and `kn contract compile` name each contract and its version,
 such as `Contract kn.system.governance 1.0.0`, without its digest, so a contract edit does not
 change them. `--json` output, manifests and the installed contract record keep the full 64-character
-digest ([record 0129](../records/0129-data-contracts-digest-display-policy.md)).
+digest.
 
 The compiler accepts supplied JSON or YAML contracts and resolves local reference catalogs before
 producing SQLAlchemy metadata, generated PostgreSQL DDL, strict Pydantic models, JSON Schema, Avro,
@@ -186,8 +186,7 @@ content tokens use it. `ExactDecimal` gives a pydantic field the same text in JS
 tracking field hashes and set item keys (`NumberValue.number`), interchange field versions, and
 `policy_digest` (`UpdatePolicy.value_tolerance`) hash one text for equal values. Keys, journal
 hashes and review versions derived under the earlier rules were not mapped to the new values; the
-golden tracking journal was regenerated
-([record 0132](../records/0132-data-contracts-exact-decimal-key-input.md)).
+golden tracking journal was regenerated.
 
 SATCOM `verification_status` is imported source data; semantic `verification_state`, publication
 `reviewed_on` dates and label `review_reference` values retain their specialized meanings. None sets
@@ -290,7 +289,7 @@ The human lines of `kn space satcom fetch`, `validate` and `import` show the fir
 of the snapshot's `import_id`, such as `SATCOM 4f0c2a9e71d3: imported; archive PATH`. A printed
 staging or archive path keeps its full form, even where the archive directory is named by the full
 identity. `--json` output, manifests and stored rows keep the full 64-character value, and no
-command takes a package identity as input ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
+command takes a package identity as input.
 
 The source runner preserves every declared member byte for byte in the committed raw
 archive. The profile includes the workbook, PDF, dictionaries, validation report and

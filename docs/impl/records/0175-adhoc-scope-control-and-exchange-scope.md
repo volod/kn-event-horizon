@@ -15,7 +15,7 @@ template. Their decisions:
   investigate it. The number of tasks is not the problem. Rules that widen the scope can be.
 
 This record replaces the reason for the task threshold of
-[record 0152](0152-adhoc-task-growth-control.md). Findings are not dropped by a threshold.
+record 0152. Findings are not dropped by a threshold.
 
 ## Findings about the growth
 

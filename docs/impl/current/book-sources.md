@@ -94,7 +94,7 @@ written to the database or to reviewed seeds.
 
 The human line shows the first 12 characters of the snapshot identity and the full report path,
 such as `Book package 61bd3add7438: success. Report: PATH`. `--json` output and `import.json` keep
-the full 64-character identity ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
+the full 64-character identity.
 
 Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profile (rules
 `enabledState`, `unsupportedProfile`, `parserUnavailable`), and `E_PACKAGE` with a `reason` and

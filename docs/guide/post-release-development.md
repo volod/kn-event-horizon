@@ -15,7 +15,7 @@ change has to prove that it is right and that it breaks nothing, before it reach
 3. Remove the rules there and in the guides that hold only before the release: good enough until the
    milestone, light checks for a task, no review of a single task, no reader of earlier formats, no
    instance exists, recreating databases, and broken combinations between audits.
-4. Let `make ci-task` run the full gate for each change of code (`tests/task_gate.py`, `Makefile`).
+4. Let `make ci-task` run the full gate for each change of code (`tests/task_gate.py`, `make/gates.mk`).
    Keep the quick form for the branch of a next version.
 5. Add the upgrade check. It installs a change over a small data set of the latest release, compares
    rows, IDs, decisions and permissions, and goes back. No command does this before the release.

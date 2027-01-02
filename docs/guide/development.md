@@ -215,6 +215,17 @@ add a test for its percentage. It uses the database like the local tiers.
 `make quality-report` reports files over the 250-line soft limit without turning cohesion into a
 numeric failure.
 
+## Make targets
+
+The root `Makefile` only includes the files in `make/`. Each file holds one section of `make help`,
+which its `##@` line names. `make/config.mk` has the shared variables, the test tiers and two
+helpers: `WITH_ENV` loads `.env` and `DATA_DIR` for a recipe, and `REQUIRE_VENV` stops it without an
+environment.
+
+Put a new target into the file of its section, with a description after `##` and an entry in
+`.PHONY`. A target without a description does not appear in the help, which suits internal steps. A
+new file needs an `include` line in the root `Makefile`, after `make/config.mk`.
+
 ## Direct uv commands
 
 Make targets are the stable workflow. For one-off dependency debugging:
@@ -280,7 +291,7 @@ id. Keep fixtures under `tests/` only when they are small, deterministic, safe t
 required for CI.
 
 `.env.example` declares `DATA_DIR=.data`, and relative values resolve against the project root.
-A `DATA_DIR` in `.env` wins over the environment. The `Makefile` resolves it through `kn_load_env`,
+A `DATA_DIR` in `.env` wins over the environment. `make/config.mk` resolves it through `kn_load_env`,
 so Ruff, mypy, pytest, and complexipy caches stay below the same root as the database volume, also
 when the path contains spaces. `.gitignore` excludes runtime
 artifacts, local environments, secrets, caches, and root build outputs without hiding same-named

@@ -547,7 +547,7 @@ message.
   an action.
 - Scope boundary: Read-only, no request to a source, and no start of a service. A database that is
   stopped is no finding of its own. A computer without any captured data is a normal state.
-- Data and artifact paths: `src/kn/archive/`, `src/kn/quality/`, `src/kn/cli.py`, `Makefile`,
+- Data and artifact paths: `src/kn/archive/`, `src/kn/quality/`, `src/kn/cli.py`, `make/`,
   `tests/archive/`.
 - Execution path: A rebuild and each load record what the database was built from. Compare that with
   the checkout, the archive and the journals.
@@ -583,7 +583,7 @@ a message, or fail on the disk.
   disk or computer. Parted histories are refused here with both positions. No encryption of its own:
   the guide asks for an encrypted disk, because the lake holds private data. The data of a
   disposable InvenTree stack stays on its computer.
-- Data and artifact paths: `src/kn/archive/`, `src/kn/cli.py`, `Makefile`, `.env.example`,
+- Data and artifact paths: `src/kn/archive/`, `src/kn/cli.py`, `make/`, `.env.example`,
   `tests/archive/`, `tests/engine/`.
 - Execution path: Give the lake an ID and format versions, and the copy a layout with portable
   names. Copy only what is missing, verify each digest, and publish as the archive does. Then call
@@ -4500,7 +4500,7 @@ Security properties need one consolidated, repeatable proof.
   decompression bombs, counterpart writes without approval, and personal data in counterpart
   reads.
 - Scope boundary: Consolidation and gap filling across existing tests.
-- Data and artifact paths: `tests/security/`, `Makefile`.
+- Data and artifact paths: `tests/security/`, `make/`.
 - Execution path: Map each property in the specification to a test. Withdraw permission for one
   of two supporting claims and rebuild the mart and ZIP from the remaining permitted evidence.
   Repeat with both supports restricted and verify that the value disappears from both outputs.
@@ -4680,7 +4680,7 @@ host.
   becomes plan tasks.
 - Data and artifact paths: `src/kn/`, `tests/`, `$DATA_DIR/inquiries/<run-id>/`, `contracts/`,
   `tests/integration/`, `src/kn/i18n/`, `locales/`, `tests/e2e/`, `deploy/proxy/`,
-  `deploy/compose.yaml`, `tests/security/`, `Makefile`, `docs/impl/plan.md`, and the task record.
+  `deploy/compose.yaml`, `tests/security/`, `make/`, `docs/impl/plan.md`, and the task record.
 - Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
   through the audit checks for what stays. Repeat both fixture suites through the CLI. Withdraw
   rights between review and export, then restore with a suppressed address and a restricted quote.
@@ -4839,7 +4839,7 @@ depend on a released instance.
 - User-visible outcome: After the release each task, bug fix and direct request gets the full gate,
   an upgrade check and an independent review.
 - Scope boundary: The process only: rules, prompts, templates and gates. No product behavior.
-- Data and artifact paths: `AGENTS.md`, `docs/guide/`, `src/kn/quality/`, `tests/task_gate.py`, `Makefile`,
+- Data and artifact paths: `AGENTS.md`, `docs/guide/`, `src/kn/quality/`, `tests/task_gate.py`, `make/`,
   and the task record.
 - Execution path: The owner reads the instruction and changes it where needed. The agent applies it
   step by step, and the owner approves the result.

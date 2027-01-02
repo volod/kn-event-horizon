@@ -10,7 +10,7 @@ publisher or a finance company.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Discovered in: [Record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-1
+- Discovered in: Record 0181, D-1
 - Dependencies: The owner asked for it. Observed: `organization.role` already holds several
   values for one object, but `kn.supply.objects.Role` and the interchange contract fix them to
   `manufacturer`, `brand_owner`, `distributor`, `authorized_reseller` and `contract_manufacturer`.

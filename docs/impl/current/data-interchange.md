@@ -684,6 +684,9 @@ environment.
 - Price, stock, and lead time observe supplier offers only. Parameters do not observe document
   references. Both limits are the version `0.1.0` subject rules.
 - Foreign verification does not create local acceptance.
+- A relation names its target also when the audience may read only its other fields. All fields of a
+  source record have the same rights today. A source with separate rights for the target needs a
+  rule first.
 - The contract is not a message bus, and no deletion is propagated.
 - Two observations that share a subject, a class and a condition set are one record with the reading
   of one source record, and the loss report names the fields of the others. Readings that must stay apart
