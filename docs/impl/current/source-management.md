@@ -7,7 +7,10 @@ sources and apply reviewed state changes. They also hold 43 space candidates for
 [engineering references](../../design/domains/space-engineering.md#sources) and
 [current technology](../../design/domains/space-technology.md#sources-of-current-facts). An agent
 registered them with the check result of each page and without any approval. Their `knowledge_role`
-says what each may be used for. The space registry includes the
+says what each may be used for. The microelectronics registry adds seven such candidates: one
+manufacturer and six official policy publications. An agent can only open an investigation, as it
+did for the 24 sources of the [open source review](microelectronics-domain.md#source-dossiers). The
+space registry includes the
 [owner-approved SATCOM package](data-contracts.md#source-preservation-and-import) as an enabled,
 operator-initiated source. The microelectronics registry includes the owner's
 `microelectronics:vl-itree` InvenTree instance as an enabled, operator-initiated source

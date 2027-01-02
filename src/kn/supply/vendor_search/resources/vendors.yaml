@@ -1,0 +1,116 @@
+# Vendors of the search page and what their terms allow. The review is in
+# domains/microelectronics/sources/dossiers/vendor-search.md. `links: home_only` forbids a search
+# address. `address: unconfirmed` marks a search address that no page of the vendor showed us.
+format: kn.vendor-search.v1
+approver: source-owner
+reference: vendor-search-0232
+date: '2027-01-02'
+vendors:
+- id: st
+  name: STMicroelectronics
+  kind: manufacturer
+  source_ids: [microelectronics:V01, microelectronics:V02, microelectronics:V12, microelectronics:V16]
+  aliases: [st, stm, stmicro]
+  families: [STM32, STM8]
+  classes: [mcu, power, sensor, rf, security]
+  home: https://www.st.com/
+  links: home_only
+  terms: {uri: 'https://www.st.com/content/st_com/en/about/terms-of-use.html', basis: quoted}
+- id: infineon
+  name: Infineon Technologies
+  kind: manufacturer
+  source_ids: [microelectronics:V05, microelectronics:V06, microelectronics:V14, microelectronics:V15]
+  aliases: [infineon, cypress]
+  families: [AURIX, PSOC, TRAVEO]
+  classes: [mcu, power, sensor, rf, security]
+  home: https://www.infineon.com/search
+  links: allowed
+  terms: {uri: 'https://www.infineon.com/legal/usage-terms', basis: read}
+- id: nxp
+  name: NXP Semiconductors
+  kind: manufacturer
+  source_ids: [microelectronics:V03, microelectronics:V04, microelectronics:V13]
+  aliases: [nxp, freescale]
+  families: [I.MX, LAYERSCAPE, S32, MCX]
+  classes: [mcu, processor, power, sensor, rf, security]
+  home: https://www.nxp.com/
+  links: allowed
+  search: {url: 'https://www.nxp.com/search?keyword={query}', address: unconfirmed}
+  terms: {uri: 'https://www.nxp.com/company/about-nxp/our-standards/terms-of-use:TERMSOFUSE', basis: quoted}
+- id: teledyne-dalsa
+  name: Teledyne DALSA
+  kind: manufacturer
+  source_ids: [microelectronics:V22]
+  aliases: [dalsa, teledyne]
+  families: []
+  classes: [image, foundry]
+  home: https://www.teledynedalsa.com/en/home/
+  links: allowed
+  search: {url: 'https://www.teledynedalsa.com/en/search/?Search={query}', address: confirmed}
+  terms: {uri: 'https://www.teledynedalsa.com/en/company/terms-of-use/', basis: read}
+- id: cmc
+  name: CMC Microsystems
+  kind: service
+  source_ids: [microelectronics:D06, microelectronics:C14]
+  aliases: [cmc]
+  families: []
+  classes: [foundry]
+  home: https://www.cmc.ca/
+  links: allowed
+  search: {url: 'https://www.cmc.ca/?s={query}', address: confirmed}
+  terms: {uri: 'https://www.cmc.ca/terms-and-conditions/', basis: read}
+- id: datasheet-locator
+  name: Datasheet Locator
+  kind: directory
+  source_ids: []
+  aliases: []
+  families: []
+  classes: [mcu, processor, power, sensor, image, rf, security]
+  exact_part_only: true
+  home: https://www.datasheetlocator.com/
+  links: allowed
+  terms: {uri: 'https://www.datasheetlocator.com/', basis: read}
+- id: globx
+  name: GlobX
+  kind: distributor
+  source_ids: []
+  aliases: []
+  families: []
+  classes: [mcu, processor, power, sensor, image, rf, security]
+  home: https://globx.eu/
+  links: allowed
+  search: {url: 'https://globx.eu/products?search={query}', address: confirmed}
+  terms: {uri: 'https://globx.eu/imprint', basis: read}
+- id: mouser-eu
+  name: Mouser Europe
+  kind: distributor
+  source_ids: [microelectronics:C02]
+  aliases: []
+  families: []
+  classes: [mcu, processor, power, sensor, image, rf, security, tools]
+  home: https://eu.mouser.com/
+  links: allowed
+  search: {url: 'https://eu.mouser.com/c/?q={query}', address: unconfirmed}
+  terms: {uri: 'https://www.mouser.com/apiterms/', basis: quoted}
+- id: mouser-ca
+  name: Mouser Canada
+  kind: distributor
+  source_ids: [microelectronics:C02]
+  aliases: []
+  families: []
+  classes: [mcu, processor, power, sensor, image, rf, security, tools]
+  home: https://www.mouser.ca/
+  links: allowed
+  search: {url: 'https://www.mouser.ca/c/?q={query}', address: unconfirmed}
+  terms: {uri: 'https://www.mouser.com/apiterms/', basis: quoted}
+- id: digikey
+  name: DigiKey
+  kind: distributor
+  source_ids: [microelectronics:C01]
+  aliases: []
+  families: []
+  classes: [mcu, processor, power, sensor, image, rf, security, tools]
+  home: https://www.digikey.com/
+  links: allowed
+  search: {url: 'https://www.digikey.com/en/products/result?keywords={query}', address: unconfirmed}
+  terms: {uri: 'https://developer.digikey.com/api-user-agreement', basis: read}

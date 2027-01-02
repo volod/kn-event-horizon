@@ -57,6 +57,8 @@ documentation checks that came with the template are described in the
 | [Evidence model](current/evidence-model.md) | Claims, as-of facts, human verification, review decisions and replay |
 | [Object identity](current/object-identity.md) | Lifecycle, matching, calibration, partial updates, journal and lineage |
 | [Part and supply model](current/part-supply-model.md) | Vendor coverage, typed rows, comparison policies, offers and licence findings |
+| [Microelectronics domain](current/microelectronics-domain.md) | Source dossiers, proposed routes, decision sheet and watch topics |
+| [Vendor search](current/vendor-search.md) | Local page that opens vendor searches and compares noted values |
 | [Source management](current/source-management.md) | Catalogue, onboarding, lifecycle, sampling, status and crawler validation |
 | [Ingestion engine](current/ingestion-engine.md) | HTTP and package runs, mapping, quality checks, budgets, checkpoints and replay |
 | [Raw archive](current/raw-archive.md) | WARC, blobs, Parquet ledger, verification, retention and recovery |

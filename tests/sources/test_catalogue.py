@@ -104,11 +104,22 @@ def test_malformed_seeds_have_a_row_or_field_reason(
     assert error.value.path == f"$/gdelt{location}"
 
 
+def test_an_agent_decision_only_opens_an_investigation() -> None:
+    states = {
+        decision["state"]
+        for row in reviewed_catalogue(validate_profiles=False)
+        for decision in json.loads(row["lifecycle_decisions_json"])
+        if decision["approver"] == "agent-proposal"
+    }
+    assert states == {"investigating"}
+
+
 def test_registered_space_leads_stay_unapproved_candidates() -> None:
     rows = [
         row
         for row in reviewed_catalogue(validate_profiles=False)
-        if row["registration_json"]
+        if row["domain"] == "space"
+        and row["registration_json"]
         and json.loads(row["registration_json"])["approver"] == "agent-proposal"
     ]
     assert len(rows) == 43

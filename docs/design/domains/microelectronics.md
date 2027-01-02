@@ -105,8 +105,8 @@ terms of each one still decide whether and how it is used:
 | Order | Source | Why first |
 | --- | --- | --- |
 | 1 | MLPerf Tiny results (D16) | Published results with versions, divisions, and measurement boundaries; anchors the benchmark layer |
-| 2 | CORDIS projects (D04) | Official bulk datasets; R&D projects, participants, funding |
-| 3 | Publication metadata from arXiv (D14) or Crossref (D15) | Public interfaces; measured prototypes before they become products |
+| 2 | CORDIS projects (D04) | Official SPARQL queries; R&D projects, participants, funding |
+| 3 | Publication metadata from Crossref (D15), with arXiv (D14) in reserve | Public interface; measured prototypes before they become products |
 | 4 | Public pages and files of Bosch Sensortec (V17), Sensirion (V20) and NXP (V03, V13) | The agent can reach them, and the [coverage matrix](../../impl/current/part-supply-model.md#studied-channels) classifies their fields |
 | 5 | Public pages and files of further watchlist manufacturers | Fill the product classes that the first manufacturers leave empty |
 | 6 | Curated vendor datasheet observations | Values with conditions for the comparison profiles, recorded with datasheet revision, page, and table |

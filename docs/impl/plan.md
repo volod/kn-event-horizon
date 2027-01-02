@@ -38,50 +38,19 @@ archive.
 
 ### Open microelectronics sources and their approval -- `open-source-approval`
 
-#### microelectronics-source-terms-review
-
-Microelectronics sources need documented terms before sampling, and the owner can decide on all open
-ones at once only when they are described in the same way.
-
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Agent status: CLEAR
-- Research: yes
-- Dependencies: Public documentation of the [open sources of the first
-  wave](../design/domains/microelectronics.md#sources): MLPerf Tiny results, CORDIS datasets, open
-  publication metadata, the manufacturers NXP, Bosch Sensortec and Sensirion, the other manufacturers
-  of the vendor watchlist, and official trade-policy publications for target markets. The
-  [coverage licence findings](current/part-supply-model.md#licence-findings) record the vendor terms
-  already read. The Sensirion terms of sale are unread. Distributor, STMicroelectronics and Infineon
-  terms belong to `supply-source-terms-dossiers`.
-- User-visible outcome: A dossier for each source states whether it works without an account, the
-  permitted route, which raw bytes KN may keep locally and for how long, the redistribution and
-  export rights, the rate limits and a proposed request budget. One decision sheet lists all sources
-  for the owner, including the proposed
-  [watch topics](../design/domains/topic-watches.md#first-topics-to-review) each source could cover.
-  Catalogue state `investigating`.
-- Scope boundary: Documentation only; no data endpoint is called. A source that needs an account, a
-  login or a page saved by the owner is listed with that reason and waits for `supply-crawlers`.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
-- Execution path: Follow the dossier template. Propose manufacturers that cover the product classes of
-  the comparison profiles, and name the classes that stay without an open source.
-- Acceptance gates: Each source has a dossier or a blocker. Raw retention is stated apart for pages,
-  documents and datasets. Each permission cites the text that grants it, and an inference is marked
-  as one. Prohibitive vendor terms move that vendor to curated datasheet observations or exclusion.
-  Each priority topic names a candidate open source and its proposed
-  [search terms and concept references](../design/domains/topic-watches.md#how-to-use-the-terms) or
-  states the coverage gap.
-- Documentation target: A new `current/microelectronics-domain.md` page listed in the
-  [areas index](current.md#areas).
-
 #### open-source-approval-implementation-audit
 
 The owner decides from the dossiers, so a misread licence would become an approved collection.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-source-terms-review`
-- Dependencies: The accepted task record of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- Dependencies: The accepted
+  [record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), the
+  [dossiers](current/microelectronics-domain.md#source-dossiers) and the
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks. Some pages did
+  not open: the legal notice of EUR-Lex, the licence page and `robots.txt` of legislation.gov.uk
+  (maintenance), and the API pages of the Federal Register. Their dossier lines rest on a search
+  result or another page.
 - User-visible outcome: The owner gets a checked decision sheet. The audit record gives every check a
   result and every finding a disposition.
 - Scope boundary: Focus: permissions against the cited text; automated access and raw retention; the
@@ -90,10 +59,12 @@ The owner decides from the dossiers, so a misread licence would become an approv
 - Data and artifact paths: `domains/microelectronics/sources/dossiers/`, `docs/impl/plan.md`, and the
   task record.
 - Execution path: Read the cited terms again without the dossier, then compare the route, the
-  retention and the budget. Work through the audit checks that apply to documents.
-- Acceptance gates: Every route and retention statement is confirmed by its cited text or changed to
-  unknown. Every finding has a severity, evidence, and a disposition, and no `blocker` is accepted.
-  `make ci` passes with the scheduled tasks in the plan.
+  retention and the budget. Work through the audit checks that apply to documents. Try the pages that
+  did not open again, without any way around a refusal.
+- Acceptance gates: Each page that did not open is read and its dossier line confirmed or corrected,
+  or the line says unknown and keeps export `owner_private`. Every route and retention statement is
+  confirmed by its cited text or changed to unknown. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -105,10 +76,11 @@ Microelectronics sampling needs the owner's authorization.
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
 - Requires: `open-source-approval-implementation-audit`
-- Dependencies: The checked dossiers and the decision sheet with proposed scope, budget and raw
-  retention, prepared by an agent. No account, key or saved page is needed. The owner can add a saved
-  copy of a terms page that the agent could not read. Without it that source waits for
-  `provide-supply-source-access`.
+- Dependencies: The checked dossiers and the
+  [decision sheet](../../domains/microelectronics/sources/dossiers/decision-sheet.md) with its three
+  questions, proposed scope, budget and raw retention, prepared by an agent. No account, key or
+  saved page is needed. The owner can add a saved copy of a terms page that the agent could not
+  read. Without it that source waits for `provide-supply-source-access`.
 - User-visible outcome: One recorded decision for each open source: benchmark results, research
   datasets, publication metadata, manufacturer pages and documents, and official policy publications.
   Each names scope, route, raw retention, request budget and expiry. Catalogue state
@@ -687,7 +659,10 @@ engine runs only one fixed `GET` endpoint.
   that key and its code. All keys failing ends `failed` or `blocked` with exit status 1. An
   interrupted run resumes without refetching committed keys, and a rerun creates no duplicates.
   Replay reproduces the outcome for every key. A changed body template changes the configuration
-  digest. `make ci` passes.
+  digest. A run under a sampling authorization takes several approved keys, charges each to the one
+  budget and refuses a key outside the decision. Today `http_profile` in `src/kn/engine/profile.py`
+  admits one `http_json` endpoint ([record
+  0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-3). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### html-page-acquisition
@@ -712,7 +687,8 @@ per-page error propagation.
   value quarantines the record as `payload_invalid`. A link outside the patterns is not followed,
   and the page cap ends discovery as `budget_exhausted`. A failed page ends the run `partial` with
   the page listed. Replay from WARC reproduces the claims and locators. Hostile markup and
-  oversized pages are refused within the body limits. `make ci` passes.
+  oversized pages are refused within the body limits. A run under a sampling authorization archives its
+  approved pages within the budget and loads nothing (record 0231, D-3). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### permitted-file-capture
@@ -742,7 +718,8 @@ archive.
   capture beside the first. A wrong media type, an oversized or truncated file and a redirect off
   the allowlist are refused with their codes and leave no partial batch. An interrupted run resumes
   without fetching finished files. A source without retention permission leaves no bytes. Replay and
-  rebuild send no request. `make ci` passes.
+  rebuild send no request. A run under a sampling authorization archives its approved files within the
+  budget and loads nothing (record 0231, D-3). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### owner-document-citations
@@ -905,7 +882,8 @@ The benchmark layer starts from published MLPerf Tiny results.
 - Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
   `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization covering MLPerf Tiny results.
+- Dependencies: Sampling authorization covering MLPerf Tiny results, and its
+  [dossier](../../domains/microelectronics/sources/dossiers/mlperf-tiny.md).
 - User-visible outcome: Benchmark runs load with version, division, workload, boundary, and
   energy where reported, linked to systems and MPNs only through evidenced identity.
 - Scope boundary: Published results only. No derived rankings across versions.
@@ -926,19 +904,24 @@ Funded research projects provide the prospective technology signal.
 - Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
   `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization covering the CORDIS datasets.
+- Dependencies: Sampling authorization covering CORDIS, and its
+  [dossier](../../domains/microelectronics/sources/dossiers/cordis.md). `robots.txt` bars the folder
+  `/data/`, where the bulk files probably are, and the publisher names SPARQL for automated access
+  ([record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-1).
 - User-visible outcome: Relevant projects, participants, funding, and dates load, with technology
   tags as candidates for review.
-- Scope boundary: Official bulk datasets filtered by the approved topics. A project is never
-  treated as a product.
+- Scope boundary: SPARQL queries of the approved topics, or an official bulk file whose address
+  `robots.txt` does not bar. No names or contact details of persons. A project is never treated as a
+  product.
 - Data and artifact paths: `domains/microelectronics/sources/cordis.yaml`,
   `tests/fixtures/microelectronics/cordis/`.
-- Execution path: Follow the onboarding steps 3-4, using the bulk-file method. Apply the approved
+- Execution path: Follow the onboarding steps 3-4 with one reviewed query per topic. Apply the approved
   topic filters from the decision sheet locally.
-- Acceptance gates: Maturity stays separate from commercial availability. Tags are reviewable
-  candidates. Exercise the shared mapping path with a reviewed concept and an unknown concept.
-  Link the known target, keep the unknown code available for review, and retain the source
-  locator. Rebuild reproduces the same candidate. All earlier suites pass.
+- Acceptance gates: No request goes to a path that `robots.txt` bars, and no person is stored.
+  Maturity stays separate from commercial availability. Tags are reviewable candidates. Exercise the
+  shared mapping path with a reviewed concept and an unknown concept. Link the known target, keep
+  the unknown code available for review, and retain the source locator. Rebuild reproduces the same
+  candidate. All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -951,10 +934,14 @@ Funded projects show intent. Publications show measured prototypes, often years 
 - Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
   `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization for one open metadata source, arXiv (`D14`) or Crossref (`D15`),
-  as the dossiers recommend.
+- Dependencies: Sampling authorization for Crossref (`D15`), which its
+  [dossier](../../domains/microelectronics/sources/dossiers/crossref.md) recommends. The query API
+  of arXiv (`D14`) is barred by `robots.txt`. Crossref states institutes only inside the author
+  field ([record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md),
+  D-2).
 - User-visible outcome: Publications of the approved topics load with their identifiers, title, dates,
-  organizations and technology tags as candidates for review.
+  organizations and technology tags as candidates for review. The organizations are publisher and funders,
+  and the institutes of authors only if the owner permits that field.
 - Scope boundary: Metadata within the approved topics and budget. No full text, no author names and no
   measured value taken from an abstract. A publication is never treated as a product.
 - Data and artifact paths: `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
@@ -977,8 +964,10 @@ Bosch Sensortec product pages and datasheet revisions need their own crawler.
 - Agent status: CLEAR
 - Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The Bosch Sensortec dossier and sampling decision. The legal note forbids
-  commercial copying and dissemination, so facts enter as cited observations.
+- Dependencies: The Bosch Sensortec
+  [dossier](../../domains/microelectronics/sources/dossiers/bosch-sensortec.md) and sampling
+  decision. The legal note forbids commercial copying and dissemination, so facts enter as cited
+  observations. Ten datasheets need a login and stay out.
 - User-visible outcome: Authorized sensors load with package dimensions, technical parameters as
   native name and raw value, and document number, revision, and release date.
 - Scope boundary: Product pages and the datasheet metadata of the authorized parts. Datasheet
@@ -1001,8 +990,9 @@ Sensirion catalogue pages need their own crawler.
 - Agent status: CLEAR
 - Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The Sensirion dossier and sampling decision. The legal notice has no content-use
-  clause; the dossier reads the terms of sale.
+- Dependencies: The Sensirion
+  [dossier](../../domains/microelectronics/sources/dossiers/sensirion.md) and sampling decision.
+  Neither the legal notice nor the terms of sale has a clause on website content.
 - User-visible outcome: Authorized sensors load with their specification table as native name and
   raw value, and their documents as link-and-hash references.
 - Scope boundary: Catalogue pages of the authorized parts within the budget.
@@ -1022,8 +1012,10 @@ NXP part identity, lifecycle and package quality data need a crawler for the sta
 - Research: yes
 - Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The NXP dossier and sampling decision. NXP permits reproduction only unmodified
-  for personal non-commercial use, so facts enter as cited observations.
+- Dependencies: The NXP [dossier](../../domains/microelectronics/sources/dossiers/nxp.md) and
+  sampling decision. NXP permits reproduction only unmodified for personal non-commercial use, and
+  its server refused a plain HTTP client, also for `robots.txt`. The dossier proposes curated
+  observations only. If the owner agrees, this task closes without a request.
 - User-visible outcome: The Package/Quality rows of the authorized families (part and package, 12NC,
   status, RoHS, REACH, MSL, reflow) load as cited observations, with links to their documents.
 - Scope boundary: Permitted static pages without a login. Documents stay link-and-hash references unless
@@ -1047,8 +1039,9 @@ Three manufacturers cover only some of the product classes that the comparison p
 - Agent status: CLEAR
 - Requires: `supply-crawler-nxp`, `supply-crawler-bosch-sensortec`, `supply-crawler-sensirion`
 - Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The sampling decisions for further manufacturers of the vendor watchlist whose pages
-  and documents are open.
+- Dependencies: The sampling decisions for further manufacturers whose pages and documents are open.
+  The [decision sheet](../../domains/microelectronics/sources/dossiers/decision-sheet.md) proposes
+  Raspberry Pi and Cologne Chip, and holds Boreas.
 - User-visible outcome: Up to four more manufacturers load products, parameters and document
   references. A coverage table shows each product class with its manufacturers, products and filled
   required fields, and names the classes without an open source.
@@ -3426,7 +3419,9 @@ date and jurisdiction.
 - Agent status: CLEAR
 - Requires: `microelectronics-elt-implementation-audit`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
-- Dependencies: Official publications and source-specific approval for live samples.
+- Dependencies: The [dossier](../../domains/microelectronics/sources/dossiers/trade-policy.md) of
+  the official publications and the source-specific approval for live samples. Ukraine has no
+  permitted route, because `robots.txt` bars the agent. It stays visible as missing coverage.
 - User-visible outcome: Cited trade and export-control measures can be queried by target market
   and effective date, with source coverage and missing classifications visible.
 - Scope boundary: Informational policy evidence, including country and bloc scope.
@@ -4214,7 +4209,9 @@ network, although they open in the owner's browser.
   pages to save. The list holds terms pages and one sample product page per vendor that the
   [coverage study](current/part-supply-model.md#known-limitations) could not read: ST
   (`www.st.com` timed out), Mouser API terms (timed out), Infineon terms and a PSOC 6 part page
-  (script-rendered or HTTP 404), and the NXP ordering and parametric tables (script-rendered).
+  (script-rendered or HTTP 404), the NXP ordering and parametric tables (script-rendered), and the
+  Melexis terms and one sensor page (bot check, [record
+  0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-7).
 - User-visible outcome: Developer accounts for the DigiKey Product Information v4, Mouser Search,
   and Nexar APIs, and website accounts for vendors with account-gated content (for example NXP
   documents marked "Account Required"), as the owner chooses. Credentials sit under environment
@@ -4241,10 +4238,10 @@ Crawlers for supply sources need terms read in full before any sample is fetched
 - Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `provide-supply-source-access`
 - Dependencies: The [coverage licence findings](current/part-supply-model.md#licence-findings), the
-  owner-saved pages and account terms, and any accepted `microelectronics-source-terms-review`
-  dossier for the same vendor.
+  owner-saved pages and account terms, and the accepted
+  [dossier](current/microelectronics-domain.md#source-dossiers) for the same vendor.
 - User-visible outcome: A terms dossier for each of DigiKey, Mouser, Nexar, STMicroelectronics,
-  Infineon, and the account-gated NXP content. Each records the permitted route (API, permitted
+  Infineon, Melexis, and the account-gated NXP content. Each records the permitted route (API, permitted
   HTML, automated login, owner-assisted capture, curated only, or none), whether the account
   terms permit automated access, rate limits, caching and retention, redistribution, export
   policy, and a proposed request budget. Catalogue state `investigating`.
@@ -4256,8 +4253,12 @@ Crawlers for supply sources need terms read in full before any sample is fetched
   page and API terms rather than writing a second one. Update each channel's licence block in the
   matrix.
 - Acceptance gates: Each source has a dossier or a recorded blocker, and no matrix licence stays
-  `not_read` without one. Terms that forbid storage route the source to curated observations or
-  rejection, which is a valid negative result.
+  `not_read` without one. The quotations of the ST and Mouser terms in the
+  [vendor search dossier](../../domains/microelectronics/sources/dossiers/vendor-search.md) are
+  confirmed or corrected, with the vendor rules of the search page. For each vendor API the dossier
+  says if results may be shown live next to those of other vendors without storage. Terms that
+  forbid storage route the source to curated observations or rejection, which is a valid negative
+  result.
 - Documentation target: [Part and supply model](current/part-supply-model.md#licence-findings).
 
 #### authorize-supply-crawler-sampling

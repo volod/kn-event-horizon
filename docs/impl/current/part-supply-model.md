@@ -228,10 +228,10 @@ Documentation was read on 2026-12-09. No data endpoint was called.
 | Nexar (Octopart) Supply GraphQL | C03 | partial | 23 / 9 / 11 | read | `forbidden` |
 | InvenTree 1.7.3 (API 570) | counterpart | documented | 35 / 64 / 103 | MIT | `owner_private` |
 | NXP MCX N family pages | V03, V04, V13 | partial | 15 / 3 / 0 | read | `restricted` |
-| Bosch Sensortec BMI270 page and datasheet | V17 | documented | 12 / 6 / 1 | not located | `unknown` |
-| Sensirion SHT45 catalogue page | V20 | documented | 5 / 3 / 0 | not read | `unknown` |
+| Bosch Sensortec BMI270 page and datasheet | V17 | documented | 12 / 6 / 1 | read | `restricted` |
+| Sensirion SHT45 catalogue page | V20 | documented | 5 / 3 / 0 | read | `owner_private` |
 | STMicroelectronics STM32U5 pages | V01, V02, V12, V16 | blocked | - | not reachable | `unknown` |
-| Infineon PSOC 6 pages | V05, V06, V14, V15 | blocked | - | not reachable | `unknown` |
+| Infineon PSOC 6 pages | V05, V06, V14, V15 | blocked | - | read | `restricted` |
 
 The InvenTree exclusions are mostly inventory, order, pricing-aggregate, and personal-data fields
 outside the [InvenTree exchange boundary](../../design/spec.md#inventree-exchange).
@@ -252,10 +252,14 @@ outside the [InvenTree exchange boundary](../../design/spec.md#inventree-exchang
   accessible to third parties for commercial purposes, and grants no licence to Bosch intellectual
   property. It is silent on storage, automated access, and AI training. Facts enter as cited
   observations, and documents stay link-and-hash references.
-- Sensirion's legal notice and disclaimer have no copyright or content-use clause. Its general
-  terms of sale and purchase were not read.
-- Mouser, Sensirion, STMicroelectronics, and Infineon terms are unread. Their channels record a
-  blocker, and the matrix treats redistribution as forbidden until the
+- Sensirion's legal notice, disclaimer and terms of sale (version 1.13) have no clause on website
+  content. Nothing grants redistribution, so its data stays private.
+- The [source dossiers](microelectronics-domain.md#source-dossiers) turn the NXP, Bosch Sensortec and
+  Sensirion findings into a proposed route for each.
+- Infineon permits unmodified copies for non-commercial or personal use only.
+- Mouser and STMicroelectronics terms are unread and known only from
+  [quotations](../../../domains/microelectronics/sources/dossiers/vendor-search.md). Their channels
+  record a blocker, and the matrix treats redistribution as forbidden until the
   [supply crawler terms dossiers](../plan.md#supply-source-terms-dossiers) read them.
 
 ### Attribute dictionary decisions

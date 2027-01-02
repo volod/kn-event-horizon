@@ -1,12 +1,13 @@
 # Domain Packages
 
-The knowledge domain packages are `space`, `gdelt`, `microelectronics`, `roboai` (AI and
-robotics), and `distedge` (SIGINT-related RF sensing and big data on distributed edge devices).
-[`fixture/`](fixture/snapshot.yaml) holds the synthetic ingestion adapter and profile used by
-the [engine acceptance tests](../docs/impl/current/ingestion-engine.md#verification). The [specification](../docs/design/spec.md#repository-layout) defines the full
-package layout. Each package holds proposals, and the first three also hold a reviewed semantic
-seed file and a reviewed source catalogue seed file. `roboai` and `distedge` hold proposals only
-until the planned [domain seed import](../docs/impl/plan.md#domain-seed-import) reviews them.
+The knowledge domain packages are `space`, `gdelt`, `microelectronics`, `roboai` (AI and robotics),
+and `distedge` (SIGINT-related RF sensing and big data on distributed edge devices).
+[`fixture/`](fixture/snapshot.yaml) holds the synthetic ingestion adapter and profile used by the
+[engine acceptance tests](../docs/impl/current/ingestion-engine.md#verification). The
+[specification](../docs/design/spec.md#repository-layout) defines the full package layout. Each
+package holds proposals, and the first three also hold a reviewed semantic seed file and a reviewed
+source catalogue seed file. `roboai` and `distedge` hold proposals only until the planned
+[domain seed import](../docs/impl/plan.md#domain-seed-import) reviews them.
 
 ## Seed proposals
 
@@ -20,18 +21,21 @@ that the project owner supplied. Each workbook directory contains:
   (`source_row` plus `values`). README sheets use format `kn.seed-proposal.notes`, with `rows` of
   raw cells keyed by spreadsheet column.
 
-Conversion rules: cell text is verbatim, empty cells are `null`, numeric cells are JSON numbers,
-and codes such as CAMEO `01` stay strings. Formulas were never evaluated. Formula cells keep their
-cached value, and the formula text is recorded under `formulas_not_evaluated`. Non-ASCII
-characters are escaped, so the files are ASCII. Every non-empty workbook cell was checked against
-the JSON. The [seed reconciliation guide](../docs/impl/current/ontology-taxonomy/seeds.md) describes how KN accounts for the proposal rows.
+Conversion rules: cell text is verbatim, empty cells are `null`, numeric cells are JSON numbers, and
+codes such as CAMEO `01` stay strings. Formulas were never evaluated. Formula cells keep their
+cached value, and the formula text is recorded under `formulas_not_evaluated`. Non-ASCII characters
+are escaped, so the files are ASCII. Every non-empty workbook cell was checked against the JSON. The
+[seed reconciliation guide](../docs/impl/current/ontology-taxonomy/seeds.md) describes how KN
+accounts for the proposal rows.
 
 ## Authored proposals
 
-`space/seeds/proposals/mission_engineering_v1/` and `current_space_technology_v1/` extend the converted
-space proposals with the [mission engineering vocabulary](../docs/design/domains/space-engineering.md) and
-[current space technology](../docs/design/domains/space-technology.md). Both are part of the reviewed space
-seed. The first follows an older reference for structure only; the second adds what that reference lacks. Its links to other schemes are in `space/seeds/crosswalk.json`.
+`space/seeds/proposals/mission_engineering_v1/` and `current_space_technology_v1/` extend the
+converted space proposals with the
+[mission engineering vocabulary](../docs/design/domains/space-engineering.md) and
+[current space technology](../docs/design/domains/space-technology.md). Both are part of the
+reviewed space seed. The first follows an older reference for structure only; the second adds what
+that reference lacks. Its links to other schemes are in `space/seeds/crosswalk.json`.
 
 `roboai/seeds/proposals/` and `distedge/seeds/proposals/` each hold `ontology_and_tags_v1/` and
 `data_sources_v1/`. No owner workbook exists for them: a coding agent authored them as JSON at the
@@ -75,11 +79,12 @@ and authored JSON. Verification against an official vocabulary remains a separat
 `<domain>/seeds/semantic.json` links to the packaged reviewed snapshot and term provenance.
 `make seed-import` stages a new conversion and all-row reconciliation under
 `$DATA_DIR/seed-import/<run-id>/`; `make seed-check` compares it with the reviewed files and example
-fixture. Both read `space`, `gdelt` and `microelectronics`; `roboai` and `distedge` join with their import. Rebuilds load only these reviewed files. Each `<domain>/seeds/verification.json` records
-publication evidence or a local-vocabulary decision. Four schemes or scoped subsets verify; twenty-six schemes
-remain unverified with reasons. Examples remain fixtures only.
-See the [seed reference](../docs/impl/current/ontology-taxonomy/seeds.md) for review,
-identifiers, unmapped rows and verification.
+fixture. Both read `space`, `gdelt` and `microelectronics`; `roboai` and `distedge` join with their
+import. Rebuilds load only these reviewed files. Each `<domain>/seeds/verification.json` records
+publication evidence or a local-vocabulary decision. Four schemes or scoped subsets verify;
+twenty-six schemes remain unverified with reasons. Examples remain fixtures only. See the
+[seed reference](../docs/impl/current/ontology-taxonomy/seeds.md) for review, identifiers, unmapped
+rows and verification.
 
 ## Reviewed source catalogue
 

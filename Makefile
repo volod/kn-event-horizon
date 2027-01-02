@@ -153,7 +153,7 @@ format-md: ## Format the Markdown files that differ from the last commit
 	@"$(PY)" -m kn.quality.markdown_format --root "$(PROJECT_ROOT)"
 
 lint-md: format-md ## Format changed Markdown, lint all of it, and then validate relative links
-	@find README.md AGENTS.md CLAUDE.md GEMINI.md docs -name '*.md' -print0 | \
+	@find README.md AGENTS.md CLAUDE.md GEMINI.md docs domains -name '*.md' -print0 | \
 		xargs -0 -n 8 -P 4 "$(PY)" -m pymarkdown scan
 	@$(MAKE) --no-print-directory lint-doc-links
 

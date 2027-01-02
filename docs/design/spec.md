@@ -1516,6 +1516,33 @@ Negative result: a group that no permitted source delivers stays in the matrix a
 `no_permitted_source` with the reason. A group the contracts cannot type safely stays raw-only
 with the reason.
 
+### Vendor search
+
+An engineer looks for a part at several vendors. Each has its own search, and most terms forbid a
+program to collect the results. One local page forms the request once, explains which vendors fit it,
+and opens the search of each vendor in the browser of the operator.
+
+- KN sends no request to a vendor. The operator opens each search and reads the results there.
+- A reviewed vendor list holds the search address, the terms and what they allow. A vendor that
+  permits links only to its home page gets no search link. The page copies the request instead.
+- The operator notes values with part, parameter, unit, condition, basis and address. Two parts are
+  compared only when parameter, unit, condition and basis agree. Every other value is listed with
+  what it lacks.
+- Notes stay in the browser. Notes from a distributor or a directory are never stored or exported,
+  because their terms forbid a database made from their content.
+- The page works in `en` and `uk`.
+
+Boundary: no result is fetched, stored in the database or ranked. An approval for this page permits
+no collection and changes no lifecycle state. Results inside KN need the accepted terms and the key
+of the vendor API, which the account-based crawlers own.
+
+Evaluation: every listed vendor has a search or a copy action that its terms permit. The page loads
+nothing from a network. Values under different conditions never share a comparison, and distributor
+notes never reach storage or export.
+
+Negative result: a vendor whose terms forbid even a link stays out of the list, with the reason in its
+dossier.
+
 ### Supplier inquiries
 
 An operator investigating a product, company, or topic needs to know whom to ask, why that
@@ -2513,7 +2540,7 @@ product baselines in parallel; see the [microelectronics design](domains/microel
   separate facts.
 
 The domain starts as an [MVP](#microelectronics-mvp) that uses only open sources: no account, no
-login and no page saved by the owner. They are MLPerf Tiny results, CORDIS project datasets, open
+login and no page saved by the owner. They are MLPerf Tiny results, CORDIS project records, open
 publication metadata, public manufacturer pages and files, and curated datasheet observations. Every
 permitted response and file is archived first, so that later extraction needs no second collection.
 Distributor APIs and restricted vendor content follow after the owner accepts the MVP. The
@@ -2847,6 +2874,7 @@ ready required tasks in written order before optional work.
 | 34 | `constraint-discovery` | planned | Constraint gaps recompute and explain from fixtures, frozen forecasts are scored with a proper scoring rule, and a reconstructed-corpus backtest reports yield against a keyword watch or closes negative | - |
 | 35 | `object-dossiers` | planned | Watch lists and dossier profiles render every watched object of a class from one engine in the CLI and both dashboard locales, with cited values, missing reasons and no class-specific code | - |
 | 36 | `space-programs` | planned | The HSN document loads every portfolio domain, program, component and coordination route with page evidence; a second portfolio and program need data only; every category lists cited products or an open need; targets and potential partners never appear as achieved or confirmed | - |
+| 37 | `vendor-search` | shipped | Each listed vendor opens only in a way its terms permit; the page loads nothing from a network; unequal conditions are never compared; distributor notes are never stored or exported | [Vendor search](../impl/current/vendor-search.md) |
 
 ## Extending This Specification
 
