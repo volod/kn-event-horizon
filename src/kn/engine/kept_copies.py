@@ -8,6 +8,7 @@ through the path of a rebuild, and its journal events name the sweep as their ac
 import logging
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 from pathlib import Path
@@ -33,17 +34,29 @@ type Copies = Mapping[BatchKey, list[Metadata]]
 type Load = Callable[[], object]
 
 
+@dataclass(frozen=True, slots=True)
+class KeptCopies:
+    loaded: int
+    # Sources without kept copies, because the redaction refuses one of their captures.
+    unread: tuple[str, ...]
+
+
 def load_kept_copies(
     connection: Connection, data_dir: Path, archive: Archive, contracts: tuple[Contract, ...]
-) -> int:
-    """Load one kept copy for each withdrawn page that has any. Return how many were loaded."""
+) -> KeptCopies:
+    """Load one kept copy for each withdrawn page that has any.
+
+    A source with a capture that the redaction refuses gets none: what that capture stated is unknown,
+    so an older copy could bring back what it ended. The next sweep after its withdrawal loads them.
+    """
     recorded = recorded_positions(Journal(data_dir))
     gone: dict[str, list[Tombstone]] = defaultdict(list)
     for stone in archive.tombstones():
         if stone.record_id in recorded:
             gone[stone.batch.source_id].append(stone)
-    count = 0
-    for source, copies in sorted(_captures(archive, gone).items()):
+    count, unread = 0, set[str]()
+    kept = _captures(archive, gone, unread)
+    for source, copies in sorted(kept.items()):
         found = _chosen(connection, data_dir, archive, contracts, source, gone[source], copies)
         if found and not reserve_idle_source(connection, source):
             _LOG.info("a run of %s is open; the next sweep loads its kept copies", source)
@@ -51,17 +64,22 @@ def load_kept_copies(
         for renew in found:
             renew()
         count += len(found)
-    return count
+    return KeptCopies(count, tuple(sorted(unread)))
 
 
-def _captures(archive: Archive, sources: Collection[str]) -> dict[str, Copies]:
-    """The kept captures of the sources by batch. A package has no unchanged copies."""
+def _captures(archive: Archive, sources: Collection[str], unread: set[str]) -> dict[str, Copies]:
+    """The kept captures of the sources by batch. A package has no unchanged copies.
+
+    A source with a capture that the redaction refuses goes to `unread` instead.
+    """
     found: dict[str, dict[BatchKey, list[Metadata]]] = {}
-    for item in archive.iter_metadata() if sources else ():
-        if item.batch.source_id in sources and item.mime_type != PACKAGE_MIME:
+    if not sources:
+        return {}
+    for item in archive.iter_metadata(sources, lambda located: unread.add(located.batch.source_id)):
+        if item.mime_type != PACKAGE_MIME:
             batches = found.setdefault(item.batch.source_id, {})
             batches.setdefault(item.batch, []).append(item)
-    return dict(found)
+    return {source: batches for source, batches in found.items() if source not in unread}
 
 
 def _chosen(

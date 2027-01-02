@@ -4,7 +4,7 @@ Both read a value through `native_values` and `native_links`, so apply can compa
 with what the plan shows.
 """
 
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any
@@ -13,10 +13,12 @@ from kn.contracts.model import decimal_text
 from kn.interchange.inventree.export.choose import Candidate
 from kn.interchange.inventree.export.grouping import groups_of
 from kn.interchange.inventree.export.model import METADATA, ORDER
+from kn.interchange.inventree.export.outdated import Ended
 from kn.interchange.inventree.export.shapes import Link, Remote
-from kn.interchange.inventree.imports.pages import document, parse
+from kn.interchange.inventree.imports.pages import document
 from kn.interchange.inventree.imports.wire import json_value
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
+from kn.interchange.inventree.paging import read_list
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection
 from kn.interchange.ledger.model import Binding
@@ -36,9 +38,9 @@ def counterpart_objects(
         mapping = adapter.resource(name)
         if mapping is None:
             continue
-        for item in _pages(connection, mapping.endpoint, page_size):
+        for item in read_list(connection, name, mapping.endpoint, page_size).items.values():
             values, links = native_values(mapping, item), native_links(mapping, item)
-            subject, once = _subject(mapping, item), _once(mapping, item)
+            subject, once = native_subject(mapping, item), _once(mapping, item)
             found.append(Remote(name, str(item["pk"]), values, links, subject, once))
     return tuple(found)
 
@@ -47,8 +49,10 @@ def changed_metadata(
     chosen: tuple[Candidate, ...],
     bindings: Collection[Binding],
     last_writes: SentValues,
+    ended: Ended,
 ) -> frozenset[tuple[str, str]]:
-    """The bound objects with a metadata field whose KN value is not the last one that KN wrote.
+    """The bound objects with a metadata field whose KN value is not the last one that KN wrote, or
+    with an `ended` field, which KN wrote and has no value for.
 
     A list does not return metadata, so each such object costs one request.
     """
@@ -57,7 +61,7 @@ def changed_metadata(
         for item in bindings
         if item.ended_at is None
     }
-    found = set()
+    found = {(place[0], keys[place]) for place in ended}
     for group in groups_of(chosen):
         key = keys.get((group.resource, group.kn_id, group.series))
         if key is not None and any(
@@ -137,29 +141,22 @@ def _with_metadata(connection: Connection, adapter: InventreeProfile, item: Remo
     return replace(item, values={**item.values, **carried})
 
 
-def _subject(mapping: ResourceMapping, item: Mapping[str, Any]) -> Link | None:
-    """The object that a typed subject names, or none for a type that KN does not map."""
+def native_subject(mapping: ResourceMapping, item: Mapping[str, Any]) -> Link | None:
+    """The object that an item belongs to, if its resource has one. A type that KN does not map gives
+    a link without a resource, which is no object of KN."""
     subject = mapping.subject
-    if subject is None or subject.type_native is None:
+    if subject is None:
         return None
-    named = item.get(subject.type_native)
-    resource = next((name for name, model in subject.types.items() if model == named), None)
-    return None if resource is None else Link(resource, str(item.get(subject.native)))
+    resource = subject.resource
+    if subject.type_native is not None:
+        named = item.get(subject.type_native)
+        resource = next((name for name, model in subject.types.items() if model == named), None)
+    return Link(resource or "", str(item.get(subject.native)))
 
 
 def _once(mapping: ResourceMapping, item: Mapping[str, Any]) -> dict[str, object]:
     names = (name for entry in mapping.unmapped if entry.on_create for name in entry.native)
     return {name: item.get(name) for name in names}
-
-
-def _pages(connection: Connection, endpoint: str, page_size: int) -> Iterator[Mapping[str, Any]]:
-    offset = 0
-    while True:
-        page = parse(connection.get(endpoint, {"limit": page_size, "offset": offset}).body)
-        yield from page.items
-        offset += len(page.items)
-        if page.last or not page.items or offset >= page.count:
-            return
 
 
 def _one(field: FieldMapping, value: object) -> object | None:

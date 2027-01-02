@@ -4,7 +4,6 @@ CREATE TABLE space.constellation (
 	system_name TEXT,
 	lifecycle TEXT,
 	orbit_class TEXT,
-	service_tags TEXT,
 	parent_program_kn_id UUID,
 	planned_count BIGINT,
 	authorized_count BIGINT,
@@ -15,6 +14,16 @@ CREATE TABLE space.constellation (
 	CONSTRAINT ck_constellation_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_constellation_parent_program_kn_id_key CHECK (parent_program_kn_id IS NULL OR (get_byte(uuid_send(parent_program_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(parent_program_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_constellation_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
+);
+
+CREATE TABLE space.constellation_service_tag (
+	kn_id UUID NOT NULL,
+	service_tag TEXT NOT NULL,
+	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_constellation_service_tag PRIMARY KEY (kn_id, service_tag),
+	CONSTRAINT ck_constellation_service_tag_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_constellation_service_tag_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE space.contract_award (
@@ -392,7 +401,6 @@ CREATE TABLE space.service (
 	kn_id UUID NOT NULL,
 	provider_kn_id UUID,
 	service_type TEXT,
-	enabling_constellations TEXT,
 	customer_class TEXT,
 	mobility_class TEXT,
 	named_offer TEXT,
@@ -403,6 +411,17 @@ CREATE TABLE space.service (
 	CONSTRAINT ck_service_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_service_provider_kn_id_key CHECK (provider_kn_id IS NULL OR (get_byte(uuid_send(provider_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(provider_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_service_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
+);
+
+CREATE TABLE space.service_constellation (
+	kn_id UUID NOT NULL,
+	constellation_kn_id UUID NOT NULL,
+	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_service_constellation PRIMARY KEY (kn_id, constellation_kn_id),
+	CONSTRAINT ck_service_constellation_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_service_constellation_constellation_kn_id_key CHECK ((get_byte(uuid_send(constellation_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(constellation_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_service_constellation_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE space.service_metric (
@@ -538,7 +557,6 @@ CREATE TABLE space.spacecraft_model (
 	dimensions TEXT,
 	design_life_s NUMERIC(38, 18),
 	payload_type TEXT,
-	rf_bands TEXT,
 	throughput_basis TEXT,
 	propulsion_type TEXT,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -547,6 +565,16 @@ CREATE TABLE space.spacecraft_model (
 	CONSTRAINT ck_spacecraft_model_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_spacecraft_model_manufacturer_kn_id_key CHECK (manufacturer_kn_id IS NULL OR (get_byte(uuid_send(manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(manufacturer_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_spacecraft_model_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
+);
+
+CREATE TABLE space.spacecraft_model_band (
+	kn_id UUID NOT NULL,
+	rf_band TEXT NOT NULL,
+	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_spacecraft_model_band PRIMARY KEY (kn_id, rf_band),
+	CONSTRAINT ck_spacecraft_model_band_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_spacecraft_model_band_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE space.system_band_assignment (
@@ -646,9 +674,7 @@ CREATE TABLE space.terminal_model (
 	kn_id UUID NOT NULL,
 	model_or_mpn TEXT,
 	manufacturer_kn_id UUID,
-	compatible_systems TEXT,
 	mobility TEXT,
-	rf_bands TEXT,
 	antenna_type TEXT,
 	peak_power_w NUMERIC(38, 18),
 	typical_power_w NUMERIC(38, 18),
@@ -667,6 +693,27 @@ CREATE TABLE space.terminal_model (
 	CONSTRAINT ck_terminal_model_mass_basis_enum CHECK (mass_basis IN ('antenna', 'with_mount', 'device_with_battery', 'idu', 'psu', 'with_mount_cable', 'installed', 'packaged', 'unspecified', 'dry', 'launch')),
 	CONSTRAINT ck_terminal_model_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true),
 	CONSTRAINT ck_terminal_model_mass_pair_presence CHECK (num_nonnulls(mass_kg, mass_basis) IN (0, 2))
+);
+
+CREATE TABLE space.terminal_model_band (
+	kn_id UUID NOT NULL,
+	rf_band TEXT NOT NULL,
+	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_terminal_model_band PRIMARY KEY (kn_id, rf_band),
+	CONSTRAINT ck_terminal_model_band_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_terminal_model_band_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
+);
+
+CREATE TABLE space.terminal_model_system (
+	kn_id UUID NOT NULL,
+	system_kn_id UUID NOT NULL,
+	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_terminal_model_system PRIMARY KEY (kn_id, system_kn_id),
+	CONSTRAINT ck_terminal_model_system_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_terminal_model_system_system_kn_id_key CHECK ((get_byte(uuid_send(system_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(system_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_terminal_model_system_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE space.visibility_statistic (
@@ -717,8 +764,6 @@ COMMENT ON COLUMN space.constellation.lifecycle IS 'lifecycle';
 
 COMMENT ON COLUMN space.constellation.orbit_class IS 'orbit_class';
 
-COMMENT ON COLUMN space.constellation.service_tags IS 'service_tags';
-
 COMMENT ON COLUMN space.constellation.parent_program_kn_id IS 'parent_program_kn_id';
 
 COMMENT ON COLUMN space.constellation.planned_count IS 'planned_count';
@@ -730,6 +775,16 @@ COMMENT ON COLUMN space.constellation.observed_count IS 'observed_count';
 COMMENT ON COLUMN space.constellation.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.constellation.fact_digest IS 'SHA-256 of selected fact versions';
+
+COMMENT ON TABLE space.constellation_service_tag IS 'Service tags of a constellation, one row per stated tag.';
+
+COMMENT ON COLUMN space.constellation_service_tag.kn_id IS 'KN ID of the object';
+
+COMMENT ON COLUMN space.constellation_service_tag.service_tag IS 'service_tag';
+
+COMMENT ON COLUMN space.constellation_service_tag.projected_at IS 'UTC knowledge time';
+
+COMMENT ON COLUMN space.constellation_service_tag.fact_digest IS 'SHA-256 of selected fact versions';
 
 COMMENT ON TABLE space.contract_award IS 'Award, MoU or LoI; binding status stays explicit.';
 
@@ -758,6 +813,8 @@ COMMENT ON COLUMN space.contract_award.awarded_on IS 'awarded_on';
 COMMENT ON COLUMN space.contract_award.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.contract_award.fact_digest IS 'SHA-256 of selected fact versions';
+
+CREATE INDEX coverage_observation_version_idx ON space.coverage_observation USING btree (source_version_id);
 
 COMMENT ON TABLE space.coverage_observation IS 'Reported coverage or availability; never filled from visibility geometry.';
 
@@ -797,7 +854,9 @@ COMMENT ON COLUMN space.coverage_observation.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.coverage_observation.recorded_at IS 'recorded_at';
 
-CREATE UNIQUE INDEX delivery_path_segment_path_ordinal_idx ON space.delivery_path_segment USING btree (path_id, ordinal);
+CREATE INDEX delivery_path_segment_path_ordinal_idx ON space.delivery_path_segment USING btree (path_id, ordinal);
+
+CREATE INDEX delivery_path_segment_version_idx ON space.delivery_path_segment USING btree (source_version_id);
 
 COMMENT ON TABLE space.delivery_path_segment IS 'One hop of a delivery path; a missing hop is an explicit gap row.';
 
@@ -889,6 +948,8 @@ COMMENT ON COLUMN space.launch_event.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.launch_event.fact_digest IS 'SHA-256 of selected fact versions';
 
+CREATE INDEX launch_payload_version_idx ON space.launch_payload USING btree (source_version_id);
+
 COMMENT ON TABLE space.launch_payload IS 'Manifest entry; spacecraft identity stays empty until evidenced.';
 
 COMMENT ON COLUMN space.launch_payload.payload_id IS 'payload_id';
@@ -917,7 +978,9 @@ COMMENT ON COLUMN space.launch_payload.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.launch_payload.recorded_at IS 'recorded_at';
 
-CREATE UNIQUE INDEX launch_performance_scenario_idx ON space.launch_performance USING btree (vehicle_kn_id, target_orbit_class, recovery_mode, observed_at);
+CREATE INDEX launch_performance_scenario_idx ON space.launch_performance USING btree (vehicle_kn_id, target_orbit_class, recovery_mode, observed_at);
+
+CREATE INDEX launch_performance_version_idx ON space.launch_performance USING btree (source_version_id);
 
 COMMENT ON TABLE space.launch_performance IS 'One payload-capacity observation per vehicle, orbit and recovery scenario.';
 
@@ -997,7 +1060,9 @@ COMMENT ON COLUMN space.launch_vehicle.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.launch_vehicle.fact_digest IS 'SHA-256 of selected fact versions';
 
-CREATE UNIQUE INDEX maturity_assessment_subject_basis_idx ON space.maturity_assessment USING btree (subject_kn_id, configuration, basis, assessed_on);
+CREATE INDEX maturity_assessment_subject_basis_idx ON space.maturity_assessment USING btree (subject_kn_id, configuration, basis, assessed_on);
+
+CREATE INDEX maturity_assessment_version_idx ON space.maturity_assessment USING btree (source_version_id);
 
 COMMENT ON TABLE space.maturity_assessment IS 'Configuration-bound maturity; current and historical peak stay separate.';
 
@@ -1029,7 +1094,9 @@ COMMENT ON COLUMN space.maturity_assessment.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.maturity_assessment.recorded_at IS 'recorded_at';
 
-CREATE UNIQUE INDEX orbital_element_set_catalog_epoch_idx ON space.orbital_element_set USING btree (catalog_id, epoch, source_id);
+CREATE INDEX orbital_element_set_catalog_epoch_idx ON space.orbital_element_set USING btree (catalog_id, epoch, source_id);
+
+CREATE INDEX orbital_element_set_version_idx ON space.orbital_element_set USING btree (source_version_id);
 
 COMMENT ON TABLE space.orbital_element_set IS 'Append-only OMM element set; never an ephemeris or coverage.';
 
@@ -1076,6 +1143,8 @@ COMMENT ON COLUMN space.orbital_element_set.assertion_type IS 'assertion_type';
 COMMENT ON COLUMN space.orbital_element_set.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.orbital_element_set.recorded_at IS 'recorded_at';
+
+CREATE INDEX orbital_shell_version_idx ON space.orbital_shell USING btree (source_version_id);
 
 COMMENT ON TABLE space.orbital_shell IS 'Orbital shell of a constellation, with regulatory or deployed basis.';
 
@@ -1137,7 +1206,7 @@ COMMENT ON COLUMN space.organization.fact_digest IS 'SHA-256 of selected fact ve
 
 COMMENT ON TABLE space.organization_alias IS 'Organization aliases accumulate; they never mint a second organization.';
 
-COMMENT ON COLUMN space.organization_alias.kn_id IS 'kn_id';
+COMMENT ON COLUMN space.organization_alias.kn_id IS 'KN ID of the object';
 
 COMMENT ON COLUMN space.organization_alias.alias IS 'alias';
 
@@ -1147,7 +1216,7 @@ COMMENT ON COLUMN space.organization_alias.fact_digest IS 'SHA-256 of selected f
 
 COMMENT ON TABLE space.organization_role IS 'Actor roles of a space organization.';
 
-COMMENT ON COLUMN space.organization_role.kn_id IS 'kn_id';
+COMMENT ON COLUMN space.organization_role.kn_id IS 'KN ID of the object';
 
 COMMENT ON COLUMN space.organization_role.role IS 'role';
 
@@ -1201,8 +1270,6 @@ COMMENT ON COLUMN space.service.provider_kn_id IS 'provider_kn_id';
 
 COMMENT ON COLUMN space.service.service_type IS 'service_type';
 
-COMMENT ON COLUMN space.service.enabling_constellations IS 'enabling_constellations';
-
 COMMENT ON COLUMN space.service.customer_class IS 'customer_class';
 
 COMMENT ON COLUMN space.service.mobility_class IS 'mobility_class';
@@ -1214,6 +1281,18 @@ COMMENT ON COLUMN space.service.lifecycle IS 'lifecycle';
 COMMENT ON COLUMN space.service.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.service.fact_digest IS 'SHA-256 of selected fact versions';
+
+COMMENT ON TABLE space.service_constellation IS 'Constellations that enable a service, one row per constellation.';
+
+COMMENT ON COLUMN space.service_constellation.kn_id IS 'KN ID of the object';
+
+COMMENT ON COLUMN space.service_constellation.constellation_kn_id IS 'constellation_kn_id';
+
+COMMENT ON COLUMN space.service_constellation.projected_at IS 'UTC knowledge time';
+
+COMMENT ON COLUMN space.service_constellation.fact_digest IS 'SHA-256 of selected fact versions';
+
+CREATE INDEX service_metric_version_idx ON space.service_metric USING btree (source_version_id);
 
 COMMENT ON TABLE space.service_metric IS 'Contextual service metric with qualifier and conditions.';
 
@@ -1257,7 +1336,9 @@ COMMENT ON COLUMN space.service_metric.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.service_metric.recorded_at IS 'recorded_at';
 
-CREATE UNIQUE INDEX space_weather_alert_message_idx ON space.space_weather_alert USING btree (product, message_id);
+CREATE INDEX space_weather_alert_message_idx ON space.space_weather_alert USING btree (product, message_id);
+
+CREATE INDEX space_weather_alert_version_idx ON space.space_weather_alert USING btree (source_version_id);
 
 COMMENT ON TABLE space.space_weather_alert IS 'Issued watch, warning, alert or summary; never a system outage claim.';
 
@@ -1295,7 +1376,9 @@ COMMENT ON COLUMN space.space_weather_alert.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.space_weather_alert.recorded_at IS 'recorded_at';
 
-CREATE UNIQUE INDEX space_weather_observation_issue_idx ON space.space_weather_observation USING btree (product, index_or_scale, kind, issue_time, valid_from);
+CREATE INDEX space_weather_observation_issue_idx ON space.space_weather_observation USING btree (product, index_or_scale, kind, issue_time, valid_from);
+
+CREATE INDEX space_weather_observation_version_idx ON space.space_weather_observation USING btree (source_version_id);
 
 COMMENT ON TABLE space.space_weather_observation IS 'Issued space-weather index or scale; forecasts keep issue time.';
 
@@ -1357,11 +1440,11 @@ COMMENT ON COLUMN space.spacecraft.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.spacecraft.fact_digest IS 'SHA-256 of selected fact versions';
 
-CREATE UNIQUE INDEX spacecraft_identifier_scheme_value_idx ON space.spacecraft_identifier USING btree (scheme, value);
+CREATE INDEX spacecraft_identifier_scheme_value_idx ON space.spacecraft_identifier USING btree (scheme, value);
 
 COMMENT ON TABLE space.spacecraft_identifier IS 'Qualified spacecraft identifiers; COSPAR, NORAD and manufacturer IDs stay distinct.';
 
-COMMENT ON COLUMN space.spacecraft_identifier.kn_id IS 'kn_id';
+COMMENT ON COLUMN space.spacecraft_identifier.kn_id IS 'KN ID of the object';
 
 COMMENT ON COLUMN space.spacecraft_identifier.scheme IS 'scheme';
 
@@ -1391,8 +1474,6 @@ COMMENT ON COLUMN space.spacecraft_model.design_life_s IS 'design_life_s';
 
 COMMENT ON COLUMN space.spacecraft_model.payload_type IS 'payload_type';
 
-COMMENT ON COLUMN space.spacecraft_model.rf_bands IS 'rf_bands';
-
 COMMENT ON COLUMN space.spacecraft_model.throughput_basis IS 'throughput_basis';
 
 COMMENT ON COLUMN space.spacecraft_model.propulsion_type IS 'propulsion_type';
@@ -1400,6 +1481,18 @@ COMMENT ON COLUMN space.spacecraft_model.propulsion_type IS 'propulsion_type';
 COMMENT ON COLUMN space.spacecraft_model.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.spacecraft_model.fact_digest IS 'SHA-256 of selected fact versions';
+
+COMMENT ON TABLE space.spacecraft_model_band IS 'RF bands of a spacecraft model, one row per stated band.';
+
+COMMENT ON COLUMN space.spacecraft_model_band.kn_id IS 'KN ID of the object';
+
+COMMENT ON COLUMN space.spacecraft_model_band.rf_band IS 'rf_band';
+
+COMMENT ON COLUMN space.spacecraft_model_band.projected_at IS 'UTC knowledge time';
+
+COMMENT ON COLUMN space.spacecraft_model_band.fact_digest IS 'SHA-256 of selected fact versions';
+
+CREATE INDEX system_band_assignment_version_idx ON space.system_band_assignment USING btree (source_version_id);
 
 COMMENT ON TABLE space.system_band_assignment IS 'One frequency assignment; the derived IEEE band fills exactly one matrix cell.';
 
@@ -1446,6 +1539,8 @@ COMMENT ON COLUMN space.system_band_assignment.assertion_type IS 'assertion_type
 COMMENT ON COLUMN space.system_band_assignment.observed_at IS 'observed_at';
 
 COMMENT ON COLUMN space.system_band_assignment.recorded_at IS 'recorded_at';
+
+CREATE INDEX tariff_observation_version_idx ON space.tariff_observation USING btree (source_version_id);
 
 COMMENT ON TABLE space.tariff_observation IS 'Tariff reading; recurring and one-time amounts stay in separate fields.';
 
@@ -1527,11 +1622,7 @@ COMMENT ON COLUMN space.terminal_model.model_or_mpn IS 'model_or_mpn';
 
 COMMENT ON COLUMN space.terminal_model.manufacturer_kn_id IS 'manufacturer_kn_id';
 
-COMMENT ON COLUMN space.terminal_model.compatible_systems IS 'compatible_systems';
-
 COMMENT ON COLUMN space.terminal_model.mobility IS 'mobility';
-
-COMMENT ON COLUMN space.terminal_model.rf_bands IS 'rf_bands';
 
 COMMENT ON COLUMN space.terminal_model.antenna_type IS 'antenna_type';
 
@@ -1557,7 +1648,29 @@ COMMENT ON COLUMN space.terminal_model.projected_at IS 'UTC knowledge time';
 
 COMMENT ON COLUMN space.terminal_model.fact_digest IS 'SHA-256 of selected fact versions';
 
-CREATE UNIQUE INDEX visibility_statistic_grain_idx ON space.visibility_statistic USING btree (system_kn_id, market, statistic_date, elevation_mask_deg, method_version);
+COMMENT ON TABLE space.terminal_model_band IS 'RF bands of a terminal model, one row per stated band.';
+
+COMMENT ON COLUMN space.terminal_model_band.kn_id IS 'KN ID of the object';
+
+COMMENT ON COLUMN space.terminal_model_band.rf_band IS 'rf_band';
+
+COMMENT ON COLUMN space.terminal_model_band.projected_at IS 'UTC knowledge time';
+
+COMMENT ON COLUMN space.terminal_model_band.fact_digest IS 'SHA-256 of selected fact versions';
+
+COMMENT ON TABLE space.terminal_model_system IS 'Systems that a terminal model works with, one row per system.';
+
+COMMENT ON COLUMN space.terminal_model_system.kn_id IS 'KN ID of the object';
+
+COMMENT ON COLUMN space.terminal_model_system.system_kn_id IS 'system_kn_id';
+
+COMMENT ON COLUMN space.terminal_model_system.projected_at IS 'UTC knowledge time';
+
+COMMENT ON COLUMN space.terminal_model_system.fact_digest IS 'SHA-256 of selected fact versions';
+
+CREATE INDEX visibility_statistic_grain_idx ON space.visibility_statistic USING btree (system_kn_id, market, statistic_date, elevation_mask_deg, method_version);
+
+CREATE INDEX visibility_statistic_version_idx ON space.visibility_statistic USING btree (source_version_id);
 
 COMMENT ON TABLE space.visibility_statistic IS 'Geometric visibility over a market; never a coverage observation.';
 

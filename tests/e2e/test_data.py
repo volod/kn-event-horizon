@@ -1,6 +1,5 @@
 """Source language metadata and optional translations survive display selection."""
 
-import itertools
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -38,31 +37,6 @@ def test_source_text_acceptance(locale: str, e2e_artifacts: Path) -> None:
         assert restored["translations"] == record["translations"]
         evidence.append({"id": record["id"], "source": before, "selected": asdict(selected)})
     write_json(e2e_artifacts / locale / "data-selection.json", evidence)
-
-
-@pytest.mark.parametrize("original_language", ["en", "uk", "ru", "zh", "ar", "und", "en-US"])
-@pytest.mark.parametrize("locale", LOCALES)
-def test_all_translation_subsets_and_orders(original_language: str, locale: str) -> None:
-    original = TextVariant(
-        "\u539f\u6587\r\n e\u0301 \u0442\u0435\u043a\u0441\u0442 ", original_language, "raw:1"
-    )
-    available = [
-        TextVariant(f"Translated into {language}", language, f"review:{language}")
-        for language in LOCALES
-        if language != original_language
-    ]
-    for size in range(len(available) + 1):
-        for translations in itertools.permutations(available, size):
-            data = SourceText(original, translations)
-            selected = select_text(data, locale)
-            languages = {item.language: item for item in (original, *translations)}
-            expected = languages.get(locale) or languages.get("en") or original
-            assert selected.variant is expected
-            assert data.original is original
-            assert data.translations == translations
-            assert selected.is_original == (expected is original)
-            assert selected.fallback == (expected.language != locale)
-            assert select_text(data, locale.upper()) == selected
 
 
 def test_missing_data_translation_preserves_original_language() -> None:

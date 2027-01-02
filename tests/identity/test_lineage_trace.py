@@ -213,7 +213,7 @@ def test_a_parent_relink_takes_later_fragment_claims_to_the_new_object(
 
     original_bytes = reopened.path.read_bytes()
     restored = MemoryClaims()
-    assert track(reopened, restored, original.model_copy(update={"parent": None}))[0] == old
+    assert track(reopened, restored, original)[0] == old
     assert track(reopened, restored, later)[0] == new
     assert restored.claims == claims.claims
     assert reopened.path.read_bytes() == original_bytes

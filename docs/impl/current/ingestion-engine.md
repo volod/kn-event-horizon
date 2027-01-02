@@ -54,29 +54,32 @@ reads the archive without a fetch ledger and never opens a source connection. Th
 rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
 
 After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
-engine replays retained batches in the order in which they were loaded: by the first position at
-which the identity journal cites a capture of the batch (`kn.engine.replay_order`). Capture times do
+engine replays retained batches in the order in which they were loaded (`kn.engine.replay_order`).
+That is the first position at which a record version or a repeated sighting in the identity journal
+cites a capture of the batch. An HTTP or curated batch without one has the position of its first
+match, when all its records were left out, or the one beside its name, when it has
+[no valid record](#pages-without-a-valid-record). Capture times do
 not give that order, because a curated page copy carries the time of the copy, and an archived batch
 can be loaded late. The journal order decides which version is current and which review items were
 opened. This also holds inside one source when the clock was set back between two runs: a rebuild loads
 a batch that is older than the checkpoint, and only a replay that an operator starts skips it. A batch
-that the journal does not name, such as an unchanged page, follows the loaded batch with the same
-content, or otherwise the batch captured before it from the same source. A batch that the journal names
+that nothing gives a place, such as an unchanged page, follows the loaded batch with the same
+content, or otherwise the batch captured before it from the same source. A batch that the journal cites
 is loaded again even when its payload equals that of the checkpoint.
 
 An HTTP, curated or InvenTree batch that was archived, but whose load failed or stopped before the
-journal, is also unnamed. A rebuild leaves it out when it has records, because the database never
-held it. Run the source again after a stopped load to complete it before a rebuild. This also holds
-before the first load of a source ([first runs](#runs-before-the-first-load)). A package states
-nothing in the journal, so a [file in the archive root](#packages-that-were-loaded) names the loaded
-ones. A rebuild applies each HTTP snapshot once, each curated batch at its recipe capture, and each
-package at its blob capture. Installed adapters parse those inputs against the retained
-configuration and capture metadata. Rebuilt attempts spend zero HTTP requests, and their times and
-reconstructed checkpoints derive from the captures. A conditional 304 is skipped. A retained prefix
-or subset of a paginated response with missing pages can load as partial without advancing the
-checkpoint. Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims.
-Existing identity links and relation targets resolve at the original journal position for repeated
-deliveries.
+journal, is also unnamed. A rebuild leaves it out, because the database never held it. Run the
+source again after a stopped load to complete it before a rebuild. Where the journal says too
+little, two files tell a rebuild [which batches were loaded](#batches-that-a-rebuild-loads). A
+rebuild applies each HTTP snapshot once, each curated batch at its recipe capture, and each package
+at its blob capture. Installed adapters parse those inputs against the retained configuration and
+capture metadata. Rebuilt attempts spend zero HTTP requests, and their times and reconstructed
+checkpoints derive from the captures. A conditional 304 is skipped. A retained prefix or subset of a
+paginated response with missing pages can load as partial without advancing the checkpoint.
+Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims. Existing
+identity links and relation targets resolve at the original journal position for repeated
+deliveries. So do the targets of a record version that the source states again in a later page,
+because one version has one content (`tests/engine/test_relation_targets.py`).
 
 KN does not import interchange packages. If the archive holds one from an earlier development version,
 rebuild stops before it replays any batch and leaves the database as it was. The error
@@ -122,6 +125,26 @@ that produces different content under an existing source version also refuses re
 decision reattachment. `make ci-local` runs the source fixture suites and the combined archive
 rebuild.
 
+### Batches that a rebuild loads
+
+A batch is archived before its load, so the archive also keeps those that the database never held. A
+rebuild gives the state of the live database for each of them:
+
+| State of the archived batch | HTTP or curated page with a valid record | HTTP or curated page without one | InvenTree import | Package |
+| --- | --- | --- | --- | --- |
+| Loaded, also by a later replay | Loaded, the journal cites it | Loaded, [the file of its source](#pages-without-a-valid-record) names it | Loaded, the journal cites it or its import report exists | Loaded, [the file in the archive root](#packages-that-were-loaded) names it |
+| Unchanged, so the run loaded nothing | Not loaded again | Not loaded again | Not loaded again | Not archived |
+| Failed after an earlier load | Left out | Left out | Left out | Left out |
+| Failed before the first load of the source | Left out, [the first runs](#runs-before-the-first-load) name it | Left out, in the same way | Left out, in the same way | Left out |
+| Stopped before the load recorded anything | Left out until the next run completes it | The same | The same | The same |
+| Stopped between that record and the commit | Loaded, and the next run completes it | The same | The same | The same |
+| In an archive without a history of the source | Loaded, also when its load failed elsewhere | The same | The same | Loaded, unless the database refuses it |
+| In such an archive, after [a rebuild of it stopped](#rebuilds-of-a-whole-archive-that-stopped) | Loaded in the order of the first rebuild | The same | The same | Loaded, unless the database refuses it |
+
+A page without a valid record is an empty listing, or one whose records are all quarantined. A page
+whose records all wait for the restoration of their objects has valid records, and the journal cites
+it.
+
 ### Runs before the first load
 
 An archive that came without its identity journal is loaded as a whole. The journal knows a source only
@@ -133,14 +156,58 @@ failed here. `$DATA_DIR/identity/first-runs/<source-id>.json` tells them apart
   anything. A rebuild leaves out what a named run archived, unless the journal cites it.
   `kn source replay` can still load it.
 - Every other batch of the source came with the archive, so a rebuild loads it.
-- After the first load that stated a record, no run and no rebuild of the source reads the file.
+- After the first load that stated a record, no further run is named there for this reason.
 - The file is kept with the journal and not in the archive. A copy of the archive alone has no history,
   and all of it is loaded.
-- An unreadable file stops a run with `integrity_lost` before it fetches, and a rebuild with the reason
-  `first_runs`. Restore it from the backup, or delete it and run the source before a rebuild.
+- An unreadable file stops a run, a replay and a rebuild with `E_RAW_ARCHIVE` and the reason
+  `first_runs`. Restore it from the backup. Delete it only when the last rebuild ended, because after
+  one that stopped it is the only record of the pages that are still to be loaded. Then run the
+  source before a rebuild.
 
 `tests/engine/test_failed_first_load.py` and `tests/integration/test_inventree_replay.py` check two
 rebuilds on each path.
+
+### Rebuilds of a whole archive that stopped
+
+The load of its first page gives a source a history. When a rebuild of an archive without one stops,
+its other pages would then look like failed loads. So a rebuild names all of them before it loads
+the first one, in the list `rebuilding` of the same file, and removes the names after the last one
+(`kn.engine.whole_archive`). Every source without a history is named before any of them is loaded.
+
+- Repeat a rebuild that stopped. The repeat loads the whole archive in the same order, and gives the
+  claims and checkpoints of a rebuild that did not stop. It can stop and be repeated again.
+- Until then `kn source run` and `kn source replay` refuse the source with `E_SOURCE_CONFIG` and the
+  rule `stoppedRebuild`, before they fetch or register anything. The journal would put the new page
+  before the older ones that are still to come. Other sources are not affected.
+- When one page stops every rebuild, correct what its error names. The source waits until then.
+- A batch that the stopped rebuild passed and that stated nothing, such as an unchanged import,
+  stays out of the repeat.
+- A package has [its own history](#packages-that-were-loaded) and is not named.
+
+`tests/engine/test_stopped_rebuild.py` and `tests/integration/test_inventree_replay.py` stop a rebuild
+before each page and inside a load, and compare two repeats with a rebuild that did not stop.
+
+### Pages without a valid record
+
+Such a page states nothing in the identity journal, but its load moves the checkpoint. The list `silent`
+in the same `first-runs/<source-id>.json` names each run that loaded one, before and after the first
+load of the source. Each name has the last journal position before the load (`after`), and the list is
+in the order of the loads. So a rebuild loads the page at its place, also when the clock was set back
+or no journal event came between two such pages:
+
+- A run writes the name as the last step before the commit. When the process stops in between, the next
+  run completes the load. A load that cannot write the name ends `failed` with `integrity_lost` and
+  leaves the checkpoint.
+- A rebuild leaves out such a page when the file does not name it, so the next unchanged run is
+  `not_modified` as before. `kn source replay` can still load it.
+- The first rebuild of an archive without a history loads such a page and names it, because the source
+  has a history after that.
+- A rebuild reads the file of each source that has a batch which the journal does not cite. When the
+  file is lost, a source with a history loses the checkpoints of these pages in the next rebuild and
+  no claim. The next run then loads the page again.
+
+`tests/engine/test_silent_pages.py` compares two rebuilds with the live database on both paths, and
+`tests/engine/test_retired_records.py` does so for pages whose records are all left out.
 
 ## Curated observations
 
@@ -211,11 +278,11 @@ record. The core has no source-specific branches.
 | Mapping | Effect |
 | --- | --- |
 | `record_key`, `version_field` | The [tracker's mapping helpers](object-identity.md#partial-update-tracking) build the source record key and version. |
-| `fields` | `type` is `text` (default), `number` (default with a `unit`), `boolean`, `date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) or `concept` (default for a coded field). `cardinality: many` maps a JSON list to an item set; repeated items count once. Optional `revision_kind` is `correction` or `scheduled` and is copied onto a successor claim. A curated or native row may state `revision_kind` for every mapped field; that row value overrides the field rule. Dates alone never decide the kind. |
+| `fields` | `type` is `text` (default), `number` (default with a `unit`), `boolean`, `date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`), `timestamp` (RFC 3339 with an offset, stored as its UTC text with language `zxx`) or `concept` (default for a coded field). `cardinality: many` maps a JSON list to an item set; repeated items count once. Optional `revision_kind` is `correction` or `scheduled` and is copied onto a successor claim. A curated or native row may state `revision_kind` for every mapped field; that row value overrides the field rule. Dates alone never decide the kind. |
 | `fields[].unit` | Converts exactly to the quantity's normalized unit and records `original_unit`, `normalized_unit` and the conversion rule, such as `g-to-kg`, or `identity`. |
 | `codes` | Maps a native code of a concept field to a concept ID. A code without a mapping stays the exact source string with language `zxx`. Each batch counts the mapping types it used. |
 | `classes` | Maps the record's native class to an entity class, which selects the parser's identity profile for that class. |
-| `relations` | The native field holds one or more record keys of the same source. After identity resolution each becomes an object-valued item of the relation field. |
+| `relations` | The native field holds one or more record keys of the same source. After identity resolution each becomes an object value with the times and the revision kind of its record. A registered field holds one target unless its update policy is `accumulate`; more than one quarantines the record as `value_invalid`. An unregistered field holds a set. No mapping states the object of its own row. |
 | `identifiers` | Authoritative identifiers with their issuing authority become authoritative match keys. |
 | `identity_attributes` | Become match attributes; each must equal an attribute of the identity profile. `fields` or `relations` must map its field too, because an [export](data-interchange.md#evidence-of-names) needs a claim behind it. |
 | `time_fields` | `published_at` fills published time, `valid_from` and `effective_at` fill valid-from, `valid_to` fills valid-to, and `observed_at` and `source_timestamp` fill event time, each with its stated precision. `updated_at` orders record versions. A value without an offset needs the field's `timezone`. |
@@ -232,8 +299,11 @@ unknown unit symbol, a unit on a non-number field, a code mapping without a conc
 identity attribute without a mapped field, two time fields for one claim time, an unknown time zone,
 an identifier below `authoritative` or without its issuing authority, and a duplicate contract field
 ID. When a registered contract declares the field, its logical type must accept the mapped type, and
-a declared `kn.units` quantity type and normalized unit must match the mapped unit. A test keeps the
-units table covering every quantity type that registered contracts declare.
+a declared `kn.units` quantity type and normalized unit must match the mapped unit. A relation needs
+a registered field that holds a KN ID, and no mapping can state a KN ID or a key that KN derives as
+a plain value. None can state the recorded or observed time, the assertion type, the source or the
+evidence of a row, which KN fills from the claim. A test keeps the units table covering every
+quantity type that registered contracts declare.
 
 ## Quality rules
 
@@ -252,6 +322,10 @@ units table covering every quantity type that registered contracts declare.
   `volume_out_of_range`, it stops the batch when listed and otherwise makes the run `partial`
   with the condition recorded. A listing that ended early is not checked against the expected
   volume.
+
+- `row_incomplete` makes the run `partial` after loading: a claim is stored, but a typed
+  [space table](space-domain.md#writer) has no place for it. The log names the table, the source
+  record or object, and the fields.
 
 A stopped batch ends `failed` with `integrity_lost`, or `schema_drift`, and loads nothing. A
 quarantine-only run advances the checkpoint, because every record of the snapshot was processed.
@@ -537,7 +611,7 @@ the database stay as they were (`tests/engine/test_unknown_claims.py`):
 
 | Reason | Refused | What to do |
 | --- | --- | --- |
-| `claims_not_loaded` | A sweep that withdraws a capture whose claims the database does not know, or that finds one withdrawn. The database is empty or older than the identity journal, or a load stopped | Run the source again to complete a load that stopped. Otherwise rebuild the database |
+| `claims_not_loaded` | A sweep that withdraws a capture whose claims the database does not know, or that finds one withdrawn. The database is empty or older than the identity journal, a load stopped, or the journal was lost and the database still holds its claims | Run the source again to complete a load that stopped. Otherwise rebuild the database |
 | `claim_withdrawal_missing` | A rebuild with a tombstone whose claims have no receipt, as after an incomplete restore | Restore `claim-withdrawals/` from the backup |
 
 A source run or a replay on such a database ends with the reason `earlier_claims_missing` when a record
@@ -562,6 +636,7 @@ known any more, so the next capture of it counts as new.
 | The only capture expired, and a run finds the same content | The run loads it. New claims cite the new capture and have their own keys |
 | The capture of a value expired, and a later one repeated it | The first kept repeat [takes the place](evidence-model.md#withdrawn-claims) of the claim, during the sweep |
 | The page did not change, so the later capture was archived and not loaded | The sweep loads the newest kept copy and reports it in `copies_loaded` |
+| The same, and the redaction now refuses a kept capture of the source | The sweep loads no kept copy of this source and lists it in `sources_unread`. An older copy could bring back what the refused capture ended. [Withdraw it](raw-archive.md#boundaries) and fetch again |
 | `withdraw: true` or `retention_days: 0` is in force for the source | A run is refused with `retentionEnded` before its first request. A load that the rule overtook ends `blocked` with `permission_denied` |
 | The rule ended | The next run loads the content |
 | The content was purged | It stays out. Each run ends `partial` with the condition `content_purged`, also when the page did not change. Other values of the page load |
@@ -582,8 +657,8 @@ known any more, so the next capture of it counts as new.
 - The sweep skips the kept copies of a source while a run of it is open. The next sweep loads them.
 - A load that withholds a claim writes its receipt with `withheld_at`. A rebuild follows the receipts
   and never decides again, so a rule that changed later does not change history.
-- A rebuild leaves out a kept batch that has records and that no run loaded, because the identity
-  journal does not name it. An archive without any history of the source is loaded as a whole.
+- A rebuild leaves out a kept batch that no run loaded, because the identity journal does not name
+  it. An archive without any history of the source is loaded as a whole.
 
 `tests/engine/test_recapture.py`, `tests/engine/test_package_recapture.py`,
 `tests/integration/test_inventree_recapture.py` and `tests/integration/test_inventree_unloaded.py`
@@ -722,14 +797,21 @@ Each entry names the open task that owns it.
   cookies. API keys and OAuth 2.0 client credentials (`source-auth-profiles`), login with the
   owner's account (`source-login-profiles`), requests per key (`keyed-request-templates`) and
   permitted HTML pages (`html-page-acquisition`) are planned.
+- A changed mapping or parser does not reach archived captures. `kn source replay` under another
+  configuration or code digest ends `failed` with `integrity_lost`, and a rebuild keeps the mapping
+  of the capture without a report. Only a new fetch loads the change. With `version_field` a new
+  fetch of the same record version also fails, with `E_INPUT` and no reason, and so does a rebuild
+  whose parser reads another value. The planned task `archive-reinterpretation` owns this.
+- No path downloads a document or a bulk dataset into the archive. The planned task
+  `permitted-file-capture` owns this.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- A page without valid records whose load failed moves the checkpoint in a rebuild, because the
-  identity journal cannot tell it from a loaded empty listing. No claim changes, and the next
-  unchanged page of the source is loaded a second time. The planned task `empty-page-rebuild` owns
-  this.
-- Refreshing touched facts reads every stored claim when a touched field declares an update policy.
-  The planned task `performance-gate` measures it against a budget.
+- A relation whose target has no single current object is left unstated, and each run that reads it
+  ends `partial` with `relation_unresolved`. In an observation it is stated as `cannot_verify` with
+  the key that the source gave, so new values never join the object of an earlier version. An object
+  that a person retired is still named. After the
+  target arrives, the relation loads only with a new version of its record, or with the next changed
+  page of a source without `version_field`. The planned task `late-relation-targets` owns this.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed
   mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
   the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
@@ -745,9 +827,8 @@ environment.
 - A claim does not store the SKOS mapping type of the code that produced its concept. The
   reviewed configuration binds it through the capture's configuration digest, and each run
   counts the types it used. Reopen when a consumer needs the type per claim.
-- Relations load as object-valued item sets on the relation field. The engine does not open
-  `relation_assertions` rows. A relation whose target has no single current object is left
-  unstated and the run ends `partial`. Reopen when a consumer reads relation assertions.
+- Relations load as object values on the relation field. The engine does not open
+  `relation_assertions` rows. Reopen when a consumer reads relation assertions.
 - Identifiers below `authoritative` are refused, because the identity registry matches only
   authoritative keys. Map them as `identity_attributes`.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under

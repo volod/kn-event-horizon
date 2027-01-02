@@ -1,5 +1,6 @@
 """Shared transaction for applying a committed snapshot."""
 
+import logging
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from kn.engine.archived import ArchivedPages
 from kn.engine.attempts import AttemptProfile, finish, register
 from kn.engine.batch import MappedBatch, map_pages
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
+from kn.engine.first_runs import name_silent_load
 from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import Problem
 from kn.engine.outcomes import CONTENT_PURGED, Metrics, RunFailure, Status
@@ -26,6 +28,8 @@ from kn.engine.snapshot_skip import SnapshotRun, skip_status
 from kn.engine.snapshot_state import batch_applied, register_batch
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
+
+_LOG = logging.getLogger(__name__)
 
 
 class ReplayProfile(MappingProfile, AttemptProfile, Protocol):
@@ -84,7 +88,7 @@ def run_snapshot(
                 report = stop.report
                 raise
             report = batch.report
-            if restoring and run.journaled is None and batch.records:
+            if restoring and run.journaled is None:
                 # The database never loaded it. A rebuild repeats the history and adds nothing.
                 return finish(connection, attempt, metrics, "not_modified", revision)
             journal = Journal(run.data_dir)
@@ -109,12 +113,10 @@ def run_snapshot(
                 revision = _register(run, key, batch, advance, checkpoint)
             status: Status = "partial" if report.incomplete else "success"
             error = batch.failure.code if batch.failure is not None else None
-            return _reported(
-                run,
-                report,
-                finish(connection, attempt, metrics, status, revision, error),
-                restoring,
-            )
+            result = finish(connection, attempt, metrics, status, revision, error)
+            result = _reported(run, report, result, restoring)
+            _name_if_silent(run, key, batch, journal)
+            return result
     except RunFailure as error:
         with transaction():
             result = finish(connection, attempt, metrics, error.status, revision, error.code)
@@ -170,12 +172,30 @@ def _register(
     )
 
 
+def _name_if_silent(run: SnapshotRun, key: BatchKey, batch: MappedBatch, journal: Journal) -> None:
+    """Name the load of a page without a valid record, which the identity journal does not cite.
+
+    Without the name a rebuild would leave the page out, so a load that cannot write it fails.
+    """
+    if batch.records:
+        return
+    try:
+        name_silent_load(run.data_dir, key, len(journal.read()))
+    except (ArchiveError, OSError) as error:
+        if run.attempt.restoring:
+            raise
+        _LOG.error("the silent load of %s cannot be kept: %s", key.source_id, error)
+        raise RunFailure("integrity_lost") from None
+
+
 def _report_loaded(report: QualityReport, loaded: Loaded) -> None:
     """What the load left out, and why."""
     if loaded.unresolved_relations:
         report.note("relation_unresolved")
     if loaded.withheld:
         report.note(CONTENT_PURGED)
+    if loaded.incomplete_rows:
+        report.note("row_incomplete")
     for left in loaded.left_out:
         evidence = left.item.delivery.archive_record_id
         report.quarantine(left.item.locator, evidence, (Problem(left.rule),))

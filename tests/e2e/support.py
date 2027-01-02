@@ -12,7 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).with_name("fixtures")
 LOCALES = ("en", "uk")
-TIMEOUT_SECONDS = 30
+# Only ends a command that hangs. Twenty commands beside twenty test processes take much longer than
+# one alone.
+TIMEOUT_SECONDS = 120
 
 
 def write_json(path: Path, value: object) -> None:

@@ -23,8 +23,10 @@ from kn.engine.replay_order import (
     journaled_batches,
     recorded_positions,
     repeating_captures,
+    unstated_positions,
 )
 from kn.engine.snapshot import restore_snapshot
+from kn.engine.whole_archive import named_until_loaded, whole_batches, without_passed
 from kn.identity.journal import Journal
 
 # The batch that held an imported interchange package. KN has no such import.
@@ -50,12 +52,22 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
     journal = Journal(data_dir)
     journaled = journaled_batches(captures, journal)
     seen: set[BatchKey] = set()
-    repeating = repeating_captures(journal)
-    for capture in as_loaded(captures, recorded_positions(journal), repeating):
-        if capture.batch not in seen and restore_batch(
-            connection, data_dir, contracts, archive, capture, journaled.get(capture.batch)
-        ):
-            seen.add(capture.batch)
+    whole = whole_batches(captures, journaled, data_dir)
+    recorded = recorded_positions(journal)
+    order = as_loaded(
+        captures,
+        recorded,
+        repeating_captures(journal),
+        unstated_positions(captures, journal),
+        whole,
+    )
+    journaled = without_passed(order, recorded, journaled, whole)
+    with named_until_loaded(data_dir, whole):
+        for capture in order:
+            if capture.batch not in seen and restore_batch(
+                connection, data_dir, contracts, archive, capture, journaled.get(capture.batch)
+            ):
+                seen.add(capture.batch)
 
 
 def restore_batch(

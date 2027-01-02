@@ -126,32 +126,6 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.constellation.service_tags",
-        "updatePolicy": {
-          "emptyValueHandling": "review",
-          "freshnessSeconds": 0,
-          "minimumEvidenceClass": "secondary",
-          "minimumSourceRank": "third_party",
-          "mode": "accumulate",
-          "priorityCriteria": [
-            "source_rank",
-            "evidence_class",
-            "data_time"
-          ],
-          "timeBasis": "published",
-          "valueTolerance": 0
-        }
-      },
-      "kn.fieldId": "space.constellation.service_tags",
-      "name": "service_tags",
-      "type": [
-        "null",
-        "string"
-      ]
-    },
-    {
-      "default": null,
-      "kn.extensions": {
         "fieldId": "space.constellation.parent_program_kn_id",
         "key": {
           "role": "opaque_id",
@@ -285,7 +259,7 @@
       }
     }
   ],
-  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
+  "kn.contractDigest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "space.ontology.Constellation_Fleet",
@@ -298,7 +272,6 @@
         "space.constellation.system_name",
         "space.constellation.lifecycle",
         "space.constellation.orbit_class",
-        "space.constellation.service_tags",
         "space.constellation.parent_program_kn_id",
         "space.constellation.planned_count",
         "space.constellation.authorized_count",

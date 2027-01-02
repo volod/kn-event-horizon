@@ -83,10 +83,9 @@ def _withdraw_datasets(
         )
         named = archive.captures_named(row["source_id"], package_key(row["import_id"]))
         kept = [
-            item.record_id
+            item.entry.record_id
             for item in named
-            if not archive.is_tombstoned(item)
-            and was_loaded(archive.root, archive.metadata(item.record_id).batch)
+            if not archive.is_tombstoned(item.entry) and was_loaded(archive.root, item.batch)
         ]
         if kept:
             connection.execute(imports.update().where(key).values(archive_record_id=kept[0]))

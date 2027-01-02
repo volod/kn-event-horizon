@@ -85,6 +85,14 @@ class LedgerView:
                 found.setdefault(resource, set()).add(key)
         return {resource: frozenset(keys) for resource, keys in found.items()}
 
+    def placed(self, until: datetime) -> dict[ObjectKey, list[Binding]]:
+        """The bindings of each object that were made before an instant, the last one at the end."""
+        found: dict[ObjectKey, list[Binding]] = {}
+        for row in sorted(self.rows.bindings, key=lambda item: int(item.binding_version)):
+            if row.bound_at < until:
+                found.setdefault((row.resource, row.counterpart_key), []).append(row)
+        return found
+
     def last_writes(self, until: datetime) -> SentValues:
         """What KN may have left in each field by an instant."""
         return sent_values(self.events, until)

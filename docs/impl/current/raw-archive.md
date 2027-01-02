@@ -211,8 +211,12 @@ environment.
 
 - Read-time checks reapply the current default redaction. If a change treats another query parameter
   or header value as a credential, captures that hold one stop reading with `capture_redaction` or a
-  related code. Withdraw and purge them, then fetch again. The `committed-v1` fixture makes such a
-  change fail CI.
+  related code. Withdraw and purge them with a policy that names their source, then fetch again. The
+  error names the capture. Until then the sweep still ends every claim whose capture is withdrawn,
+  but it loads no [kept copy](ingestion-engine.md#the-same-content-again) of a source with such a
+  capture and lists the source in `sources_unread`. Other sources are not affected
+  (`test_a_refused_capture_keeps_no_withdrawn_claim_current`). The `committed-v1` fixture makes such
+  a change fail CI.
 - A damaged manifest stops `kn raw verify`, the retention sweep, `Archive.iter_metadata()`, reindex
   and lookups that scan the archive. With the index, lookups of other batches still resolve. Restore
   the batch from a backup. Reopen if recovery needs partial replay while a batch is lost.

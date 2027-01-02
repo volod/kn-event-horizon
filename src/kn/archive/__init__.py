@@ -4,7 +4,7 @@ Only the retention sweep withdraws captures (`kn.engine.retention`), because the
 keep their places.
 """
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from functools import cache
 from io import BytesIO
 from pathlib import Path
@@ -34,6 +34,7 @@ from kn.archive.model import (
 )
 from kn.archive.purges import reapply, recorded_purges, remaining_objects
 from kn.archive.reader import (
+    RefusedCapture,
     check_revisit,
     read_metadata,
     replay_payload,
@@ -76,11 +77,11 @@ class Archive:
         check_directories(self.root, directory)
         return read_manifest(directory, self.root)
 
-    def captures_named(self, source_id: str, key: str) -> list[Entry]:
+    def captures_named(self, source_id: str, key: str) -> list[Located]:
         """The captures of a source with this capture key, also withdrawn ones, oldest first."""
         catalog = Catalog.load(self.root, domain=source_id.partition(":")[0], source_id=source_id)
         found = (located for located in catalog.records.values() if located.entry.key == key)
-        return [located.entry for located in sorted(found, key=Located.order)]
+        return sorted(found, key=Located.order)
 
     def read_batch(self, key: BatchKey) -> Iterator[tuple[Metadata, bytes]]:
         """Verify and read the retained captures of one committed batch, in commit order.
@@ -100,12 +101,30 @@ class Archive:
                 replay_payload(located, metadata, payload)
                 yield metadata, payload.getvalue()
 
-    def iter_metadata(self) -> Iterator[Metadata]:
-        """Retained captures in the declared capture order (`kn.archive.model.capture_order`)."""
+    def iter_metadata(
+        self,
+        sources: Collection[str] | None = None,
+        refused: Callable[[Located], None] | None = None,
+    ) -> Iterator[Metadata]:
+        """Retained captures in the declared capture order (`kn.archive.model.capture_order`).
+
+        With `sources` no capture of another one is read. An intact capture that the redaction refuses
+        goes to `refused`, or ends the iteration without it.
+        """
         catalog = self._catalog()
         for located in sorted(catalog.records.values(), key=Located.order):
-            if not catalog.withdrawn(located.entry):
-                yield read_metadata(located)
+            if sources is not None and located.batch.source_id not in sources:
+                continue
+            if catalog.withdrawn(located.entry):
+                continue
+            try:
+                metadata = read_metadata(located)
+            except RefusedCapture:
+                if refused is None:
+                    raise
+                refused(located)
+            else:
+                yield metadata
 
     def replay(self, identifier: str, output: BinaryIO | None) -> Metadata:
         """Verify retained bytes and optionally copy them to a caller-owned stream."""

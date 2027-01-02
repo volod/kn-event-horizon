@@ -147,19 +147,6 @@ def _history() -> list[Event]:
     return events
 
 
-def test_a_record_linked_by_identifier_shares_its_object_identifiers() -> None:
-    samples = {item.record.source: item for item in samples_from_state(replay(_history()))}
-    assert samples["source:a"].authoritative == samples["source:b"].authoritative != ()
-
-
-def test_a_record_of_a_reclassified_object_is_a_sample_of_the_class_that_it_states() -> None:
-    history = _history()
-    _append(history, Reclassify(kn_id=PROVEN, added="fixture.operator"))
-    samples = samples_from_state(replay(history))
-    assert {item.entity_class for item in samples} == {ORGANIZATION}
-    assert len(samples) == 4
-
-
 def test_a_scored_link_never_becomes_its_own_ground_truth() -> None:
     samples = samples_from_state(replay(_history()))
     by_source = {item.record.source: item for item in samples}

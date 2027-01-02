@@ -299,7 +299,15 @@
         ],
         "method": "btree",
         "name": "space_weather_alert_message_idx",
-        "unique": true
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "space_weather_alert_version_idx",
+        "unique": false
       }
     ],
     "temporalProfile": {

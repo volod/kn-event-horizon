@@ -78,6 +78,20 @@
               "precision": 6,
               "srid": 4326,
               "validity": "allow_empty"
+            },
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
             }
           }
         },
@@ -93,7 +107,21 @@
           "minimum": -9223372036854775808,
           "type": "integer",
           "x-kn": {
-            "fieldId": "space.facility.geometry_precision"
+            "fieldId": "space.facility.geometry_precision",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
           }
         },
         {

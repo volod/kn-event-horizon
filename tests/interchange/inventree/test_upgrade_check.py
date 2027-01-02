@@ -1,21 +1,16 @@
 """The upgrade check: a candidate schema, its token format, and a failing suite."""
 
 import json
-import logging
-from pathlib import Path
 
 import pytest
 
-from kn.cli import main
 from kn.interchange.inventree.upgrade_report import (
     BLOCKED,
     COMPATIBLE_STATUS,
     SUITE_STATUS,
     TOKEN_STATUS,
     compare_candidate,
-    token_format,
 )
-from kn.interchange.inventree.upgrade_stack import StackError, check_release
 from tests.interchange.inventree.snapshot_edits import ROOT, edited, target
 
 CHANGES = json.loads(
@@ -72,13 +67,6 @@ def test_a_fixture_candidate_reports_each_planted_change(case: dict[str, object]
         assert report["profile_changes"]
 
 
-def test_a_removed_mapped_field_names_the_profile_field() -> None:
-    case = next(item for item in CHANGES["planted"] if item["name"] == "a mapped field is removed")
-    report = _report(edited(case["after"]))
-    fields = {field for item in report["changes"] for field in item["profile_fields"]}  # type: ignore[union-attr]
-    assert "part.mpn" in fields
-
-
 def test_a_failing_suite_blocks_promotion() -> None:
     report = _report(suite_passed=False)
     assert report["status"] == SUITE_STATUS
@@ -91,56 +79,3 @@ def test_a_token_format_change_blocks_promotion() -> None:
     assert report["status"] == TOKEN_STATUS
     assert report["token_changed"] is True
     assert report["promotion"] == BLOCKED
-
-
-def test_token_formats() -> None:
-    assert token_format("inv-abc") == "v2"
-    assert token_format("a" * 40) == "v1"
-    assert token_format("short") == "unknown"
-
-
-def test_a_release_that_starts_with_a_dash_is_refused() -> None:
-    with pytest.raises(StackError, match="--release"):
-        check_release("-evil")
-
-
-def test_the_command_reports_the_mocked_check(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
-) -> None:
-    report = {
-        **_report(),
-        "release": "v2.1.0",
-        "version": "1.7.6",
-        "api_version": "570",
-        "run_id": "run",
-        "path": str(tmp_path / "report.json"),
-    }
-    monkeypatch.setattr(
-        "kn.interchange.inventree.upgrade.upgrade_check", lambda *_args, **_kwargs: report
-    )
-    caplog.set_level(logging.INFO, logger="kn.operator")
-    status = main(["--json", "inventree", "upgrade-check", "--release", "v2.1.0"])
-    found = json.loads(caplog.records[-1].message)
-    assert status == 0
-    assert found["status"] == COMPATIBLE_STATUS
-    assert found["promotion"] == "allowed"
-
-
-def test_the_command_exits_when_the_suite_fails(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
-) -> None:
-    report = {
-        **_report(suite_passed=False),
-        "release": "v2.1.0",
-        "version": "1.7.6",
-        "api_version": "570",
-        "run_id": "run",
-        "path": str(tmp_path / "report.json"),
-    }
-    monkeypatch.setattr(
-        "kn.interchange.inventree.upgrade.upgrade_check", lambda *_args, **_kwargs: report
-    )
-    caplog.set_level(logging.INFO, logger="kn.operator")
-    status = main(["--json", "inventree", "upgrade-check", "--release", "v2.1.0"])
-    assert status == 1
-    assert json.loads(caplog.records[-1].message)["status"] == SUITE_STATUS

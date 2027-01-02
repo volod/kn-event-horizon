@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "fact_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation_service_tag.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
+      }
+    },
+    "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation_service_tag.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
+      }
+    },
+    "projected_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation_service_tag.projected_at"
+      }
+    },
+    "service_tag": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation_service_tag.service_tag",
+        "key": {
+          "role": "logical_id"
+        },
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      }
+    }
+  },
+  "required": [
+    "kn_id",
+    "service_tag",
+    "projected_at",
+    "fact_digest"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.constellation_service_tag.kn_id",
+        "space.constellation_service_tag.service_tag",
+        "space.constellation_service_tag.projected_at",
+        "space.constellation_service_tag.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  }
+}

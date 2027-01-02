@@ -1,6 +1,7 @@
 """A rebuild after the page of a late value, or one around it, was withdrawn."""
 
 from collections.abc import Collection
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from kn.evidence.model import Claim
 from kn.evidence.records import Record
 from kn.identity.tracking.delivery import Delivery, Statement
+from tests.every_case import every_case
 from tests.identity.tracking_fixtures import (
     PRICE,
     MemoryClaims,
@@ -44,8 +46,7 @@ EMPTIED += (_page(3, Statement(field_id=PRICE, locator="/price")), _page(4))
 
 
 @pytest.mark.parametrize("pages", [REPEATED, EMPTIED], ids=["repeated", "emptied"])
-@pytest.mark.parametrize("late", [0, 1, 2])
-@pytest.mark.parametrize("gone", [0, 1, 2, 3])
+@every_case(("late", "gone"), product([0, 1, 2], [0, 1, 2, 3]))
 def test_a_rebuild_without_one_page_keeps_the_other_claims(
     tmp_path: Path, pages: tuple[Delivery, ...], late: int, gone: int
 ) -> None:

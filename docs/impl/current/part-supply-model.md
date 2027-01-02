@@ -11,8 +11,8 @@ comparison profiles, offer time series with freshness labels, and an idempotent 
 loader or fact projection writes supply rows yet. The [InvenTree read
 import](inventree-exchange.md#read-import) writes claims of the supply field IDs;
 prices, availability and parameters carry conditions that tell their readings apart. Package
-export reads those claims. The [supply crawler
-tasks](../plan.md#vendor-and-distributor-crawlers----supply-crawlers) still need the rows.
+export reads those claims. The [microelectronics source
+tasks](../plan.md#microelectronics-sources-and-observations----microelectronics-elt) still need the rows.
 
 ## Check the model
 
@@ -293,8 +293,8 @@ Each entry names the open task that owns it.
   fetcher, although it opens in the owner's browser. The Infineon part page renders its product body
   by script, and its terms URLs return HTTP 404. NXP's ordering and parametric tables are also
   script-rendered. `provide-supply-source-access`, `supply-crawler-st`, `supply-crawler-infineon`
-  and `supply-crawler-nxp` plan an owner-assisted capture for these pages. Until then, their parts
-  enter through curated datasheet observations.
+  and `supply-crawler-nxp-captures` plan an owner-assisted capture for these pages. Until then,
+  their parts enter through curated datasheet observations.
 - The Nexar type list is published only through GraphQL introspection on the data endpoint. The
   matrix covers the fields shown in Nexar's documentation examples. Document, image, CAD, and full
   description types stay unclassified until `supply-crawler-nexar` reads the schema.

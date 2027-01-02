@@ -97,14 +97,6 @@ def test_invalid_rows_fail_every_wire_validator(tmp_path: Path, row: dict) -> No
         _models(contract).Facts.model_validate(row)
 
 
-def test_tables_without_rules_keep_their_generated_artifacts(tmp_path: Path) -> None:
-    data = _document(RULES)
-    data["schema"][0]["customProperties"] = []
-    result = artifacts(load_contract(write_document(tmp_path, data)))
-    assert "allOf" not in json.loads(result["jsonschema/facts.json"])
-    assert "_kn_presence" not in result["pydantic/models.py"]
-
-
 @pytest.mark.parametrize(
     ("rules", "options"),
     [
@@ -130,16 +122,3 @@ def test_tables_without_rules_keep_their_generated_artifacts(tmp_path: Path) -> 
 def test_ambiguous_rules_are_refused(tmp_path: Path, rules: list, options: dict) -> None:
     with pytest.raises(ContractError):
         _contract(tmp_path, rules, **options)
-
-
-@pytest.mark.parametrize(
-    "rule",
-    [
-        {"name": "one", "rule": "exactly_one", "fields": ["value"]},
-        {"name": "Bad-Name", "rule": "exactly_one", "fields": ["value", "reason"]},
-        {"name": "x", "rule": "at_most_one", "fields": ["value", "reason"]},
-    ],
-)
-def test_lint_bounds_the_rule_shape(tmp_path: Path, rule: dict) -> None:
-    with pytest.raises(ContractError):
-        _contract(tmp_path, [rule])

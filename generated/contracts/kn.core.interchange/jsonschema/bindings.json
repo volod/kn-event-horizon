@@ -238,6 +238,22 @@
         ],
         "fieldId": "interchange.bindings.status"
       }
+    },
+    "template_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.bindings.template_key",
+            "key": {
+              "role": "native_id"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [
@@ -271,6 +287,7 @@
         "interchange.bindings.counterpart_key",
         "interchange.bindings.kn_id",
         "interchange.bindings.series",
+        "interchange.bindings.template_key",
         "interchange.bindings.binding_version",
         "interchange.bindings.bound_at",
         "interchange.bindings.status",

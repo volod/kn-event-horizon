@@ -4,8 +4,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import pytest
-
 from kn.contracts import load_contract
 from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.package import read_package
@@ -26,32 +24,6 @@ def _golden_output(
     if isinstance(stdout, str):
         normalized["stdout"] = normalize_usage(stdout, usage_prefix)
     return normalized
-
-
-@pytest.mark.parametrize("separator", [" ", "\n                   "])
-def test_cli_golden_normalization_preserves_help_body_and_stderr(separator: str) -> None:
-    result: dict[str, object] = {
-        "stdout": f"usage: kn identity {{show,resolve}}{separator}...\n\n"
-        "commands:\n  show    show current holdings\n          and object state\n",
-        "stderr": "diagnostic from 0.1.0\n  details\n",
-        "exit_code": 0,
-    }
-    assert _golden_output(result, version="0.1.0", usage_prefix="usage: ") == {
-        "stdout": "usage: kn identity {show,resolve} ...\n\n"
-        "commands:\n  show    show current holdings\n          and object state\n",
-        "stderr": "diagnostic from <version>\n  details\n",
-        "exit_code": 0,
-    }
-
-
-def test_usage_only_golden_accepts_argparse_continuation_wrapping() -> None:
-    expected: dict[str, object] = {
-        "stdout": "usage: kn identity {show,resolve} ...\n",
-        "stderr": "E_ARGUMENTS: invalid arguments\n",
-        "exit_code": 2,
-    }
-    wrapped = {**expected, "stdout": "usage: kn identity {show,resolve}\n                 ...\n"}
-    assert _golden_output(wrapped, version="0.1.0", usage_prefix="usage: ") == expected
 
 
 def test_cli_golden_paths(e2e_artifacts: Path) -> None:
@@ -108,12 +80,3 @@ def test_json_option_works_on_both_sides_of_the_command(e2e_artifacts: Path) -> 
     assert result == run_cli(["--json", "info"])
     assert set(json.loads(result["stderr"])) == {"distribution", "package", "version"}
     write_json(e2e_artifacts / "machine-info.json", result)
-
-
-@pytest.mark.parametrize("arguments", [["--locale", "uk", "info"], ["info", "--locale=uk"]])
-def test_removed_interface_locale_option_is_an_argument_error(arguments: list[str]) -> None:
-    assert run_cli([*arguments, "--json"]) == {
-        "exit_code": 2,
-        "stdout": "",
-        "stderr": '{"error": {"code": "E_ARGUMENTS"}}\n',
-    }

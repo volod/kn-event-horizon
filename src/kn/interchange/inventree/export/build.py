@@ -28,14 +28,15 @@ from kn.interchange.inventree.export.choose import (
     PARAMETER,
     Candidate,
     collect,
-    undecided,
 )
 from kn.interchange.inventree.export.compare import Compared, change, differences
 from kn.interchange.inventree.export.gone import REPLACED, checks
 from kn.interchange.inventree.export.grouping import groups_of, order_key
+from kn.interchange.inventree.export.left_out import undecided
 from kn.interchange.inventree.export.model import (
     GONE,
     KNOWN_HERE,
+    MOVED,
     NO_OBJECT,
     WAITING,
     Blocked,
@@ -45,6 +46,8 @@ from kn.interchange.inventree.export.model import (
     PlanConflict,
     estimate_for,
 )
+from kn.interchange.inventree.export.moved import is_moved, place_checks
+from kn.interchange.inventree.export.outdated import ended_fields, outdated
 from kn.interchange.inventree.export.parameters import (
     TEMPLATE,
     check_units,
@@ -99,6 +102,7 @@ def build_plan(
     have ever read, by KN ID. `started` are the creates that an apply has begun (`creates`).
     """
     chosen, excluded = collect(snapshot, adapter, owners, audience)
+    left_out, withheld = undecided(snapshot, adapter, audience)
     named = named_objects(snapshot, contract, audience)
     identities = _identities(named)
     readable = {kn_id for _class_id, kn_id in named}
@@ -142,7 +146,13 @@ def build_plan(
     objects, conflicts, blocked = built.objects, built.conflicts, built.blocked
     ordered = tuple(sorted(objects, key=_object_order))
     held = tuple(sorted(conflicts, key=_conflict_order))
-    stopped = tuple(sorted(blocked, key=_blocked_order))
+    ended = {
+        place: fields
+        for place, fields in ended_fields(chosen, bound.values(), last_writes, owners).items()
+        if place[1] not in waiting
+    }
+    left = outdated(ended, bound, remote_by_key, last_writes, compared.bound, contract)
+    stopped = tuple(sorted((*blocked, *left), key=_blocked_order))
     # A create, or an update that binds an object found by its natural key, reads and then
     # writes the metadata.
     metadata = METADATA_CALLS * sum(
@@ -161,9 +171,15 @@ def build_plan(
         held,
         stopped,
         _losses(adapter, contract),
-        excluded,
-        estimate_for(ordered, held, metadata, checked_companies(adapter, ordered), checks(ordered)),
-        undecided(snapshot, adapter),
+        excluded + withheld,
+        estimate_for(
+            ordered,
+            held,
+            metadata,
+            checked_companies(adapter, ordered),
+            checks(ordered) + place_checks(ordered),
+        ),
+        left_out,
         claims=_claims(chosen, named, (*ordered, *held)),
     )
 
@@ -359,6 +375,13 @@ def _place(
         built.blocked.append(Blocked(*key, lost))
         return
     remote = _remote(group, mapping, binding, remotes, identities)
+    if (
+        binding is not None
+        and remote is not None
+        and is_moved(binding, remote.subject, remote.links, compared.bound.get)
+    ):
+        built.blocked.append(Blocked(*key, MOVED))
+        return
     if remote is not None and binding is None:
         compared.matched[Link(remote.resource, remote.key)] = group.kn_id
         built.places.owners[group.resource, group.kn_id] = remote.key

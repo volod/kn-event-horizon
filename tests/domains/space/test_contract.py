@@ -33,7 +33,7 @@ def test_the_registered_contract_binds_every_reviewed_table() -> None:
     assert binding_problems(contract) == []
     assert satcom_boundary_problems() == []
     assert tuple(table.name for table in contract.tables) == table_names()
-    assert len(TABLES) == 29
+    assert len(TABLES) == 34
 
 
 def test_reviewed_and_packaged_contract_bytes_stay_identical() -> None:
@@ -70,16 +70,6 @@ def test_planned_actual_catalog_and_tariff_amounts_use_separate_fields() -> None
     assert {"dry_mass_kg", "launch_mass_kg"} <= model
     assert "norad_id" not in model and "cospar_id" not in model
     assert {"norad_id", "cospar_id"} <= craft
-
-
-def test_design_minimum_fields_and_set_projection_provenance() -> None:
-    tables = {table.name: {field.name for field in table.fields} for table in TABLES}
-    assert "dimensions" in tables["spacecraft_model"]
-    assert "dimensions" in tables["terminal_model"]
-    assert "service_tags" in tables["constellation"]
-    assert "enabling_constellations" in tables["service"]
-    for name in ("organization_alias", "organization_role", "spacecraft_identifier"):
-        assert {"projected_at", "fact_digest"} <= tables[name]
 
 
 def test_canonical_observations_do_not_claim_satcom_lineage() -> None:

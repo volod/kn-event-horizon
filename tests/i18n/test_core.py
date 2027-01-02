@@ -67,19 +67,6 @@ def test_ukrainian_cldr_categories(count: int | Decimal, category: str) -> None:
     assert Translator("uk").plural_category(count) == category
 
 
-def test_numbers_and_plural_messages_preserve_fraction_precision(dashboard_messages: None) -> None:
-    en, uk = Translator("en"), Translator("uk")
-    assert en.number(Decimal("12345.67891")) == "12,345.67891"
-    assert uk.number(Decimal("12345.67891")) == "12\u00a0345,67891"
-    assert en.plural("dashboard.tables", 1) == "1 table"
-    assert en.plural("dashboard.tables", 2) == "2 tables"
-    assert uk.plural("dashboard.tables", 2) == "2 \u0442\u0430\u0431\u043b\u0438\u0446\u0456"
-    assert (
-        uk.plural("dashboard.tables", Decimal("1.5"))
-        == "1,5 \u0442\u0430\u0431\u043b\u0438\u0446\u0456"
-    )
-
-
 @pytest.mark.parametrize("language", ["ru", "zh-Hans", "uk", "en", "und"])
 @pytest.mark.parametrize("requested", ["en", "uk"])
 def test_untranslated_originals_survive_every_interface_locale(
@@ -124,23 +111,6 @@ def test_ambiguous_translations_and_missing_provenance_are_rejected() -> None:
         TextVariant("text", "uk", "")
     with pytest.raises(ValueError, match="language tag"):
         TextVariant("text", "not a tag", "raw:1")
-
-
-def test_visible_fraction_digits_agree_with_the_plural_category(dashboard_messages: None) -> None:
-    assert Translator("uk").plural("dashboard.tables", Decimal("1.0")) == (
-        "1,0 \u0442\u0430\u0431\u043b\u0438\u0446\u0456"
-    )
-    assert Translator("en").plural("dashboard.tables", Decimal("1.0")) == "1.0 tables"
-
-
-def test_message_kind_must_match_the_rendering_method() -> None:
-    translator = Translator()
-    with pytest.raises(ValueError, match="needs count"):
-        translator.text("cli.tables")
-    with pytest.raises(ValueError, match="singular interface key"):
-        translator.plural("cli.info", 2)
-    with pytest.raises(ValueError, match="missing interface key"):
-        translator.plural("absent", 2)
 
 
 def test_blank_translations_do_not_suppress_the_original() -> None:

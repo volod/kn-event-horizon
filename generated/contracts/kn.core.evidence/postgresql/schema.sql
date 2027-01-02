@@ -790,6 +790,8 @@ CREATE INDEX withdrawn_claims_subject_idx ON evidence.withdrawn_claims USING btr
 
 CREATE INDEX withdrawn_claims_supersedes_idx ON evidence.withdrawn_claims USING btree (supersedes);
 
+CREATE INDEX withdrawn_claims_version_idx ON evidence.withdrawn_claims USING btree (source_version_id, field_id);
+
 COMMENT ON TABLE evidence.withdrawn_claims IS 'Place of each withdrawn claim among the claims of its record, without content.';
 
 COMMENT ON COLUMN evidence.withdrawn_claims.claim_key IS 'Withdrawn claim, whose identity its status keeps';

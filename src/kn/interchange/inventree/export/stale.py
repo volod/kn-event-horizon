@@ -1,7 +1,8 @@
 """Compare a field with its plan before apply replaces it.
 
 A plan shows the value that each update replaces. An owner can change that value before the plan is
-applied. InvenTree offers no conditional write, so apply reads the field right before it sends.
+applied, or move the object that holds it (`moved`). InvenTree offers no conditional write, so apply
+reads both right before it sends.
 """
 
 import json
@@ -52,6 +53,8 @@ def standing(
 def _compared(
     session: Session, writer: Writer, placed: Placed, item: ObjectChange, field: FieldChange
 ) -> Standing:
+    if item.action == "update" and writer.moved(placed.binding):
+        return "changed"
     shown = value_text(field.before)
     key = placed.binding.counterpart_key
     current = writer.current(item.resource, key, field.field_id, shown)

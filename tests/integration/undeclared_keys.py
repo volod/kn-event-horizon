@@ -13,8 +13,6 @@ _SHAPES = r"^((sha256:)?[0-9a-f]{64}|kn:[0-9a-f-]{36}|urn:uuid:[0-9a-f-]{36}|[a-
 _DECLARED = ("key", "nestedKeys", "enum", "enumRef", "partialDate", "spatialProfile")
 # Values of any attribute, whose role the attribute definition states.
 _ANY_VALUE = {"identity.attributes.original", "identity.attributes.normalized"}
-# Several objects in one text column: the planned task `space-row-writer` gives them rows.
-_PLANNED = {"space.service.enabling_constellations"}
 
 
 def undeclared_keys(connection: Connection, contracts: tuple[Contract, ...]) -> set[str]:
@@ -29,4 +27,4 @@ def undeclared_keys(connection: Connection, contracts: tuple[Contract, ...]) -> 
                 query = sa.select(sa.exists().select_from(stored).where(column.op("~")(_SHAPES)))
                 if connection.scalar(query):
                     found.add(f"{contract.schema}.{table.name}.{field.name}")
-    return found - _ANY_VALUE - _PLANNED
+    return found - _ANY_VALUE

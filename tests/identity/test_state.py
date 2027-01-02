@@ -209,4 +209,8 @@ def test_long_redirect_chain_resolves_without_recursion() -> None:
         changed = change.model_copy(update={"sequence": number})
         state.redirect(state.objects[source], (successor,), changed)
     assert state.resolve(keys[0]) == (keys[-1],)
+    # Right before the event of a sequence, it had not happened yet.
+    assert state.resolve(keys[0], 1) == (keys[0],)
+    assert state.resolve(keys[0], 2) == (keys[1],)
+    assert state.resolve(keys[0], len(keys)) == (keys[-1],)
     assert _successor_since(state, keys[0], keys[-1]) == len(keys) - 1

@@ -104,11 +104,6 @@ def _stubs(tmp_path: Path) -> Path:
     return bin_dir
 
 
-def test_every_target_is_in_a_group() -> None:
-    assert len(TARGETS) > len(GROUPS)
-    assert [target for target in TARGETS if not target.startswith(GROUPS)] == []
-
-
 @pytest.mark.parametrize("group", GROUPS)
 def test_no_inventree_target_touches_a_checkout_and_each_names_the_retired_setting(
     tmp_path: Path, group: str

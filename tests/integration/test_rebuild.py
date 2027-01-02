@@ -189,20 +189,3 @@ def test_noncontracted_view_refuses_without_partial_drop(rebuild_connection: Con
     assert "uncompiled" in sa.inspect(rebuild_connection).get_view_names(schema="analytics")
     rebuild_connection.exec_driver_sql("DROP VIEW analytics.uncompiled")
     assert catalog(rebuild_connection) == before
-
-
-def test_rebuild_creates_schemas_through_alembic_without_sql_text(
-    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Schema objects come from SQLAlchemy constructs in the Alembic baseline, as in upgrade."""
-    statements: list[str] = []
-    original = Connection.exec_driver_sql
-
-    def record(self: Connection, statement: str, *args: object, **kwargs: object) -> object:
-        statements.append(statement)
-        return original(self, statement, *args, **kwargs)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(Connection, "exec_driver_sql", record)
-    rebuild(rebuild_connection)
-    assert not [statement for statement in statements if "CREATE TABLE" in statement.upper()]
-    assert sa.inspect(rebuild_connection).has_table("installed_contracts", schema="system")

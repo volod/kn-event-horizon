@@ -75,32 +75,6 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.service.enabling_constellations",
-        "updatePolicy": {
-          "emptyValueHandling": "review",
-          "freshnessSeconds": 0,
-          "minimumEvidenceClass": "secondary",
-          "minimumSourceRank": "third_party",
-          "mode": "accumulate",
-          "priorityCriteria": [
-            "source_rank",
-            "evidence_class",
-            "data_time"
-          ],
-          "timeBasis": "published",
-          "valueTolerance": 0
-        }
-      },
-      "kn.fieldId": "space.service.enabling_constellations",
-      "name": "enabling_constellations",
-      "type": [
-        "null",
-        "string"
-      ]
-    },
-    {
-      "default": null,
-      "kn.extensions": {
         "fieldId": "space.service.customer_class",
         "updatePolicy": {
           "emptyValueHandling": "review",
@@ -230,7 +204,7 @@
       }
     }
   ],
-  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
+  "kn.contractDigest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "space.ontology.Service",
@@ -241,7 +215,6 @@
         "space.service.kn_id",
         "space.service.provider_kn_id",
         "space.service.service_type",
-        "space.service.enabling_constellations",
         "space.service.customer_class",
         "space.service.mobility_class",
         "space.service.named_offer",

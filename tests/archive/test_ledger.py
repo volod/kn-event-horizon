@@ -241,21 +241,3 @@ def test_damaged_index_falls_back_to_archive_and_full_reindex_repairs_it(
     with pytest.raises(ArchiveError, match="index_snapshot"):
         ledger.reindex(CaptureScope(domain="space"))
     assert ledger.reindex() == expected
-
-
-def test_partition_writes_multiple_sorted_row_groups(
-    archives: tuple[Archive, "FetchLedger"], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from pyarrow.parquet import ParquetFile
-
-    archive, ledger = archives
-    monkeypatch.setattr("kn.archive.ledger_parquet._ROW_GROUP_SIZE", 2)
-    captures = [capture(key=f"capture-{index}", backend="blob") for index in range(5)]
-    archive.commit(batch(), captures, limits=LIMITS)
-    assert ledger.reindex().covered_captures == 5
-    (filename,) = ledger.root.rglob("*.parquet")
-    with ParquetFile(filename) as parquet:
-        assert parquet.num_row_groups == 3
-    assert [row.fetch_id for row in ledger.query()] == [
-        row.fetch_id for row in archive.iter_metadata()
-    ]

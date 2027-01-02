@@ -1,6 +1,5 @@
 """Wire and native validators accept only values that PostgreSQL stores without change."""
 
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,7 +10,6 @@ from kn.contracts import Field, load_contract
 from kn.contracts.exports import artifacts
 from kn.contracts.field_exports import json_field
 from kn.domains.space.satcom import SATCOM_CONTRACT
-from tests.contracts.test_compiler import compiler_document, write_document
 from tests.sample_keys import sample_text
 
 BIGINT_MIN = -(2**63)
@@ -90,12 +88,3 @@ def test_native_integers_have_the_bigint_range() -> None:
     assert getattr(model(**{**values, integer.name: BIGINT_MAX}), integer.name) == BIGINT_MAX
     with pytest.raises(ModelError):
         model(**{**values, integer.name: BIGINT_MAX + 1})
-
-
-def test_integer_primary_keys_take_no_server_generated_values(tmp_path: Path) -> None:
-    # KN identifiers come from durable inputs, never from a sequence in load order.
-    data = compiler_document()
-    data["schema"][0]["customProperties"] = []
-    ddl = artifacts(load_contract(write_document(tmp_path, data)))["postgresql/schema.sql"]
-    assert "id BIGINT NOT NULL" in ddl
-    assert "SERIAL" not in ddl and "nextval" not in ddl

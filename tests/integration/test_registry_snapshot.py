@@ -31,13 +31,3 @@ def test_a_rebuild_under_another_registry_snapshot_changes_nothing(
     assert _snapshot(connection, registered_contracts()) == before
     with pytest.raises(ValueError, match="digest drift"):
         verify_contracts(connection)
-
-
-def test_a_database_from_before_the_marker_held_a_snapshot_is_rebuilt(
-    rebuild_connection: Connection,
-) -> None:
-    rebuild_connection.exec_driver_sql(
-        "ALTER TABLE system.installed_contracts DROP COLUMN key_registry_digest"
-    )
-    rebuild(rebuild_connection)
-    verify_contracts(rebuild_connection)

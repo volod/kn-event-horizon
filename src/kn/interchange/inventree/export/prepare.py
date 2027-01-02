@@ -32,6 +32,7 @@ from kn.interchange.inventree.export.gates import (
 )
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.outdated import ended_fields
 from kn.interchange.inventree.export.pacing import pacing
 from kn.interchange.inventree.export.profile import load_export_profile
 from kn.interchange.inventree.export.remote import (
@@ -107,8 +108,10 @@ def apply_export(root: Path, data_dir: Path, plan_id: str) -> dict[str, object]:
         "left": [asdict(item) for item in result.left],
         "plan_id": result.plan_id,
         "receipts": len(result.receipts),
+        "refused": [asdict(item) for item in result.refused],
         "skipped": result.skipped,
         "status": "applied",
+        "waiting": [asdict(item) for item in result.waiting],
     }
 
 
@@ -132,7 +135,8 @@ def _planned(
     snapshot, rows = known.snapshot, known.rows
     owners = _owners(instance_id, adapter, config)
     chosen, _ = collect(snapshot, adapter, owners, audience)
-    wanted = changed_metadata(chosen, rows.bindings, known.last_writes)
+    ended = ended_fields(chosen, rows.bindings, known.last_writes, owners)
+    wanted = changed_metadata(chosen, rows.bindings, known.last_writes, ended)
     with Connection(instance, pacing(config)) as connection:
         listed = counterpart_objects(connection, adapter, _page_size(config))
         remotes = with_metadata(connection, adapter, listed, wanted)

@@ -1,5 +1,5 @@
 {
-  "contract_digest": "fcb88b1617156995e902ee2d9aaff974d88c8f574de4a7c9d50eed0a81eca0aa",
+  "contract_digest": "307190148ffa27251d69b0e214dce00e0991e9c4cedc75eeffd29d1234997596",
   "contract_version": "1.0.0",
   "schema": "interchange",
   "tables": {
@@ -216,6 +216,12 @@
           "comment": "Digest of the conditions or template field; empty for an object",
           "name": "series",
           "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart key of the template that KN gave to an observation; null without one",
+          "name": "template_key",
+          "nullable": true,
           "type": "TEXT"
         },
         {

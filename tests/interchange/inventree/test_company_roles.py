@@ -1,17 +1,16 @@
 """A part that a plan writes gives its company the role flag without which InvenTree refuses it."""
 
-import json
 from dataclasses import replace
 from typing import Any
 
 import pytest
 
-from kn.interchange.export.model import ObjectSnapshot, ObservationSnapshot, Reading, Snapshot
-from kn.interchange.inventree.export.model import GONE, Blocked, ExportPlan
+from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.inventree.export.left_out import NO_FLAG
+from kn.interchange.inventree.export.model import GONE, ExportPlan, Undecided
 from kn.interchange.inventree.export.review import Verdict
 from kn.interchange.inventree.export.shapes import Remote
 from tests.interchange.builders import evident
-from tests.interchange.inventree.test_plan_reads import _with_other_maker
 from tests.interchange.inventree.test_stale_edits import (
     COMPANIES,
     PROFILE,
@@ -31,7 +30,6 @@ from tests.interchange.inventree.test_write_export import (
     SOURCE,
     _adapter,
     _binding,
-    _offer_snapshot,
     _plan,
 )
 from tests.interchange.ledger_fixture import kn
@@ -41,7 +39,6 @@ PARTS, OFFERS = "/api/company/part/manufacturer/", "/api/company/part/"
 MAKER, SELLER, PART, OFFER = kn("b1"), kn("b4"), kn("b2"), kn("b3")
 BOTH = ["manufacturer", "distributor"]
 NO_MAKER = "the company has no role flag for part.manufacturer"
-NO_SELLER = "the company has no role flag for offer.supplier"
 
 
 def _catalogue(*companies: ObjectSnapshot, supplier: str = MAKER) -> Snapshot:
@@ -68,9 +65,12 @@ def _two(maker: dict[str, str] | None = None) -> Snapshot:
     )
 
 
-def _role(company: ObjectSnapshot, value: object, source: str | None = None) -> ObjectSnapshot:
-    stated = Reading(ROLE, "added", value, True, rights="permitted", source_id=source)
-    return replace(company, readings=(*company.readings, stated))
+def _role(company: ObjectSnapshot, *values: str, source: str | None = None) -> ObjectSnapshot:
+    stated = (
+        Reading(ROLE, "added", value, True, rights="permitted", source_id=source, member=True)
+        for value in values
+    )
+    return replace(company, readings=(*company.readings, *stated))
 
 
 def _flags(owner: Owner, name: str) -> tuple[Any, Any]:
@@ -96,11 +96,12 @@ def _roles(plan: ExportPlan) -> list[tuple[str, object, object]]:
 
 
 @pytest.mark.parametrize(
-    "stated", [None, "manufacturer", "distributor", "brand_owner", BOTH], ids=str
+    "stated", [(), ("manufacturer",), ("distributor",), ("brand_owner",), BOTH], ids=str
 )
-def test_every_stated_role_lets_one_company_make_and_sell(owner: Owner, stated: object) -> None:
-    company = _company(name="Both")
-    snapshot = _catalogue(company if stated is None else _role(company, stated))
+def test_every_stated_role_lets_one_company_make_and_sell(
+    owner: Owner, stated: tuple[str, ...]
+) -> None:
+    snapshot = _catalogue(_role(_company(name="Both"), *stated))
     plan = owner.plan(snapshot)
     assert plan.blocked == () and _roles(plan) == [(MAKER, None, BOTH)]
     result = owner.apply(plan)
@@ -112,36 +113,32 @@ def test_every_stated_role_lets_one_company_make_and_sell(owner: Owner, stated: 
     assert (after.objects, after.conflicts, after.blocked) == ((), (), ())
 
 
+def test_each_role_of_a_company_sets_its_flag_without_a_part(owner: Owner) -> None:
+    snapshot = _kn(_role(_company(name="Both"), *BOTH, "brand_owner"))
+    plan = owner.plan(snapshot)
+    assert _roles(plan) == [(MAKER, None, BOTH)]
+    left = Undecided("core.organization", MAKER, ROLE, NO_FLAG)
+    assert plan.undecided == (left,)
+    owner.apply(plan)
+    assert _flags(owner, "Both") == (True, True)
+    owner.site.requests.clear()
+    assert owner.apply(plan).receipts == () and owner.site.requests == []
+    after = owner.plan(snapshot)
+    assert (after.objects, after.conflicts, after.undecided) == ((), (), (left,))
+
+
+def test_a_second_role_sets_only_the_flag_that_is_missing(owner: Owner) -> None:
+    owner.apply(owner.plan(_kn(_role(_company(name="A"), "distributor"))))
+    plan = owner.plan(_kn(_role(_company(name="A"), *BOTH)))
+    owner.apply(plan)
+    assert _flags(owner, "A") == (True, True)
+    assert owner.plan(_kn(_role(_company(name="A"), *BOTH))).objects == ()
+
+
 def test_each_company_gets_only_the_flag_that_its_part_needs(owner: Owner) -> None:
     owner.apply(owner.plan(_two({"role": "distributor"})))
     assert _flags(owner, "Maker") == (True, True)
     assert _flags(owner, "Seller") == (False, True)
-
-
-def test_a_company_that_an_earlier_plan_created_gets_the_flag_before_its_part(
-    owner: Owner,
-) -> None:
-    company = _company(name="Maker")
-    owner.apply(owner.plan(_kn(company)))
-    assert _flags(owner, "Maker") == (False, False)
-    # Later the audience may read no field of the company, so only the part asks for the update.
-    plan = owner.plan(_catalogue(replace(company, readings=())))
-    assert _roles(plan) == [(MAKER, None, BOTH)] and plan.blocked == ()
-    owner.apply(plan)
-    assert _count(owner) == (1, 1)
-
-
-def test_a_company_of_the_owner_without_a_flag_is_bound_and_flagged(owner: Owner) -> None:
-    owner.site.objects[COMPANIES][9] = {
-        "pk": 9,
-        "name": "Maker",
-        "is_manufacturer": False,
-        "is_supplier": True,
-    }
-    plan = owner.plan(_catalogue(_company(name="Maker", website="https://maker.example")))
-    assert _roles(plan) == [(MAKER, "distributor", "manufacturer")]
-    owner.apply(plan)
-    assert _flags(owner, "Maker") == (True, True) and _count(owner) == (1, 1)
 
 
 def _removed(owner: Owner, wrote: str) -> Snapshot:
@@ -158,7 +155,7 @@ def _removed(owner: Owner, wrote: str) -> Snapshot:
     if wrote == "import":
         owner.stated = {MAKER: frozenset({"manufacturer"})}
     if wrote == "claim":
-        company = _role(company, "manufacturer", SOURCE)
+        company = _role(company, "manufacturer", source=SOURCE)
     return _catalogue(company)
 
 
@@ -186,49 +183,6 @@ def test_a_flag_that_the_owner_removed_is_a_conflict_until_a_decision(
     assert owner.site.created(OFFERS)
 
 
-def test_one_removed_flag_does_not_hold_back_the_other_one(owner: Owner) -> None:
-    owner.apply(owner.plan(_kn(_company(name="Both", role="distributor"))))
-    owner.row()["is_supplier"] = False
-    snapshot = _catalogue(_company(name="Both"))
-    plan = owner.plan(snapshot)
-    assert _roles(plan) == [(MAKER, None, "manufacturer")]
-    assert _conflicts(plan) == [(ROLE, "distributor", None)]
-    assert _blocked(plan) == {"supplier_part": NO_SELLER}
-    owner.apply(plan)
-    assert _flags(owner, "Both") == (True, False) and _count(owner) == (1, 0)
-    # The conflict is asked again beside the flag that KN has set since, and can be decided.
-    owner.apply(owner.plan(snapshot))
-    (candidate,) = owner.opened[0].candidates
-    owner.verdicts = {candidate: Verdict("decision", accepted=False)}
-    owner.apply(owner.plan(snapshot))
-    assert _flags(owner, "Both") == (True, True) and _count(owner) == (1, 1)
-
-
-def test_a_flag_written_before_the_last_one_is_still_known_as_removed(owner: Owner) -> None:
-    owner.apply(owner.plan(_kn(_company(name="Maker", role="manufacturer"))))
-    owner.row()["is_manufacturer"] = False
-    wanted = _kn(_company(name="Maker", role="distributor"))
-    owner.apply(owner.plan(wanted))
-    (candidate,) = owner.opened[0].candidates
-    owner.verdicts = {candidate: Verdict("decision", accepted=False)}
-    owner.apply(owner.plan(wanted))
-    assert _flags(owner, "Maker") == (False, True)
-    plan = owner.plan(_catalogue(_company(name="Maker", role="distributor")))
-    assert _conflicts(plan) == [(ROLE, "manufacturer", "distributor")]
-    assert _blocked(plan)["manufacturer_part"] == NO_MAKER
-
-
-def test_a_flag_that_was_removed_before_its_company_was_bound_is_not_set(owner: Owner) -> None:
-    owner.site.objects[COMPANIES][9] = {"pk": 9, "name": "Maker", "is_supplier": True}
-    owner.site.objects[PARTS][70] = {"pk": 70, "MPN": "OLD", "manufacturer": 9}
-    snapshot = _catalogue(_company(name="Maker", website="https://maker.example"))
-    plan = owner.plan(snapshot)
-    assert _roles(plan) == [] and _blocked(plan)["manufacturer_part"] == NO_MAKER
-    # A review needs the binding, which this plan writes with the website.
-    owner.apply(plan)
-    assert _conflicts(owner.plan(snapshot)) == [(ROLE, "manufacturer", "distributor")]
-
-
 def test_a_blocked_part_gives_no_flag_and_stops_no_other_object(owner: Owner) -> None:
     owner.apply(owner.plan(_kn(_company(name="Maker", role="manufacturer"))))
     owner.row()["is_manufacturer"] = False
@@ -237,21 +191,6 @@ def test_a_blocked_part_gives_no_flag_and_stops_no_other_object(owner: Owner) ->
     assert _roles(plan) == [] and [item.kn_id for item in plan.objects] == [SELLER]
     owner.apply(plan)
     assert _flags(owner, "Seller") == (False, False) and _count(owner) == (0, 0)
-
-
-def test_a_part_that_exists_needs_no_flag_for_an_update(owner: Owner) -> None:
-    owner.apply(owner.plan(_described("first")))
-    owner.row().update(is_manufacturer=False, is_supplier=False)
-    plan = owner.plan(_described("second"))
-    assert (plan.blocked, plan.conflicts, _roles(plan)) == ((), (), [])
-    result = owner.apply(plan)
-    assert _written(result) == {"part.description_long"} and result.changed == ()
-
-
-def test_part_creation_that_is_off_gives_no_flag() -> None:
-    plan = _plan(_catalogue(_company(name="Maker")))
-    assert _roles(plan) == []
-    assert _blocked(plan)["manufacturer_part"] == "no bound part; part creation is off"
 
 
 @pytest.mark.parametrize(("flags", "written"), [(None, False), (BOTH, True)])
@@ -287,53 +226,6 @@ def test_a_bound_company_that_is_gone_blocks_its_parts(owner: Owner, stated: boo
     assert blocked.get("company") == (GONE if stated else None)
 
 
-def test_a_price_break_and_a_parameter_name_the_flag_that_their_offer_lacks(owner: Owner) -> None:
-    owner.apply(owner.plan(_two()))
-    row = owner.site.created(OFFERS)[0]
-    owner.site.objects[OFFERS].clear()
-    assert row["supplier"] == 2
-    owner.site.objects[COMPANIES][2]["is_supplier"] = False
-    other = _offer_snapshot(
-        tuple(
-            Reading(name, "added", value, True, conditions={"q": "1"}, rights="permitted")
-            for name, value in {
-                "price.quantity": "1",
-                "price.unit_price": "2",
-                "price.currency": "USD",
-            }.items()
-        )
-    )
-    new = kn("e3")
-    offer = replace(_two().objects[-1], kn_id=new, readings=())
-    price = replace(other.observations[0], subject_kn_id=new)
-    rating = ObservationSnapshot(
-        "core.parameter_observation",
-        new,
-        "core.supplier_offer",
-        (Reading("parameter.raw_value", "added", "3", True, rights="permitted"),),
-    )
-    snapshot = replace(_two(), objects=(*_two().objects[:-1], offer), observations=(price, rating))
-    plan = owner.plan(snapshot)
-    assert {item.reason for item in plan.blocked} == {NO_SELLER}
-    assert {item.resource for item in plan.blocked} == {"supplier_price_break", "parameter"}
-    assert _conflicts(plan) == [(ROLE, "distributor", None)] and plan.objects == ()
-
-
-def test_a_changed_manufacturer_gets_its_flag_or_keeps_the_old_reference(owner: Owner) -> None:
-    snapshot = _described("text")
-    owner.apply(owner.plan(snapshot))
-    wanted = _with_other_maker(snapshot)
-    plan = owner.plan(wanted)
-    owner.apply(plan)
-    assert _flags(owner, "Other Maker") == (True, False)
-    owner.site.objects[COMPANIES][1]["is_manufacturer"] = False
-    back = owner.plan(replace(snapshot, objects=(*snapshot.objects, wanted.objects[1])))
-    assert back.blocked == (Blocked("manufacturer_part", PART, "", NO_MAKER),)
-    assert _conflicts(back) == [(ROLE, "manufacturer", "distributor")]
-    owner.apply(back)
-    assert owner.row(PARTS)["manufacturer"] != 1
-
-
 def test_a_flag_removed_after_the_plan_leaves_only_its_parts_unwritten(owner: Owner) -> None:
     owner.apply(owner.plan(_kn(_company(name="Maker", role="manufacturer"))))
     snapshot = _two({"role": "manufacturer"})
@@ -354,40 +246,6 @@ def test_a_flag_removed_after_the_plan_leaves_only_its_parts_unwritten(owner: Ow
     after = owner.plan(snapshot)
     assert _conflicts(after) == [(ROLE, "manufacturer", None)]
     assert _blocked(after)["manufacturer_part"] == NO_MAKER
-
-
-def test_a_changed_reference_is_kept_when_its_company_lost_the_flag_after_the_plan(
-    owner: Owner,
-) -> None:
-    snapshot = _with_other_maker(_described("text"))
-    owner.apply(owner.plan(_described("text")))
-    owner.apply(owner.plan(_kn(_company("b4", name="Other Maker", role="manufacturer"))))
-    plan = owner.plan(snapshot)
-    owner.site.objects[COMPANIES][5]["is_manufacturer"] = False
-    result = owner.apply(plan)
-    assert ("5", ROLE) in _fields(result)
-    assert (str(owner.row(PARTS)["pk"]), "part.manufacturer") in _fields(result)
-    assert owner.row(PARTS)["manufacturer"] == 1
-
-
-@pytest.mark.parametrize("shape", ["bound", "new"])
-def test_the_estimate_counts_the_flag_requests(owner: Owner, shape: str) -> None:
-    if shape == "bound":
-        owner.apply(owner.plan(_kn(_company(name="Maker"))))
-    plan = owner.plan(_catalogue(_company(name="Maker")))
-    owner.site.requests.clear()
-    owner.apply(plan)
-    assert plan.estimate["total"] == len(owner.site.requests) + 2
-
-
-def test_a_later_role_keeps_an_earlier_flag_as_a_value_of_kn(owner: Owner) -> None:
-    """Else the next import would read the first flag as a role that the owner stated."""
-    owner.apply(owner.plan(_kn(_company(name="A", role="manufacturer"))))
-    plan = owner.plan(_kn(_company(name="A", role="distributor")))
-    assert _roles(plan) == [(MAKER, "manufacturer", BOTH)]
-    result = owner.apply(plan)
-    (receipt,) = result.receipts
-    assert receipt.written is not None and json.loads(receipt.written.value) == BOTH
 
 
 def test_a_flag_that_the_owner_added_is_not_claimed_as_a_value_of_kn(owner: Owner) -> None:

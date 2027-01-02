@@ -222,12 +222,36 @@ def test_an_interrupted_version_without_its_change_set_is_finished(tracker) -> N
     assert [type(e.payload) for e in journal.read()][-1] is ChangeSet and len(rows) == 1
 
 
+def is_claim(row: object) -> bool:
+    return isinstance(row, Claim)
+
+
 def test_a_weak_key_fragment_resolves_through_its_parent(tracker) -> None:
     journal, claims, kn_id = tracker
     item = delivery(price("0.95", "/breaks/0/price"), fetch=2, record=FRAGMENT, parent=RECORD)
     tracked, rows, _ = track(journal, claims, item)
     assert tracked.kn_id == kn_id and rows[0].record_id == FRAGMENT.record_id
     assert not any(e.payload.kind == "match_recorded" for e in journal.read())
+
+
+def test_a_fragment_that_moves_to_another_parent_states_its_reading_again(tracker) -> None:
+    """The value is the same, and it is about another object."""
+    journal, claims, first = tracker
+    second = RECORD.model_copy(update={"key": "OFFER-00099"})
+    moved = link(journal, second)
+    owners = []
+    for fetch, (parent, statement) in enumerate(
+        [(RECORD, price("0.95")), (second, price("0.95")), (second, price("0.95"))], start=2
+    ):
+        item = delivery(statement, fetch=fetch, record=FRAGMENT, parent=parent)
+        owners.append([row.kn_id for row in track(journal, claims, item)[1] if is_claim(row)])
+    assert owners == [[first], [moved], []]
+    # An empty statement describes no object, so a second one is the same wherever it stands.
+    for fetch, (parent, count) in enumerate([(second, 1), (RECORD, 0)], start=5):
+        empty = price("0.95").model_copy(update={"value": None, "original_value": None})
+        item = delivery(empty, fetch=fetch, record=FRAGMENT, parent=parent)
+        rows = track(journal, claims, item)[1]
+        assert sum(map(is_claim, rows)) == count
 
 
 def test_unlinked_records_and_changed_content_under_one_version_are_refused(

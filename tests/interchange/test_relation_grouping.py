@@ -5,10 +5,12 @@ from collections.abc import Sequence
 import pytest
 
 from kn.identity.model import SourceKey
-from kn.interchange.export.model import ExportLoss, RelationSnapshot
-from kn.interchange.export.observations import TARGET_REASON, Statement, collect_observations
+from kn.interchange.export.declarations import OTHER_READING
+from kn.interchange.export.model import ExportLoss, RelationSnapshot, Statement
+from kn.interchange.export.observations import TARGET_REASON, collect_observations
 from kn.interchange.export.ties import DISPUTED
 from kn.interchange.package_records import record_key
+from tests.every_case import every_case
 from tests.interchange.builders import OTHER_PART, PART, SUCCESSOR
 from tests.interchange.test_interchange_key_independence import (
     _CLASSES,
@@ -74,11 +76,16 @@ def _relation(target: str, kind: str, declarer: str, at: str) -> Relation:
     return {"target": target, "revised": at, KIND: kind, DECLARER: declarer}
 
 
+def _others(*fields: str) -> list[ExportLoss]:
+    """The report of the fields that another record states otherwise about the same substitute."""
+    return [ExportLoss(OTHER_READING, RELATION, PART, field_id) for field_id in fields]
+
+
 FIRST = _declared("a", OTHER_PART, "drop_in", "manufacturer", LATE)
 FIRST_RELATION = _relation(OTHER_PART, "drop_in", "manufacturer", LATE)
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize("at", [LATE, EARLY], ids=["one-time", "different-times"])
 def test_two_substitutes_keep_their_own_kind_and_declarer(scheme: str, at: str) -> None:
     with keys_from(scheme):
@@ -89,7 +96,7 @@ def test_two_substitutes_keep_their_own_kind_and_declarer(scheme: str, at: str) 
     assert found == ([FIRST_RELATION, second], [])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_records_that_state_one_target_are_one_relation(scheme: str) -> None:
     other = _declared("c", SUCCESSOR, "upgrade", "distributor", LATE)
     with keys_from(scheme):
@@ -104,11 +111,11 @@ def test_records_that_state_one_target_are_one_relation(scheme: str) -> None:
             )
         )
     kept = _relation(SUCCESSOR, "upgrade", "distributor", LATE)
-    assert later == ([FIRST_RELATION, kept], [])
+    assert later == ([FIRST_RELATION, kept], _others(DECLARER, KIND))
     assert disputed == ([kept], [ExportLoss(DISPUTED, RELATION, PART, KIND)])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_a_revised_kind_keeps_its_own_declarer(scheme: str) -> None:
     with keys_from(scheme):
         other = [
@@ -118,8 +125,9 @@ def test_a_revised_kind_keeps_its_own_declarer(scheme: str) -> None:
         ]
         found = _collected(_statements(*FIRST, *other))
         partial = _collected(_statements(*FIRST, *other[:2]))
-    assert found == ([_relation(OTHER_PART, "upgrade", "distributor", LATER)], [])
-    assert partial == ([{"target": OTHER_PART, "revised": LATER, KIND: "upgrade"}], [])
+    lost = _others(DECLARER, KIND)
+    assert found == ([_relation(OTHER_PART, "upgrade", "distributor", LATER)], lost)
+    assert partial == ([{"target": OTHER_PART, "revised": LATER, KIND: "upgrade"}], lost)
 
 
 def test_a_value_still_outranks_an_equal_time_missing_reason() -> None:
@@ -149,7 +157,7 @@ def test_equal_statements_of_two_records_cite_the_first_journaled() -> None:
     }
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize("at", [LATE, EARLY], ids=["one-time", "set-that-grew"])
 def test_two_targets_of_one_record_are_a_conflict_beside_another_substitute(
     scheme: str, at: str
@@ -166,7 +174,7 @@ def test_a_set_that_lost_a_target_keeps_the_one_it_still_states() -> None:
     assert found == ([FIRST_RELATION], [])
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 @pytest.mark.parametrize("target", [None, NOT_FOUND, UNKNOWN_PART, PART])
 def test_a_record_without_a_usable_target_leaves_other_substitutes_alone(
     scheme: str, target: object

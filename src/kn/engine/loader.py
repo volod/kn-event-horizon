@@ -12,23 +12,24 @@ from kn.contracts.model import Contract
 from kn.engine.claim_withdrawals import Decision, Withdrawn
 from kn.engine.decisions import LeftOut, Recorded
 from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
-from kn.engine.mapping.model import MappedRecord, RelationRef
+from kn.engine.mapping.model import MappedRecord
 from kn.engine.outcomes import RunFailure
+from kn.engine.relations import with_relations
 from kn.engine.replay_order import RENEWAL_ACTOR, RENEWALS, Journaled
 from kn.engine.unknown_claims import EARLIER_MISSING
 from kn.evidence.model import Claim
-from kn.evidence.values import ObjectValue
+from kn.evidence.read import superseded_subjects
+from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.events import Event
 from kn.identity.journal import Journal, JournalDraft
 from kn.identity.matching.ingest import record
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.resolve import resolve
-from kn.identity.model import Match, SourceKey
+from kn.identity.model import Match
 from kn.identity.profiles import Profile
 from kn.identity.state import State
-from kn.identity.tracking.changes import delivery_position
-from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
+from kn.identity.tracking.delivery import Delivery
 from kn.identity.tracking.stored import MissingPredecessor
 from kn.identity.tracking.writer import Receipt, track
 from kn.review.facts import Arrived, refresh
@@ -48,6 +49,17 @@ class Loaded:
     left_out: tuple[LeftOut, ...] = ()
     # Claims that stay out, because their content was purged before.
     withheld: int = 0
+    # Typed rows and values that the claims do not fill completely.
+    incomplete_rows: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class TrackedClaims:
+    """How many claims were stated, how many stay out and how many typed rows are incomplete."""
+
+    stated: int
+    withheld: int
+    incomplete_rows: int
 
 
 def load_records(
@@ -81,9 +93,9 @@ def load_records(
         raise ReviewNeeded(reviews)
     state = journal.state()
     left_out = recorded.left_out(state)
-    related = [_with_relations(state, item) for item in mapped if id(item) not in left_out]
+    related = [with_relations(state, item) for item in mapped if id(item) not in left_out]
     decision = _decision(restoring, journaled)
-    claims, withheld = track_all(
+    tracked = track_all(
         connection,
         journal,
         [delivery for delivery, _ in related],
@@ -92,7 +104,13 @@ def load_records(
         Withdrawn(archive, decision),
     )
     unresolved = sum(missing for _, missing in related)
-    return Loaded(claims, unresolved, tuple(left_out.values()), withheld)
+    return Loaded(
+        tracked.stated,
+        unresolved,
+        tuple(left_out.values()),
+        tracked.withheld,
+        tracked.incomplete_rows,
+    )
 
 
 def track_all(
@@ -102,23 +120,29 @@ def track_all(
     contracts: Sequence[Contract],
     actor: str,
     withdrawals: Withdrawn,
-) -> tuple[int, int]:
-    """Track deliveries whose records have their objects, and project touched facts.
-
-    Return how many claims were stated and how many stay out.
-    """
+) -> TrackedClaims:
+    """Track deliveries whose records have their objects, and project touched facts."""
     claims: list[Claim] = []
     confirmed: set[str] = set()
     withheld: set[str] = set()
+    records: set[str] = set()
     for delivery in deliveries:
         receipt = _track(connection, journal, delivery, actor, withdrawals)
+        if receipt.tracked.before is not None:
+            # A late version can change what a record stated when, also without a claim of its own.
+            records.add(delivery.record.record_id)
         claims += (row for row in receipt.rows if isinstance(row, Claim))
         withheld |= receipt.withheld
         confirmed |= receipt.confirmed
     arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
-    refresh(connection, journal, contracts, touched=touched, arrived=arrived)
-    return len(arrived.claims - withheld), len(withheld)
+    # A fragment that moved to another parent ends the facts of the object that it described.
+    touched |= superseded_subjects(connection, evidence_tables(), claims)
+    records |= {claim.record_id for claim in claims}
+    incomplete = refresh(
+        connection, journal, contracts, touched=touched, arrived=arrived, records=records
+    )
+    return TrackedClaims(len(arrived.claims - withheld), len(withheld), incomplete)
 
 
 def _track(
@@ -223,41 +247,3 @@ def _finish_pending(
         _record(locked, retry, recorded, actor)
     elif by_request.keys() - locked.state.requests.keys():
         raise RunFailure("integrity_lost", "blocked")
-
-
-def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
-    delivery = item.delivery
-    if not item.relations:
-        return delivery, 0
-    sets = list(delivery.sets)
-    unresolved = 0
-    before = delivery_position(state, item.delivery)
-    for relation in item.relations:
-        statement = _relation(state, relation, before)
-        if statement is None:
-            unresolved += 1
-        else:
-            sets.append(statement)
-    return delivery.model_copy(update={"sets": tuple(sets)}), unresolved
-
-
-def _relation(state: State, relation: RelationRef, before: int | None) -> SetStatement | None:
-    """The stated targets as object members, or None when any target is not one object."""
-    items: dict[str, SetItem] = {}
-    for target, locator in relation.targets:
-        kn_id = _linked_object(state, target, before)
-        if kn_id is None:
-            return None
-        member = SetItem(value=ObjectValue(kn_id=kn_id), original_value=target.key, locator=locator)
-        items.setdefault(member.item_key, member)
-    return SetStatement(
-        field_id=relation.field_id, locator=relation.locator, items=tuple(items.values())
-    )
-
-
-def _linked_object(state: State, record_key: SourceKey, before: int | None) -> str | None:
-    kn_id = state.link_owner(record_key, before)
-    if kn_id is None or before is not None:
-        return kn_id
-    survivors = state.resolve(kn_id)
-    return survivors[0] if len(survivors) == 1 else None

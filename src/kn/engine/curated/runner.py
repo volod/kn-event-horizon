@@ -13,7 +13,7 @@ from kn.engine.attempts import register, source_lock
 from kn.engine.checkpoints import latest_checkpoint
 from kn.engine.curated.archive import CURATED_BATCH, acquire, read_recipe, read_snapshot
 from kn.engine.curated.profile import CuratedProfile
-from kn.engine.first_runs import name_first_run
+from kn.engine.first_runs import name_first_run, require_loaded_archive
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.profile import deployed_contracts
 from kn.engine.replay_order import Journaled
@@ -47,6 +47,7 @@ def curated_operation(
             adapter = load_adapter(profile.entry_point)
             archive = Archive.configured()
             require_retained_source(archive, stream.source_id)
+            require_loaded_archive(data_dir, stream.source_id)
             attempt = register(connection, profile, adapter.code_digest, archive_run_id)
             checkpoint = latest_checkpoint(connection, stream)
         key = BatchKey(

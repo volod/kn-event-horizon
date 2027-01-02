@@ -368,18 +368,22 @@ fields a record states, with null, blank, empty list and empty object values mar
 updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
-time, then the version text that the source stated, then journal position. Under `fetch` ordering
-a delivery takes no source version. KN names each version after its fetch, and that name says nothing
-about order. Two such versions at one instant follow the journal. Under `updated` ordering, a
-stated version comes after an unversioned one. A change set makes at most one claim of a version for
-a field or set member. If the evidence tables hold several, the delivery is refused before the
-journal changes. Each field hash covers the typed value, original value, original unit, conditions
-and any stated times with their precision. A `scheduled` revision kind is part of that hash;
-`correction` and an omitted kind hash alike. An empty statement hashes alike whatever its original
-text. A set member key is a `setitem` key of its normalized typed value and conditions. Original
-text, unit conversion rule, times and locators do not affect member identity. Each set hash binds
-the ordered list of member keys and their reading hashes, so source list order has no effect.
-Partial versions compare stated fields or members with their latest claims:
+time, then the version text that the source stated, then journal position. Under `fetch` ordering a
+delivery takes no source version. KN names each version after its fetch, and that name says nothing
+about order. Two such versions at one instant follow the journal. Under `updated` ordering, a stated
+version comes after an unversioned one. A change set makes at most one claim of a version for a
+field or set member. If the evidence tables hold several, the delivery is refused before the journal
+changes. Each field hash covers the typed value, original value, original unit, conditions and any
+stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
+and an omitted kind hash alike. An empty statement hashes alike whatever its original text. The hash
+of a fragment with a parent also covers the key of the parent record. A fragment that moves to
+another parent therefore states its values again, as claims about the new object that supersede
+those about the old one, and the facts of both objects are refreshed. A merge changes no record key.
+An empty statement describes no object, so it hashes alike under every parent. A set member key is a
+`setitem` key of its normalized typed value and conditions. Original text, unit conversion rule,
+times and locators do not affect member identity. Each set hash binds the ordered list of member
+keys and their reading hashes, so source list order has no effect. Partial versions compare stated
+fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
@@ -610,13 +614,10 @@ checks late observations, an identifier seen before or between its holders, and 
 veto. `test_object_classes.py` and `tests/integration/test_entity_classes.py` submit records of
 three classes in every order and check ended classes, merges, splits and a rebuild.
 `test_match_registry.py` covers per-record views after merges, splits and identifier links.
-`test_input_producers.py` fails when a field of an identity input has no production code that gives
-it. The PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded
+The PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded
 match receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a
 name-only match, then compares every identity row and review decision across two rebuilds and a
 schema drop. It also refuses a lifecycle mutation while a match batch is incomplete.
-`tests/identity/test_replay_scale.py` fails when
-[replay or row projection](#replay-and-projection-scale-check) grows faster than the history.
 `tests/identity/test_tracking*.py` cover every change class, partial, emptied, omitted and
 first-empty fields, records that stop appearing, identical re-deliveries, late versions, numeric and
 updated ordering, fragments, retries, interrupted versions, reruns after a merge, mapping inputs and
@@ -644,59 +645,22 @@ CLI matches the text goldens and structured results through a read-only transact
 parent's split, retries the delivery, and refreshes the successor's fact and lineage in the same
 database. `make model-baseline` now includes identity history before SATCOM import and compares
 every registered column after two rebuilds. Run `make ci` and `make test-integration` against local
-PostGIS. `tests/integration/test_identity_write_scale.py` measures warm submits after committed
-loads of 5,000 and 50,000 synthetic organizations. It prepares the observation and profile first. An
-ordinary warm submit logs elapsed and client CPU time. Core placement affects both and timing alone
-cannot isolate a change in work.
+PostGIS.
 
 The [target-host performance gate](../plan.md#performance-gate) still requires the warm median at
 50,000 objects to stay within twice the median at 5,000. Earlier isolated runs exceeded this limit
-on unchanged revisions `bc8588a` (2.359 times) and `95a9aa2` (2.28 times). The local test checks
-work counts separately.
+on unchanged revisions `bc8588a` (2.359 times) and `95a9aa2` (2.28 times).
 
-The heavy test compares the largest count at 50,000 with the smallest at 5,000 across five submits
-before and five after an explicit `ANALYZE`. Statements, scans, rows, KN steps, history elements and
-bytes read must not increase. Blocks can grow up to twice with index depth. The regular test at 500
-and 1,500 objects plants a table scan, replay, event copy and journal file read, measuring each
-above an ordinary write of its size. It also checks rejection of a second connection and a native
-Pydantic read of the full history.
+No test counts the work of a write or a replay. The checks that did so are in Git at revision
+`3e5d7da` (`tests/identity/work_counter.py`), and
+[record 0213](../records/0213-adhoc-test-suite-reduction.md) gives the reason. The
+[write scale](../records/0143-object-identity-identity-write-scale-variance.md) and
+[reference check](../records/0136-object-identity-identity-reference-check-scale.md) records keep
+their measurements.
 
-The counters cover the submitting thread, its guarded cached state and the caller's PostgreSQL
-transaction. They require Linux `/proc/thread-self/io` and a free `sys.monitoring` slot. The file
-count includes other reads on the thread. Proxies preserve bounded lookups and expose traversal.
-Unsupported native consumers can fail on the proxy. Sets, containers inside a large mapping, other
-processes, independent engines, `mmap` and database work without table reads remain outside this
-check. Aggregate counts can hide offsetting changes. See the
-[failure guide](../../guide/development.md#a-work-count-test-fails) and
-[write scale record](../records/0143-object-identity-identity-write-scale-variance.md).
-
-`tests/integration/test_identity_reference_check.py` counts the scans and index entries of one
-submit's reference check at 2,000 and 50,000 objects, after the session cached its plans on a small
-registry, and checks that a dangling reference is refused inside the submit. The suite also compares
-incremental writes to two rebuilds after database drops. It covers untouched rows, SQL prefix
-corruption, interrupted writes, retries and concurrent writers. See the
-[reference check record](../records/0136-object-identity-identity-reference-check-scale.md) for
-commands and measurements. `make ci-local` also includes the local SKOS gate.
-
-### Replay and projection scale check
-
-`tests/identity/test_replay_scale.py` counts the work of replay and of row projection separately, for
-histories of 400 and 1,600 records (2,800 and 11,200 events). In each phase the KN steps and the
-elements read must stay below eight times those of the small history. Linear work gives four times,
-and one pass over the history per event about sixteen. The counts do not depend on CPU speed or core
-placement. The elements are the entries read or moved in the input, in the list and mapping fields
-of the state from its creation, in collections stored in those mappings, and in the projected rows.
-
-The check fails when the input or a projected collection is not read completely, when code replaces
-a watched collection with a plain one, when two measurements of a history differ, or when the rows
-differ from an unobserved projection. The projection builds the redirect rows once as a new list, and
-those are not watched. Native work on sets, on a list inside a record or object of the state, or on a
-collection that a function builds for itself, is not counted either.
-
-The full size is a `heavy` check, run by `make ci-release`. `make ci` runs the same measurement with
-25 and 100 records. It plants scans and native bulk copies in each phase and requires that only the
-planted phase fails, and that a fixed amount of extra work per event passes. See the
-[replay scale record](../records/0145-object-identity-replay-scale-variance.md).
+The suite also compares incremental writes to two rebuilds after database drops. It covers untouched
+rows, SQL prefix corruption, interrupted writes, retries and concurrent writers. `make ci-local`
+also includes the local SKOS gate.
 
 ## Known limitations
 

@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f`
+Digest: `9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4`
 
 Storage schema: `space`
 
@@ -17,13 +17,23 @@ Constellation or fleet; planned, authorized and observed counts stay separate.
 | system_name | space.constellation.system_name | string | False | False | system_name |
 | lifecycle | space.constellation.lifecycle | string | False | False | lifecycle |
 | orbit_class | space.constellation.orbit_class | string | False | False | orbit_class |
-| service_tags | space.constellation.service_tags | string | False | False | service_tags |
 | parent_program_kn_id | space.constellation.parent_program_kn_id | string | False | False | parent_program_kn_id |
 | planned_count | space.constellation.planned_count | integer | False | False | planned_count |
 | authorized_count | space.constellation.authorized_count | integer | False | False | authorized_count |
 | observed_count | space.constellation.observed_count | integer | False | False | observed_count |
 | projected_at | space.constellation.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.constellation.fact_digest | string | True | False | SHA-256 of selected fact versions |
+
+## constellation_service_tag
+
+Service tags of a constellation, one row per stated tag.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| kn_id | space.constellation_service_tag.kn_id | string | True | True | KN ID of the object |
+| service_tag | space.constellation_service_tag.service_tag | string | True | True | service_tag |
+| projected_at | space.constellation_service_tag.projected_at | timestamp | True | False | UTC knowledge time |
+| fact_digest | space.constellation_service_tag.fact_digest | string | True | False | SHA-256 of selected fact versions |
 
 ## contract_award
 
@@ -301,7 +311,7 @@ Organization aliases accumulate; they never mint a second organization.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| kn_id | space.organization_alias.kn_id | string | True | True | kn_id |
+| kn_id | space.organization_alias.kn_id | string | True | True | KN ID of the object |
 | alias | space.organization_alias.alias | string | True | True | alias |
 | projected_at | space.organization_alias.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.organization_alias.fact_digest | string | True | False | SHA-256 of selected fact versions |
@@ -312,7 +322,7 @@ Actor roles of a space organization.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| kn_id | space.organization_role.kn_id | string | True | True | kn_id |
+| kn_id | space.organization_role.kn_id | string | True | True | KN ID of the object |
 | role | space.organization_role.role | string | True | True | role |
 | projected_at | space.organization_role.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.organization_role.fact_digest | string | True | False | SHA-256 of selected fact versions |
@@ -357,13 +367,23 @@ Named service offer, distinct from constellation and program.
 | kn_id | space.service.kn_id | string | True | True | KN ID of the object |
 | provider_kn_id | space.service.provider_kn_id | string | False | False | provider_kn_id |
 | service_type | space.service.service_type | string | False | False | service_type |
-| enabling_constellations | space.service.enabling_constellations | string | False | False | enabling_constellations |
 | customer_class | space.service.customer_class | string | False | False | customer_class |
 | mobility_class | space.service.mobility_class | string | False | False | mobility_class |
 | named_offer | space.service.named_offer | string | False | False | named_offer |
 | lifecycle | space.service.lifecycle | string | False | False | lifecycle |
 | projected_at | space.service.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.service.fact_digest | string | True | False | SHA-256 of selected fact versions |
+
+## service_constellation
+
+Constellations that enable a service, one row per constellation.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| kn_id | space.service_constellation.kn_id | string | True | True | KN ID of the object |
+| constellation_kn_id | space.service_constellation.constellation_kn_id | string | True | True | constellation_kn_id |
+| projected_at | space.service_constellation.projected_at | timestamp | True | False | UTC knowledge time |
+| fact_digest | space.service_constellation.fact_digest | string | True | False | SHA-256 of selected fact versions |
 
 ## service_metric
 
@@ -464,7 +484,7 @@ Qualified spacecraft identifiers; COSPAR, NORAD and manufacturer IDs stay distin
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| kn_id | space.spacecraft_identifier.kn_id | string | True | True | kn_id |
+| kn_id | space.spacecraft_identifier.kn_id | string | True | True | KN ID of the object |
 | scheme | space.spacecraft_identifier.scheme | string | True | True | scheme |
 | value | space.spacecraft_identifier.value | string | True | True | value |
 | projected_at | space.spacecraft_identifier.projected_at | timestamp | True | False | UTC knowledge time |
@@ -485,11 +505,21 @@ Spacecraft design; catalog identifiers belong to individual spacecraft.
 | dimensions | space.spacecraft_model.dimensions | string | False | False | dimensions |
 | design_life_s | space.spacecraft_model.design_life_s | number | False | False | design_life_s |
 | payload_type | space.spacecraft_model.payload_type | string | False | False | payload_type |
-| rf_bands | space.spacecraft_model.rf_bands | string | False | False | rf_bands |
 | throughput_basis | space.spacecraft_model.throughput_basis | string | False | False | throughput_basis |
 | propulsion_type | space.spacecraft_model.propulsion_type | string | False | False | propulsion_type |
 | projected_at | space.spacecraft_model.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.spacecraft_model.fact_digest | string | True | False | SHA-256 of selected fact versions |
+
+## spacecraft_model_band
+
+RF bands of a spacecraft model, one row per stated band.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| kn_id | space.spacecraft_model_band.kn_id | string | True | True | KN ID of the object |
+| rf_band | space.spacecraft_model_band.rf_band | string | True | True | rf_band |
+| projected_at | space.spacecraft_model_band.projected_at | timestamp | True | False | UTC knowledge time |
+| fact_digest | space.spacecraft_model_band.fact_digest | string | True | False | SHA-256 of selected fact versions |
 
 ## system_band_assignment
 
@@ -577,9 +607,7 @@ User terminal model; each mass keeps its basis.
 | kn_id | space.terminal_model.kn_id | string | True | True | KN ID of the object |
 | model_or_mpn | space.terminal_model.model_or_mpn | string | False | False | model_or_mpn |
 | manufacturer_kn_id | space.terminal_model.manufacturer_kn_id | string | False | False | manufacturer_kn_id |
-| compatible_systems | space.terminal_model.compatible_systems | string | False | False | compatible_systems |
 | mobility | space.terminal_model.mobility | string | False | False | mobility |
-| rf_bands | space.terminal_model.rf_bands | string | False | False | rf_bands |
 | antenna_type | space.terminal_model.antenna_type | string | False | False | antenna_type |
 | peak_power_w | space.terminal_model.peak_power_w | number | False | False | peak_power_w |
 | typical_power_w | space.terminal_model.typical_power_w | number | False | False | typical_power_w |
@@ -592,6 +620,28 @@ User terminal model; each mass keeps its basis.
 | lifecycle | space.terminal_model.lifecycle | string | False | False | lifecycle |
 | projected_at | space.terminal_model.projected_at | timestamp | True | False | UTC knowledge time |
 | fact_digest | space.terminal_model.fact_digest | string | True | False | SHA-256 of selected fact versions |
+
+## terminal_model_band
+
+RF bands of a terminal model, one row per stated band.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| kn_id | space.terminal_model_band.kn_id | string | True | True | KN ID of the object |
+| rf_band | space.terminal_model_band.rf_band | string | True | True | rf_band |
+| projected_at | space.terminal_model_band.projected_at | timestamp | True | False | UTC knowledge time |
+| fact_digest | space.terminal_model_band.fact_digest | string | True | False | SHA-256 of selected fact versions |
+
+## terminal_model_system
+
+Systems that a terminal model works with, one row per system.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| kn_id | space.terminal_model_system.kn_id | string | True | True | KN ID of the object |
+| system_kn_id | space.terminal_model_system.system_kn_id | string | True | True | system_kn_id |
+| projected_at | space.terminal_model_system.projected_at | timestamp | True | False | UTC knowledge time |
+| fact_digest | space.terminal_model_system.fact_digest | string | True | False | SHA-256 of selected fact versions |
 
 ## visibility_statistic
 

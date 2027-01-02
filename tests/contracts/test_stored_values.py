@@ -186,20 +186,6 @@ def test_every_layer_refuses_a_time_that_it_cannot_keep(value: str) -> None:
     _refused(_time_layers(), value)
 
 
-@pytest.mark.parametrize("value", FINER_TIMES)
-def test_no_other_reader_drops_a_digit(value: str) -> None:
-    """These readers accept more ISO 8601 forms, so they need the digit rule on their own."""
-    _refused(
-        {
-            "source": lambda text: stated_time({}, text),
-            "spaced": lambda text: stated_time({}, text.replace("T", " ")),
-            "comma": lambda text: read(text.replace(".", ",")),
-            "archive": lambda text: TypeAdapter(Moment).validate_json(json.dumps(text)),
-        },
-        value,
-    )
-
-
 def test_every_partial_date_and_time_of_a_registered_contract_has_the_rule() -> None:
     """A contract cannot opt a column out, and no column needs a check of its own."""
     for contract in registered_contracts():
@@ -218,3 +204,17 @@ def test_every_partial_date_and_time_of_a_registered_contract_has_the_rule() -> 
 
 def _pattern(schema: dict[str, Any]) -> str:
     return str((schema.get("anyOf") or [schema])[0]["pattern"])
+
+
+@pytest.mark.parametrize("value", FINER_TIMES)
+def test_no_other_reader_drops_a_digit(value: str) -> None:
+    """These readers accept more ISO 8601 forms, so they need the digit rule on their own."""
+    _refused(
+        {
+            "source": lambda text: stated_time({}, text),
+            "spaced": lambda text: stated_time({}, text.replace("T", " ")),
+            "comma": lambda text: read(text.replace(".", ",")),
+            "archive": lambda text: TypeAdapter(Moment).validate_json(json.dumps(text)),
+        },
+        value,
+    )

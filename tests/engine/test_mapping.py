@@ -155,6 +155,21 @@ def test_partial_dates_keep_their_precision() -> None:
     )
 
 
+def test_a_timestamp_is_one_text_for_one_instant() -> None:
+    fields = [{"native": "seen", "field_id": "fixture.record.seen", "type": "timestamp"}]
+    changes = {"fields": fields, "codes": [], "identity_attributes": []}
+    for text in ("2026-01-15T14:00:00+02:00", "2026-01-15T12:00:00Z"):
+        row = NativeRecord("/records/0", native(seen=text), "uk", "satellite")
+        record = map_record(rules(**changes), context(), row)
+        assert isinstance(record, MappedRecord)
+        assert values(record) == {
+            "fixture.record.seen": TextValue(text="2026-01-15T12:00:00+00:00", language="zxx")
+        }
+    for text in ("2026-01-15T14:00:00", "2026-01-15", "soon"):
+        row = NativeRecord("/records/0", native(seen=text), "uk", "satellite")
+        assert problems(row, **changes) == (Problem("value_invalid", "seen"),)
+
+
 def test_units_convert_exactly_and_refuse_rounding() -> None:
     assert unit("lb").convert(Decimal(2)).number == Decimal("0.90718474")
     assert unit("degC").convert(Decimal("-273.15")).number == Decimal(0)

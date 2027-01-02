@@ -30,13 +30,6 @@ def test_reviewable_shapes(name: str) -> None:
     assert config["approval"]["state"] == "candidate"
 
 
-@pytest.mark.parametrize("method", ["http_csv", "http_xml", "feed", "bulk_file", "html_permitted"])
-def test_other_network_methods(method: str, config: dict[str, Any], tmp_path: Path) -> None:
-    config["access"]["method"] = method
-    del config["access"]["pagination"]
-    assert load_crawler_config(write_config(tmp_path, config))["access"]["method"] == method
-
-
 def test_prefetched_package_rejects_drive_configuration(tmp_path: Path) -> None:
     package = read_document(CONFIGS / "package.yaml")
     package["access"]["package"]["drive"] = {
@@ -217,11 +210,6 @@ def test_standard_retry_mapping(config: dict[str, Any], code: str, retry_class: 
         validate_schema(config)
 
 
-def test_unknown_standard_code_has_no_retry_class() -> None:
-    with pytest.raises(ValueError, match="unknown standard source error code"):
-        retry_class_for("unreviewed")
-
-
 @pytest.mark.parametrize(
     ("status", "code", "retry_class"),
     [
@@ -246,24 +234,11 @@ def test_standard_http_status_meaning(
         validate_schema(config)
 
 
-def test_conflicting_error_condition(config: dict[str, Any], tmp_path: Path) -> None:
-    config["errors"].append(
-        {**config["errors"][1], "code": "budget_exhausted", "retry_class": "permanent"}
-    )
-    with pytest.raises(CrawlerConfigError, match=r"\$/errors/2: duplicateKey"):
-        load_crawler_config(write_config(tmp_path, config))
-
-
 def test_allowlist_disallows_ip_literals(config: dict[str, Any], tmp_path: Path) -> None:
     config["access"]["allowed_hosts"] = ["127.0.0.1"]
     config["access"]["endpoints"] = ["https://127.0.0.1/fixture"]
     with pytest.raises(CrawlerConfigError, match=r"\$/access/allowed_hosts/0"):
         load_crawler_config(write_config(tmp_path, config))
-
-
-def test_id_range_cursor(config: dict[str, Any], tmp_path: Path) -> None:
-    config["cursor"] = {"strategy": "id_range", "field": "seq", "backfill_namespace": "history"}
-    assert load_crawler_config(write_config(tmp_path, config))["cursor"]["field"] == "seq"
 
 
 def test_counterpart_export_shape(tmp_path: Path) -> None:

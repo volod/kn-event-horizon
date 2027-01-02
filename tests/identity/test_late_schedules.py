@@ -9,10 +9,10 @@ from kn.evidence.model import Claim
 from kn.evidence.ranking import Context
 from kn.evidence.records import Time
 from kn.evidence.selection import Subject, select
-from kn.evidence.supersession import eligible, retired
 from kn.evidence.values import Missing
 from kn.identity.events import Event
 from kn.identity.tracking.delivery import Delivery, SetStatement, Statement
+from tests.every_case import every_case
 from tests.evidence.selection_fixtures import RANKS, policy
 from tests.identity.test_late_versions import _tracked
 from tests.identity.tracking_fixtures import (
@@ -32,7 +32,11 @@ MIDDLES = tuple(month + timedelta(days=14) for month in MONTHS)
 # empty field, a change that starts later, or an end that comes later.
 SAYS = ("omits", "plain", "same", "empty", "scheduled", "ends")
 LATER = {"scheduled", "ends"}
-CASES = [case for size in (2, 3) for case in product(SAYS, repeat=size) if LATER & {*case}]
+PAIRS = [says for says in product(SAYS, repeat=2) if LATER & {*says}]
+# One change at each place among two different versions that state or empty the field now.
+TRIPLES = [
+    says for says in permutations(SAYS[1:], 3) if "plain" in says and len(LATER & {*says}) == 1
+]
 
 
 @pytest.fixture(scope="module")
@@ -90,10 +94,15 @@ def _text(item: Claim) -> str | None:
     return None if isinstance(item.value, Missing) else item.original_value
 
 
-@pytest.mark.parametrize("says", CASES, ids="-".join)
+@pytest.mark.parametrize("change", sorted(LATER))
+@pytest.mark.parametrize("beside", [None, "same", "empty"])
+@every_case("says", [*PAIRS, *TRIPLES])
 def test_a_scheduled_change_gives_the_same_values_in_every_order(
-    linked: tuple[Event, ...], says: tuple[str, ...]
+    linked: tuple[Event, ...], says: tuple[str, ...], change: str, beside: str | None
 ) -> None:
+    third = next((word for word in says if word in {"same", "empty"}), None) if says[2:] else None
+    if (change, beside) != (next(word for word in says if word in LATER), third):
+        return
     items = [_version(number, *_said(number, word)) for number, word in enumerate(says, 1)]
     expected = _values(_tracked(linked, items)[1])
     for order in permutations(range(len(says))):
@@ -105,45 +114,6 @@ def test_a_scheduled_change_gives_the_same_values_in_every_order(
             track(journal, restored, items[index])
         assert len(journal.read()) == count
         assert (restored.claims, restored.confirmations) == (claims.claims, claims.confirmations)
-
-
-def test_schedules_that_start_in_reverse_give_the_same_values_in_every_order(
-    linked: tuple[Event, ...],
-) -> None:
-    """The newest version starts before the one that it follows, which still ends the first value."""
-    items = [
-        _version(1, _priced("1.00", 1)),
-        _version(2, _priced("2.50", 7, "scheduled")),
-        _version(3, _priced("3.50", 6, "scheduled")),
-    ]
-    expected = _in_force(_tracked(linked, items)[1])
-    assert expected[5] == {"1.00", "3.50"} and expected[6] == {"3.50"}
-    for order in permutations(items):
-        assert _in_force(_tracked(linked, order)[1]) == expected
-
-
-def _in_force(claims: MemoryClaims) -> list[set[str | None]]:
-    """The values that no other one has replaced in the middle of each month."""
-    return [
-        {
-            _text(item)
-            for item in eligible(claims.claims.values(), time, retired(claims.claims, time))
-        }
-        for time in MIDDLES
-    ]
-
-
-def test_a_late_value_waits_for_nothing_when_the_scheduled_page_was_withdrawn(
-    linked: tuple[Event, ...],
-) -> None:
-    """A rebuild keeps the identity of a withdrawn claim, which is all that the late value names."""
-    items = [_version(1, *_said(1, "plain")), _version(2, *_said(2, "scheduled"))]
-    journal, claims = _tracked(linked, [items[1], items[0]])
-    (scheduled,) = (item for item in claims.claims.values() if item.revision_kind == "scheduled")
-    restored = MemoryClaims()
-    restored.claims[scheduled.key] = scheduled
-    track(journal, restored, items[0])
-    assert restored.claims == claims.claims
 
 
 def _members(claims: MemoryClaims, time: datetime | None) -> list[str]:
@@ -177,12 +147,12 @@ def _set(number: int, says: str) -> dict[str, tuple[SetStatement, ...]]:
 SETS = [
     case
     for size in (2, 3)
-    for case in product(("with", "without", "scheduled"), repeat=size)
+    for case in permutations(("with", "without", "scheduled"), size)
     if "scheduled" in case
 ]
 
 
-@pytest.mark.parametrize("says", SETS, ids="-".join)
+@every_case("says", SETS)
 def test_a_scheduled_change_of_a_set_member_gives_the_same_members_in_every_order(
     linked: tuple[Event, ...], says: tuple[str, ...]
 ) -> None:

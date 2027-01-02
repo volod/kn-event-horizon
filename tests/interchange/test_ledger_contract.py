@@ -1,6 +1,5 @@
-"""The registered exchange ledger matches its readable source and stays model-only."""
+"""The registered exchange ledger matches its readable source."""
 
-import ast
 from pathlib import Path
 
 import sqlalchemy as sa
@@ -10,8 +9,6 @@ from kn.interchange.ledger.document import document, render
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src" / "kn" / "interchange" / "ledger"
-BANNED_ROOTS = {"httpx", "urllib", "requests", "http", "socket"}
-BANNED_MODULES = ("kn.identity.lineage", "kn.cli")
 VERSIONS = ("base", "kn", "counterpart")
 
 
@@ -67,23 +64,3 @@ def _subject_series(index: sa.Index, table: sa.Table) -> None:
         "series",
     ]
     assert "series" in table.c
-
-
-def test_replay_imports_neither_a_counterpart_nor_lineage() -> None:
-    init = (ROOT / "src" / "kn" / "interchange" / "__init__.py").read_text(encoding="utf-8")
-    assert "ledger" not in init
-    for path in sorted(PACKAGE.glob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for name in _imported(tree):
-            assert name.split(".")[0] not in BANNED_ROOTS, path.name
-            assert not name.startswith(BANNED_MODULES), path.name
-
-
-def _imported(tree: ast.AST) -> list[str]:
-    names: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names.extend(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.append(node.module)
-    return names

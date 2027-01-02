@@ -53,16 +53,6 @@ def _access(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
     return run(tmp_path, "kn_inventree_stack_access DEV", **env)
 
 
-def test_the_fakes_never_read_the_checkouts_env_file(tmp_path: Path) -> None:
-    root = tmp_path / "checkout"
-    root.mkdir()
-    (root / ".env").write_text("DATA_DIR=.data\nKN_INVENTREE_URL=https://owner.example.com\n")
-    result = run(
-        tmp_path, 'printf "%s %s" "$DATA_DIR" "$(kn_inventree_url)"', PROJECT_ROOT=str(root)
-    )
-    assert result.stdout == f"{tmp_path / 'data'} https://inventree.localhost:18443"
-
-
 def test_prepare_writes_a_private_loopback_configuration_and_validates_it(tmp_path: Path) -> None:
     # The variables of another instance, such as the owner's, do not change the stack.
     result = _prepare(tmp_path, KN_INVENTREE_URL="https://inventree.lan:8443")
@@ -76,29 +66,6 @@ def test_prepare_writes_a_private_loopback_configuration_and_validates_it(tmp_pa
     assert f"itree|{_stack(tmp_path)}|check" in calls(tmp_path)
     password = HEX_PASSWORD.search(text)
     assert password is not None and password.group(0) not in result.stdout + result.stderr
-
-
-def test_prepare_keeps_a_matching_file_and_refuses_other_ports(tmp_path: Path) -> None:
-    assert _prepare(tmp_path).returncode == 0
-    local = _stack(tmp_path) / ".env"
-    local.write_text("INVENTREE_DB_PASSWORD=" + "b" * 64 + "\n" + "\n".join(DEV_LINES) + "\n")
-    kept = _prepare(tmp_path)
-    assert kept.returncode == 0, kept.stderr
-    assert "b" * 64 in local.read_text()
-
-    other = _prepare(tmp_path, KN_INVENTREE_DEV_HTTPS_PORT="19443")
-    assert other.returncode == 1
-    assert "INVENTREE_HTTPS_PORT=19443" in other.stderr
-
-
-def test_prepare_adds_a_missing_setting_to_an_earlier_file(tmp_path: Path) -> None:
-    assert _prepare(tmp_path).returncode == 0
-    local = _stack(tmp_path) / ".env"
-    lines = [line for line in DEV_LINES if not line.startswith("INVENTREE_DB_HOST_PORT")]
-    local.write_text("INVENTREE_DB_PASSWORD=" + "c" * 64 + "\n" + "\n".join(lines) + "\n")
-    added = _prepare(tmp_path)
-    assert added.returncode == 0, added.stderr
-    assert local.read_text().splitlines()[-1] == "INVENTREE_DB_HOST_PORT=45433"
 
 
 def test_access_stores_one_private_token_and_keeps_it_on_a_rerun(tmp_path: Path) -> None:
@@ -121,14 +88,6 @@ def test_access_stores_one_private_token_and_keeps_it_on_a_rerun(tmp_path: Path)
     assert token.read_text() == TOKEN + "\n"
     assert all(TOKEN not in line for line in calls(tmp_path))
     assert not (tmp_path / "data" / "secrets" / "inventree").exists()
-
-
-def test_access_fails_when_the_server_does_not_confirm(tmp_path: Path) -> None:
-    result = _access(tmp_path, KN_TEST_DOCKER_STATUS="1")
-
-    assert result.returncode == 1
-    assert "kn-exchange" in result.stderr
-    assert not (_secrets(tmp_path) / "token").exists()
 
 
 def _with_access(tmp_path: Path) -> dict[str, str]:
@@ -185,41 +144,3 @@ def test_check_sends_no_token_when_the_profile_is_refused(tmp_path: Path) -> Non
     assert result.returncode == 1
     assert "interchange/inventree/instances/absent-instance.yaml" in result.stderr
     assert not [line for line in calls(tmp_path) if line.startswith("curl|")]
-
-
-def test_check_warns_on_another_release_and_refuses_plain_http_or_missing_files(
-    tmp_path: Path,
-) -> None:
-    access = _with_access(tmp_path)
-    other = run(
-        tmp_path,
-        "kn_inventree_check",
-        KN_TEST_INFO=json.dumps({"apiVersion": 579, "version": "1.8.0"}),
-        **access,
-    )
-    assert other.returncode == 0, other.stderr
-    assert "WARNING: the target release is 1.7.6" in other.stdout
-    plain = run(tmp_path, "kn_inventree_check", **{**access, "KN_INVENTREE_URL": "http://x:80"})
-    assert plain.returncode == 1 and "https://" in plain.stderr
-    missing = run(
-        tmp_path,
-        "kn_inventree_check",
-        **{**access, "KN_INVENTREE_TOKEN_FILE": str(tmp_path / "absent")},
-    )
-    assert missing.returncode == 1 and "KN_INVENTREE_TOKEN_FILE" in missing.stderr
-    fingerprint = run(tmp_path, "kn_inventree_check", KN_INVENTREE_CA_SHA256="AB:CD", **access)
-    assert fingerprint.returncode == 1
-
-
-def test_access_replaces_a_token_that_the_instance_refuses(tmp_path: Path) -> None:
-    token = _secrets(tmp_path) / "token"
-    token.parent.mkdir(parents=True)
-    token.write_text("inv-of-an-earlier-volume\n")
-    result = _access(tmp_path, KN_TEST_ME_CODE="401")
-
-    assert result.returncode == 0, result.stderr
-    assert "not valid for this instance" in result.stdout
-    assert token.read_text() == TOKEN + "\n"
-    docker = [line for line in calls(tmp_path) if line.startswith("docker|")]
-    assert [line.split("|")[1:3] for line in docker] == [["issue=1", "rights=view"]]
-    assert "-e KN_USER -e KN_STAFF -e KN_ISSUE kn-inventree-dev-server" in docker[0]

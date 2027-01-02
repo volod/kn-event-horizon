@@ -1,5 +1,6 @@
 """Canonical space observation tables."""
 
+from kn.domains.space.bands import band_columns
 from kn.domains.space.model import ANGLE, FREQ, TIME, Table, _f, _obs
 from kn.domains.space.vocab import (
     ALERT_TYPES,
@@ -30,7 +31,7 @@ OBSERVATION_TABLES: tuple[Table, ...] = (
             _f("gap", "boolean", required=True),
         ),
         "observation",
-        unique=(("delivery_path_segment_path_ordinal_idx", ("path_id", "ordinal")),),
+        indexes=(("delivery_path_segment_path_ordinal_idx", ("path_id", "ordinal")),),
     ),
     Table(
         "maturity_assessment",
@@ -44,7 +45,7 @@ OBSERVATION_TABLES: tuple[Table, ...] = (
             _f("assessed_on", required=True, partial_date=True),
         ),
         "observation",
-        unique=(
+        indexes=(
             (
                 "maturity_assessment_subject_basis_idx",
                 ("subject_kn_id", "configuration", "basis", "assessed_on"),
@@ -73,7 +74,7 @@ OBSERVATION_TABLES: tuple[Table, ...] = (
             _f("method_version", required=True),
         ),
         "observation",
-        unique=(
+        indexes=(
             (
                 "visibility_statistic_grain_idx",
                 (
@@ -100,7 +101,7 @@ OBSERVATION_TABLES: tuple[Table, ...] = (
             _f("valid_to", "timestamp"),
         ),
         "observation",
-        unique=(
+        indexes=(
             (
                 "space_weather_observation_issue_idx",
                 ("product", "index_or_scale", "kind", "issue_time", "valid_from"),
@@ -122,7 +123,7 @@ OBSERVATION_TABLES: tuple[Table, ...] = (
             _f("message_text"),
         ),
         "observation",
-        unique=(("space_weather_alert_message_idx", ("product", "message_id")),),
+        indexes=(("space_weather_alert_message_idx", ("product", "message_id")),),
     ),
     Table(
         "system_band_assignment",
@@ -151,5 +152,6 @@ OBSERVATION_TABLES: tuple[Table, ...] = (
                 ("frequency_low_hz", "frequency_high_hz"),
             ),
         ),
+        derive=band_columns,
     ),
 )

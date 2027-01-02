@@ -596,7 +596,7 @@
               "native": {"$ref": "#/$defs/field"},
               "field_id": {"$ref": "#/$defs/token"},
               "unit": {"$ref": "#/$defs/text"},
-              "type": {"enum": ["text", "number", "boolean", "date", "concept"]},
+              "type": {"enum": ["text", "number", "boolean", "date", "timestamp", "concept"]},
               "cardinality": {"enum": ["one", "many"]},
               "revision_kind": {"enum": ["correction", "scheduled"]}
             },

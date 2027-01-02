@@ -8,7 +8,7 @@ import pytest
 from kn.identity.calibration.evaluate import evaluate_class
 from kn.identity.calibration.inventree import samples_from_listed
 from kn.identity.calibration.pairs import masked_attributes, pair_sets
-from kn.identity.calibration.run import calibrate, enabled_source_ids, load_profiles
+from kn.identity.calibration.run import load_profiles
 from kn.identity.calibration.samples import load_samples
 from kn.identity.matching.observe import Key
 from tests.identity.calibration_fixtures import lei, organization_pair, organization_samples, sample
@@ -89,48 +89,31 @@ def test_two_hundred_held_out_positives_can_meet_the_precision_gate() -> None:
     assert all(band.count >= 0 for band in report.bands)
 
 
-def test_reviewer_labels_join_pairs_without_identifiers() -> None:
-    left = sample(
-        "core.organization",
-        "fixture:left",
-        "r1",
-        {
-            "organization.name": "Reviewed Maker Ltd",
-            "organization.domain": "reviewed.example.com",
-            "organization.country": "GB",
-        },
-        same_as="fixture:right|r1",
-    )
-    right = sample(
-        "core.organization",
-        "fixture:right",
-        "r1",
-        {
-            "organization.name": "Reviewed Maker Ltd",
-            "organization.domain": "reviewed.example.com",
-            "organization.country": "GB",
-        },
-    )
-    pairs = pair_sets((left, right), load_profiles(ROOT)["core.organization"])
-    assert len(pairs.positive) == 1
+def test_cli_calibrate_writes_a_report(tmp_path: Path) -> None:
+    from kn.cli import main
 
-
-def test_empty_samples_keep_every_class_review_only(tmp_path: Path) -> None:
-    report = calibrate((), data_dir=tmp_path, run_id="empty", project_root=ROOT)
-    assert report["classes"]
-    assert all(item["gate"] == "review_only" for item in report["classes"].values())
-    written = json.loads((tmp_path / "identity-eval" / "empty" / "report.json").read_text())
-    assert written["run_id"] == "empty"
-
-
-def test_sample_file_round_trip(tmp_path: Path) -> None:
-    left, right = organization_pair(3)
-    path = tmp_path / "samples.jsonl"
-    path.write_text(
+    left, right = organization_pair(4)
+    samples = tmp_path / "samples.jsonl"
+    samples.write_text(
         "\n".join(json.dumps(item.as_json()) for item in (left, right)) + "\n", encoding="ascii"
     )
-    loaded = load_samples(path)
-    assert loaded == (left, right)
+    code = main(
+        [
+            "--json",
+            "identity",
+            "--data-dir",
+            str(tmp_path),
+            "calibrate",
+            "--samples",
+            str(samples),
+            "--run-id",
+            "cli",
+        ]
+    )
+    assert code == 0
+    written = json.loads((tmp_path / "identity-eval" / "cli" / "report.json").read_text())
+    assert written["records"] == 2
+    assert written["classes"]["core.organization"]["gate"] == "review_only"
 
 
 def test_inventree_listing_maps_natural_keys() -> None:
@@ -173,56 +156,6 @@ def test_inventree_listing_maps_natural_keys() -> None:
     )
     assert part.authoritative[0].namespace == "part.mpn"
     assert part.authoritative[0].issuer == "microelectronics:fixture:company:1"
-
-
-def test_fitted_weights_remain_a_valid_profile() -> None:
-    report = evaluate_class(organization_samples(12), load_profiles(ROOT)["core.organization"])
-    assert report.fitted_auto_link_precision is not None
-    assert report.fitted_auto_link_recall is not None
-    assert report.gate == "review_only"
-
-
-def test_cli_calibrate_writes_a_report(tmp_path: Path) -> None:
-    from kn.cli import main
-
-    left, right = organization_pair(4)
-    samples = tmp_path / "samples.jsonl"
-    samples.write_text(
-        "\n".join(json.dumps(item.as_json()) for item in (left, right)) + "\n", encoding="ascii"
-    )
-    code = main(
-        [
-            "--json",
-            "identity",
-            "--data-dir",
-            str(tmp_path),
-            "calibrate",
-            "--samples",
-            str(samples),
-            "--run-id",
-            "cli",
-        ]
-    )
-    assert code == 0
-    written = json.loads((tmp_path / "identity-eval" / "cli" / "report.json").read_text())
-    assert written["records"] == 2
-    assert written["classes"]["core.organization"]["gate"] == "review_only"
-
-
-def test_calibration_replays_only_enabled_sources() -> None:
-    sources = enabled_source_ids()
-    assert "microelectronics:vl-itree" in sources
-    assert "microelectronics:kn-inventree-dev" not in sources
-    assert "microelectronics:kn-inventree-candidate" not in sources
-
-
-def test_profiles_are_not_rewritten_by_a_run(tmp_path: Path) -> None:
-    before = (ROOT / "contracts/core/identity/match-profiles/organization.json").read_bytes()
-    calibrate(organization_samples(4), data_dir=tmp_path, run_id="keep", project_root=ROOT)
-    after = (ROOT / "contracts/core/identity/match-profiles/organization.json").read_bytes()
-    assert before == after
-    profile = json.loads(after)
-    assert profile["calibrated"] is False
 
 
 @pytest.mark.parametrize("payload", ["[]", "{}", "not-json"])

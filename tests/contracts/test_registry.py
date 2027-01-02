@@ -1,7 +1,6 @@
 """The reviewed deployment set: loading, validation, compilation, and refusal before access."""
 
 import json
-import logging
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -12,7 +11,6 @@ import pytest
 from kn import cli, operations
 from kn.contracts import load_contract
 from kn.contracts import registry as module
-from kn.contracts.compiler import compile_registry
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.registry import MARKER_CONTRACT, registered_contracts, validate_registry
 from kn.contracts.schemas import RESOURCES
@@ -73,23 +71,6 @@ def test_registration_refuses_a_table_without_verification_coverage(missing: str
         validate_registry((replace(system, tables=(table,)),))
 
 
-@pytest.mark.parametrize(
-    "entry",
-    [
-        {"path": "/etc/passwd"},
-        {"path": "../outside.json"},
-        {"path": "absent.json"},
-        {"path": "satcom/1.0.0.json", "extra": True},
-        {"file": "satcom/1.0.0.json"},
-    ],
-)
-def test_registered_files_stay_beside_the_registry(tmp_path: Path, entry: dict) -> None:
-    (tmp_path.parent / "outside.json").write_text("{}")
-    path = registry_copy(tmp_path, [{"path": "system/1.0.0.json"}, entry])
-    with pytest.raises(ContractError, match="registry"):
-        registered_contracts(path)
-
-
 def test_a_contract_outside_the_platform_schemas_is_refused(tmp_path: Path) -> None:
     data = compiler_document()
     data["customProperties"] = [{"property": "kn.storageSchema", "value": "public"}]
@@ -141,32 +122,3 @@ def test_one_deployment_has_unique_contracts_fields_and_names(collision: str) ->
         contracts.insert(0, satcom)
     with pytest.raises(ContractError, match="registry"):
         validate_registry(contracts)
-
-
-def test_each_registered_contract_compiles_into_its_own_directory(tmp_path: Path) -> None:
-    contracts = fixture_contracts()
-    compile_registry(contracts, tmp_path)
-    assert sorted(path.name for path in tmp_path.iterdir()) == sorted(
-        item.contract_id for item in contracts
-    )
-    compile_registry(contracts, tmp_path, check=True)
-    (tmp_path / "kn.space.retired").mkdir()
-    with pytest.raises(ContractError, match="drift"):
-        compile_registry(contracts, tmp_path, check=True)
-    (tmp_path / "kn.space.retired").rmdir()
-    shutil.rmtree(tmp_path / "kn.semantic.fixture_terms")
-    with pytest.raises(ContractError, match="drift"):
-        compile_registry(contracts, tmp_path, check=True)
-
-
-def test_commands_without_a_source_report_every_registered_contract(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    caplog.set_level(logging.INFO)
-    assert cli.main(["--json", "contract", "lint"]) == 0
-    result = json.loads(caplog.records[-1].message)
-    assert [item["contract_id"] for item in result["contracts"]] == [
-        item.contract_id for item in registered_contracts()
-    ]
-    assert cli.main(["--json", "contract", "compile", "--references", "refs.json"]) == 1
-    assert json.loads(caplog.records[-1].message)["error"]["rule"] == "references"

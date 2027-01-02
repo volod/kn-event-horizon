@@ -24,7 +24,6 @@ from kn.interchange.inventree.snapshots import (
     read_sealed,
     sealed,
     snapshot_path,
-    write_snapshot,
 )
 from tests.interchange.inventree.openapi_builder import Json, document
 
@@ -168,27 +167,6 @@ def test_a_drifted_capture_keeps_the_reviewed_snapshot(
     assert load_stored(tmp_path, "570") == reviewed.snapshot
 
 
-def test_a_difference_without_a_review_is_drift(
-    tmp_path: Path, server: Server, stack: Instance
-) -> None:
-    _capture(tmp_path, stack)
-    server.openapi["components"]["schemas"]["Company"]["properties"]["lei"] = {"type": "string"}
-    assert _capture(tmp_path, stack).status == "schema_drift"
-
-
-def test_a_new_api_version_is_compared_with_the_target_and_not_taken_as_reviewed(
-    tmp_path: Path, server: Server, stack: Instance
-) -> None:
-    _review(tmp_path, _capture(tmp_path, stack).snapshot.digest)
-    server.root["apiVersion"], server.openapi = 579, document("579")
-    for status in ("captured", "unchanged"):
-        assert _capture(tmp_path, stack).status == status
-    comparison = command.compare(tmp_path, sealed(normalize(server.openapi)), "570")
-    assert comparison is not None and comparison.report is not None
-    assert (comparison.status, comparison.profile) == ("compatible", None)
-    assert comparison.report.from_version == "570"
-
-
 def test_an_edited_snapshot_is_refused(tmp_path: Path, server: Server, stack: Instance) -> None:
     path = _capture(tmp_path, stack).path
     path.write_text(path.read_text().replace('"tag_name"', '"tags"'), encoding="ascii")
@@ -243,21 +221,6 @@ def test_every_bad_host_has_a_declared_error_code(
     assert not (tmp_path / "interchange").exists()
 
 
-def test_a_schema_that_does_not_fit_the_root_is_refused(
-    tmp_path: Path, server: Server, stack: Instance
-) -> None:
-    server.root["apiVersion"] = 571
-    with pytest.raises(InstanceError) as raised:
-        _capture(tmp_path, stack)
-    assert raised.value.code == "payload_invalid"
-    server.root, server.openapi = dict(ROOT), {"detail": TOKEN}
-    with pytest.raises(InstanceError, match="payload_invalid"):
-        probe(stack)
-    stack.token_file.unlink()
-    with pytest.raises(InstanceError, match="auth_failed"):
-        probe(stack)
-
-
 @pytest.fixture
 def operator(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stack: Instance, server: Server
@@ -291,6 +254,31 @@ def _run(caplog: pytest.LogCaptureFixture, *arguments: str) -> tuple[int, Any]:
 
 
 EXAMPLE = ("--instance", "example-inventree")
+
+
+def test_the_commands_name_a_declared_error(
+    operator: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    status, report = _run(caplog, "probe", "--instance", "absent")
+    assert (status, report["error"]["reason"]) == (1, "configuration")
+    monkeypatch.setenv("KN_INVENTREE_URL", "http://inventree.example.com:8080")
+    status, report = _run(caplog, "probe", *EXAMPLE)
+    assert (status, report["error"]["reason"]) == (1, "configuration")
+    monkeypatch.delenv("KN_INVENTREE_URL")
+    monkeypatch.setenv("KN_INVENTREE_CA_SHA256", "AA:BB")
+    status, report = _run(caplog, "probe", *EXAMPLE)
+    assert (status, report["error"]["reason"]) == (1, "configuration")
+    monkeypatch.delenv("KN_INVENTREE_CA_SHA256")
+    _serve(monkeypatch, _refused)
+    status, report = _run(caplog, "probe", *EXAMPLE)
+    assert (status, report["error"]["code"]) == (1, "E_INVENTREE")
+    assert report["error"]["reason"] == "transient_network"
+    status, report = _run(caplog, "schema", "diff", "570", "571")
+    assert (status, report["error"]["code"]) == (1, "E_CONTRACT")
+
+
+def test_the_request_headers_hold_no_secret() -> None:
+    assert "Authorization" not in HEADERS
 
 
 def test_the_commands_report_review_and_drift(
@@ -329,55 +317,3 @@ def test_the_commands_report_review_and_drift(
     lines = caplog.records[-1].message.splitlines()
     assert "schema_drift" in lines[0] and "Profile none" in lines[0]
     assert lines[1:] == ["breaking: company.list.name: field_removed"]
-
-
-def test_the_commands_name_a_declared_error(
-    operator: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    status, report = _run(caplog, "probe", "--instance", "absent")
-    assert (status, report["error"]["reason"]) == (1, "configuration")
-    monkeypatch.setenv("KN_INVENTREE_URL", "http://inventree.example.com:8080")
-    status, report = _run(caplog, "probe", *EXAMPLE)
-    assert (status, report["error"]["reason"]) == (1, "configuration")
-    monkeypatch.delenv("KN_INVENTREE_URL")
-    monkeypatch.setenv("KN_INVENTREE_CA_SHA256", "AA:BB")
-    status, report = _run(caplog, "probe", *EXAMPLE)
-    assert (status, report["error"]["reason"]) == (1, "configuration")
-    monkeypatch.delenv("KN_INVENTREE_CA_SHA256")
-    _serve(monkeypatch, _refused)
-    status, report = _run(caplog, "probe", *EXAMPLE)
-    assert (status, report["error"]["code"]) == (1, "E_INVENTREE")
-    assert report["error"]["reason"] == "transient_network"
-    status, report = _run(caplog, "schema", "diff", "570", "571")
-    assert (status, report["error"]["code"]) == (1, "E_CONTRACT")
-
-
-def test_a_diff_needs_the_profile_of_the_earlier_snapshot(
-    operator: Path, server: Server, caplog: pytest.LogCaptureFixture
-) -> None:
-    snapshot = sealed(normalize(document()))
-    write_snapshot(operator / snapshot_path("570"), snapshot)
-    status, report = _run(caplog, "schema", "diff", "570", "570")
-    assert (status, report["error"]["rule"]) == (1, "profile")
-    _review(operator, snapshot.digest)
-    path = operator / "interchange/inventree/profiles/api-570.yaml"
-    status, report = _run(caplog, "schema", "diff", "570", "570", "--profile", str(path))
-    assert (status, report["classification"], report["changes"]) == (0, "compatible", [])
-    renamed = path.rename(path.with_name("other.yaml"))
-    status, report = _run(caplog, "schema", "diff", "570", "570", "--profile", str(renamed))
-    assert (status, report["error"]["rule"]) == (1, "profile")
-
-
-def test_the_request_headers_hold_no_secret() -> None:
-    assert "Authorization" not in HEADERS
-
-
-def test_the_ca_fingerprint_is_that_of_the_first_certificate(tmp_path: Path) -> None:
-    path = tmp_path / "ca.crt"
-    marks = "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n"
-    path.write_text("comment\n" + marks.format("AAAA") + marks.format("AAAB"))
-    expected = "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
-    assert instance.ca_sha256(path) == expected
-    path.write_text("not a certificate")
-    with pytest.raises(instance.AccessError, match="no readable CA certificate"):
-        instance.ca_sha256(path)

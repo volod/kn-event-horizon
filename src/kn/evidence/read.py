@@ -84,6 +84,19 @@ def stored_claims(
     return _models(rows, lookup(connection, records, records.c.evidence_id, cited))
 
 
+def superseded_subjects(
+    connection: Connection, tables: Mapping[str, sa.Table], claims: Iterable[Claim]
+) -> set[tuple[str, str]]:
+    """The object and field of each claim that these claims replace, also when it is another object."""
+    table = tables["claims"]
+    places = {item.supersedes for item in claims if item.supersedes is not None}
+    return {
+        (row["kn_id"], row["field_id"])
+        for column in (table.c.claim_key, table.c.renews)
+        for row in lookup(connection, table, column, places)
+    }
+
+
 def related_claims(
     connection: Connection,
     tables: Mapping[str, sa.Table],
@@ -118,6 +131,20 @@ def related_claims(
     records = tables["evidence_records"]
     cited = {row["evidence_id"] for row in found.values()}
     return _models(found.values(), lookup(connection, records, records.c.evidence_id, cited))
+
+
+def version_claims(
+    connection: Connection,
+    tables: Mapping[str, sa.Table],
+    versions: Collection[str],
+    fields: Collection[str],
+) -> list[Claim]:
+    """What these versions of source records state about these fields."""
+    table, records = tables["claims"], tables["evidence_records"]
+    limit = table.c.field_id.in_(sorted(fields))
+    rows = list(lookup(connection, table, table.c.source_version_id, versions, limit))
+    cited = {row["evidence_id"] for row in rows}
+    return _models(rows, lookup(connection, records, records.c.evidence_id, cited))
 
 
 def _place(row: RowMapping) -> str:

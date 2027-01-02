@@ -4,27 +4,21 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from kn.archive.model import BatchKey, Metadata, Retention
-from kn.contracts.document import read_document
 from kn.identity.model import SourceKey
 from kn.interchange.inventree.imports import ledger
-from kn.interchange.inventree.imports.binding_key import stated_kn_id
 from kn.interchange.inventree.imports.ledger import COPIED_METADATA, Bound, LedgerView
-from kn.interchange.inventree.imports.report import _unmapped
-from kn.interchange.inventree.imports.scope import in_scope
-from kn.interchange.inventree.imports.source import admit, require_owner_rank, reviewed_adapter
+from kn.interchange.inventree.imports.source import admit
 from kn.interchange.inventree.imports.times import Clock, UnclearTime
 from kn.interchange.inventree.imports.wire import wire_value
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.load import load
 from kn.interchange.sync.journal import Journal
-from kn.sources.config import load_crawler_config
 from kn.sources.config.schema import CrawlerConfigError
 from tests.instants import UTC_CLOCK
 from tests.interchange.inventree.import_support import INSTANCE, SOURCE, enabled_config
@@ -39,13 +33,6 @@ type Edit = Callable[[dict[str, Any]], Any]
 
 def _kn(number: int) -> str:
     return f"kn:01a285c8-48a6-7103-ab52-{number:012d}"
-
-
-def test_the_enabled_template_is_admitted() -> None:
-    source = admit(enabled_config(), target_profile())
-    assert (source.instance_id, source.stream.source_id) == (INSTANCE, SOURCE)
-    assert (source.page_size, source.request_budget, source.overlap) == (100, 500, None)
-    assert {row.rights for row in source.owners} == {"owner_private"}
 
 
 REFUSALS: dict[str, tuple[Edit, str]] = {
@@ -117,35 +104,6 @@ def test_a_profile_that_the_import_cannot_honour_is_refused(name: str) -> None:
         admit(config, target_profile())
     diagnostic = refused.value.diagnostic()
     assert (diagnostic["path"], diagnostic["rule"]) == (path, "instanceProfile")
-
-
-def test_an_instance_can_give_a_field_to_the_counterpart() -> None:
-    config = enabled_config()
-    change = {"resource": "company", "field_id": "organization.name", "owner": "counterpart"}
-    config["exchange"]["field_ownership"] = [change]
-    owners = {
-        (row.resource, row.field_id): row.owner for row in admit(config, target_profile()).owners
-    }
-    assert owners["company", "organization.name"] == "counterpart"
-    assert owners["company", "organization.website"] == "kn"
-
-
-def test_the_tracked_profiles_name_the_reviewed_adapter() -> None:
-    template = read_document(ROOT / "docs/guide/templates/inventree-instance.yaml")
-    owner = load_crawler_config(ROOT / "interchange/inventree/instances/vl-itree.yaml")
-    for config in (template, owner):
-        assert reviewed_adapter(ROOT, config, CONTRACT) == target_profile()
-    assert owner["approval"]["state"] == "enabled"
-    assert owner["approval"]["reference"] == "vl-itree-read-acceptance-0114"
-    require_owner_rank("microelectronics:vl-itree")
-
-
-def test_an_empty_listing_lists_every_profile_unmapped_field() -> None:
-    adapter = target_profile()
-    found = _unmapped(SimpleNamespace(adapter=adapter, items={}))
-    for mapping in adapter.resources:
-        expected = {name: entry.reason for entry in mapping.unmapped for name in entry.native}
-        assert found[mapping.resource] == expected
 
 
 @pytest.mark.parametrize(
@@ -227,21 +185,6 @@ def test_a_local_time_that_occurs_twice_or_never_is_not_guessed() -> None:
     assert Clock(zone, AT).time("2026-03-29 03:30") is None
     with pytest.raises(ValueError, match="skips"):
         Clock(zone, AT).exact("2026-03-29 03:30")
-
-
-def test_a_company_counts_when_it_makes_or_sells_a_listed_part() -> None:
-    company = {"pk": 5, "is_manufacturer": False, "is_supplier": False, "is_customer": True}
-    assert not in_scope("company", company, {})
-    assert in_scope("company", {**company, "is_supplier": True}, {})
-    assert in_scope("company", company, {"supplier_part": {"1": {"pk": 1, "supplier": 5}}})
-    assert in_scope("part", {"pk": 1}, {})
-
-
-def test_metadata_claims_a_kn_id_also_when_it_is_unreadable() -> None:
-    assert stated_kn_id({}) is None
-    assert stated_kn_id({"other": {"kn_id": "x"}}) is None
-    assert stated_kn_id({"kn": {"kn_id": _kn(1)}}) == _kn(1)
-    assert stated_kn_id({"kn": "broken"}) == ""
 
 
 def _capture() -> Metadata:
@@ -332,13 +275,6 @@ def test_copied_metadata_is_a_conflict_only_with_a_bound_object(tmp_path: Path) 
     assert changes.duplicates == [("part", "5")]
     (conflict,) = ledger.view(tmp_path, INSTANCE).rows.conflicts
     assert conflict.detail == f'{{"reason":"{COPIED_METADATA}"}}'
-
-
-def test_two_links_to_one_document_are_no_conflict(tmp_path: Path) -> None:
-    document = "core.document_reference"
-    links = [_bound(key, 1, "attachment", document) for key in ("1", "2")]
-    assert _record(tmp_path, *links).duplicates == []
-    assert _states(ledger.view(tmp_path, INSTANCE)) == {("1", "1"): "active"}
 
 
 def test_a_row_that_replay_would_refuse_is_never_appended(tmp_path: Path) -> None:

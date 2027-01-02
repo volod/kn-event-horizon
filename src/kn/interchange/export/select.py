@@ -21,7 +21,7 @@ from kn.interchange.export.render import (
     object_document,
     stamp,
 )
-from kn.interchange.export.ties import CONDITION_SETS, one_per_field
+from kn.interchange.export.ties import CONDITION_SETS, SET_MEMBERS, general_readings
 from kn.interchange.model import EXCLUSION_REASONS, LOSS_KINDS, InterchangeContract
 
 _LOSS_KIND = {
@@ -138,35 +138,73 @@ def _fields(
     excluded: Counter[str],
 ) -> list[dict[str, Any]]:
     fields = []
-    kept, left = one_per_field(readings)
+    held, left = general_readings(readings)
     for reading in left:
-        _leave(class_id, kn_id, reading.field_id, contract, losses)
-    for reading in sorted(kept, key=lambda entry: entry.field_id):
-        if not permitted(reading, audience):
-            _lose(
-                losses,
-                "rights_excluded",
-                RIGHTS_REASON,
-                class_id=class_id,
-                kn_id=kn_id,
-                field_id=reading.field_id if reading.field_id in contract.fields_by_id else None,
-            )
-            if reading.source_id is not None:
-                excluded[reading.source_id] += 1
-            continue
-        body = _one_field(class_id, kn_id, reading, contract, losses)
-        if body is None:
-            continue
-        fields.append(body)
-        if reading.source_id is not None:
-            written[reading.source_id] += 1
+        if permitted(reading, audience):
+            _leave(class_id, kn_id, reading.field_id, CONDITION_SETS, contract, losses)
+        else:
+            _withhold(class_id, kn_id, reading, contract, losses, excluded)
+    for field_id in sorted(held):
+        readable = [item for item in held[field_id] if permitted(item, audience)]
+        for reading in held[field_id]:
+            if not permitted(reading, audience):
+                _withhold(class_id, kn_id, reading, contract, losses, excluded)
+        body = _one_value(class_id, kn_id, readable, contract, losses, written)
+        if body is not None:
+            fields.append(body)
     return fields
+
+
+def _one_value(
+    class_id: str,
+    kn_id: str,
+    readings: Sequence[Reading],
+    contract: InterchangeContract,
+    losses: Counter[tuple[str, str, str | None, str | None, str | None]],
+    written: Counter[str],
+) -> dict[str, Any] | None:
+    """The first of these readings that the contract can carry. Each other value is a loss."""
+    body: dict[str, Any] | None = None
+    seen: list[object] = []
+    for reading in readings:
+        if body is None:
+            body = _one_field(class_id, kn_id, reading, contract, losses)
+            if body is None:
+                continue
+            if reading.source_id is not None:
+                written[reading.source_id] += 1
+        elif reading.value not in seen:
+            _leave(class_id, kn_id, reading.field_id, SET_MEMBERS, contract, losses)
+        seen.append(reading.value)
+    return body
+
+
+def _withhold(
+    class_id: str,
+    kn_id: str,
+    reading: Reading,
+    contract: InterchangeContract,
+    losses: Counter[tuple[str, str, str | None, str | None, str | None]],
+    excluded: Counter[str],
+) -> None:
+    """Count a reading that the audience may not read."""
+    _lose(
+        losses,
+        "rights_excluded",
+        RIGHTS_REASON,
+        class_id=class_id,
+        kn_id=kn_id,
+        field_id=reading.field_id if reading.field_id in contract.fields_by_id else None,
+    )
+    if reading.source_id is not None:
+        excluded[reading.source_id] += 1
 
 
 def _leave(
     class_id: str,
     kn_id: str,
     field_id: str,
+    reason: str,
     contract: InterchangeContract,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
 ) -> None:
@@ -174,9 +212,7 @@ def _leave(
     if field_id not in contract.fields_by_id:
         _lose(losses, "unrepresentable", UNKNOWN_FIELD, class_id=class_id, kn_id=kn_id)
         return
-    _lose(
-        losses, "unrepresentable", CONDITION_SETS, class_id=class_id, kn_id=kn_id, field_id=field_id
-    )
+    _lose(losses, "unrepresentable", reason, class_id=class_id, kn_id=kn_id, field_id=field_id)
 
 
 def _one_field(

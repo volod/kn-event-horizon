@@ -360,6 +360,16 @@
       "resolver": "contract-v1",
       "strategy": "external"
     },
+    "index": [
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "service_metric_version_idx",
+        "unique": false
+      }
+    ],
     "temporalProfile": {
       "asOf": "bitemporal",
       "nullSemantics": "unknown",

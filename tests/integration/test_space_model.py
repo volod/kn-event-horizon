@@ -143,13 +143,12 @@ def test_a_forecast_and_an_observation_of_one_interval_stay_separate_rows(
         "issue_time": observed["issue_time"] + timedelta(hours=12),
         "value_or_level": "G2",
     }
-    rows = [("space_weather_observation", row) for row in (observed, forecast, later)]
+    # A second record can repeat a reading, so no index refuses one.
+    twin = {**later, "observation_id": sample_key("weather", "forecast-3")}
+    rows = [("space_weather_observation", row) for row in (observed, forecast, later, twin)]
     with engine.begin() as connection:
-        assert write(connection, rows, tables) == 3
+        assert write(connection, rows, tables) == 4
         stored = connection.execute(
             sa.select(tables["space_weather_observation"].c.value_or_level)
         ).scalars()
-        assert sorted(stored) == ["G1", "G2", "G3"]
-    twin = {**later, "observation_id": sample_key("weather", "forecast-3")}
-    message = _refused(engine, tables["space_weather_observation"], twin)
-    assert "space_weather_observation_issue_idx" in message
+        assert sorted(stored) == ["G1", "G2", "G2", "G3"]

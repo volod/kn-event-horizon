@@ -1,5 +1,5 @@
 {
-  "contract_digest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
+  "contract_digest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
   "contract_version": "1.0.0",
   "schema": "space",
   "tables": {
@@ -50,12 +50,6 @@
           "type": "TEXT"
         },
         {
-          "comment": "service_tags",
-          "name": "service_tags",
-          "nullable": true,
-          "type": "TEXT"
-        },
-        {
           "comment": "parent_program_kn_id",
           "name": "parent_program_kn_id",
           "nullable": true,
@@ -98,6 +92,53 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
+      ],
+      "unique_keys": []
+    },
+    "constellation_service_tag": {
+      "checks": [
+        {
+          "expression": "(octet_length(space.constellation_service_tag.fact_digest) = 32) IS true",
+          "name": "ck_constellation_service_tag_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.constellation_service_tag.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.constellation_service_tag.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_constellation_service_tag_kn_id_key"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "service_tag",
+          "name": "service_tag",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "BYTEA"
+        }
+      ],
+      "comment": "Service tags of a constellation, one row per stated tag.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "service_tag"
       ],
       "unique_keys": []
     },
@@ -376,7 +417,16 @@
       ],
       "comment": "Reported coverage or availability; never filled from visibility geometry.",
       "foreign_keys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "coverage_observation_version_idx",
+          "unique": false
+        }
+      ],
       "partition_by": null,
       "primary_key": [
         "observation_id"
@@ -538,7 +588,15 @@
           ],
           "method": "btree",
           "name": "delivery_path_segment_path_ordinal_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "delivery_path_segment_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -888,7 +946,16 @@
       ],
       "comment": "Manifest entry; spacecraft identity stays empty until evidenced.",
       "foreign_keys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "launch_payload_version_idx",
+          "unique": false
+        }
+      ],
       "partition_by": null,
       "primary_key": [
         "payload_id"
@@ -1070,7 +1137,15 @@
           ],
           "method": "btree",
           "name": "launch_performance_scenario_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "launch_performance_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -1350,7 +1425,15 @@
           ],
           "method": "btree",
           "name": "maturity_assessment_subject_basis_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "maturity_assessment_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -1535,7 +1618,15 @@
           ],
           "method": "btree",
           "name": "orbital_element_set_catalog_epoch_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "orbital_element_set_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -1691,7 +1782,16 @@
       ],
       "comment": "Orbital shell of a constellation, with regulatory or deployed basis.",
       "foreign_keys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "orbital_shell_version_idx",
+          "unique": false
+        }
+      ],
       "partition_by": null,
       "primary_key": [
         "shell_id"
@@ -1787,7 +1887,7 @@
       ],
       "columns": [
         {
-          "comment": "kn_id",
+          "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
           "type": "UUID"
@@ -1834,7 +1934,7 @@
       ],
       "columns": [
         {
-          "comment": "kn_id",
+          "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
           "type": "UUID"
@@ -2057,12 +2157,6 @@
           "type": "TEXT"
         },
         {
-          "comment": "enabling_constellations",
-          "name": "enabling_constellations",
-          "nullable": true,
-          "type": "TEXT"
-        },
-        {
           "comment": "customer_class",
           "name": "customer_class",
           "nullable": true,
@@ -2105,6 +2199,57 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
+      ],
+      "unique_keys": []
+    },
+    "service_constellation": {
+      "checks": [
+        {
+          "expression": "(get_byte(uuid_send(space.service_constellation.constellation_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service_constellation.constellation_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_service_constellation_constellation_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(space.service_constellation.fact_digest) = 32) IS true",
+          "name": "ck_service_constellation_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.service_constellation.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service_constellation.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_service_constellation_kn_id_key"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "constellation_kn_id",
+          "name": "constellation_kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "BYTEA"
+        }
+      ],
+      "comment": "Constellations that enable a service, one row per constellation.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "constellation_kn_id"
       ],
       "unique_keys": []
     },
@@ -2267,7 +2412,16 @@
       ],
       "comment": "Contextual service metric with qualifier and conditions.",
       "foreign_keys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "service_metric_version_idx",
+          "unique": false
+        }
+      ],
       "partition_by": null,
       "primary_key": [
         "metric_id"
@@ -2419,7 +2573,15 @@
           ],
           "method": "btree",
           "name": "space_weather_alert_message_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "space_weather_alert_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -2570,7 +2732,15 @@
           ],
           "method": "btree",
           "name": "space_weather_observation_issue_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "space_weather_observation_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -2714,7 +2884,7 @@
       ],
       "columns": [
         {
-          "comment": "kn_id",
+          "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
           "type": "UUID"
@@ -2754,7 +2924,7 @@
           ],
           "method": "btree",
           "name": "spacecraft_identifier_scheme_value_idx",
-          "unique": true
+          "unique": false
         }
       ],
       "partition_by": null,
@@ -2836,12 +3006,6 @@
           "type": "TEXT"
         },
         {
-          "comment": "rf_bands",
-          "name": "rf_bands",
-          "nullable": true,
-          "type": "TEXT"
-        },
-        {
           "comment": "throughput_basis",
           "name": "throughput_basis",
           "nullable": true,
@@ -2872,6 +3036,53 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
+      ],
+      "unique_keys": []
+    },
+    "spacecraft_model_band": {
+      "checks": [
+        {
+          "expression": "(octet_length(space.spacecraft_model_band.fact_digest) = 32) IS true",
+          "name": "ck_spacecraft_model_band_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.spacecraft_model_band.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft_model_band.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_model_band_kn_id_key"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "rf_band",
+          "name": "rf_band",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "BYTEA"
+        }
+      ],
+      "comment": "RF bands of a spacecraft model, one row per stated band.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "rf_band"
       ],
       "unique_keys": []
     },
@@ -3062,7 +3273,16 @@
       ],
       "comment": "One frequency assignment; the derived IEEE band fills exactly one matrix cell.",
       "foreign_keys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "system_band_assignment_version_idx",
+          "unique": false
+        }
+      ],
       "partition_by": null,
       "primary_key": [
         "assignment_id"
@@ -3290,7 +3510,16 @@
       ],
       "comment": "Tariff reading; recurring and one-time amounts stay in separate fields.",
       "foreign_keys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "tariff_observation_version_idx",
+          "unique": false
+        }
+      ],
       "partition_by": null,
       "primary_key": [
         "observation_id"
@@ -3396,20 +3625,8 @@
           "type": "UUID"
         },
         {
-          "comment": "compatible_systems",
-          "name": "compatible_systems",
-          "nullable": true,
-          "type": "TEXT"
-        },
-        {
           "comment": "mobility",
           "name": "mobility",
-          "nullable": true,
-          "type": "TEXT"
-        },
-        {
-          "comment": "rf_bands",
-          "name": "rf_bands",
           "nullable": true,
           "type": "TEXT"
         },
@@ -3492,6 +3709,104 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
+      ],
+      "unique_keys": []
+    },
+    "terminal_model_band": {
+      "checks": [
+        {
+          "expression": "(octet_length(space.terminal_model_band.fact_digest) = 32) IS true",
+          "name": "ck_terminal_model_band_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.terminal_model_band.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.terminal_model_band.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_terminal_model_band_kn_id_key"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "rf_band",
+          "name": "rf_band",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "BYTEA"
+        }
+      ],
+      "comment": "RF bands of a terminal model, one row per stated band.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "rf_band"
+      ],
+      "unique_keys": []
+    },
+    "terminal_model_system": {
+      "checks": [
+        {
+          "expression": "(octet_length(space.terminal_model_system.fact_digest) = 32) IS true",
+          "name": "ck_terminal_model_system_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.terminal_model_system.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.terminal_model_system.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_terminal_model_system_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.terminal_model_system.system_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.terminal_model_system.system_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_terminal_model_system_system_kn_id_key"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "system_kn_id",
+          "name": "system_kn_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "BYTEA"
+        }
+      ],
+      "comment": "Systems that a terminal model works with, one row per system.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "system_kn_id"
       ],
       "unique_keys": []
     },
@@ -3689,7 +4004,15 @@
           ],
           "method": "btree",
           "name": "visibility_statistic_grain_idx",
-          "unique": true
+          "unique": false
+        },
+        {
+          "columns": [
+            "source_version_id"
+          ],
+          "method": "btree",
+          "name": "visibility_statistic_version_idx",
+          "unique": false
         }
       ],
       "partition_by": null,

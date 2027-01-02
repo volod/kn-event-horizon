@@ -17,10 +17,11 @@ from kn.evidence.values import (
     TextValue,
     Value,
 )
+from kn.instants import utc
 from kn.partial_dates import is_partial_date
 
-type ValueKind = Literal["text", "number", "boolean", "date", "concept"]
-# A native code that has no reviewed concept mapping keeps its text without a language.
+type ValueKind = Literal["text", "number", "boolean", "date", "timestamp", "concept"]
+# A timestamp, and a native code without a reviewed concept mapping, are texts without a language.
 CODE_LANGUAGE = "zxx"
 _BOOLEANS = {"true": True, "false": False}
 
@@ -77,6 +78,9 @@ def typed_value(
             if not is_partial_date(text):
                 raise ValueError("value_invalid")
             return DateValue(date=text)
+        case "timestamp":
+            # One text for one instant, so two sources that state it in two offsets agree.
+            return TextValue(text=utc(native_text(value)).isoformat(), language=CODE_LANGUAGE)
         case "concept":
             code = native_text(value)
             concept = (codes or {}).get(code)

@@ -80,7 +80,7 @@ The others are ingestion error codes:
 | `permission_denied` | The certificate does not fit the host and CA, HTTP 403, or HTTP 409 (a locked object) |
 | `auth_failed` | The token file is missing, empty, or readable by others, or HTTP 401 |
 | `rate_limited` | HTTP 429 |
-| `payload_invalid` | The host is not InvenTree, a redirect, invalid JSON, a schema that does not fit the API root, or a refused write (HTTP 400; the hint names the lock of a part) |
+| `payload_invalid` | The host is not InvenTree, a redirect, invalid JSON, a schema that does not fit the API root, or HTTP 400. An apply continues after a [refused object](#refused-objects) |
 | `budget_exhausted` | A response is larger than the profile's `max_response_bytes` |
 
 The code is in `src/kn/interchange/inventree/`: `instance.py` (profile and host variables),
@@ -214,17 +214,27 @@ Failures before a request report `E_SOURCE_CONFIG` with rule `instanceProfile`, 
 names. Then it lists each allowlisted resource that the adapter profile maps, in the profile's
 order, with `limit` and `offset`, and with the resource's `query` when the profile names one. Part
 and supplier-part lists and lookups send `tags=true`, because InvenTree 1.7.6 omits `tags` unless
-that parameter is set. A full listing is accepted when every page reports the same count and the
-pages hold that many different objects; otherwise the resource is listed again, and after three
-passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and parameters are
-listed newest first and the listing stops after the page that reaches the last `updated` time KN
-tracked for that resource, less the overlap. A resource that KN never read is listed in full. So is
-one with an object that the last import left out and that can load without an edit, such as after a
-review: a cursor would never show it again. So is one with an object whose captures were all
+that parameter is set. Each page of a full listing after the first starts with the last object of
+the page before it. When another object stands there, a deletion moved the list, and the resource is
+listed again. It is accepted when every page also reports the same count and the pages hold that
+many different objects. After three passes that do not fit, the run fails with `integrity_lost`. A
+plan reads its lists in the same way (`kn.interchange.inventree.paging`). With `updated_since`,
+supplier parts and parameters are listed newest first and the listing stops after the page that
+reaches the last `updated` time KN tracked for that resource, less the overlap. A page with a lower
+count than the page before it starts the listing again. The overlap has to be longer than a full
+listing takes, because an object that changes after its page was read is only shown by the next
+cursor run. A resource that KN never read is listed in full. So is one with an object that the last
+import left out and that can load without an edit, such as after a review: a cursor would never show
+it again. So is one with an object whose captures were all
 [withdrawn](ingestion-engine.md#the-same-content-again), once. What the complete listing does not
 show is gone, and `$DATA_DIR/exchange/<instance>/ended-searches.json` names the captures that stated
 it last. Only a run that ended writes the file. Without it each such resource is listed in full once
 more.
+
+The name and the unit of a parameter are in its template, and InvenTree does not change the time of a
+parameter when its template changes. Templates are always listed in full. When one of them differs from
+what the last loaded import read, the run lists the parameters in full as well, so the change costs one
+full list. A run that fails leaves this to the next one.
 
 **Times.** InvenTree states a time to the minute without an offset. The import reads it in
 `access.adapter.timezone` and stores UTC. When a clock change repeats an hour, a time in that hour has
@@ -323,10 +333,52 @@ parameter are about the object that it describes, with the condition `parameter`
 owner's qualifier and value are one observation. The numbers inside `parameter.conditions` compare by
 value, and one that a float cannot hold exactly is kept as text.
 
-A value that reads back as KN's last write for that field, from the ledger writes recorded by the time
-of the import, is an echo and gives no claim. The last write of an apply that stopped may be in place
-or not, so the value of the write before it is an echo too. A value that the owner set back to KN's value
-after a claim of their own is a claim.
+A value that reads back as KN's last write for that field, from the ledger writes recorded by the
+time of the import, is an echo and gives no claim. The last write of an apply that stopped may be in
+place or not, so the value of the write before it is an echo too. A value that the owner set back to
+KN's value after a claim of their own is a claim. The same rule holds for a field that KN wrote as a
+parameter of its object, such as `compliance.rohs_status`.
+
+A price break or a parameter that KN wrote is the exception, because it is one reading (`edits.py`).
+Each import decides for all of it. It is KN's while every part reads back as KN's last write and it
+stands where KN put it, and the owner's as soon as one part differs or the owner moves it:
+
+| The owner edits | What KN gets |
+| --- | --- |
+| The price, quantity or currency of a price break | The price under its new conditions |
+| The value of a parameter | The value, name and unit at once, and the details in their turn |
+| The name or the unit, which are in the template | The same, for each parameter of that template |
+| The supplier part of a price break, the object of a parameter, or its template | The whole reading for the new object or under the new name, with the details in their turn. Nothing stays at the old place |
+| A detail: changes it, adds one or removes one | In its turn, the value, name and unit with every detail that is left |
+| A detail or a quantity to something that KN cannot read, such as the quantity 2.5 | The report names it. A parameter is a claim without that detail, and a price is left out |
+| Every part back to KN's | The reading ends: each field that it stated is emptied. Only KN's own reading is left |
+
+An import without the turn of a parameter takes what the last turn found from the identity journal: the
+value is a claim since before that turn, so an edit was there. After a value is set back, the whole limit
+therefore stays a claim until the turn shows that its details are KN's. An empty value takes no detail
+with it.
+
+**Moved observations.** `places.py` compares the object of a price break or a parameter with the binding
+that KN had at the time of the import, and the template with the `template_key` that the apply recorded
+there. A merge or a split that gave another KN ID to the object moves nothing, and neither does an
+identity change that gave the InvenTree object to another KN object. Only changes before the import
+count, so a rebuild decides the same.
+
+The claims of an observation follow it, also when its owner entered it. A claim names the
+[record that it describes](object-identity.md#partial-update-tracking), so the same value at another
+object is a new claim that ends the old one. Three cases end the claims at the old place without new
+ones:
+
+- The new object is not one that KN exchanges, or waits for a review. The report names it.
+- The price at the new place cannot be read. The report names it too.
+- The details of a parameter that moved between two turns. They return in the next turn.
+
+A parameter that comes back to its place between two turns ends at once. When its owner also edited a
+detail, the whole reading returns in its turn.
+
+A field that a reading no longer has ends with it, such as the unit after the owner cleared it in the
+template. A field of an object that KN wrote as a parameter follows the parameter too. Moved back, it
+stays a claim, as any field does that the owner set back.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
 matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. Those
@@ -391,11 +443,12 @@ The fingerprint includes the semantic fields and the reviewed crosswalks of that
 The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `acquire.py` and
 `pages.py` (reading), `rotation.py` (the turns of the metadata), `times.py` (time zone), `batch.py`
 (archive), `identify.py`, `objects.py` and `matched.py` (identity), `statements.py`, `claims.py`,
-`carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an import says anything
-new), `native.py`, `classify.py`, `classify_rows.py` and `semantic_store.py` (categories, tags and
-reviewed classification), `ledger.py`, `fingerprint.py`, `report.py`, `load.py`, `apply.py` and
-`runner.py`. `kn.interchange.inventree.crosswalks` reads the reviewed file. `kn.engine.runner` sends
-`adapter_api` profiles there, and `kn.engine.replay` restores `inventree-import` batches.
+`edits.py`, `places.py`, `carried.py`, `wire.py` and `echo.py` (claims), `unchanged.py` (whether an
+import says anything new), `native.py`, `classify.py`, `classify_rows.py` and `semantic_store.py`
+(categories, tags and reviewed classification), `ledger.py`, `digests.py`, `fingerprint.py`,
+`report.py`, `load.py`, `apply.py` and `runner.py`. `kn.interchange.inventree.crosswalks` reads the
+reviewed file. `kn.engine.runner` sends `adapter_api` profiles there, and `kn.engine.replay`
+restores `inventree-import` batches.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
@@ -464,6 +517,13 @@ lists each of them like a native field.
 A price break or a parameter that KN knows only from this instance is not planned. InvenTree has it
 already, or its owner removed it, and an import binds none.
 
+A price break or a parameter of KN that its owner moved to another object, or to another template,
+is blocked with `its owner moved this object in InvenTree; move it back or delete it`. A value of KN
+about the first object would be wrong there. KN does not move it back and creates no second one.
+When it is moved after the plan was made, apply leaves each of its fields alone and lists them under
+`changed`. The estimate counts one request for each field that an update of a price break or a
+parameter changes. The next plan after the owner moved it back writes KN's values again.
+
 **One place for a name and for a parameter.** InvenTree refuses a second template whose name differs
 at most in case, and a second parameter of one template on one object. The plan gives each place to
 one reading and lists every other one under `blocked`, by its KN ID and series:
@@ -502,6 +562,14 @@ A company, part, manufacturer part or supplier part that InvenTree no longer has
 refers to it, until the next import ends its binding. What belongs to it, such as the price breaks of
 the supplier part, is blocked with `missing owner`.
 
+**Values that KN no longer has.** A source can take a price back, or a capture can be withdrawn. KN then
+has nothing to send, and its last value stays in InvenTree and looks current. The plan lists each such
+object under `blocked` with
+`InvenTree still has what KN wrote, and KN has no value to send for it now: <fields> (key <pk>)`. The
+owner clears the fields or deletes the object there. The entry goes when the value is gone, the owner
+replaced it, or KN has a value again. The check reads the metadata of an object with such a field, one
+request for each. `outdated.py` holds the rule, and `test_outdated_values.py` checks it.
+
 **Deleted price breaks, parameters and templates.** An import does not look for these, so the plan does.
 It lists a deleted one as a create, whose `counterpart_key` names the object that it replaces. InvenTree
 deletes the parameters of a template together with it, so the plan then creates the template and each
@@ -519,17 +587,23 @@ prints
 `not written, it or its template was deleted since the plan; make a new plan: <resource> <KN ID> <series>`.
 The JSON output lists them under `gone`. The estimate counts two requests for each replaced object
 and one for each existing template that a new parameter names. Another object that is deleted after
-the plan still ends the apply with `payload_invalid`, and the next plan blocks it.
+the plan ends the apply with `payload_invalid` when apply reads or updates it. A create that names it
+is [refused](#refused-objects) alone. The next plan blocks both.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
-values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
-the undecided fields: mapped fields without a planned value, or planned from their reading without
-conditions, because their readings tie. An entry names the object, the field and the reason and no
-value. The rules are those of [package export](data-interchange.md#package-export). A parameter
-template has the rights that all its parameters share, otherwise `owner_private`. Rights
-follow package export: a value the audience may not receive is absent from the document. So are the
-names of an object, which follow [their evidence](data-interchange.md#evidence-of-names). An object
-without a complete key that the audience may read is listed under `blocked` with the reason
+values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also
+lists the undecided fields: mapped fields without a planned value, or planned from their reading
+without conditions, because their readings tie, the readings of another source beside the one that
+an observation holds, and the members of a set field that InvenTree has no place for. Each role with
+a flag sets it. Another role is listed with the reason
+`InvenTree has no flag of its own for this value`, and each tax ID after the first with
+`a record holds one value of a set field`. An entry names the object, the field, the reason and how
+many values it stands for, and no value. The rules are those of
+[package export](data-interchange.md#package-export). A parameter template has the rights that all
+its parameters share, otherwise `owner_private`. Rights follow package export: a value the audience
+may not receive is absent from the document. So are the names of an object, which follow
+[their evidence](data-interchange.md#evidence-of-names). An object without a complete key that the
+audience may read is listed under `blocked` with the reason
 `the object has no complete identity attributes of this class`, and so is what belongs to it.
 `--audience` and `--permit` select that audience.
 
@@ -597,18 +671,20 @@ the objects under `left`. The next plan lists the conflict.
 
 **Pace and failures.** Plan and apply send at most `access.rate_limit` and, in all,
 `access.request_budget.max_requests` requests. HTTP 429 waits for `Retry-After` and is sent again,
-also a create, because the server did not do the work; a pause of more than two minutes ends the
-run with `rate_limited`. A read or a field update is sent again after a transient failure. A create
-is not: it may have landed. Any other failure stops apply with its code (the
-[table](#api-schema-registry)). Nothing that apply already did is lost.
+also a create, because the server did not do the work; a pause of more than two minutes ends the run
+with `rate_limited`. A read or a field update is sent again after a transient failure. A create is
+not: it may have landed. An object that InvenTree [refuses](#refused-objects) is left out. Any other
+failure stops apply with its code (the [table](#api-schema-registry)). Nothing that apply already
+did is lost.
 
 **Resume.** Run `kn inventree apply --plan <plan-id>` again. A field write whose intent is in the
-journal is read back, not sent again. A create is recorded in
+journal is read back, not sent again, unless InvenTree refused it. A create is recorded in
 `$DATA_DIR/exchange/<instance-id>/creates-v1.jsonl` before it is sent. When that object has no
 binding yet, apply looks it up with the declared list filters of the create body, such as the
 company name or the supplier and SKU, skips objects bound in the ledger or naming another KN ID in
 their metadata, and binds the one it finds. It creates the object only when none is found, and
-stops with `integrity_lost` when several are.
+stops with `integrity_lost` when several are. The same file closes the record of a create that
+InvenTree refused, because it made no object, and names each refused field write by its ledger operation.
 
 The binding stored on the object is `{"kn": {"kn_id", "binding_version"}}` in its metadata. A price
 break has no metadata, so its binding is only in the ledger. A parameter keeps its observation
@@ -623,17 +699,25 @@ conditions.
 `grouping.py` (the values of one object), `apply.py` (writes and read-back), `stale.py` (the check
 before an update), `place.py` (bind or create each object), `creates.py` (the create log),
 `pacing.py` (rate limit and budget), and `http.py` (the calls), `compare.py` (one field against
-InvenTree), `unique.py` (the one place of a name and of a parameter), `roles.py` (the flags that
-parts need), `unflagged.py` (parts that apply leaves out) and `gone.py` (what the owner deleted).
-`test_gone_observations.py` covers the deleted observations. `test_company_roles.py` covers each
-role case, and `tests/integration/test_inventree_company_roles.py` what imports say about a flag.
+InvenTree), `unique.py` (the one place of a name and of a parameter), `left_out.py` (the values
+without a place), `roles.py` (the flags that parts need), `unflagged.py` (parts that apply leaves
+out), `gone.py` (what the owner deleted) and `refused.py` (what InvenTree refuses).
+`test_gone_observations.py` covers the deleted observations, and `test_refused_objects.py` each refusal,
+its repeat and the answers that still end an apply. `test_company_roles.py` covers each role case, and
+`tests/integration/test_inventree_company_roles.py` what imports say about a flag.
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
 covers complete and incomplete price breaks. `test_parameter_details.py` covers the details of a
-parameter, and `tests/integration/test_inventree_parameter_details.py` their echoes and the edits of
-an owner. `test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value,
-a concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
+parameter, `tests/integration/test_inventree_parameter_details.py` their echoes and the edits of an
+owner, and `tests/integration/test_inventree_edited_limits.py` each part of a limit that an owner can
+edit and set back, also between two turns. `tests/integration/test_inventree_partial_edits.py` does the
+same for a price break.
+`tests/integration/test_inventree_moved_observations.py` covers moved prices and parameters, merges
+before and after a move, and changed templates under an update cursor. `test_moved_observations.py`
+covers what a plan and an apply do with a moved one.
+`test_stale_edits.py` covers edits after the plan, a stopped write of each kind of value, a
+concurrent apply and the estimate. `test_plan_reads.py` covers references, metadata and the two
 commands. `test_plan_objects.py` checks the owner keys, template links, read-back and second apply,
 blocked creates and continued reviews. See
 [record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live parameter
@@ -641,12 +725,13 @@ checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the revi
 the next plan does with each decision, and `tests/integration/test_exchange_decisions.py` covers the
 queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py` apply over
 the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a lost create
-reply and a refused create, each resumed without a second object; 409 and 400; role flags; a trimmed
+reply and a create that never arrived, each resumed without a second object; 409; role flags; a trimmed
 name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
 `test_write_export_live.py` creates companies on the test stack with the seed token, checks the
 read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
 the refused view-only token, a parameter and a template in place of keys that InvenTree does not
-have, and a name of the owner and a second reading of one parameter. It runs with
+have, a name of the owner and a second reading of one parameter, and a refused unit, name and value and
+a locked part. It runs with
 `make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
@@ -663,6 +748,36 @@ source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
+
+### Refused objects
+
+A plan cannot know every rule of an instance. Its owner can extend the unit
+registry, give a template of KN choices or the setting `unique`, install a validation plugin, or enter
+a template or a parameter after the plan was made. InvenTree answers HTTP 400 to such a create or update
+of one object. Apply leaves that object out, sends no other value, and continues with the other objects
+(`refused.py`):
+
+| Refused | Left out with it |
+| --- | --- |
+| A create | Every object that names it, and what names those: the parts, offers and prices of a company, or the parameters of a template |
+| The update of a template, such as its unit | Each new parameter of it, because the template says what its value means |
+| The update of another object | Nothing. The object is still there, but the rest of its planned fields is not sent |
+
+The role flags of a company are sent first, because its parts need them, and the metadata of an object
+last. So the new details of a parameter never stand beside an old value whose change was refused.
+
+The command prints `refused by InvenTree: <resource> <KN ID> <series>; fields: <fields>` and
+`not written, it refers to an object that InvenTree refused: <resource> <KN ID> <series>`. The JSON
+output lists them under `refused` and `waiting`. `fields` holds the native fields that InvenTree names,
+without what it says about them, because its text can repeat a value. It is empty when InvenTree names
+none, for example for a parameter of a locked part or for a second object in one place.
+
+A repeated apply sends nothing again that InvenTree accepted. It tries each refused object once
+more, so it writes the object after the owner has removed the reason, and names it again otherwise.
+A new plan does the same, or blocks the reading when a template or a parameter of the owner has its
+place. An edit that the owner makes after a refused update stays. HTTP 400 without a JSON answer,
+such as the page of a proxy, says nothing about one object and ends the apply, like each answer
+about the access, the budget or the network.
 
 ### Identity changes
 
@@ -877,15 +992,8 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
-- KN sends one role of an organization that has several, unless a part needs the other flag. The planned
-  task `set-field-exports` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- A template with a unit that InvenTree does not know, such as `VAC`, and any other single object
-  that InvenTree refuses with HTTP 400, ends the apply. The objects after it are not written. The
-  planned task `inventree-refused-objects` owns this.
-- An owner who changes only the value of a limit that KN wrote gives KN a plain value, because the
-  qualifier beside it is an echo. The planned task `inventree-edited-limits` owns this.
 
 ## Boundaries
 
@@ -893,10 +1001,12 @@ KN intends these. It refuses or reports the case, or the entry states a cost or 
 environment.
 
 - An owner's edit in the metadata of a bound object is imported within the number of runs that
-  `metadata_reads.runs` states, not at once. One request for each object would exceed the budget.
-- A parameter whose reading KN no longer has stays in InvenTree, because KN deletes nothing there. A
-  new reading of the same field, for example with other conditions, is blocked in each plan until
-  the owner deletes that parameter.
+  `metadata_reads.runs` states, not at once. One request for each object would exceed the budget. The
+  same number of runs holds for the details of a parameter: beside a changed value, KN has the new value
+  without them until their turn, and a reading whose value is set back ends in their turn.
+- A value that KN wrote and no longer has stays in InvenTree, because KN deletes nothing there. Each
+  plan [names it](#write-export) until the owner clears or deletes it. A new reading of the same
+  parameter, for example with other conditions, is blocked until then.
 - KN does not read `fields` in the metadata of a parameter for which it wrote no detail. That key is
   KN's own, and reading each parameter would delay the edits of the others.
 - Each detail of a parameter is a write of its own and adds three requests to the estimate of a
@@ -927,11 +1037,8 @@ environment.
   leaves them out. A parameter list drops the user detail with `updated_by_detail=false`, but the
   schema does not declare that option, so a schema comparison could not see it change. Reopen when
   a release declares one.
-- A full listing during which one object is deleted and another created between two pages keeps
-  its count and repeats no object, so it counts as complete while it skipped one object. A bound
-  object that it skipped is read by its key, so no binding is marked missing; an unbound one is
-  read by the next run (`test_a_delete_and_a_create_between_pages_never_lose_a_bound_object`).
-  Reopen when a list offers a stable snapshot or a change feed.
+- An object that is created while its list is read can be missing from that run. It is new, so the
+  next run reads it. Reopen when a list offers a stable snapshot or a change feed.
 - The live write tests leave companies named `KN export <hex>` in the test stack, because KN never
   deletes. Each live run first takes the role from those of earlier runs
   (`tests/interchange/inventree/conftest.py`), so the import treats them as customers and reads no

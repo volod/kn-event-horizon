@@ -88,8 +88,7 @@ the container. Unix socket connections inside the container are trusted, and onl
 `template_postgis` database. Deployment has no SQL files and sends no SQL text: the policy uses
 the typed statements of `src/kn/db/statements.py` (roles, grants, default privileges, the extension,
 schema owners, and role switches), SQLAlchemy `CreateSchema` and `DropSchema`, and Core queries
-over the system catalogs in `src/kn/db/catalog.py`. `tests/contracts/test_statements.py` fails when
-production code sends a SQL string.
+over the system catalogs in `src/kn/db/catalog.py`.
 
 `kn db upgrade` is `alembic upgrade head` on one caller transaction, followed by verification. The
 Alembic environment (`src/kn/db/migrations/env.py`) converges the platform policy before and after
@@ -231,10 +230,7 @@ The unit selection is `-m "not integration and not heavy"`, the development sele
 `-m "not heavy"`. `make ci-local` runs the development selection, then the isolated history. Release
 runs the remaining heavy cases and handles the live adapter separately. `tests/conftest.py` defines
 them as `UNIT_SELECTION`, `DEV_SELECTION`, `HEAVY_SELECTION`, and `COVERAGE_SELECTION`, and the
-`Makefile` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`.
-`tests/deploy/test_ci_workflow.py` reads the targets with `make -n` and checks that they agree, that
-`make ci-github` runs only the unit selection, and that the workflow runs only `uv sync` and
-`make ci-github`.
+`Makefile` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`. Keep both equal.
 
 Local database checks use pytest-xdist with a clone for each worker
 ([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count and `PYTEST_WORKERS=0`
@@ -392,18 +388,12 @@ gate. Pinned adapter checks are additional and use only the disposable test stac
 
 | Check | Command | Expected result |
 | --- | --- | --- |
-| Compose and manifest rules | `make test` | `tests/deploy/test_compose.py` passes: digest pins match the manifest, only the database publishes one port and only on `127.0.0.1`, only publishing services join `loopback`, the other networks are internal and isolated, the database resolves no external name, unprivileged services, secret files, the volume under `DATA_DIR`, and the schema lists cover `domains/` |
-| `DATA_DIR` in make | `make test` | `tests/deploy/test_make_data_dir.py` passes: in a copy of the project, `make -n` gives the pytest cache below the `DATA_DIR` of `.env` or the environment, as one argument when the path contains a space |
-| Shell helpers | `make test` | `tests/scripts/test_common_db.py` passes against a stubbed `docker`, including the default and configured host port, the refused port values, and the test connection |
-| Harness without a database | `make test` | `tests/test_integration_harness.py` passes: configuration, deselection of `integration` and `heavy` tests, the skip reason, the failure for an unreachable database without the password, and marking by fixture use |
-| GitHub runs unit tests only | `make test` | `tests/deploy/test_ci_workflow.py` passes: no job starts a service or a job container, the workflow runs only `uv sync` and `make ci-github`, and `make -n` shows the unit selection for `ci-github`, the added development selection for `ci-dev`, and the added local-only selection for `ci-local` |
+| Compose and manifest rules | `make test` | `tests/deploy/test_compose.py` passes: digest pins match the manifest, only the database publishes one port and only on `127.0.0.1`, the other networks are internal and isolated, unprivileged services, secret files, and the volume under `DATA_DIR` |
+| Shell helpers | `make test` | `tests/scripts/test_common_db.py` passes against a stubbed `docker`: private password files, and the resets that are refused or replace only the database volume |
+| Harness without a database | `make test` | `tests/test_integration_harness.py` passes: no error of the harness prints the database password |
 | Integration tests | `make test-integration` | `49 passed`; afterwards no `kn_test_*` schema and no advisory lock remain |
 | Every test | `make db-up`, then `make ci-release` | all required checks execute and pass, including the adapter |
-| Choice of tests | `make test` | `tests/quality/test_task_tests.py` passes: affected paths select the right tier and missing or skipped cases fail |
-| State of the full suite | `make test` | `tests/quality/test_full_suite.py` and `tests/quality/test_plan_summary.py` pass: content-based reuse, group scheduling and ordering on a weak computer |
 | Fast rebuilds | `make test-integration` | `tests/integration/test_fast_rebuild.py` passes: the rows of a full rebuild, and 13 kinds of damage that end the fast one |
-| Memory pause | `make test` | `tests/test_memory_pause.py` passes: tests wait while memory is short, and one worker always goes on |
-| Parallel runs | `make test`; `make ci-local` and `make ci-local PYTEST_WORKERS=0` | `tests/test_worker_sizing.py`, `tests/test_run_evidence.py`, and `tests/integration/test_worker_databases.py` pass (two workers rebuild at once in isolation, a killed session's databases are dropped at the next start, a passing parallel session leaves none); both runs give the same passed and skipped counts, and afterwards no `kn_test_*` database remains |
 | GitHub gate from a fresh copy | In a copy of the tracked and untracked, not ignored files, for 3.12 and 3.13: `uv sync --locked --extra dev --python <version>`, then `make ci-github PYTHON_VERSION=<version>` | both exit 0 without Docker or a database |
 | Healthy from empty | `make db-reset` | exits 0 with the container `Healthy` |
 | Roles and privileges | `make db-verify` | the `Database schemas and roles verified.` notice |

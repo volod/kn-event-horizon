@@ -10,10 +10,11 @@ import pytest
 import sqlalchemy as sa
 
 from kn import operations
-from kn.archive import Archive
+from kn.archive import Archive, inputs
 from kn.cli import main
 from kn.engine import retention, runner, snapshot
 from kn.evidence.store import evidence_tables
+from tests.archive.fixtures import LIMITS, batch, capture
 from tests.archive.withdrawals import withdraw as withdraw_captures
 from tests.engine.conftest import ProfileFile
 from tests.engine.test_curated_run import _correct_citation
@@ -89,6 +90,7 @@ def test_retention_survives_rebuild_with_a_retained_successor(
         "copies_loaded": 0,
         "datasets_updated": 0,
         "review_items_deleted": 0,
+        "sources_unread": [],
         "status": "retention_enforced",
         "withdrawn": [],
     }
@@ -110,6 +112,29 @@ def _assert_other_row_stays(rows: list[dict[str, Any]], old: set[str], kept: str
     (renewed,) = rows
     assert renewed["renews"] in old
     assert Archive.configured().metadata(renewed["fetch_id"]).batch.run_id == kept
+
+
+@pytest.mark.parametrize("source_id", ["space:other", SOURCE], ids=["other-source", "same-source"])
+def test_a_refused_capture_keeps_no_withdrawn_claim_current(
+    engine: sa.Engine,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    retention_command: list[str],
+    source_id: str,
+) -> None:
+    """A later redaction can refuse what an earlier one stored, and then it is no kept copy."""
+    first = invoke(profile, caplog)
+    archive = Archive.configured()
+    keys = {row["claim_key"] for row in rows(engine, evidence_tables()["claims"])}
+    command = [*retention_command, "--at", _expiry(archive, first["run_id"])]
+    refused = capture(origin_uri="https://example.test/catalog?session=abcdef")
+    archive.commit(batch(source=source_id.partition(":")[2]), [refused], limits=LIMITS)
+    monkeypatch.setattr(inputs, "_SECRET_QUERY", inputs._SECRET_QUERY | {"session"})
+    assert main(command) == 0
+    assert {row["claim_key"] for row in _withdrawn(engine)} == keys
+    unread = [SOURCE] if source_id == SOURCE else []
+    assert json.loads(caplog.messages[-1])["sources_unread"] == unread
 
 
 def test_rebuild_recovers_claim_status_after_aborted_database_projection(

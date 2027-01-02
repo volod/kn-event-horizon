@@ -66,13 +66,20 @@ class InstanceError(RunFailure):
     """A declared error code, and what the operator can check."""
 
     def __init__(
-        self, code: ErrorCode, hint: str, retry_after: float = 0.0, http_status: int | None = None
+        self,
+        code: ErrorCode,
+        hint: str,
+        retry_after: float = 0.0,
+        http_status: int | None = None,
+        answer: bytes = b"",
     ) -> None:
         super().__init__(code)
         self.hint = hint
         self.retry_after = retry_after
         # What the server answered, when it answered.
         self.http_status = http_status
+        # What it said about the values that it refused. It can repeat them.
+        self.answer = answer
 
 
 @dataclass(frozen=True)
@@ -263,7 +270,9 @@ def _exchange(
         try:
             if response.status_code not in accepted:
                 pause = retry_after(response.headers.get("retry-after", "")) or 0.0
-                raise _refused(request, response.status_code, pause)
+                told = response.status_code == BAD_REQUEST
+                answer = _body(response, instance, deadline) if told else b""
+                raise _refused(request, response.status_code, pause, answer)
             body = _body(response, instance, deadline)
         finally:
             response.close()
@@ -285,15 +294,12 @@ def _exchange(
     )
 
 
-def _refused(request: httpx.Request, status: int, pause: float) -> InstanceError:
+def _refused(request: httpx.Request, status: int, pause: float, answer: bytes) -> InstanceError:
     """The declared code of a refused request. The hint names the call, never the answer."""
     hint = f"{request.method} {request.url.path} answered {status}"
     if status == LOCKED:
         return InstanceError("permission_denied", f"{hint}: the object is locked", pause, status)
-    code = response_failure(status).code
-    if status == BAD_REQUEST and request.method != "GET":
-        hint += "; the instance refused the values, as it does for a locked part's parameters"
-    return InstanceError(code, hint, pause, status)
+    return InstanceError(response_failure(status).code, hint, pause, status, answer)
 
 
 def _encode(value: object) -> str:

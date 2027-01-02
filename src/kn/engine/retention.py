@@ -38,19 +38,27 @@ def enforce_retention(
     require_loaded(connection, archive, state, partial(selected, archive.root, at, policy))
     keep = partial(preserve, connection, archive)
     withdrawn = enforce(archive.root, at, policy, keep, datetime.now(UTC))
-    changed, touched = withdraw(connection, archive, state)
+    changes = withdraw(connection, archive, state)
     contracts = deployed_contracts()
-    if touched:
-        refresh(connection, journal, contracts, touched=touched, replace_history=True)
+    if changes.places:
+        refresh(
+            connection,
+            journal,
+            contracts,
+            touched=changes.places,
+            records=changes.records,
+            replace_history=True,
+        )
     packages = withdraw_packages(connection, data_dir, archive, contracts)
-    loaded = load_kept_copies(connection, data_dir, archive, contracts)
+    copies = load_kept_copies(connection, data_dir, archive, contracts)
     return {
         "status": "retention_enforced",
         "withdrawn": withdrawn,
-        "claims_updated": changed,
+        "claims_updated": changes.claims,
         "datasets_updated": packages.datasets,
         "review_items_deleted": packages.review_items,
-        "copies_loaded": loaded,
+        "copies_loaded": copies.loaded,
+        "sources_unread": list(copies.unread),
     }
 
 

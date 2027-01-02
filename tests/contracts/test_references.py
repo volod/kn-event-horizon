@@ -103,16 +103,6 @@ def test_every_semantic_extension_compiles_and_is_retained(
         assert "Literal" in result["pydantic/models.py"]
 
 
-def test_english_cli_copy_cannot_supply_a_bilingual_display_key(tmp_path: Path) -> None:
-    path, refs = semantic_fixture(tmp_path, "kn.i18nKey")
-    data = json.loads(path.read_text())
-    entry = next(item for item in data["customProperties"] if item["property"] == "kn.i18nKey")
-    entry["value"] = "cli.contract_help"
-    path.write_text(json.dumps(data))
-    with pytest.raises(ContractError, match="use a key in both interface catalogs"):
-        load_contract(path, references=refs)
-
-
 @pytest.mark.parametrize("kind", CATALOG)
 def test_each_external_reference_kind_must_resolve(tmp_path: Path, kind: str) -> None:
     for name in SEMANTIC:

@@ -12,14 +12,16 @@ from kn.evidence.ranking import Audience
 from kn.evidence.values import Missing
 from kn.identity.model import SourceKey
 from kn.interchange.errors import InterchangeError
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
-from kn.interchange.export.observations import Statement, collect_observations
+from kn.interchange.export.declarations import OTHER_READING
+from kn.interchange.export.model import ExportLoss, ObjectSnapshot, Reading, Snapshot, Statement
+from kn.interchange.export.observations import collect_observations
 from kn.interchange.export.package import build_package
 from kn.interchange.field_values import field_statement
 from kn.interchange.package_records import record_key
 from kn.interchange.package_ties import refuse_ties
 from kn.interchange.schema import compile_schemas
 from kn.interchange.validate import validate
+from tests.every_case import every_case
 from tests.interchange.builders import (
     OFFER,
     ORG,
@@ -49,6 +51,7 @@ from tests.key_schemes import SCHEMES, keys_from
 A, B = {"warehouse": "a"}, {"warehouse": "b"}
 STOCK_CLASS = "core.stock_observation"
 OTHER_RECORD = SourceKey(source="fixture", key="other")
+OTHER_SOURCE = SourceKey(source="counterpart", key="other")
 
 
 def _observation(*fields: dict[str, Any]) -> dict[str, Any]:
@@ -116,20 +119,24 @@ def _exported(snapshot: Snapshot) -> tuple[list[dict[str, Any]], list[dict[str, 
         return fields, json.loads(archive.read("loss-report.json"))["items"]
 
 
-def _readings(statements: list[Statement]) -> list[tuple[object, object]]:
-    """Conditions with a value or a missing reason, in the order of the conditions."""
+def _readings(statements: list[Statement], others: int = 0) -> list[tuple[object, object]]:
+    """Conditions with a value or a missing reason, in the order of the conditions.
+
+    The loss report names only the values of `others`, the records that do not stand.
+    """
     observations, _, omissions = collect_observations(statements, _CLASSES, CONTRACT)
     fields, losses = _exported(
         Snapshot(AS_OF, OBJECTS, observations=observations, omissions=omissions)
     )
-    assert losses == []
+    assert omissions == (ExportLoss(OTHER_READING, STOCK_CLASS, OFFER, STOCK),) * others
+    assert sum(item["count"] for item in losses) == others
     found = [
         (item.get("conditions"), item.get("value", item.get("missing_reason"))) for item in fields
     ]
     return sorted(found, key=lambda item: json.dumps(item[0]))
 
 
-@pytest.mark.parametrize("scheme", SCHEMES)
+@every_case("scheme", SCHEMES)
 def test_each_reading_is_exported_under_its_own_conditions(scheme: str) -> None:
     with keys_from(scheme):
         assert _readings(
@@ -183,8 +190,20 @@ def test_a_set_that_lost_one_member_is_not_an_emptied_reading() -> None:
     assert _readings([held, lost]) == [(A, 40)]
     # Another record that states the field empty later is a later statement of the same reading.
     other = _statement("lost", None, A, record=OTHER_RECORD)
-    assert _readings([held, other]) == [(A, "source_empty")]
+    assert _readings([held, other], others=1) == [(A, "source_empty")]
     assert _readings([lost]) == [(A, "source_empty")]
+
+
+def test_a_source_empties_only_what_it_stated_itself() -> None:
+    """A counterpart that takes its value back leaves the older one of another source."""
+    held = _statement("held", 40, A, at=EARLY)
+    ended = _statement("ended", None, A, record=OTHER_SOURCE)
+    assert _readings([held, ended]) == [(A, 40)]
+    assert _readings([ended]) == [(A, "source_empty")]
+    # An earlier value of the source that emptied the field does not return either.
+    other = SourceKey(source=OTHER_SOURCE.source, key="earlier")
+    earlier = _statement("earlier", 50, A, at=EARLY, record=other)
+    assert _readings([held, earlier, ended], others=1) == [(A, 40)]
 
 
 def test_an_emptied_reading_names_the_record_of_its_value() -> None:

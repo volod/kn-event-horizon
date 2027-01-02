@@ -14,6 +14,7 @@ from kn.interchange.export.model import Reading
 
 DISPUTED = "statements of one time disagree on this field"
 CONDITION_SETS = "a record holds one condition set of a field"
+SET_MEMBERS = "a record holds one value of a set field"
 _UNKNOWN = datetime.min.replace(tzinfo=UTC)
 _NOT_STATED, _EMPTIED, _MISSING, _VALUE = range(4)
 
@@ -37,8 +38,8 @@ def latest[T](items: Iterable[T], reading: Callable[[T], Reading]) -> T | None:
     held = [item for item in held if changed(reading(item)) == newest]
     strongest = max(_strength(reading(item)) for item in held)
     held = [item for item in held if _strength(reading(item)) == strongest]
-    first = _content(reading(held[0]))
-    if strongest >= _MISSING and any(_content(reading(item)) != first for item in held):
+    first = content(reading(held[0]))
+    if strongest >= _MISSING and any(content(reading(item)) != first for item in held):
         return None
     return min(held, key=lambda item: citation(reading(item)))
 
@@ -48,27 +49,31 @@ def declaration_rank(readings: Iterable[Reading]) -> list[tuple[datetime, int]]:
     return sorted(((changed(item), _strength(item)) for item in readings), reverse=True)
 
 
-def one_per_field(readings: Sequence[Reading]) -> tuple[tuple[Reading, ...], tuple[Reading, ...]]:
-    """The reading that stands for each field of an object, and the readings left out.
+def general_readings(
+    readings: Sequence[Reading],
+) -> tuple[dict[str, tuple[Reading, ...]], tuple[Reading, ...]]:
+    """The readings that stand for each field of an object, and the readings left out.
 
-    An object record and a counterpart object hold one reading of a field. Of several condition
-    sets the reading without conditions is the general one; without it no rule prefers one.
+    An object record and a counterpart object hold one condition set of a field. Of several the one
+    without conditions is the general one; without it no rule prefers one. A set field has a reading
+    for each member, in the given order, and any other field has one.
     """
     fields: dict[str, list[Reading]] = defaultdict(list)
     for item in readings:
         fields[item.field_id].append(item)
-    kept: list[Reading] = []
+    chosen: dict[str, tuple[Reading, ...]] = {}
     left: list[Reading] = []
-    for items in fields.values():
-        general = items if len(items) == 1 else [item for item in items if not item.conditions]
-        chosen = general[0] if len(general) == 1 else None
-        if chosen is not None:
-            kept.append(chosen)
-        left.extend(item for item in items if item is not chosen)
-    return tuple(kept), tuple(left)
+    for field_id, items in fields.items():
+        one_set = len({canonical(item.conditions or {}) for item in items}) == 1
+        general = [item for item in items if one_set or not item.conditions]
+        if general:
+            chosen[field_id] = tuple(general)
+        left.extend(item for item in items if not one_set and item.conditions)
+    return chosen, tuple(left)
 
 
-def _content(reading: Reading) -> tuple[object, ...]:
+def content(reading: Reading) -> tuple[object, ...]:
+    """What two statements have to share to say the same."""
     return (
         reading.value,
         reading.missing_reason,

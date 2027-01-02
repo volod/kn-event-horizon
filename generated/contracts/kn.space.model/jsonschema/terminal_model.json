@@ -93,33 +93,6 @@
         }
       ]
     },
-    "compatible_systems": {
-      "anyOf": [
-        {
-          "type": "string",
-          "x-kn": {
-            "fieldId": "space.terminal_model.compatible_systems",
-            "updatePolicy": {
-              "emptyValueHandling": "review",
-              "freshnessSeconds": 0,
-              "minimumEvidenceClass": "secondary",
-              "minimumSourceRank": "third_party",
-              "mode": "accumulate",
-              "priorityCriteria": [
-                "source_rank",
-                "evidence_class",
-                "data_time"
-              ],
-              "timeBasis": "published",
-              "valueTolerance": 0
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "data_rates": {
       "anyOf": [
         {
@@ -493,33 +466,6 @@
         "fieldId": "space.terminal_model.projected_at"
       }
     },
-    "rf_bands": {
-      "anyOf": [
-        {
-          "type": "string",
-          "x-kn": {
-            "fieldId": "space.terminal_model.rf_bands",
-            "updatePolicy": {
-              "emptyValueHandling": "review",
-              "freshnessSeconds": 0,
-              "minimumEvidenceClass": "secondary",
-              "minimumSourceRank": "third_party",
-              "mode": "accumulate",
-              "priorityCriteria": [
-                "source_rank",
-                "evidence_class",
-                "data_time"
-              ],
-              "timeBasis": "published",
-              "valueTolerance": 0
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "typical_power_w": {
       "anyOf": [
         {
@@ -570,9 +516,7 @@
         "space.terminal_model.kn_id",
         "space.terminal_model.model_or_mpn",
         "space.terminal_model.manufacturer_kn_id",
-        "space.terminal_model.compatible_systems",
         "space.terminal_model.mobility",
-        "space.terminal_model.rf_bands",
         "space.terminal_model.antenna_type",
         "space.terminal_model.peak_power_w",
         "space.terminal_model.typical_power_w",

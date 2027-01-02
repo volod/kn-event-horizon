@@ -195,6 +195,13 @@ def _bindings() -> dict[str, Any]:
                 "string",
                 "Digest of the conditions or template field; empty for an object",
             ),
+            _field(
+                table,
+                "template_key",
+                "string",
+                "Counterpart key of the template that KN gave to an observation; null without one",
+                required=False,
+            ),
             _field(table, "binding_version", "string", "Binding generation"),
             _field(table, "bound_at", "timestamp", "UTC instant the binding was recorded"),
             _field(table, "status", "string", "Binding status", enum=BINDING_STATUSES),

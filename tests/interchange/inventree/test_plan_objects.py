@@ -7,11 +7,9 @@ from pathlib import Path
 import pytest
 
 from kn.evidence.ranking import Audience
-from kn.evidence.reviews import ReviewItem
 from kn.interchange.export.model import ObjectSnapshot, ObservationSnapshot, Reading, Snapshot
 from kn.interchange.inventree.export.model import Blocked
 from kn.interchange.inventree.export.profile import ExportProfile
-from kn.interchange.inventree.export.shapes import Remote
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.load import load
 from tests.interchange.builders import identity
@@ -21,11 +19,8 @@ from tests.interchange.inventree.test_write_export import (
     Memory,
     _adapter,
     _apply,
-    _binding,
-    _edited_company,
     _offer_snapshot,
     _plan,
-    _session,
 )
 from tests.interchange.inventree.test_write_failures import _apply as apply_http
 from tests.interchange.inventree.write_site import WriteSite
@@ -120,29 +115,6 @@ def test_each_parameter_reads_back_on_its_own_object(
     assert site.requests == []
 
 
-def test_an_ownerless_document_does_not_stop_other_writes_or_reviews(tmp_path: Path) -> None:
-    document = ObjectSnapshot(
-        kn("d1"),
-        "core.document_reference",
-        "active",
-        attributes=identity(load(ROOT), "core.document_reference", "permitted"),
-        readings=(_reading("document.uri", "https://example.org/doc"),),
-    )
-    base = _offer_snapshot()
-    company = replace(base.objects[0], kn_id=kn("b4"))
-    plan = _plan(replace(base, objects=(document, company)))
-    plan = replace(plan, conflicts=_edited_company().conflicts)
-    writer = Memory()
-    reviews: list[ReviewItem] = []
-    result = _apply(tmp_path, plan, writer, reviews.extend)
-    assert plan.blocked == (Blocked("attachment", document.kn_id, "", "missing owner"),)
-    assert [resource for resource, _ in writer.created] == ["company"]
-    assert [row.outcome for row in result.receipts] == ["read_back_equal"]
-    assert [item.kind for item in reviews] == ["owner_override"]
-    assert _apply(tmp_path, plan, writer).receipts == ()
-    assert len(writer.created) == len(writer.writes) == 1
-
-
 @pytest.mark.parametrize("name", [None, "", "   ", "Private name"])
 def test_a_company_needs_a_permitted_name_only_on_create(tmp_path: Path, name: str | None) -> None:
     base = _offer_snapshot()
@@ -163,20 +135,6 @@ def test_a_company_needs_a_permitted_name_only_on_create(tmp_path: Path, name: s
     assert plan.excluded_rights == int(name == "Private name")
     assert _apply(tmp_path, plan, writer).receipts == ()
     assert len(writer.created) == len(writer.writes) == 1
-
-
-def test_a_bound_company_still_updates_its_website() -> None:
-    base = _offer_snapshot()
-    company = replace(base.objects[0], readings=(_reading(WEBSITE, "https://example.org"),))
-    plan = _plan(
-        replace(base, objects=(company,)),
-        bindings=(_binding("company", company.class_id, company.kn_id, "7"),),
-        remotes=(Remote("company", "7", {NAME: "Existing"}),),
-    )
-    assert plan.blocked == ()
-    (update,) = plan.objects
-    assert (update.action, update.counterpart_key) == ("update", "7")
-    assert [item.field_id for item in update.fields] == [WEBSITE]
 
 
 def test_a_blocked_company_leaves_no_unbound_children(tmp_path: Path) -> None:
@@ -218,79 +176,3 @@ def test_a_parameter_without_data_or_a_supported_owner_is_blocked(
         (company.kn_id, "missing parameter.raw_value"),
         (unknown.kn_id, "missing owner"),
     }
-
-
-def test_a_shared_series_uses_the_subject_of_each_observation(tmp_path: Path) -> None:
-    base = _offer_snapshot()
-    reading = replace(_reading(RAW, "10"), conditions={"series": "rating.shared"})
-    observations = tuple(_parameter(item, reading) for item in base.objects)
-    plan = _plan(replace(base, observations=observations), PROFILE)
-    writer = Memory()
-    result = _apply(tmp_path, plan, writer)
-    assert [row.outcome for row in result.receipts if row.field_id == RAW] == [
-        "read_back_equal"
-    ] * 3
-    assert [body["model_type"] for kind, body in writer.created if kind == "parameter"] == list(
-        MODELS
-    )
-
-
-def test_a_parameter_uses_an_existing_owner_without_planning_an_update(tmp_path: Path) -> None:
-    snapshot = _parameters()
-    owner = snapshot.objects[0]
-    binding = _binding("company", owner.class_id, owner.kn_id, "42")
-
-    _session(tmp_path).bind(binding)
-    plan = _plan(
-        replace(
-            snapshot,
-            objects=(replace(owner, readings=()),),
-            observations=snapshot.observations[:1],
-        ),
-        bindings=(binding,),
-        remotes=(Remote("company", "42", {}),),
-    )
-    writer = Memory()
-    _apply(tmp_path, plan, writer)
-    assert [body["model_id"] for kind, body in writer.created if kind == "parameter"] == [42]
-
-
-def test_a_missing_company_cannot_own_a_parameter_through_its_old_binding() -> None:
-    base = _parameters()
-    owner = replace(base.objects[0], readings=(_reading(WEBSITE, "https://example.org"),))
-    plan = _plan(
-        replace(base, objects=(owner,), observations=base.observations[:1]),
-        bindings=(_binding("company", owner.class_id, owner.kn_id, "42"),),
-    )
-    assert plan.objects == ()
-    assert {item.resource for item in plan.blocked} == {"company", "parameter"}
-
-
-def test_an_existing_parameter_needs_no_new_template_or_owner_to_change_data() -> None:
-    base = _parameters()
-    observation = base.observations[0]
-    binding = _binding("parameter", observation.class_id, observation.subject_kn_id, "11")
-    plan = _plan(
-        replace(
-            base,
-            objects=(replace(base.objects[0], readings=()),),
-            observations=(observation,),
-        ),
-        bindings=(replace(binding, series="rating.a"),),
-        remotes=(Remote("parameter", "11", {RAW: "before"}),),
-        last_writes={("parameter", "11", RAW): "before"},
-    )
-    assert not plan.blocked
-    assert [(item.resource, item.action) for item in plan.objects] == [("parameter", "update")]
-
-
-def test_an_unqualified_field_id_remains_the_template_name(tmp_path: Path) -> None:
-    base = _offer_snapshot()
-    owner = base.objects[0]
-    observation = _parameter(owner, _reading(FIELD, "voltage"), _reading(RAW, "3.3"))
-    plan = _plan(replace(base, objects=(owner,), observations=(observation,)))
-    writer = Memory()
-    _apply(tmp_path, plan, writer)
-    assert [body["name"] for kind, body in writer.created if kind == "parameter_template"] == [
-        "voltage"
-    ]

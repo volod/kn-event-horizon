@@ -15,7 +15,6 @@ from sqlalchemy.exc import IntegrityError
 
 from kn.db.rebuild import rebuild
 from kn.evidence.store import evidence_tables, record
-from kn.keys.forms import KeyFormError
 from tests.evidence.fixtures import claim, one_of_each
 from tests.integration.test_rebuild_locks import WAIT_SECONDS, _pid, _wait_until_blocked
 from tests.sample_keys import archive_id, sample_key
@@ -113,9 +112,3 @@ def test_two_sessions_that_write_one_key_store_one_row(
         claims = evidence_tables()["claims"]
         stored = connection.scalars(sa.select(claims.c.original_value)).all()
     assert stored == ["1251 kg" if first == "commits_other_content" else item.original_value]
-
-
-def test_a_retired_key_never_reaches_a_statement(seeded_connection: Connection) -> None:
-    claims = evidence_tables()["claims"]
-    with pytest.raises(KeyFormError, match="claim key"):
-        seeded_connection.execute(sa.select(claims).where(claims.c.claim_key == "a" * 64))

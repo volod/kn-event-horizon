@@ -98,7 +98,7 @@ def test_only_a_source_without_a_load_is_named(
     failed = _fails(source, monkeypatch, JANUARY)
     loaded = source.run(FEBRUARY)
     _fails(source, monkeypatch, JANUARY)
-    assert first_runs(source.root, SOURCE) == {failed, loaded["run_id"]}
+    assert set(first_runs(source.root, SOURCE).runs) == {failed, loaded["run_id"]}
 
 
 def test_unreadable_names_stop_a_first_run_and_a_rebuild(
@@ -109,7 +109,7 @@ def test_unreadable_names_stop_a_first_run_and_a_rebuild(
     path.write_text("{", encoding="ascii")
     captures = Archive.configured().verify()["captures"]
     result = invoke(source.profile, source.caplog, exit_code=1)
-    assert (result["status"], result["error_code"]) == ("failed", "integrity_lost")
+    assert (result["error"]["code"], result["error"]["reason"]) == ("E_RAW_ARCHIVE", "first_runs")
     assert Archive.configured().verify()["captures"] == captures
     assert '"first_runs"' in _rebuild(source, exit_code=1)
     path.unlink()

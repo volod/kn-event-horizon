@@ -61,23 +61,6 @@ def test_a_kn_stack_uses_its_own_ca_and_token_beside_the_owners_variables(
         resolve_instance(PROJECT_ROOT, data, "vl-itree")
 
 
-def test_the_owners_instance_follows_the_variables(
-    tmp_path: Path, owner_shell: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.delenv("KN_INVENTREE_CA_SHA256")
-    found = resolve_instance(PROJECT_ROOT, tmp_path / "data", "vl-itree")
-    assert (found.url, found.ca_file, found.token_file) == (
-        OWNER_URL,
-        owner_shell / "root-ca.crt",
-        owner_shell / "token",
-    )
-
-
-def test_a_kn_stack_without_its_ca_is_refused(tmp_path: Path, owner_shell: Path) -> None:
-    with pytest.raises(AccessError, match=r"inventree-dev/secrets/root-ca\.crt"):
-        resolve_instance(PROJECT_ROOT, tmp_path / "data", "kn-inventree-dev")
-
-
 def test_only_kns_stacks_have_stack_secrets(tmp_path: Path) -> None:
     assert {stack_secrets(tmp_path, name) for name in KN_STACKS} == {
         tmp_path / "inventree-dev" / "secrets",

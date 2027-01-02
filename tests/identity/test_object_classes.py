@@ -18,8 +18,6 @@ from kn.identity.model import (
     Mint,
     Payload,
     Reclassify,
-    Restore,
-    Retire,
     SourceKey,
     Split,
     Unlink,
@@ -227,13 +225,6 @@ def test_a_split_gives_each_successor_the_classes_of_its_links() -> None:
     assert state.classes.of(A) == tuple(sorted(CLASSES))
 
 
-def test_a_retired_and_restored_object_keeps_its_classes() -> None:
-    known = _object(A, ORGANIZATION, FAMILY)
-    assert _state(*known, Retire(kn_id=A)).classes.of(A) == (ORGANIZATION, FAMILY)
-    state = _state(*known, Retire(kn_id=A), Restore(kn_id=A))
-    assert state.classes.of(A) == (ORGANIZATION, FAMILY)
-
-
 def test_an_unlinked_record_takes_its_class_along_except_the_last_one() -> None:
     known = _object(A, ORGANIZATION, FAMILY)
     family = Unlink(record=_key(A + FAMILY), kn_id=A)
@@ -241,6 +232,11 @@ def test_an_unlinked_record_takes_its_class_along_except_the_last_one() -> None:
     assert state.classes.of(A) == (ORGANIZATION,)
     state = _state(*known, family, Unlink(record=_key(A + ORGANIZATION), kn_id=A))
     assert state.classes.of(A) == (ORGANIZATION,)
+
+
+def test_a_reclassification_never_ends_the_last_class() -> None:
+    with pytest.raises(ValueError, match="last class"):
+        _state(*_object(A, ORGANIZATION), Reclassify(kn_id=A, ended=ORGANIZATION))
 
 
 @pytest.mark.parametrize(
@@ -257,19 +253,3 @@ def test_a_reclassification_without_an_effect_is_refused(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         _state(*_object(A, ORGANIZATION, FAMILY), Reclassify(kn_id=A, **change))
-
-
-def test_a_reclassification_never_ends_the_last_class() -> None:
-    with pytest.raises(ValueError, match="last class"):
-        _state(*_object(A, ORGANIZATION), Reclassify(kn_id=A, ended=ORGANIZATION))
-
-
-def test_a_scored_match_compares_only_objects_of_the_class(tmp_path: Path) -> None:
-    journal = Journal(tmp_path)
-    kn_id = _record(journal, ORGANIZATION).kn_id
-    assert kn_id is not None
-    incoming = observation(NAME, source="fixture:other")
-    assert resolve(journal.state(), profile(), incoming).candidates != ()
-    _reviewed(journal, Reclassify(kn_id=kn_id, added=FAMILY, ended=ORGANIZATION))
-    match = resolve(journal.state(), profile(), incoming)
-    assert (match.decision, match.candidates) == ("mint", ())

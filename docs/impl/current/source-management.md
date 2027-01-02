@@ -74,7 +74,7 @@ both.
 The stable JSON result is under `source_status`. The operations mart can consume that row or use
 `kn.sources.status.read_source_status(connection, stream, policy)` with
 `kn.sources.status.monitoring_policy(config)` for the same crawler thresholds.
-[Space analytics marts](../plan.md#space-analytics-marts) owns materialization. Status evaluates
+The planned [analytics project](../plan.md#analytics-project) owns materialization. Status evaluates
 only the stale and consecutive-failure thresholds. `monitoring.freshness_sla_seconds` and the
 reject, quarantine and cursor-lag alert thresholds are declarations for that mart.
 

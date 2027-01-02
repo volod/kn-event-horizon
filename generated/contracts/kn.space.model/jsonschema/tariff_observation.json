@@ -527,6 +527,16 @@
       "resolver": "contract-v1",
       "strategy": "external"
     },
+    "index": [
+      {
+        "fields": [
+          "source_version_id"
+        ],
+        "method": "btree",
+        "name": "tariff_observation_version_idx",
+        "unique": false
+      }
+    ],
     "presence": [
       {
         "fields": [

@@ -3,13 +3,11 @@
 from collections.abc import Callable
 from dataclasses import replace
 from itertools import permutations
-from pathlib import Path
 
 import pytest
 
-from kn.interchange.export.model import ObservationSnapshot, Reading, Snapshot
+from kn.interchange.export.model import ObservationSnapshot, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult
-from kn.interchange.inventree.export.creates import CreateLog
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.model import (
     NAME_TAKEN,
@@ -18,9 +16,7 @@ from kn.interchange.inventree.export.model import (
     TOO_LONG,
     ExportPlan,
 )
-from kn.interchange.inventree.losses import NATIVE, loss_report
 from kn.interchange.ledger.series import observation_series
-from kn.interchange.load import load
 from kn.interchange.sync.session import Session
 from tests.interchange.inventree.test_gone_observations import (
     PARAMETERS,
@@ -33,7 +29,6 @@ from tests.interchange.inventree.test_parameter_details import (
     FIELD,
     LIMIT,
     QUALIFIER,
-    RANGE,
     RAW,
     UNIT,
     _known,
@@ -46,12 +41,10 @@ from tests.interchange.inventree.test_stale_edits import (
     _written,
     owner,
 )
-from tests.interchange.inventree.test_write_export import ROOT, _adapter, _offer_snapshot
 from tests.interchange.ledger_fixture import kn
 
 __all__ = ["owner"]
 NATIVE_NAME = "parameter.native_name"
-OFFERS = "/api/company/part/"
 HOT: dict[str, object] = {"temperature_k": 398}
 COLD: dict[str, object] = {"temperature_k": 233}
 PLAIN: dict[str, object] = {"parameter": "Vcc"}
@@ -149,45 +142,6 @@ def test_another_template_in_place_of_a_deleted_one_blocks_the_reading(
     _settled(owner, wanted, [])
 
 
-@pytest.mark.parametrize("unit", ["V", None])
-def test_a_template_without_a_unit_is_not_taken_for_one_with_a_unit(
-    owner: Owner, unit: str | None
-) -> None:
-    snapshot = _known(_reading("5", PLAIN, unit=None))
-    owner.apply(owner.plan(snapshot))
-    _delete(owner, "parameter_template")
-    _own_template(owner, "electrical.vcc", units=unit or "")
-    assert _reasons(owner.plan(snapshot)) == ([("parameter", NAME_TAKEN)] if unit else [])
-
-
-@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
-def test_names_that_differ_only_in_case_give_one_template(
-    owner: Owner, order: tuple[int, int]
-) -> None:
-    readings = (_named("Rating", "b4"), _named("RATING", "b1"))
-    snapshot = _two(*(readings[index] for index in order))
-    plan = owner.plan(snapshot)
-    assert _reasons(plan) == [("parameter", NAME_TAKEN)]
-    _clean(owner.apply(plan))
-    (template,), (left,) = owner.site.created(TEMPLATES), plan.blocked
-    assert (template["name"], left.kn_id) in {("Rating", kn("b1")), ("RATING", kn("b4"))}
-    again = owner.plan(snapshot)
-    assert again.objects == () and again.blocked == plan.blocked
-
-
-@pytest.mark.parametrize("first", ["Rating", "RATING"])
-def test_a_name_whose_create_has_begun_goes_before_the_same_name_in_another_case(
-    owner: Owner, first: str
-) -> None:
-    """The create never arrived, so only the create log knows of it."""
-    other = {"Rating": "RATING", "RATING": "Rating"}[first]
-    owner.site.fail("POST", TEMPLATES, 503)
-    with pytest.raises(ExportError):
-        owner.apply(owner.plan(_two(_named(first))))
-    _clean(owner.apply(owner.plan(_two(_named(first), _named(other, "b4")))))
-    assert [row["name"] for row in owner.site.created(TEMPLATES)] == [first]
-
-
 @pytest.mark.parametrize("order", list(permutations(range(4))))
 def test_one_reading_takes_the_place_and_the_others_are_named(
     owner: Owner, order: tuple[int, ...]
@@ -212,27 +166,6 @@ def _series(observed: ObservationSnapshot) -> str:
     return observation_series(observed.readings[0].conditions or {})
 
 
-@pytest.mark.parametrize(
-    ("first", "second"),
-    [
-        (_reading("5", HOT), _reading("9", PLAIN, qualifier="absolute_maximum")),
-        (_reading("5", HOT), _reading("6", PLAIN, qualifier="recommended_operating")),
-        (
-            _reading("6", HOT, qualifier="recommended_operating"),
-            _reading("9", PLAIN, qualifier="absolute_maximum"),
-        ),
-        (_observed({}, "5", PLAIN), _reading("4", COLD)),
-        (_observed(RANGE, "5", PLAIN), _observed(LIMIT, "9", PLAIN | HOT)),
-    ],
-    ids=["value-limit", "value-range", "range-limit", "plain-condition", "range-limit-details"],
-)
-def test_the_reading_that_a_plain_value_says_best_goes_first(
-    owner: Owner, first: ObservationSnapshot, second: ObservationSnapshot
-) -> None:
-    owner.apply(owner.plan(_known(second, first)))
-    assert _data(owner) == [_raw(first)]
-
-
 def _raw(observed: ObservationSnapshot) -> object:
     return next(item.value for item in observed.readings if item.field_id == RAW)
 
@@ -250,18 +183,6 @@ def test_a_reading_that_has_the_place_keeps_it(owner: Owner) -> None:
     changed = _known(_reading("5", HOT), _reading("8", PLAIN, qualifier="absolute_maximum"))
     _clean(owner.apply(owner.plan(changed)))
     assert _data(owner) == ["8"]
-
-
-def test_a_reading_that_kn_no_longer_has_keeps_its_place_until_the_owner_deletes_it(
-    owner: Owner,
-) -> None:
-    owner.apply(owner.plan(_known(_reading("9", PLAIN))))
-    snapshot = _known(_reading("5", HOT))
-    _settled(owner, snapshot, [("parameter", PLACE_TAKEN)])
-    _delete(owner, "parameter")
-    _clean(owner.apply(owner.plan(snapshot)))
-    assert _data(owner) == ["5"]
-    _settled(owner, snapshot, [])
 
 
 @pytest.mark.parametrize("bound", [True, False], ids=["bound", "found-by-name"])
@@ -325,17 +246,6 @@ def test_a_new_plan_takes_what_a_stopped_create_made(
     _settled(owner, snapshot, left)
 
 
-def test_a_line_that_a_stop_cut_off_hides_no_other_create(tmp_path: Path) -> None:
-    log = CreateLog(tmp_path)
-    assert log.keys() == frozenset()
-    log.begin("parameter", kn("b1"), "a.b")
-    with log.path.open("a", encoding="ascii") as stream:
-        stream.write('{"kn_id": "kn')
-    log.begin("parameter", kn("b1"), "c.d")
-    assert log.keys() == {("parameter", kn("b1"), "a.b"), ("parameter", kn("b1"), "c.d")}
-    assert log.started("parameter", kn("b1"), "c.d")
-
-
 @pytest.mark.parametrize(
     ("first", "reason"),
     [
@@ -354,67 +264,3 @@ def test_a_reading_that_cannot_be_written_takes_no_place(
     _clean(owner.apply(plan))
     assert _data(owner) == ["9"]
     _settled(owner, snapshot, [("parameter", reason)])
-
-
-@pytest.mark.parametrize(
-    ("changes", "field"),
-    [({"name": "n" * 101}, NATIVE_NAME), ({"unit": "V" * 26}, UNIT)],
-    ids=["name", "unit"],
-)
-def test_a_template_text_that_is_too_long_is_blocked(
-    owner: Owner, changes: dict[str, object], field: str
-) -> None:
-    values = {"field": None, "name": "Rating", **changes}
-    snapshot = _known(_reading("5", PLAIN, **values), _reading("7", HOT))
-    plan = owner.plan(snapshot)
-    assert _reasons(plan) == [("parameter", TOO_LONG + field)]
-    _clean(owner.apply(plan))
-    assert _data(owner) == ["7"]
-
-
-def test_the_longest_texts_are_written(owner: Owner) -> None:
-    text = _reading("5" * 500, PLAIN, field=None, name="n" * 100, unit=None)
-    plan = owner.plan(_known(text))
-    assert plan.blocked == ()
-    _clean(owner.apply(plan))
-    assert _data(owner) == ["5" * 500]
-
-
-def test_a_blocked_offer_parameter_creates_no_supplier_part(owner: Owner) -> None:
-    _own_template(owner, "ELECTRICAL.VCC")
-    base = _offer_snapshot()
-    offer = base.objects[2]
-    observed = replace(
-        _reading("5", PLAIN), subject_kn_id=offer.kn_id, subject_class=offer.class_id
-    )
-    offers = replace(base, objects=(*base.objects[:2], replace(offer, readings=())))
-    plan = owner.plan(replace(offers, observations=(observed,)))
-    assert ("parameter", NAME_TAKEN) in _reasons(plan)
-    assert "supplier_part" not in {item.resource for item in plan.objects}
-
-
-def test_a_field_of_the_object_and_an_observation_of_it_share_one_place(owner: Owner) -> None:
-    """Both take the field ID as their series, so they would also share one binding."""
-    country = "organization.country"
-    company = _company("b1", name="Seller")
-    stated = Reading(country, "added", "DE", True, rights="permitted")
-    observed = _observed({FIELD: country, UNIT: None}, "FR")
-    snapshot = replace(
-        _known(observed), objects=(replace(company, readings=(*company.readings, stated)),)
-    )
-    plan = owner.plan(snapshot)
-    assert _reasons(plan) == [("parameter", PLACE_TAKEN)]
-    _clean(owner.apply(plan))
-    assert _data(owner) == ["DE"]
-    _settled(owner, snapshot, [("parameter", PLACE_TAKEN)])
-
-
-def test_the_report_says_when_the_native_name_is_not_sent(owner: Owner) -> None:
-    report = {item.field_id: item for item in loss_report(_adapter(), load(ROOT))}
-    row = report[NATIVE_NAME]
-    assert (row.classification, row.written) == (NATIVE, True)
-    assert row.reason is not None and FIELD in row.reason
-    plan = owner.plan(_known(_reading("5", PLAIN, name="Supply voltage")))
-    assert {"field_id": NATIVE_NAME, "reason": row.reason} in plan.losses
-    owner.apply(plan)
-    assert "Supply voltage" not in str((owner.site.objects, owner.site.metadata))

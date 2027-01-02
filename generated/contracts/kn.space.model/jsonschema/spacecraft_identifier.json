@@ -115,7 +115,7 @@
         ],
         "method": "btree",
         "name": "spacecraft_identifier_scheme_value_idx",
-        "unique": true
+        "unique": false
       }
     ],
     "lineageRefs": [

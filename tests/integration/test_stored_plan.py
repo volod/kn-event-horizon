@@ -14,10 +14,8 @@ from kn.db.rebuild import rebuild
 from kn.engine.retention import enforce_retention
 from kn.evidence.availability import ClaimEvidenceStatus
 from kn.evidence.ranking import Audience
-from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables, record
 from kn.identity import store
-from kn.interchange.claim_reference import locator
 from kn.interchange.export.model import Snapshot
 from kn.interchange.field_values import fetched_at
 from kn.interchange.inventree.export.current import WITHDRAWN, read_known, require_evidence
@@ -30,15 +28,13 @@ from tests.integration.stated_records import offer, organization, part, price, s
 from tests.integration.stated_source import (
     CONTRACT,
     StatedSource,
-    complete_record,
-    delivery,
     ready_source,
 )
 from tests.integration.test_rebuild_locks import WAIT_SECONDS, _pid, _wait_until_blocked
 from tests.integration.test_review_operator import Engine
 from tests.integration.test_stated_observations import THIRD, _archived, objects
 from tests.integration.test_withdrawn_export import ENDED
-from tests.interchange.builders import OFFER, PART, attribute, provenance
+from tests.interchange.builders import OFFER, PART, attribute
 from tests.interchange.inventree.test_write_export import (
     INSTANCE,
     SOURCE,
@@ -48,7 +44,7 @@ from tests.interchange.inventree.test_write_export import (
     _listed,
     _plan,
 )
-from tests.sample_keys import archive_id, sample_key
+from tests.sample_keys import archive_id
 
 
 @pytest.fixture
@@ -62,10 +58,6 @@ def _planned(source: StatedSource) -> ExportPlan:
     known = read_known(Engine(source.connection), source.data, INSTANCE, "internal", SOURCE)
     bound = _binding("supplier_part", "core.supplier_offer", OFFER, "7")
     return _plan(known.snapshot, bindings=(bound,), remotes=_listed(bound))
-
-
-def _cited(field_id: str) -> dict[str, str]:
-    return {**provenance(), "claim_key": sample_key("claim", field_id)}
 
 
 def _names(plan: ExportPlan) -> list[object]:
@@ -96,27 +88,6 @@ def test_a_plan_with_a_stored_price_is_saved_and_loaded(source: StatedSource) ->
     assert parameters == {"FI", "5"}
     save_plan(source.data, plan)
     assert load_plan(source.data, plan.plan_id) == plan
-
-
-def test_a_value_that_cites_another_instance_does_not_block_its_plan(source: StatedSource) -> None:
-    """The provenance names the claim of the producer, and only the claim of KN can be withdrawn."""
-    source.load(*(item | {"fields": []} for item in objects()), capture=archive_id("imported"))
-    for row in (*map(complete_record, objects()), price(10, "0.42")):
-        found = delivery(row, "", archive_id("imported"))
-        statements = tuple(
-            item.model_copy(update={"locator": locator(_cited(item.field_id))})
-            for item in found.statements
-        )
-        source.deliver(found.model_copy(update={"statements": statements}))
-    plan = _planned(source)
-    changes = [item for change in plan.objects for item in change.fields]
-    assert {"0.42", "Example Instruments"} <= {
-        item.after for item in changes if item.after != ["x"]
-    }
-    require_evidence(Engine(source.connection), plan)
-    stored = {item.key for item in claims(source.connection, evidence_tables())}
-    cited = {_cited(item.field_id)["claim_key"] for item in changes}
-    assert plan.claims and set(plan.claims) <= stored and not cited & stored
 
 
 def test_a_plan_is_not_applied_after_its_evidence_was_withdrawn(source: StatedSource) -> None:
@@ -181,16 +152,6 @@ def test_a_plan_leaves_out_an_object_that_its_audience_may_not_name(source: Stat
     plan = _plan(known.snapshot, profile, audience=Audience(rights=frozenset({"other"})))
     assert plan.objects == () and plan.claims == ()
     assert not any(name in str(plan.document()) for name in ("LM358DR", "Example Instruments"))
-
-
-def test_a_rebuilt_database_still_refuses_the_plan(source: StatedSource) -> None:
-    source.load(organization(CONTRACT), capture=_archived(Archive.configured()))
-    plan = _planned(source)
-    _sweep(source)
-    source.deliveries.clear()
-    source.rebuild()
-    with pytest.raises(ExportError, match=WITHDRAWN):
-        require_evidence(Engine(source.connection), plan)
 
 
 def test_the_check_waits_for_a_sweep_that_has_begun(

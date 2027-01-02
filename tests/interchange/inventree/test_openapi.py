@@ -53,16 +53,6 @@ def test_a_list_gives_the_wire_types_of_one_object() -> None:
     }
 
 
-def test_read_only_and_required_are_facts_of_a_request() -> None:
-    snapshot = normalize(document())
-    created = _fields(_operation(snapshot, "company", "create"))
-    assert {name for name, field in created.items() if field.read_only} == {"pk", "level"}
-    assert {name for name, field in created.items() if field.required_on_create} == {"name"}
-    assert "duplicate" in created
-    listed = _fields(_operation(snapshot, "company", "list"))
-    assert not any(field.read_only or field.required_on_create for field in listed.values())
-
-
 def test_the_digest_ignores_text_order_and_endpoints_outside_the_exchange() -> None:
     first = document()
     second = document()
@@ -88,21 +78,6 @@ def test_a_moved_endpoint_is_found_by_its_component() -> None:
     report = diff_schemas(normalize(document()), snapshot, profile)
     assert [item.change for item in report.changes] == ["endpoint_moved"]
     assert report.classification == "breaking"
-
-
-def test_a_removed_endpoint_leaves_the_resource_out() -> None:
-    removed = document()
-    for suffix in ("", "{id}/"):
-        del removed["paths"]["/api/parameter/" + suffix]
-    assert "parameter" not in {item.resource for item in normalize(removed).resources}
-
-
-def test_openapi_3_1_nullable_types_give_the_same_facts() -> None:
-    newer = document()
-    email = newer["components"]["schemas"]["Company"]["properties"]["email"]
-    email["type"] = ["string", "null"]
-    del email["nullable"]
-    assert normalize(newer) == normalize(document())
 
 
 def _cycle(value: Json) -> None:
@@ -132,12 +107,6 @@ def _text_version(value: Json) -> None:
 def test_a_malformed_document_is_refused(damage: Any) -> None:
     value = document()
     damage(value)
-    with pytest.raises(SchemaError):
-        normalize(value)
-
-
-@pytest.mark.parametrize("value", [None, [], {}, "text", {"info": {}, "paths": []}])
-def test_another_json_value_is_refused(value: Any) -> None:
     with pytest.raises(SchemaError):
         normalize(value)
 

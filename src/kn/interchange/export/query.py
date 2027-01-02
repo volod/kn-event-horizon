@@ -13,7 +13,9 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.sqlalchemy import metadata
 from kn.evidence.asof import facts_as_of
+from kn.evidence.facts import SelectionOutcome
 from kn.evidence.lineage import instant
+from kn.evidence.read import lookup
 from kn.evidence.store import evidence_tables
 from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
@@ -40,6 +42,9 @@ _CHANGES = {
     "not_stated": "not_stated",
     "unchanged": "unchanged",
 }
+# The update-policy mode of a set field, and the selection outcome of each of its members.
+_SET_MODE = "accumulate"
+_MEMBER = "filled"
 _VALUE_COLUMNS = (
     "value_boolean",
     "value_text",
@@ -154,7 +159,9 @@ def _fact_readings(
             facts_as_of(facts).where(facts.c.audience == audience)
         ).mappings()
     ]
+    members = _members(connection, tables, audience)
     claim_ids = {str(row["claim_key"]) for row in fact_rows if row["claim_key"] is not None}
+    claim_ids.update(*members.values())
     claims = _keyed(connection, tables["claims"], "claim_key", claim_ids)
     evidence_ids = {str(row["evidence_id"]) for row in claims.values()}
     evidence = _keyed(connection, tables["evidence_records"], "evidence_id", evidence_ids)
@@ -167,14 +174,51 @@ def _fact_readings(
         if kn_id not in known:
             skipped += 1
             continue
-        reading = _fact(fact, claims, evidence, contract)
-        if reading is None:
-            skipped += 1
-            continue
-        readings.append((kn_id, reading))
+        for stated in _each_member(fact, members, claims):
+            reading = _fact(stated, claims, evidence, contract)
+            if reading is None:
+                skipped += 1
+                continue
+            readings.append((kn_id, reading))
     if skipped:
         _LOG.info("skipped %d interchange facts", skipped)
     return readings
+
+
+def _members(
+    connection: Connection, tables: Mapping[str, sa.Table], audience: str
+) -> dict[str, set[str]]:
+    """The claims that filled each current set field, by fact version. The fact names only one."""
+    facts, outcomes = tables["canonical_facts"], tables[SelectionOutcome.TABLE]
+    current = (
+        facts_as_of(facts)
+        .where(facts.c.audience == audience, facts.c.mode == _SET_MODE)
+        .with_only_columns(facts.c.fact_version_id)
+        .order_by(None)
+    )
+    query = sa.select(outcomes.c.fact_version_id, outcomes.c.claim_key).where(
+        outcomes.c.outcome == _MEMBER, outcomes.c.fact_version_id.in_(current)
+    )
+    found: dict[str, set[str]] = defaultdict(set)
+    for version, claim_key in connection.execute(query):
+        found[str(version)].add(str(claim_key))
+    return found
+
+
+def _each_member(
+    fact: Mapping[str, Any],
+    members: Mapping[str, set[str]],
+    claims: Mapping[str, Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """The fact once for each member: the one that it names, then the others by their value."""
+    others = members.get(str(fact["fact_version_id"]), set()) - {str(fact["claim_key"])}
+    ordered = sorted(others, key=lambda key: _value_order(claims.get(key, {})))
+    return [fact, *({**fact, "claim_key": key} for key in ordered)]
+
+
+def _value_order(claim: Mapping[str, Any]) -> tuple[str, str]:
+    """Two members of one set differ in their text or in its language."""
+    return str(_claim_value(claim)[1]), str(claim.get("value_language") or "")
 
 
 def _fact(
@@ -185,14 +229,13 @@ def _fact(
 ) -> Reading | None:
     changed_at = _text_time(fact["knowledge_from"])
     field_id = str(fact["field_id"])
-    validity = _validity(fact)
     conditions = _conditions(fact.get("conditions_json"))
     unstated = Reading(
         field_id=field_id,
         change="not_stated",
         conditions=conditions,
         changed_at=changed_at,
-        **validity,
+        **_validity(fact),
     )
     if fact["claim_key"] is None:
         return unstated
@@ -222,7 +265,8 @@ def _fact(
         source_id=str(row["source_id"]),
         changed_at=changed_at,
         claim_key=str(claim["claim_key"]),
-        **validity,
+        member=fact.get("mode") == _SET_MODE,
+        **_validity(claim),
     )
 
 
@@ -277,10 +321,9 @@ def _rows(connection: Connection, table: sa.Table) -> list[dict[str, Any]]:
 def _keyed(
     connection: Connection, table: sa.Table, column: str, values: set[str]
 ) -> dict[str, dict[str, Any]]:
-    if not values:
-        return {}
-    query = sa.select(table).where(table.c[column].in_(sorted(values)))
-    return {str(row[column]): dict(row) for row in connection.execute(query).mappings()}
+    return {
+        str(row[column]): dict(row) for row in lookup(connection, table, table.c[column], values)
+    }
 
 
 def _conditions(value: object) -> dict[str, Any] | None:

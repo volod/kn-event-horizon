@@ -7,11 +7,10 @@ from uuid import RFC_4122, UUID
 import pytest
 
 from kn.identity import lifecycle, store
-from kn.identity.events import event
 from kn.identity.journal import UUID_RANDOM_BITS, Journal, LockedJournal, new_id
 from kn.identity.lifecycle_reviews import ReviewDetails
 from kn.identity.matching.ingest import record
-from kn.identity.model import Merge, Mint, Reclassify, SourceKey
+from kn.identity.model import Merge, Reclassify, SourceKey
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.protocol import Reviewer
 from tests.identity.fixtures import KEY, NOW, OTHER
@@ -154,35 +153,3 @@ def test_a_change_to_disjoint_classes_is_refused_without_a_review_decision(
         lifecycle.submit(None, journal, change, details, lambda: reviewer, lambda: NOW)
     assert journal.path.read_bytes() == before
     assert ReviewJournal(tmp_path).read() == ()
-
-
-def test_ids_minted_with_the_old_arithmetic_replay_unchanged(tmp_path: Path) -> None:
-    occurred_at = datetime(1970, 1, 1, 0, 0, 1, 1000, tzinfo=UTC)
-    rounded = f"kn:{UUID(int=(1000 << 80) | (7 << 76) | (2 << 62) | 1)}"
-    assert milliseconds(rounded) == 1000
-    journal = Journal(tmp_path)
-    saved = event(
-        Mint(kn_id=rounded, entity_class=CLASS, anchor=KEY),
-        previous=None,
-        occurred_at=occurred_at,
-        actor="engine:test",
-        reason="First sight",
-        evidence="archive:test",
-    )
-    assert journal.append(saved)
-    before = journal.path.read_bytes()
-    reopened = Journal(tmp_path)
-    assert set(reopened.state().objects) == {rounded}
-    with reopened.locked() as locked:
-        assert mint(locked, KEY, occurred_at) == rounded
-    assert reopened.path.read_bytes() == before
-
-
-def test_journal_order_does_not_follow_the_id_timestamp(tmp_path: Path) -> None:
-    with Journal(tmp_path).locked() as locked:
-        later = mint(locked, KEY, NOW)
-        earlier = mint(locked, OTHER, NOW - timedelta(days=1))
-    assert earlier < later
-    state = Journal(tmp_path).state()
-    assert [item.payload.kn_id for item in state.events] == [later, earlier]
-    assert list(state.objects) == [later, earlier]

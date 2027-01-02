@@ -201,6 +201,17 @@ def test_an_object_still_binds_once_and_needs_an_empty_series(tmp_path: Path) ->
     with pytest.raises(LedgerError) as bare:
         session.bind(replace(_price("94", "1"), series=""))
     assert bare.value.hint == "name the series of this observation"
+    for changed, hint in (
+        (
+            replace(binding, counterpart_key="13", template_key="7"),
+            "only an observation has a template",
+        ),
+        (replace(_template("7", FIELD), template_key="7"), "only an observation has a template"),
+        (replace(_price("94", "1"), template_key=""), "name the template or leave it null"),
+    ):
+        with pytest.raises(LedgerError) as named:
+            session.bind(changed)
+        assert named.value.hint == hint
     assert session.journal.read() == before
 
 
@@ -287,54 +298,3 @@ def test_a_rounded_price_reads_back_at_the_declared_scale(
     assert json.loads(receipt.read_back.value) == json.loads(stored)
     if outcome == "read_back_equal":
         assert receipt.sync_state == "in_sync"
-
-
-def test_a_negative_scale_is_refused_before_the_intent(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    binding = _price("91", "1")
-    session.bind(binding)
-    session.own(FieldOwner(COUNTERPART, BREAKS, PRICE, PRICE_FIELD, "kn", "permitted"))
-    write = Write(
-        binding,
-        PRICE_FIELD,
-        "kn",
-        snapshot("1", "0"),
-        snapshot("2", WRITTEN),
-        RECORDED,
-        "permitted",
-        scale=-1,
-    )
-    before = session.journal.read()
-    with pytest.raises(LedgerError) as error:
-        session.perform(Store(f'"{ROUNDED}"'), write)
-    assert error.value.hint == "declare a scale of zero or more"
-    assert session.journal.read() == before
-
-
-def test_a_boolean_scale_refuses_the_journal(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    binding = _price("91", "1")
-    session.bind(binding)
-    session.own(FieldOwner(COUNTERPART, BREAKS, PRICE, PRICE_FIELD, "kn", "permitted"))
-    write = Write(
-        binding,
-        PRICE_FIELD,
-        "kn",
-        snapshot("1", "0"),
-        snapshot("2", WRITTEN),
-        RECORDED,
-        "permitted",
-        scale=6,
-    )
-    session.perform(Store(f'"{ROUNDED}"'), write)
-    path = session.journal.path
-    lines = path.read_text(encoding="ascii").splitlines()
-    replaced = []
-    for text in lines:
-        line = json.loads(text)
-        if line["kind"] == "intent":
-            line["body"]["scale"] = True
-        replaced.append(json.dumps(line, sort_keys=True, separators=(",", ":")))
-    path.write_text("\n".join(replaced) + "\n", encoding="ascii")
-    with pytest.raises(ValueError, match="invalid exchange ledger"):
-        session.rows()

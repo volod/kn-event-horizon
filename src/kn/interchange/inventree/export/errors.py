@@ -10,5 +10,15 @@ class ExportError(RuntimeError):
         self.hint = hint
 
 
+class RefusedError(ExportError):
+    """InvenTree refused the values of one create or update. Nothing of that request landed.
+
+    `fields` are the native fields that its answer names."""
+
+    def __init__(self, reason: str, hint: str, fields: tuple[str, ...]) -> None:
+        super().__init__(reason, hint)
+        self.fields = fields
+
+
 class GoneError(ExportError):
     """InvenTree answered that an object does not exist."""

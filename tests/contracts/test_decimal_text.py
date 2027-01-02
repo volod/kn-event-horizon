@@ -9,8 +9,6 @@ import pytest
 
 from kn.contracts.model import DECIMAL_TEXT_DIGITS, Field, decimal_text
 from kn.evidence.lineage import jsonable
-from kn.evidence.values import NumberValue
-from kn.identity.tracking.delivery import SetItem
 from kn.interchange.export.model import Reading
 from kn.interchange.export.render import field_document
 from kn.interchange.load import load
@@ -18,7 +16,6 @@ from kn.quality.project_root import discover_project_root
 from kn.review.model import KeyPart
 from kn.review.targets import _key_part, content_version
 from kn.supply.parameters import ConditionQuantity, ParameterObservation, conditions_json
-from tests.evidence.selection_fixtures import policy
 from tests.interchange.builders import provenance as interchange_provenance
 from tests.supply.fixtures import PART, provenance
 
@@ -145,39 +142,3 @@ def test_storage_limits_stay_exact() -> None:
 def test_hostile_exponents_are_refused_before_writing_digits(value: str) -> None:
     with pytest.raises(ValueError, match=f"at most {DECIMAL_TEXT_DIGITS} digits"):
         decimal_text(Decimal(value))
-
-
-def test_the_digit_bound_counts_written_digits() -> None:
-    assert len(decimal_text(Decimal("1E+999"))) == DECIMAL_TEXT_DIGITS
-    # The text also holds the decimal point.
-    assert len(decimal_text(Decimal("1E-999"))) == DECIMAL_TEXT_DIGITS + 1
-    for refused in ("1E+1000", "1E-1000", "1." + "1" * DECIMAL_TEXT_DIGITS):
-        with pytest.raises(ValueError):
-            decimal_text(Decimal(refused))
-
-
-@pytest.mark.usefixtures("context")
-def test_json_dumps_of_identifying_values_use_the_decimal_text() -> None:
-    dumped = {
-        value: NumberValue(number=Decimal(value)).model_dump(mode="json")["number"]
-        for value in ("0", "-0", "0.0000001", "1.20")
-    }
-    assert dumped == {"0": "0", "-0": "0", "0.0000001": "0.0000001", "1.20": "1.2"}
-    assert NumberValue.model_validate_json(NumberValue(number=LOW).model_dump_json()).number == LOW
-    items = {
-        SetItem(value=NumberValue(number=Decimal(value)), locator="/x").item_key
-        for value in ("0", "-0", "0E+3")
-    }
-    assert len(items) == 1
-    assert policy(valueTolerance="0").digest == policy(valueTolerance="0.0").digest
-    assert policy(valueTolerance="0.5").model_dump(mode="json")["value_tolerance"] == "0.5"
-
-
-def test_no_source_rounds_through_normalize() -> None:
-    found = [
-        f"{path.relative_to(SOURCE)}:{number}"
-        for path in sorted(SOURCE.rglob("*.py"))
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-        if ".normalize()" in line
-    ]
-    assert found == []

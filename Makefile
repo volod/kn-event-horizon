@@ -21,8 +21,7 @@ PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
 # the storage design (make ci-release), one at a time on a computer with less than 24 GiB of memory.
 # A test rebuild empties intact KN schemas (tests/integration/fast_rebuild.py).
 # Coverage measures every test that is not heavy (make coverage, make quality).
-# tests/conftest.py defines the same expressions, and tests/deploy/test_ci_workflow.py checks that
-# they agree.
+# tests/conftest.py defines the same expressions. Keep them equal.
 UNIT_TESTS := not integration and not heavy
 DEV_TESTS := integration and not heavy
 HEAVY_TESTS := heavy

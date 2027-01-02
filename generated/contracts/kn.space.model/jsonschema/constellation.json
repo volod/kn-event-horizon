@@ -233,33 +233,6 @@
         "fieldId": "space.constellation.projected_at"
       }
     },
-    "service_tags": {
-      "anyOf": [
-        {
-          "type": "string",
-          "x-kn": {
-            "fieldId": "space.constellation.service_tags",
-            "updatePolicy": {
-              "emptyValueHandling": "review",
-              "freshnessSeconds": 0,
-              "minimumEvidenceClass": "secondary",
-              "minimumSourceRank": "third_party",
-              "mode": "accumulate",
-              "priorityCriteria": [
-                "source_rank",
-                "evidence_class",
-                "data_time"
-              ],
-              "timeBasis": "published",
-              "valueTolerance": 0
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "system_name": {
       "anyOf": [
         {
@@ -305,7 +278,6 @@
         "space.constellation.system_name",
         "space.constellation.lifecycle",
         "space.constellation.orbit_class",
-        "space.constellation.service_tags",
         "space.constellation.parent_program_kn_id",
         "space.constellation.planned_count",
         "space.constellation.authorized_count",

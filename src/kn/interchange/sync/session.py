@@ -8,6 +8,7 @@ from kn.contracts.diagnostics import ContractError
 from kn.contracts.model import canonical
 from kn.interchange.ledger.checks import counterpart_resource
 from kn.interchange.ledger.errors import LedgerError
+from kn.interchange.ledger.keys import operation_key
 from kn.interchange.ledger.model import (
     Binding,
     Conflict,
@@ -37,6 +38,7 @@ from kn.interchange.sync.model import (
     StoredClaim,
     Write,
 )
+from kn.interchange.sync.rows import intent_row
 
 _GONE = "counterpart_missing"
 _LOST = canonical({"reason": "counterpart_lost"})
@@ -153,6 +155,10 @@ class Session:
     def started(self, write: Write) -> bool:
         """True when `perform` would finish this write from its intent and not send it."""
         return was_started(self.journal, self.catalog, self.provenance, write)
+
+    def operation(self, write: Write) -> str:
+        """The key of the ledger operation that `perform` records for this write."""
+        return operation_key(intent_row(self.catalog, self.provenance, write).operation)
 
     def _require_active(self, binding: Binding) -> None:
         self._same_counterpart(binding.counterpart_id)

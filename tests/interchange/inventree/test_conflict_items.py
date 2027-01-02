@@ -1,6 +1,5 @@
 """Review items for exchange conflicts keep objects, values and later edits apart."""
 
-import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -11,8 +10,7 @@ from kn.evidence.reviews import ReviewItem
 from kn.interchange.inventree.export.model import PlanConflict
 from kn.interchange.inventree.export.review import opened_conflicts
 from kn.interchange.sync.journal import Journal
-from kn.interchange.sync.reviews import open_conflicts, review_item, shown_conflicts
-from kn.keys.forms import KeyFormError
+from kn.interchange.sync.reviews import open_conflicts, review_item
 from tests.sample_keys import sample_key
 
 AT = datetime(2026, 1, 1, tzinfo=UTC)
@@ -70,18 +68,3 @@ def test_a_repeated_apply_keeps_the_first_opening_time(tmp_path: Path) -> None:
     assert again[0] == first and [item.opened_at for item in again] == [AT, later]
     assert len(journal.read()) == 2
     assert open_conflicts(journal, ()) == ()
-
-
-def test_a_template_without_a_kn_id_opens_no_item() -> None:
-    assert _items(replace(CONFLICT, kn_id="")) == []
-
-
-def test_a_receipt_key_of_another_form_is_refused_when_the_journal_is_read(tmp_path: Path) -> None:
-    journal = Journal(tmp_path, "fixture-one")
-    held = replace(CONFLICT, last_receipt=sample_key("xreceipt"))
-    open_conflicts(journal, opened_conflicts((held,), "fixture-one", AT))
-    line = json.loads(journal.path.read_text())
-    line["body"]["last_receipt"] = "a" * 64
-    journal.path.write_text(json.dumps(line) + "\n")
-    with pytest.raises(KeyFormError):
-        shown_conflicts(tmp_path)

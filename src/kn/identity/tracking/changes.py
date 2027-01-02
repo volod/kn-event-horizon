@@ -73,6 +73,15 @@ def delivery_position(state: State, delivery: Delivery) -> int | None:
     return _recorded_delivery(state, delivery, _known_version(state, delivery))
 
 
+def version_position(state: State, delivery: Delivery) -> int | None:
+    """Where the journal recorded the version that a delivery states, also when another capture did.
+
+    One version has one content, so its references name the objects that stood there then.
+    """
+    known = _known_version(state, delivery)
+    return None if known is None else state.positions[known]
+
+
 def _known_version(state: State, delivery: Delivery) -> str | None:
     record = delivery.record
     known = state.version_keys.get((record.source, record.key, delivery.version_text))

@@ -1,5 +1,7 @@
 """Loader policy. New tables are append-only unless a writer needs to change stored rows."""
 
+from kn.domains.space.schema import table_names
+
 READ = ("SELECT",)
 APPEND = (*READ, "INSERT")
 SEQUENCE = ("USAGE", "SELECT")
@@ -49,6 +51,9 @@ _DELETES = {
     "identity": {"redirects"},
     "evidence": {"canonical_facts", "selection_outcomes", "review_items"},
     "semantic": {"entity_tags", "concept_mappings", "labels", "terms"},
+    # The writer replaces a row with the claims or facts that it shows. The snapshot tables of other
+    # contracts in this schema stay append-only.
+    "space": set(table_names()),
 }
 
 

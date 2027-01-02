@@ -51,6 +51,26 @@ From the proposals in `domains/microelectronics/seeds/proposals/`:
 - Imaging records resolution, ROI, bit depth, shutter, readout, and interface with FPS. FPGA records
   device, speed grade, utilization, post-route clock, constraints, and measurement method.
 
+## Technology questions
+
+An analyst asks which existing technologies could meet a need. The question is a reviewed
+[investigation profile](../topic-investigations.md#frame-the-decision) and holds only data:
+
+| Part | Content |
+| --- | --- |
+| Need | The outcome in the words of the analyst, with its use and environment |
+| Functions | What a solution must do, as concepts of the product, technology and application vocabularies |
+| Requirements | Quantities with unit, direction, threshold and conditions, or a required condition such as an available toolchain |
+| Derived quantities | Formulas over cited operands, with unit checks |
+| Maturity | The lowest accepted stage, and whether an orderable product is required |
+| Candidate rule | Which classes, tags, dates and sources are searched |
+
+The answer covers products, projects, publications and benchmark results together and keeps them
+apart. For each candidate it shows which requirements are met, unmet or unresolved, under which
+conditions, with which evidence, and which source could supply a missing value. Comparison follows
+the [comparison rules](#modeling-rules). A question never adds code, schema or dashboard content,
+and an answer is no prediction and no purchase recommendation.
+
 ## Target-market policy
 
 An analyst selects a destination market and an as-of date to inspect published trade measures
@@ -79,15 +99,21 @@ classifications; neither domain adds a second policy model.
 
 The catalogue holds 65 candidate rows from `01_Data_Sources`, with original IDs (D, V, and C
 series) kept. Many are web-only vendor or research pages, where permitted collection is uncertain.
-The first onboarding uses structured sources and the curated method:
+The first wave uses only sources that need no account, no login and no page saved by the owner. The
+terms of each one still decide whether and how it is used:
 
 | Order | Source | Why first |
 | --- | --- | --- |
 | 1 | MLPerf Tiny results (D16) | Published results with versions, divisions, and measurement boundaries; anchors the benchmark layer |
 | 2 | CORDIS projects (D04) | Official bulk datasets; R&D projects, participants, funding |
-| 3 | Curated vendor datasheet observations | Watchlist families (`05_Vendor_Watchlist`) recorded with datasheet revision, page, and table |
+| 3 | Publication metadata from arXiv (D14) or Crossref (D15) | Public interfaces; measured prototypes before they become products |
+| 4 | Public pages and files of Bosch Sensortec (V17), Sensirion (V20) and NXP (V03, V13) | The agent can reach them, and the [coverage matrix](../../impl/current/part-supply-model.md#studied-channels) classifies their fields |
+| 5 | Public pages and files of further watchlist manufacturers | Fill the product classes that the first manufacturers leave empty |
+| 6 | Curated vendor datasheet observations | Values with conditions for the comparison profiles, recorded with datasheet revision, page, and table |
 
-Later candidates include OpenAlex (D12), arXiv (D14), Crossref (D15), EPO OPS (D13, account), GLEIF
-(C07), TED (C08), and distributor APIs (C01-C03, accounts and terms). Each follows the same workflow.
+The second wave needs access from the owner and waits until the owner accepts the MVP: the distributor
+APIs (C01-C03, accounts and terms), STMicroelectronics and Infineon pages (saved by the owner), and
+account-gated or script-rendered NXP content. Later candidates include OpenAlex (D12, key), EPO OPS
+(D13, account), GLEIF (C07) and TED (C08). Each follows the same workflow.
 The priority watch topics W01-W07 (`04_Prospective_Signals`) become GDELT and source watch
 definitions after review.

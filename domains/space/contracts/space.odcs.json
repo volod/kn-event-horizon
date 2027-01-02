@@ -367,7 +367,7 @@
               }
             }
           ],
-          "description": "kn_id"
+          "description": "KN ID of the object"
         },
         {
           "name": "alias",
@@ -499,7 +499,7 @@
               }
             }
           ],
-          "description": "kn_id"
+          "description": "KN ID of the object"
         },
         {
           "name": "role",
@@ -1691,7 +1691,15 @@
                 "observed_at"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "launch_performance_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -2551,6 +2559,19 @@
               ]
             }
           ]
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "launch_payload_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
+            }
+          ]
         }
       ]
     },
@@ -2705,36 +2726,6 @@
             }
           ],
           "description": "orbit_class"
-        },
-        {
-          "name": "service_tags",
-          "logicalType": "string",
-          "required": false,
-          "primaryKey": false,
-          "customProperties": [
-            {
-              "property": "kn.updatePolicy",
-              "value": {
-                "mode": "accumulate",
-                "priorityCriteria": [
-                  "source_rank",
-                  "evidence_class",
-                  "data_time"
-                ],
-                "minimumSourceRank": "third_party",
-                "minimumEvidenceClass": "secondary",
-                "timeBasis": "published",
-                "valueTolerance": 0,
-                "freshnessSeconds": 0,
-                "emptyValueHandling": "review"
-              }
-            },
-            {
-              "property": "kn.fieldId",
-              "value": "space.constellation.service_tags"
-            }
-          ],
-          "description": "service_tags"
         },
         {
           "name": "parent_program_kn_id",
@@ -2910,7 +2901,6 @@
               "space.constellation.system_name",
               "space.constellation.lifecycle",
               "space.constellation.orbit_class",
-              "space.constellation.service_tags",
               "space.constellation.parent_program_kn_id",
               "space.constellation.planned_count",
               "space.constellation.authorized_count",
@@ -2957,6 +2947,138 @@
               }
             ],
             "matchProfile": "identity.space_constellation"
+          }
+        },
+        {
+          "property": "kn.temporalProfile",
+          "value": {
+            "recordedTime": "projected_at",
+            "asOf": "knowledge_time",
+            "nullSemantics": "unknown"
+          }
+        },
+        {
+          "property": "kn.lineageRefs",
+          "value": [
+            {
+              "dataset": "kn.core.evidence.canonical_facts",
+              "mapping": "space.canonical-projection-v1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "constellation_service_tag",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Service tags of a constellation, one row per stated tag.",
+      "properties": [
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.constellation_service_tag.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "KN ID of the object"
+        },
+        {
+          "name": "service_tag",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "accumulate",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "space.constellation_service_tag.service_tag"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            }
+          ],
+          "description": "service_tag"
+        },
+        {
+          "name": "projected_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.constellation_service_tag.projected_at"
+            }
+          ],
+          "description": "UTC knowledge time"
+        },
+        {
+          "name": "fact_digest",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.constellation_service_tag.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
+            }
+          ],
+          "description": "SHA-256 of selected fact versions"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "space.constellation_service_tag.kn_id",
+              "space.constellation_service_tag.service_tag",
+              "space.constellation_service_tag.projected_at",
+              "space.constellation_service_tag.fact_digest"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
           }
         },
         {
@@ -3381,6 +3503,19 @@
               "observed_at"
             ]
           }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "orbital_shell_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
+            }
+          ]
         }
       ]
     },
@@ -3686,36 +3821,6 @@
           "description": "payload_type"
         },
         {
-          "name": "rf_bands",
-          "logicalType": "string",
-          "required": false,
-          "primaryKey": false,
-          "customProperties": [
-            {
-              "property": "kn.updatePolicy",
-              "value": {
-                "mode": "accumulate",
-                "priorityCriteria": [
-                  "source_rank",
-                  "evidence_class",
-                  "data_time"
-                ],
-                "minimumSourceRank": "third_party",
-                "minimumEvidenceClass": "secondary",
-                "timeBasis": "published",
-                "valueTolerance": 0,
-                "freshnessSeconds": 0,
-                "emptyValueHandling": "review"
-              }
-            },
-            {
-              "property": "kn.fieldId",
-              "value": "space.spacecraft_model.rf_bands"
-            }
-          ],
-          "description": "rf_bands"
-        },
-        {
           "name": "throughput_basis",
           "logicalType": "string",
           "required": false,
@@ -3825,7 +3930,6 @@
               "space.spacecraft_model.dimensions",
               "space.spacecraft_model.design_life_s",
               "space.spacecraft_model.payload_type",
-              "space.spacecraft_model.rf_bands",
               "space.spacecraft_model.throughput_basis",
               "space.spacecraft_model.propulsion_type",
               "space.spacecraft_model.projected_at",
@@ -3870,6 +3974,138 @@
               }
             ],
             "matchProfile": "identity.space_spacecraft_model"
+          }
+        },
+        {
+          "property": "kn.temporalProfile",
+          "value": {
+            "recordedTime": "projected_at",
+            "asOf": "knowledge_time",
+            "nullSemantics": "unknown"
+          }
+        },
+        {
+          "property": "kn.lineageRefs",
+          "value": [
+            {
+              "dataset": "kn.core.evidence.canonical_facts",
+              "mapping": "space.canonical-projection-v1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spacecraft_model_band",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "RF bands of a spacecraft model, one row per stated band.",
+      "properties": [
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.spacecraft_model_band.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "KN ID of the object"
+        },
+        {
+          "name": "rf_band",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "accumulate",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "space.spacecraft_model_band.rf_band"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            }
+          ],
+          "description": "rf_band"
+        },
+        {
+          "name": "projected_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.spacecraft_model_band.projected_at"
+            }
+          ],
+          "description": "UTC knowledge time"
+        },
+        {
+          "name": "fact_digest",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.spacecraft_model_band.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
+            }
+          ],
+          "description": "SHA-256 of selected fact versions"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "space.spacecraft_model_band.kn_id",
+              "space.spacecraft_model_band.rf_band",
+              "space.spacecraft_model_band.projected_at",
+              "space.spacecraft_model_band.fact_digest"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
           }
         },
         {
@@ -4378,7 +4614,7 @@
               }
             }
           ],
-          "description": "kn_id"
+          "description": "KN ID of the object"
         },
         {
           "name": "scheme",
@@ -4532,7 +4768,7 @@
                 "value"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
             }
           ]
         }
@@ -5019,7 +5255,15 @@
                 "source_id"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "orbital_element_set_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -5156,6 +5400,23 @@
           "primaryKey": false,
           "customProperties": [
             {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "priority",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
+            {
               "property": "kn.fieldId",
               "value": "space.facility.geometry"
             },
@@ -5178,6 +5439,23 @@
           "required": false,
           "primaryKey": false,
           "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "priority",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
             {
               "property": "kn.fieldId",
               "value": "space.facility.geometry_precision"
@@ -5464,36 +5742,6 @@
           "description": "manufacturer_kn_id"
         },
         {
-          "name": "compatible_systems",
-          "logicalType": "string",
-          "required": false,
-          "primaryKey": false,
-          "customProperties": [
-            {
-              "property": "kn.updatePolicy",
-              "value": {
-                "mode": "accumulate",
-                "priorityCriteria": [
-                  "source_rank",
-                  "evidence_class",
-                  "data_time"
-                ],
-                "minimumSourceRank": "third_party",
-                "minimumEvidenceClass": "secondary",
-                "timeBasis": "published",
-                "valueTolerance": 0,
-                "freshnessSeconds": 0,
-                "emptyValueHandling": "review"
-              }
-            },
-            {
-              "property": "kn.fieldId",
-              "value": "space.terminal_model.compatible_systems"
-            }
-          ],
-          "description": "compatible_systems"
-        },
-        {
           "name": "mobility",
           "logicalType": "string",
           "required": false,
@@ -5522,36 +5770,6 @@
             }
           ],
           "description": "mobility"
-        },
-        {
-          "name": "rf_bands",
-          "logicalType": "string",
-          "required": false,
-          "primaryKey": false,
-          "customProperties": [
-            {
-              "property": "kn.updatePolicy",
-              "value": {
-                "mode": "accumulate",
-                "priorityCriteria": [
-                  "source_rank",
-                  "evidence_class",
-                  "data_time"
-                ],
-                "minimumSourceRank": "third_party",
-                "minimumEvidenceClass": "secondary",
-                "timeBasis": "published",
-                "valueTolerance": 0,
-                "freshnessSeconds": 0,
-                "emptyValueHandling": "review"
-              }
-            },
-            {
-              "property": "kn.fieldId",
-              "value": "space.terminal_model.rf_bands"
-            }
-          ],
-          "description": "rf_bands"
         },
         {
           "name": "antenna_type",
@@ -5940,9 +6158,7 @@
               "space.terminal_model.kn_id",
               "space.terminal_model.model_or_mpn",
               "space.terminal_model.manufacturer_kn_id",
-              "space.terminal_model.compatible_systems",
               "space.terminal_model.mobility",
-              "space.terminal_model.rf_bands",
               "space.terminal_model.antenna_type",
               "space.terminal_model.peak_power_w",
               "space.terminal_model.typical_power_w",
@@ -6024,6 +6240,272 @@
                 "mass_kg",
                 "mass_basis"
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "terminal_model_system",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Systems that a terminal model works with, one row per system.",
+      "properties": [
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_system.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "KN ID of the object"
+        },
+        {
+          "name": "system_kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "accumulate",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_system.system_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "system_kn_id"
+        },
+        {
+          "name": "projected_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_system.projected_at"
+            }
+          ],
+          "description": "UTC knowledge time"
+        },
+        {
+          "name": "fact_digest",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_system.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
+            }
+          ],
+          "description": "SHA-256 of selected fact versions"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "space.terminal_model_system.kn_id",
+              "space.terminal_model_system.system_kn_id",
+              "space.terminal_model_system.projected_at",
+              "space.terminal_model_system.fact_digest"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.temporalProfile",
+          "value": {
+            "recordedTime": "projected_at",
+            "asOf": "knowledge_time",
+            "nullSemantics": "unknown"
+          }
+        },
+        {
+          "property": "kn.lineageRefs",
+          "value": [
+            {
+              "dataset": "kn.core.evidence.canonical_facts",
+              "mapping": "space.canonical-projection-v1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "terminal_model_band",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "RF bands of a terminal model, one row per stated band.",
+      "properties": [
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_band.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "KN ID of the object"
+        },
+        {
+          "name": "rf_band",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "accumulate",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_band.rf_band"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            }
+          ],
+          "description": "rf_band"
+        },
+        {
+          "name": "projected_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_band.projected_at"
+            }
+          ],
+          "description": "UTC knowledge time"
+        },
+        {
+          "name": "fact_digest",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.terminal_model_band.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
+            }
+          ],
+          "description": "SHA-256 of selected fact versions"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "space.terminal_model_band.kn_id",
+              "space.terminal_model_band.rf_band",
+              "space.terminal_model_band.projected_at",
+              "space.terminal_model_band.fact_digest"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.temporalProfile",
+          "value": {
+            "recordedTime": "projected_at",
+            "asOf": "knowledge_time",
+            "nullSemantics": "unknown"
+          }
+        },
+        {
+          "property": "kn.lineageRefs",
+          "value": [
+            {
+              "dataset": "kn.core.evidence.canonical_facts",
+              "mapping": "space.canonical-projection-v1"
             }
           ]
         }
@@ -6122,36 +6604,6 @@
             }
           ],
           "description": "service_type"
-        },
-        {
-          "name": "enabling_constellations",
-          "logicalType": "string",
-          "required": false,
-          "primaryKey": false,
-          "customProperties": [
-            {
-              "property": "kn.updatePolicy",
-              "value": {
-                "mode": "accumulate",
-                "priorityCriteria": [
-                  "source_rank",
-                  "evidence_class",
-                  "data_time"
-                ],
-                "minimumSourceRank": "third_party",
-                "minimumEvidenceClass": "secondary",
-                "timeBasis": "published",
-                "valueTolerance": 0,
-                "freshnessSeconds": 0,
-                "emptyValueHandling": "review"
-              }
-            },
-            {
-              "property": "kn.fieldId",
-              "value": "space.service.enabling_constellations"
-            }
-          ],
-          "description": "enabling_constellations"
         },
         {
           "name": "customer_class",
@@ -6317,7 +6769,6 @@
               "space.service.kn_id",
               "space.service.provider_kn_id",
               "space.service.service_type",
-              "space.service.enabling_constellations",
               "space.service.customer_class",
               "space.service.mobility_class",
               "space.service.named_offer",
@@ -6364,6 +6815,140 @@
               }
             ],
             "matchProfile": "identity.space_service"
+          }
+        },
+        {
+          "property": "kn.temporalProfile",
+          "value": {
+            "recordedTime": "projected_at",
+            "asOf": "knowledge_time",
+            "nullSemantics": "unknown"
+          }
+        },
+        {
+          "property": "kn.lineageRefs",
+          "value": [
+            {
+              "dataset": "kn.core.evidence.canonical_facts",
+              "mapping": "space.canonical-projection-v1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "service_constellation",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Constellations that enable a service, one row per constellation.",
+      "properties": [
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.service_constellation.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "KN ID of the object"
+        },
+        {
+          "name": "constellation_kn_id",
+          "logicalType": "string",
+          "physicalType": "uuid",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.updatePolicy",
+              "value": {
+                "mode": "accumulate",
+                "priorityCriteria": [
+                  "source_rank",
+                  "evidence_class",
+                  "data_time"
+                ],
+                "minimumSourceRank": "third_party",
+                "minimumEvidenceClass": "secondary",
+                "timeBasis": "published",
+                "valueTolerance": 0,
+                "freshnessSeconds": 0,
+                "emptyValueHandling": "review"
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "space.service_constellation.constellation_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
+            }
+          ],
+          "description": "constellation_kn_id"
+        },
+        {
+          "name": "projected_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.service_constellation.projected_at"
+            }
+          ],
+          "description": "UTC knowledge time"
+        },
+        {
+          "name": "fact_digest",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.service_constellation.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
+            }
+          ],
+          "description": "SHA-256 of selected fact versions"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "space.service_constellation.kn_id",
+              "space.service_constellation.constellation_kn_id",
+              "space.service_constellation.projected_at",
+              "space.service_constellation.fact_digest"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
           }
         },
         {
@@ -7142,6 +7727,19 @@
               ]
             }
           ]
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "tariff_observation_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
+            }
+          ]
         }
       ]
     },
@@ -7559,6 +8157,19 @@
               "observed_at"
             ]
           }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "service_metric_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
+            }
+          ]
         }
       ]
     },
@@ -7964,6 +8575,19 @@
               "observed_at"
             ]
           }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "coverage_observation_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
+            }
+          ]
         }
       ]
     },
@@ -9489,7 +10113,15 @@
                 "ordinal"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "delivery_path_segment_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -9844,7 +10476,15 @@
                 "assessed_on"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "maturity_assessment_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -10359,7 +10999,15 @@
                 "method_version"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "visibility_statistic_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -10721,7 +11369,15 @@
                 "valid_from"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "space_weather_observation_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -11102,7 +11758,15 @@
                 "message_id"
               ],
               "method": "btree",
-              "unique": true
+              "unique": false
+            },
+            {
+              "name": "space_weather_alert_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }
@@ -11618,6 +12282,19 @@
                 "frequency_low_hz",
                 "frequency_high_hz"
               ]
+            }
+          ]
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "system_band_assignment_version_idx",
+              "fields": [
+                "source_version_id"
+              ],
+              "method": "btree",
+              "unique": false
             }
           ]
         }

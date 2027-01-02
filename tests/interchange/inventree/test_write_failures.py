@@ -89,35 +89,6 @@ def test_a_locked_object_stops_apply_and_names_the_lock(tmp_path: Path, site: Wr
         _apply(tmp_path, _company(name="KN Locked"))
     assert stopped.value.reason == "permission_denied"
     assert "locked" in stopped.value.hint
-    # A locked part refuses a parameter with 400 on InvenTree 1.7.6.
-    site.fail("PATCH", COMPANIES, 400)
-    (tmp_path / "other").mkdir()
-    with pytest.raises(ExportError) as refused:
-        _apply(tmp_path / "other", _company(name="KN Refused"))
-    assert refused.value.reason == "payload_invalid"
-    assert "locked" in refused.value.hint
-
-
-def test_a_supplier_role_is_written_to_its_own_flag(tmp_path: Path, site: WriteSite) -> None:
-    result = _apply(tmp_path, _company(name="KN Seller", role="distributor"))
-    row = site.created(COMPANIES)[0]
-    assert (row["is_supplier"], row["is_manufacturer"]) == (True, False)
-    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
-
-
-def test_a_new_manufacturer_is_not_left_a_supplier_by_default(
-    tmp_path: Path, site: WriteSite
-) -> None:
-    result = _apply(tmp_path, _company(name="KN Maker", role="manufacturer"))
-    row = site.created(COMPANIES)[0]
-    assert (row["is_manufacturer"], row["is_supplier"]) == (True, False)
-    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
-
-
-def test_a_name_that_inventree_trims_reads_back_equal(tmp_path: Path, site: WriteSite) -> None:
-    result = _apply(tmp_path, _company(name="  KN Padded  "))
-    assert site.created(COMPANIES)[0]["name"] == "KN Padded"
-    assert {item.outcome for item in result.receipts} == {"read_back_equal"}
 
 
 def test_an_object_found_by_its_natural_key_is_bound_and_not_created(

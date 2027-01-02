@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from kn.engine.mapping.fields import mapped_fields, pointer
+from kn.engine.mapping.fields import mapped_fields, pointer, stated_revision
 from kn.engine.mapping.model import (
     Context,
     InvalidRecord,
@@ -53,7 +53,7 @@ def map_record(
             problems.append(Problem("class_unmapped"))
     times, updated = _times(rules, native, problems)
     statements, sets = mapped_fields(rules, row, times, problems)
-    relations = tuple(_relations(rules, context.source_id, row, problems))
+    relations = tuple(_relations(rules, context.source_id, row, times, problems))
     observation_inputs = _identity(rules, native, problems)
     try:
         version = tracking.version(rules.source, native)
@@ -125,26 +125,39 @@ def _times(
 
 
 def _relations(
-    rules: MappingRules, source_id: str, row: NativeRecord, problems: list[Problem]
+    rules: MappingRules,
+    source_id: str,
+    row: NativeRecord,
+    times: Mapping[str, Time],
+    problems: list[Problem],
 ) -> list[RelationRef]:
     result = []
-    for native, relation_id in rules.relations:
+    stated = {**times, "revision_kind": stated_revision(row)}
+    for rule in rules.relations:
+        native = rule.native
         if native not in row.fields:
             continue
-        value = row.fields[native]
         locator = pointer(row.locator, native)
-        members = value if isinstance(value, list) else [] if value is None else [value]
         try:
-            targets = tuple(
-                (SourceKey(source=source_id, key=native_text(member)), f"{locator}/{index}")
-                for index, member in enumerate(members)
-                if not tracking.is_empty(member)
-            )
+            targets = _targets(source_id, row.fields[native], locator)
+            if not rule.many and len({target.key for target, _ in targets}) > 1:
+                raise ValueError("a field with one value has one target")
         except ValueError:
             problems.append(Problem("value_invalid", native))
             continue
-        result.append(RelationRef(relation_id, locator, targets))
+        result.append(
+            RelationRef(rule.field_id, locator, targets, rule.many, stated, rule.observed)
+        )
     return result
+
+
+def _targets(source_id: str, value: object, locator: str) -> tuple[tuple[SourceKey, str], ...]:
+    members = value if isinstance(value, list) else [] if value is None else [value]
+    return tuple(
+        (SourceKey(source=source_id, key=native_text(member)), f"{locator}/{index}")
+        for index, member in enumerate(members)
+        if not tracking.is_empty(member)
+    )
 
 
 def _identity(

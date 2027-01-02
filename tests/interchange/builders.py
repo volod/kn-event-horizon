@@ -33,7 +33,6 @@ VARIANT = "kn:019b76da-a800-7000-8000-0000000000d1"
 DIGEST = "a" * 64
 CLAIM = sample_key("claim", "fixture")
 FETCHED = "2026-01-15T12:00:00Z"
-_MISSING = object()
 
 
 def held(class_id: str, valid_to: str | None = None) -> dict[str, str | None]:

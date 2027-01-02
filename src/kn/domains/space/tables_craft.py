@@ -25,24 +25,25 @@ CRAFT_TABLES: tuple[Table, ...] = (
         "space.ontology.Organization",
         "identity.space_organization",
         ("legal_id_value", "legal_name", "jurisdiction"),
+        qualified=(("legal_id_value", ("legal_id_scheme",)),),
     ),
     Table(
         "organization_alias",
         "Organization aliases accumulate; they never mint a second organization.",
         _set(
-            _f("kn_id", required=True, pk=True),
             _f("alias", required=True, pk=True, policy="accumulate"),
         ),
         "set",
+        owner="organization",
     ),
     Table(
         "organization_role",
         "Actor roles of a space organization.",
         _set(
-            _f("kn_id", required=True, pk=True),
             _f("role", required=True, pk=True, policy="accumulate"),
         ),
         "set",
+        owner="organization",
     ),
     Table(
         "launch_vehicle",
@@ -86,7 +87,7 @@ CRAFT_TABLES: tuple[Table, ...] = (
             _f("qualifier", enum=QUALIFIERS),
         ),
         "observation",
-        unique=(
+        indexes=(
             (
                 "launch_performance_scenario_idx",
                 ("vehicle_kn_id", "target_orbit_class", "recovery_mode", "observed_at"),
@@ -139,7 +140,6 @@ CRAFT_TABLES: tuple[Table, ...] = (
             _f("system_name", policy="priority"),
             _f("lifecycle", policy="latest_observed"),
             _f("orbit_class", policy="priority"),
-            _f("service_tags", policy="accumulate"),
             _f("parent_program_kn_id", policy="priority"),
             _f("planned_count", "integer", policy="latest_observed"),
             _f("authorized_count", "integer", policy="latest_observed"),
@@ -149,6 +149,13 @@ CRAFT_TABLES: tuple[Table, ...] = (
         "space.ontology.Constellation_Fleet",
         "identity.space_constellation",
         ("native_system_id", "system_name"),
+    ),
+    Table(
+        "constellation_service_tag",
+        "Service tags of a constellation, one row per stated tag.",
+        _set(_f("service_tag", required=True, pk=True, policy="accumulate")),
+        "set",
+        owner="constellation",
     ),
     Table(
         "orbital_shell",
@@ -179,7 +186,6 @@ CRAFT_TABLES: tuple[Table, ...] = (
             _f("dimensions", policy="priority"),
             _f("design_life_s", "number", policy="priority", unit=TIME),
             _f("payload_type", policy="priority"),
-            _f("rf_bands", policy="accumulate"),
             _f("throughput_basis", policy="priority"),
             _f("propulsion_type", policy="priority"),
         ),
@@ -187,6 +193,13 @@ CRAFT_TABLES: tuple[Table, ...] = (
         "space.kb_extension.SpacecraftModel",
         "identity.space_spacecraft_model",
         ("name", "manufacturer_kn_id"),
+    ),
+    Table(
+        "spacecraft_model_band",
+        "RF bands of a spacecraft model, one row per stated band.",
+        _set(_f("rf_band", required=True, pk=True, policy="accumulate")),
+        "set",
+        owner="spacecraft_model",
     ),
     Table(
         "spacecraft",
@@ -211,12 +224,12 @@ CRAFT_TABLES: tuple[Table, ...] = (
         "spacecraft_identifier",
         "Qualified spacecraft identifiers; COSPAR, NORAD and manufacturer IDs stay distinct.",
         _set(
-            _f("kn_id", required=True, pk=True),
             _f("scheme", required=True, pk=True, enum=ID_SCHEMES, policy="accumulate"),
             _f("value", required=True, pk=True, policy="accumulate"),
         ),
         "set",
-        unique=(("spacecraft_identifier_scheme_value_idx", ("scheme", "value")),),
+        owner="spacecraft",
+        indexes=(("spacecraft_identifier_scheme_value_idx", ("scheme", "value")),),
     ),
     Table(
         "orbital_element_set",
@@ -238,6 +251,6 @@ CRAFT_TABLES: tuple[Table, ...] = (
             _f("theory", required=True),
         ),
         "observation",
-        unique=(("orbital_element_set_catalog_epoch_idx", ("catalog_id", "epoch", "source_id")),),
+        indexes=(("orbital_element_set_catalog_epoch_idx", ("catalog_id", "epoch", "source_id")),),
     ),
 )

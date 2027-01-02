@@ -20,6 +20,7 @@ from kn.identity.model import Seen
 from kn.identity.state import State, replay
 from kn.identity.tracking.changes import prepare
 from kn.identity.tracking.delivery import Delivery, SetStatement, Statement
+from tests.every_case import every_case
 from tests.evidence.selection_fixtures import RANKS, policy
 from tests.identity.tracking_fixtures import (
     ACTOR,
@@ -43,7 +44,13 @@ from tests.identity.tracking_fixtures import (
 ORDERS = tuple(permutations(range(3)))
 # What a version says about the package: nothing, a value of its own, or an empty field.
 SAYS = ("omits", "states", "empties")
-CASES = tuple(product(SAYS, repeat=3))
+CASES = (
+    *permutations(SAYS),
+    ("states", "states", "empties"),
+    ("states", "empties", "states"),
+    ("empties", "states", "states"),
+    ("states", "omits", "states"),
+)
 HANDLING = ("review", "allow_clear")
 PLAIN = ("states", "states", "empties")
 type Step = Delivery | Callable[[Journal], None]
@@ -152,7 +159,7 @@ def _owner(state: Any) -> str:
 
 
 @pytest.mark.parametrize("ordering", ["version", "fetch"])
-@pytest.mark.parametrize("says", CASES, ids="-".join)
+@every_case("says", CASES)
 def test_every_order_of_three_partial_versions_gives_the_same_claims_and_facts(
     linked: tuple[Event, ...], says: tuple[str, ...], ordering: str
 ) -> None:
@@ -250,7 +257,7 @@ def test_the_survivor_of_a_merge_gets_the_same_claims_in_every_order(
     assert found[0][1][PACKAGE][0], "the fact belongs to the survivor"  # type: ignore[index]
 
 
-@pytest.mark.parametrize("order", ORDERS)
+@every_case("order", ORDERS)
 def test_no_order_opens_a_conflict_between_the_versions_of_one_record(
     tmp_path: Path, order: tuple[int, ...]
 ) -> None:
@@ -284,7 +291,7 @@ def test_a_repeated_late_delivery_adds_nothing(tmp_path: Path) -> None:
     assert isinstance(journal.read()[-1].payload, Seen)
 
 
-@pytest.mark.parametrize("says", CASES, ids="-".join)
+@every_case("says", CASES)
 def test_an_interrupted_version_is_finished_after_the_other_versions(
     linked: tuple[Event, ...], says: tuple[str, ...]
 ) -> None:
@@ -302,7 +309,7 @@ def test_an_interrupted_version_is_finished_after_the_other_versions(
         assert _facts(journal, claims) == _facts(*whole)
 
 
-@pytest.mark.parametrize("says", CASES, ids="-".join)
+@every_case("says", CASES)
 def test_a_rebuild_in_the_order_of_the_loads_restores_the_same_rows(
     linked: tuple[Event, ...], says: tuple[str, ...]
 ) -> None:

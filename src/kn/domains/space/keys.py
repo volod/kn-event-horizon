@@ -16,6 +16,8 @@ _COMMON: dict[str, dict[str, Any]] = {
     "source_id": {"role": "logical_id"},
     "path_id": {"role": "logical_id"},
     "role": {"role": "logical_id"},
+    "rf_band": {"role": "logical_id"},
+    "service_tag": {"role": "logical_id"},
 }
 # Identifiers that the source assigns. KN stores them as stated.
 _NATIVE = frozenset(
@@ -37,6 +39,11 @@ _NATIVE = frozenset(
 )
 
 
+def is_reference(field: Field) -> bool:
+    """Whether a column names another object."""
+    return field.name.endswith(f"_{_KN_ID}")
+
+
 def identity(table: Table, field: Field) -> dict[str, Any] | None:
     """The `kn.key` value of a column, or None when the column names nothing."""
     if field.logical != "string" or field.enum or field.partial_date or field.spatial:
@@ -45,7 +52,7 @@ def identity(table: Table, field: Field) -> dict[str, Any] | None:
     kind = _DERIVED.get(f"{CONTRACT_ID}/{table.name}")
     if kind is not None and keys == [field.name]:
         return {"role": "content_key", "kinds": [kind]}
-    if field.name == _KN_ID or field.name.endswith(f"_{_KN_ID}"):
+    if field.name == _KN_ID or is_reference(field):
         owned = keys == [field.name]
         return {"role": "opaque_id"} if owned else {"role": "opaque_id", "unlinked": "projection"}
     if field.name in _NATIVE:

@@ -13,6 +13,12 @@ acceptance evidence.
   [record 0187](0187-data-contracts-compact-keys-implementation-audit.md). Its members from 0129 through
   0164 and the key study in 0124 stay until someone prunes them by the rules below. The group started
   after revision `090f003`. Records 0152 and 0159 explain changes to task scope and review requirements.
+- The audit of the documented limits closed with
+  [record 0222](0222-evidence-model-documented-limits-implementation-audit.md). Its members, 0176
+  and the bugfix tasks from 0188 through 0221, stay by the same rules.
+- The audit of the space rows closed with
+  [record 0224](0224-space-elt-space-rows-implementation-audit.md). Its member 0223 stays by the same
+  rules.
 - Older records remain where an approval, source dossier, data file, research decision or future
   acceptance check relies on their evidence.
 
@@ -150,5 +156,21 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0209 | `inventree-gone-observations` | [InvenTree observations that are gone](0209-inventree-exchange-inventree-gone-observations.md) |
 | 0210 | `exchange-ledger-history` | [Exchange ledger history](0210-data-interchange-exchange-ledger-history.md) |
 | 0211 | `inventree-parameter-templates` | [InvenTree parameter templates](0211-inventree-exchange-inventree-parameter-templates.md) |
+| 0212 | `inventree-edited-limits` | [InvenTree edited limits](0212-inventree-exchange-inventree-edited-limits.md) |
+| 0213 | Direct request | [Test suite reduction](0213-adhoc-test-suite-reduction.md) |
+| 0214 | Direct request | [Test rule for agents](0214-adhoc-test-rule-for-agents.md) |
+| 0215 | `set-field-exports` | [Set field exports](0215-data-interchange-set-field-exports.md) |
+| 0216 | `empty-page-rebuild` | [Rebuild after a page without valid records](0216-ingestion-engine-empty-page-rebuild.md) |
+| 0217 | `unstated-load-order` | [The order of loads that state no record version](0217-ingestion-engine-unstated-load-order.md) |
+| 0218 | `stopped-archive-rebuild` | [Rebuild after a stopped rebuild of a whole archive](0218-ingestion-engine-stopped-archive-rebuild.md) |
+| 0219 | `inventree-refused-objects` | [InvenTree objects that are refused](0219-inventree-exchange-inventree-refused-objects.md) |
+| 0220 | `inventree-partial-edits` | [InvenTree partial edits](0220-inventree-exchange-inventree-partial-edits.md) |
+| 0221 | `inventree-moved-observations` | [InvenTree moved observations](0221-inventree-exchange-inventree-moved-observations.md) |
+| 0222 | `documented-limits-implementation-audit` | [Documented limits audit](0222-evidence-model-documented-limits-implementation-audit.md) |
+| 0223 | `space-row-writer` | [Space row writer](0223-space-elt-space-row-writer.md) |
+| 0224 | `space-rows-implementation-audit` | [Space rows audit](0224-space-elt-space-rows-implementation-audit.md) |
+| 0225 | `audit-rechecks` | [Rechecks of a group audit](0225-adhoc-audit-rechecks.md) |
+| 0226 | Direct request | [Microelectronics MVP priority](0226-adhoc-microelectronics-mvp-priority.md) |
+| 0227 | Direct request | [Request check rule for agents](0227-adhoc-request-check-rule.md) |
 
-Next unused sequence is `0212`.
+Next unused sequence is `0228`.

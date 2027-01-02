@@ -78,32 +78,6 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.terminal_model.compatible_systems",
-        "updatePolicy": {
-          "emptyValueHandling": "review",
-          "freshnessSeconds": 0,
-          "minimumEvidenceClass": "secondary",
-          "minimumSourceRank": "third_party",
-          "mode": "accumulate",
-          "priorityCriteria": [
-            "source_rank",
-            "evidence_class",
-            "data_time"
-          ],
-          "timeBasis": "published",
-          "valueTolerance": 0
-        }
-      },
-      "kn.fieldId": "space.terminal_model.compatible_systems",
-      "name": "compatible_systems",
-      "type": [
-        "null",
-        "string"
-      ]
-    },
-    {
-      "default": null,
-      "kn.extensions": {
         "fieldId": "space.terminal_model.mobility",
         "updatePolicy": {
           "emptyValueHandling": "review",
@@ -122,32 +96,6 @@
       },
       "kn.fieldId": "space.terminal_model.mobility",
       "name": "mobility",
-      "type": [
-        "null",
-        "string"
-      ]
-    },
-    {
-      "default": null,
-      "kn.extensions": {
-        "fieldId": "space.terminal_model.rf_bands",
-        "updatePolicy": {
-          "emptyValueHandling": "review",
-          "freshnessSeconds": 0,
-          "minimumEvidenceClass": "secondary",
-          "minimumSourceRank": "third_party",
-          "mode": "accumulate",
-          "priorityCriteria": [
-            "source_rank",
-            "evidence_class",
-            "data_time"
-          ],
-          "timeBasis": "published",
-          "valueTolerance": 0
-        }
-      },
-      "kn.fieldId": "space.terminal_model.rf_bands",
-      "name": "rf_bands",
       "type": [
         "null",
         "string"
@@ -487,7 +435,7 @@
       }
     }
   ],
-  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
+  "kn.contractDigest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "space.ontology.Terminal_User_Equipment",
@@ -498,9 +446,7 @@
         "space.terminal_model.kn_id",
         "space.terminal_model.model_or_mpn",
         "space.terminal_model.manufacturer_kn_id",
-        "space.terminal_model.compatible_systems",
         "space.terminal_model.mobility",
-        "space.terminal_model.rf_bands",
         "space.terminal_model.antenna_type",
         "space.terminal_model.peak_power_w",
         "space.terminal_model.typical_power_w",

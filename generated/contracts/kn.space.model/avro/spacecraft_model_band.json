@@ -1,0 +1,103 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_model_band.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
+      },
+      "kn.fieldId": "space.spacecraft_model_band.kn_id",
+      "name": "kn_id",
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_model_band.rf_band",
+        "key": {
+          "role": "logical_id"
+        },
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft_model_band.rf_band",
+      "name": "rf_band",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_model_band.projected_at"
+      },
+      "kn.fieldId": "space.spacecraft_model_band.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_model_band.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
+      },
+      "kn.fieldId": "space.spacecraft_model_band.fact_digest",
+      "name": "fact_digest",
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
+    }
+  ],
+  "kn.contractDigest": "9297a3d6f9df06b931a8b0f4fb8ca03a01777978cfb182dce71b7608f5f771b4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.spacecraft_model_band.kn_id",
+        "space.spacecraft_model_band.rf_band",
+        "space.spacecraft_model_band.projected_at",
+        "space.spacecraft_model_band.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "spacecraft_model_band",
+  "namespace": "kn.space",
+  "type": "record"
+}

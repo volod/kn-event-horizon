@@ -43,14 +43,29 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
 
 
 def _applied(translator: Translator, result: dict[str, object]) -> str:
-    """The counts of an apply, then what it left alone because InvenTree changed since the plan."""
+    """The counts of an apply, then what it left alone: changed since the plan, or refused."""
     changed, left, gone = result["changed"], result["left"], result["gone"]
     assert isinstance(changed, list) and isinstance(left, list) and isinstance(gone, list)
     kept = (translator.text("cli.inventree_kept", **item) for item in changed)
     unwritten = (translator.text("cli.inventree_left", **item) for item in left)
     deleted = (translator.text("cli.inventree_gone", **item) for item in gone)
+    refused, waiting = result["refused"], result["waiting"]
+    assert isinstance(refused, list) and isinstance(waiting, list)
+    unnamed = translator.text("cli.inventree_no_profile")
+    answered = (
+        translator.text(
+            "cli.inventree_refused", item=_object(item), fields=", ".join(item["fields"]) or unnamed
+        )
+        for item in refused
+    )
+    referring = (translator.text("cli.inventree_waiting", item=_object(item)) for item in waiting)
     applied = translator.text("cli.inventree_applied", **result)
-    return "\n".join((applied, *kept, *unwritten, *deleted))
+    return "\n".join((applied, *kept, *unwritten, *deleted, *answered, *referring))
+
+
+def _object(item: dict[str, str]) -> str:
+    """The resource, KN ID and series of an object. A template has no KN ID."""
+    return " ".join(filter(None, (item["resource"], item["kn_id"], item["series"])))
 
 
 def _shown(result: dict[str, object]) -> dict[str, object]:

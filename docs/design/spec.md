@@ -19,9 +19,9 @@ real-time tracking or operations system, or an inventory, purchasing, or ERP sys
 
 | Domain ID | Scope | Order |
 | --- | --- | --- |
-| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, product portfolios, programs with a common end result, technology requests, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
-| `gdelt` | Selective GDELT media signals for cross-domain discovery. A signal, never a factual authority. | Second |
-| `microelectronics` | Low-power sensing, MCU/SoC, FPGA, edge AI, optics, RF, and power electronics. Prospective technology first, product baselines in parallel. | Third |
+| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, product portfolios, programs with a common end result, technology requests, and the industrial ecosystem. Pilot: global SATCOM awareness. | Second: ELT, then dashboards |
+| `gdelt` | Selective GDELT media signals for cross-domain discovery. A signal, never a factual authority. | Third |
+| `microelectronics` | Low-power sensing, MCU/SoC, FPGA, edge AI, optics, RF, and power electronics. Prospective technology first, product baselines in parallel. | First: an MVP on open sources. Market policy and restricted sources follow later |
 | `roboai` | AI and robotics: AI model releases and their lineage, benchmark results under matched settings, robot platforms and components, software and datasets, standards, regulatory categories, and the industrial ecosystem. Availability is kept apart from research and demonstrations. | Fourth |
 | `distedge` | SIGINT-related RF sensing and big data on distributed edge devices: SDR and spectrum-monitoring products, edge compute and data platforms, interface standards, spectrum allocations, export-control references, and the industrial ecosystem. Technology awareness only, never signal collection. | Fifth |
 
@@ -95,10 +95,12 @@ model, source management, an ingestion engine, data interchange, InvenTree excha
 export (the core engine). Across domains, [supplier inquiries](#supplier-inquiries) help an
 operator find business contacts and evaluate evidence from responses.
 Identity, partial-update tracking, interchange, and compatibility are
-initial requirements, not later refinements. After the core come space ELT, orchestration, and
-space dashboards; then GDELT and microelectronics ELT and dashboards; then AI and robotics and
-distributed edge ELT and dashboards; then operations hardening and release readiness. Optional
-local AI extraction comes last.
+initial requirements, not later refinements. After the core comes a
+[microelectronics MVP](#microelectronics-mvp) on open sources: ELT, the shared dashboard service,
+comparison dashboards and technology questions. Then come space ELT, orchestration, and
+space dashboards; then GDELT; then AI and robotics and
+distributed edge ELT and dashboards; then sources that need an account or an owner-saved page; then
+operations hardening and release readiness. Optional local AI extraction comes last.
 
 Exclusions: no Kubernetes, Kafka, Elasticsearch service, graph server, vector database, distributed agents,
 or full GDELT replication. No satellite tasking or operations control. No signal collection: KN
@@ -276,7 +278,8 @@ Runtime data, relative to `$DATA_DIR`:
 ```text
 decisions/<domain>/                  append-only review decision logs (JSON Lines)
 identity/                            append-only identity event log (JSON Lines), never rewritten
-identity/first-runs/                 the runs of each source before its first load
+identity/first-runs/                 runs before a first load, loads that stated nothing, and
+                                     archived runs that a rebuild has still to load
 exchange/<counterpart>/              append-only exchange ledger: bindings, plans, receipts
 exchange/<counterpart>/<run-id>/     dry-run plans, change reports, and loss reports of one run
 interchange/<run-id>/                interchange packages (ZIP) and manifests
@@ -351,6 +354,40 @@ The project has two phases. The switch between them is the
   expand -> backfill -> switch consumers -> contract.
 - Seed changes become versioned data migrations.
 - Rebuild stays available for disposable environments only.
+
+### Microelectronics MVP
+
+The first milestone of the development phase is a usable microelectronics domain, before any other domain.
+An operator explores existing products and technologies in dashboards, asks a new
+[technology question](domains/microelectronics.md#technology-questions) without a code change, and follows
+each shown value to its archived source. The milestone shows whether KN is useful before the owner spends
+effort on accounts, hosting and more domains.
+
+Delivery priorities, in this order:
+
+1. **Integrity first.** A change to a stored schema, a key, an identity rule or the way archived
+   data is read again comes before the first real load of the domain.
+2. **Fetch once.** Every permitted page, document and dataset enters the [raw archive](#raw-archive)
+   before KN interprets it. A better mapping, a new parser and an experiment send no request.
+3. **Open sources first.** The MVP uses only the [open sources](#microelectronics-elt) of the domain.
+4. **Approvals early and together.** The owner approves, narrows or rejects prepared proposals. One
+   decision covers all open sources, and one covers all their samples.
+5. **Access last.** Accounts, credentials, owner-saved pages and the target server wait until the owner
+   accepts the MVP.
+
+Evaluation:
+
+- Real data of at least one benchmark source, one research source and three manufacturers is loaded from
+  approved open sources. Every value leads to an archived capture or a cited document page.
+- The domain rebuilds from the archive without a network to identical rows, and a changed mapping reaches
+  the facts without a new request.
+- The dashboards work in `en` and `uk` and never rank products under different conditions.
+- Each technology question of the owner has a cited answer, or a list of the missing evidence and the
+  source that could supply it. No question, product or technology is named in code.
+- No blocker or major finding of an MVP audit is open.
+
+Negative result: a rejected source or a question without an answer is valid, and the MVP report
+names the gap.
 
 ## Knowledge integrity rules
 
@@ -1089,6 +1126,14 @@ scope from a stated date. The retention sweep is the only way to withdraw a capt
 identity and place of each claim that cites it, and is refused while the database does not know
 those claims.
 
+#### Use without a new fetch
+
+The archive is the raw data layer of KN. An operator can list captures by domain, source, time and media
+type, and export chosen captures with their metadata to a working directory. Both are read-only. An
+export keeps the rights of its source and never enters Git, a dashboard or a package. Withdrawn captures
+are left out. The [ingestion engine](#ingestion-engine) reads retained captures again under a changed
+mapping or parser.
+
 #### Scale and evaluation
 
 The initial archive is local filesystem storage. Parquet is the initial metadata projection.
@@ -1117,6 +1162,7 @@ Evaluation:
 - Redaction keeps credentials out of archives, ledgers and diagnostics.
 - Revisit resolution and tombstones still agree after reindex and restore.
 - Verification rejects unexpected missing objects, truncated records and digest mismatches.
+- A listing is the same with and without the ledger, and exported bytes match their digests.
 
 ### Evidence model
 
@@ -1592,6 +1638,10 @@ tables and JSON-LD second; a browser only with approval; document extraction las
   a search body. Each key has its own capture, outcome, and error code.
 - HTML pages: `html_permitted` fetches listed or templated pages. Optional discovery follows
   links only when they match reviewed URL patterns, within a depth and page cap.
+- Files: documents that a permitted page links, a reviewed document list, or a published dataset.
+  Each is streamed into a content-addressed capture within the approved hosts, media types, count
+  and sizes. When the approval does not permit retention, only the address and hash are kept. A file
+  is never executed, and its text is not extracted here.
 
 **Integrity and error propagation.** These rules hold for every acquisition profile.
 
@@ -1606,18 +1656,24 @@ tables and JSON-LD second; a browser only with approval; document extraction las
 - Failure codes reach the run summary, `kn source status`, and the command's exit status. A
   success never hides a failed key.
 
+**Another reading of archived data.** A reviewed change of a mapping or parser applies to the retained
+captures of a source without a request. The facts are then those of a first load under the new revision.
+The earlier claims stay as history, captures never change, and a rebuild gives the same result. A
+withdrawn capture is not read. A trial runs an unreviewed draft over archived captures, reports the
+differences to the loaded values, and changes nothing.
+
 The curated source method reads analyst-curated observation files from
 `domains/<domain>/curation/`. Each row carries its cited URI, capture time, and curator, and a WARC
 capture of the cited page is stored where that is permitted. The rows go through the same mapping
 and validation. This method is required where no permitted machine-readable source exists, such as
 tariffs, coverage statements, and operator disclosures.
 
-A curated row can cite an owner-supplied document, such as a PDF without a public address, in place
-of a URI. The source configuration registers each document by title, SHA-256 and the name of the
-environment variable that holds its location. The run archives the exact bytes once, and each row
-names its page and section. The origin URI is `urn:kn:document:<sha256>`. A missing file or a
-different digest fails before any row loads. Rights default to `owner_private` until the owner
-records another export policy.
+A curated row can cite an owner-supplied document, such as a PDF without a public address, or an
+archived file of a source, in place of a URI. The source configuration registers each document by
+title, SHA-256 and the name of the environment variable that holds its location. The run archives
+the exact bytes once, and each row names its page and section. The origin URI is
+`urn:kn:document:<sha256>`. A missing file or a different digest fails before any row loads. Rights
+default to `owner_private` until the owner records another export policy.
 
 **Prefetched datasets.** An owner-supplied dataset arrives as a package of files prepared outside
 KN, as the SATCOM package did. It is a `bulk_file` source whose configuration declares a package
@@ -1657,6 +1713,8 @@ Evaluation:
   source each produce the declared status, with no cursor jump and with secrets redacted.
 - Existing good facts are kept and marked stale.
 - Two rebuilds produce identical canonical tables by row hash.
+- An added field, a corrected unit and a changed parser reach the facts from the archive with zero
+  requests, also for a source that numbers its record versions.
 - The same package files give the same snapshot identity from a local directory and a local ZIP.
 - A ZIP with a parent path, a link, a duplicate name, or too many or too large files is refused
   before import.
@@ -1797,17 +1855,28 @@ export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only
 object can be bound to several resources of one counterpart, once to each. An observation of that
 object, such as one price break or one parameter, is bound beside that KN ID by the series of its
 conditions, so several observations of one subject each bind once. A parameter template has no KN
-ID. It is bound by the attribute-dictionary field it stands for, and it does not redirect.
+ID. It is bound by the attribute-dictionary field it stands for, and it does not redirect. The
+binding of a parameter names the template that KN gave to it.
 Ownership is declared per counterpart resource, and no field of a resource has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no
-claim. Equality allows for the counterpart's representation: a number with other trailing zeros,
-in another unit of the same quantity, or rounded to the scale the adapter profile declares for that
+claim. Equality allows for the counterpart's representation: a number with other trailing zeros, in
+another unit of the same quantity, or rounded to the scale the adapter profile declares for that
 counterpart field, and text whose whitespace the counterpart trimmed or collapsed, are the same
 value. A read-back after a write uses the same equality. Only values that differ from KN's last
-write are counterpart claims, at the counterpart's
-source rank. KN's own exports therefore never come back as owner entries that would freeze them.
+write are counterpart claims, at the counterpart's source rank. KN's own exports therefore never
+come back as owner entries that would freeze them. One exception holds for a price break and a
+parameter that KN wrote, because each is one reading. The parts of a price are its amount, quantity
+and currency. The parts of a parameter are its value, its name, its unit and its details: a
+qualifier, conditions or a limit. When the counterpart changed, added or removed one part, every
+part that it shows is a claim, also those that equal KN's last write. The same holds when the
+counterpart moved it to another object or gave it another template: the whole reading is then about
+the new place, and nothing of it stays at the old one. A merge or a split in KN moves nothing. When
+every part is KN's last write again and stands where KN put it, that reading ends and none of its
+parts is a claim any more. The details are read in turns, so an edit of them, and the end of a
+reading, can wait for the next turn. Until then the reading stays whole as it was last known, with
+the parts that each import lists.
 
 A three-way comparison of base, KN current, and counterpart current gives:
 
@@ -1915,7 +1984,9 @@ dependency order: companies, parameter templates, manufacturer parts, supplier p
 then parameters. Each write is idempotent through bindings, read back, and compared, and a receipt
 is appended. InvenTree has one parameter template of a name and one parameter of a template and
 object. The plan gives such a place to one reading, the same in each plan, and blocks the others
-with the reason. Creating internal parts and categories is off by default. The owner can enable it per
+with the reason. An instance can have rules that a plan does not know. An object that it refuses is left
+out with what refers to it and named, and every other object is written. A repeated apply tries it
+again. Creating internal parts and categories is off by default. The owner can enable it per
 export profile.
 
 **Connectivity.** The `vl-itree` instance listens on loopback and serves HTTPS as
@@ -2152,6 +2223,10 @@ including `data_freshness`, `run_quality`, and `fact_evidence_lookup`. Superset 
 `analytics` through a read-only role. SQL Lab is restricted to permitted schemas, with timeouts and
 row limits enforced by database roles independent of UI settings.
 
+The dbt project, Superset, the dashboard generator and "Why this fact?" form one service for every domain.
+It is built and audited on fixtures before the first domain uses it, and a domain adds only marts and
+dashboard definitions.
+
 Dashboards are code. A semantic definition generates locale twins (`en` and `uk`) with stable UUIDs
 over the same datasets and filters, and a drift check compares exports with the generated bundles.
 
@@ -2235,6 +2310,11 @@ by reviewed profile revision, evidence gathering and gap review, matched compari
 briefs, change detection and bilingual drill-down to permitted evidence and back. Briefs select
 evidence at an explicit [decision-date valid time](#selection-at-a-valid-time).
 
+A [technology question](domains/microelectronics.md#technology-questions) asks which existing products
+and technologies could meet a stated need. It is a profile like any other: the need, the requirements
+with units and conditions, the lowest accepted maturity and the candidate rule are reviewed data. The
+answer lists candidates, evidence, unknown values and the source that could fill each gap.
+
 Operating know-how is knowledge to gather, not an experiment to run. A know-how claim states
 that an action or configuration on a subject changes a quantity under stated conditions, such
 as enabling a direct IPv6 peer path on a satellite terminal model to lower latency. Know-how
@@ -2258,6 +2338,9 @@ Evaluation:
 - Pass every [space decision case](domains/space.md#decision-cases) with zero unsupported
   promotions. A counterexample reopens only affected answers. A third fixture profile reuses
   the same engine without a schema or dashboard fork.
+- Three technology questions for unlike needs build with the same code, and a fourth needs only a
+  profile. A candidate without a value for a requirement is unresolved, and a project or publication
+  never counts as an available product.
 - Both locales return identical IDs and preserve date and market through drill-down and return.
   Withdrawing permission removes protected content from every served surface, including history.
 - Replay pins identity resolution at the manifest's identity-log position, so a later merge or
@@ -2349,12 +2432,15 @@ product baselines in parallel; see the [microelectronics design](domains/microel
 - Legal manufacturer, design location, wafer fab, assembly and test site, and parent ownership are
   separate facts.
 
-The first sources are structured: MLPerf Tiny results, then CORDIS project datasets, then curated
-vendor datasheet observations for the watchlist families.
-The [target-market policy dimension](domains/microelectronics.md#target-market-policy) adds
-dated, cited trade and export-control information alongside technical comparisons. Selecting a
-market changes the policy detail only. Technical rank, score, and membership depend solely on
-the comparison profile and its measurement conditions.
+The domain starts as an [MVP](#microelectronics-mvp) that uses only open sources: no account, no
+login and no page saved by the owner. They are MLPerf Tiny results, CORDIS project datasets, open
+publication metadata, public manufacturer pages and files, and curated datasheet observations. Every
+permitted response and file is archived first, so that later extraction needs no second collection.
+Distributor APIs and restricted vendor content follow after the owner accepts the MVP. The
+[target-market policy dimension](domains/microelectronics.md#target-market-policy) adds dated, cited
+trade and export-control information alongside technical comparisons. Selecting a market changes the
+policy detail only. Technical rank, score, and membership depend solely on the comparison profile
+and its measurement conditions.
 
 Boundary: no ranking on headline TOPS, and no origin inferred from headquarters. An announcement is
 not availability.
@@ -2362,6 +2448,8 @@ not availability.
 Evaluation:
 
 - MPN identity requires the legal manufacturer and the exact MPN.
+- The domain rebuilds from its archive without a network, and a coverage report shows known and unknown
+  values by product class and comparison profile.
 - A record with unknown required comparison fields is excluded from matched ranking but stays
   visible.
 - Units and conditions round-trip.
@@ -2373,8 +2461,10 @@ missing fields listed.
 ### Microelectronics dashboards
 
 Bilingual comparison dashboards that compare only matched condition sets, a technology scouting
-view that shows the analyst rubric as an editable policy (not a prediction), and the technology
-watch.
+view that shows the analyst rubric as an editable policy (not a prediction), a technology landscape over
+products, projects, publications and benchmark results, a data coverage view, and the technology
+watch. The MVP answers reviewed [technology questions](domains/microelectronics.md#technology-questions)
+from the same data.
 
 Boundary: no ranking across comparison groups, and no comparison of advertised peak values against
 measured results without a label.
@@ -2383,7 +2473,8 @@ Evaluation: bundles deploy in both locales. Fixtures prove that incomparable rec
 a ranking.
 
 Negative result: a comparison that cannot be matched is shown as a list of candidates with their
-missing conditions.
+missing conditions. An MVP whose questions need no second source, or find no evidence, is reported
+as such.
 
 ### AI and robotics ELT
 
@@ -2647,7 +2738,7 @@ ready required tasks in written order before optional work.
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
-| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
+| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates, HTML pages and files report each failed key with its code and replay from the archive; a changed mapping or parser applies to archived captures without a request | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and equal the instance; three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
 | 14 | `inventree-exchange` | shipped | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | [Schema registry, adapter profile, read import, write export and upgrade check](../impl/current/inventree-exchange.md) |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
@@ -2656,8 +2747,8 @@ ready required tasks in written order before optional work.
 | 18 | `space-dashboards` | planned | Bilingual bundles deploy reproducibly with equal filter results; maps render licensed boundaries; SQL Lab stays read-only | - |
 | 19 | `gdelt-elt` | planned | Dictionaries carry edition and checksum; DOC queries handle caps and truncation; signals stay unverified | - |
 | 20 | `gdelt-dashboards` | planned | Watch dashboards deploy in both locales with stated denominators and story-level counts | - |
-| 21 | `microelectronics-elt` | planned | MPN identity, condition-bound observations, and matched-comparison exclusion fixtures pass | - |
-| 22 | `microelectronics-dashboards` | planned | Bilingual comparison bundles never rank incomparable records | - |
+| 21 | `microelectronics-elt` | planned | MPN identity, condition-bound observations, and matched-comparison exclusion fixtures pass; the open sources rebuild from the archive without a network | - |
+| 22 | `microelectronics-dashboards` | planned | Bilingual comparison bundles never rank incomparable records; the MVP answers the owner's technology questions with cited evidence or named gaps | - |
 | 23 | `localization` | planned | Dashboard and map keys, formatting, and screenshots pass in `en` and `uk`; text facts retain original language and optional translations | [Catalog core](../impl/current/localization.md) |
 | 24 | `operations-hardening` | planned | Core efficiency decision, restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
 | 25 | `release-readiness` | planned | Migration mode preserves data, refuses breaking changes and rebuild, freezes the interchange contract, and every evaluation has evidence | - |

@@ -167,18 +167,29 @@ def _citing_withdrawn(archive: Archive, rows: Sequence[Record]) -> dict[str, str
     return {row: capture for row, capture in cited.items() if capture in gone}
 
 
-def withdraw(connection: Connection, archive: Archive, state: State) -> tuple[int, set[Place]]:
-    """Bring the database to the state of the archive. Return the new withdrawals and their facts.
+@dataclass(frozen=True)
+class Changes:
+    """What a withdrawal changes: claims, the facts that they can shape and their source records."""
+
+    claims: int
+    places: set[Place]
+    records: set[str]
+
+
+def withdraw(connection: Connection, archive: Archive, state: State) -> Changes:
+    """Bring the database to the state of the archive.
 
     The evidence tells what is left to do, so an interrupted sweep is completed, and a second one
     changes nothing.
     """
     changed = project(connection, archive)
-    return len(changed), _delete_content(connection, archive, state)
+    return Changes(len(changed), *_delete_content(connection, archive, state))
 
 
-def _delete_content(connection: Connection, archive: Archive, state: State) -> set[Place]:
-    """Delete what cites a withdrawn capture. Return the KN IDs and fields of its claims.
+def _delete_content(
+    connection: Connection, archive: Archive, state: State
+) -> tuple[set[Place], set[str]]:
+    """Delete what cites a withdrawn capture. Return the facts and the records of its claims.
 
     A value that a kept capture repeats stays, with the evidence of that capture.
     """
@@ -189,11 +200,14 @@ def _delete_content(connection: Connection, archive: Archive, state: State) -> s
     held: set[str | None] = set(connection.scalars(archived))
     gone = sorted({stone.record_id for stone in archive.tombstones()} & held)
     places: set[Place] = set()
+    records: set[str] = set()
     cited = [
         row["evidence_id"]
         for row in lookup(connection, evidence, evidence.c.archive_record_id, gone)
     ]
     for group in batched(cited, _LOOKUP_BATCH):
+        stated = sa.select(claims.c.record_id).where(claims.c.evidence_id.in_(group))
+        records.update(connection.scalars(stated.distinct()))
         named = sa.select(claims.c.kn_id, claims.c.field_id).distinct()
         repeated = confirmations.join(claims, claims.c.claim_key == confirmations.c.claim_key)
         for query in (
@@ -210,7 +224,7 @@ def _delete_content(connection: Connection, archive: Archive, state: State) -> s
             ended = table.delete().where(table.c.evidence_id.in_(group))
             deleted[row.TABLE].update(connection.scalars(ended.returning(table.c[row.KEY])))
     forget_evidence(connection, deleted)
-    return places | related
+    return places | related, records
 
 
 def _related(

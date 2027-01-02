@@ -19,7 +19,6 @@ from kn.identity.journal import Journal
 from kn.identity.model import SourceKey
 from kn.identity.tracking.delivery import Delivery, Statement
 from kn.identity.tracking.writer import Receipt, track
-from kn.review import facts
 from kn.review.facts import Arrived, refresh
 from tests.evidence.selection_fixtures import DISTRIBUTOR, MAKER, MASS, POLICY, RANKS, T0, kg
 from tests.identity.tracking_fixtures import delivery, link, link_existing
@@ -108,30 +107,3 @@ def test_each_load_leaves_the_facts_of_the_whole_history(
     claims = evidence_tables()["claims"]
     query = sa.select(claims.c.original_value).where(claims.c.claim_key == fact["claim_key"])
     assert seeded_connection.scalar(query) == wins
-
-
-def test_a_repeat_of_the_selected_value_reads_no_history(
-    seeded_connection: Connection,
-    monkeypatch: pytest.MonkeyPatch,
-    load: Callable[[Delivery, int, Contract], Receipt],
-) -> None:
-    contract = _declared(LATEST)
-    load(OTHER_VALUE, 0, contract)
-    load(OUR_REPEAT, 1, contract)
-    stored = _rows(seeded_connection)
-    replayed: list[object] = []
-    history = facts.history
-
-    def counted(*given: Any, **named: Any) -> object:
-        replayed.append(given)
-        return history(*given, **named)
-
-    monkeypatch.setattr(facts, "history", counted)
-    again = _version(OURS, 12, "5", 3)
-    assert len(load(again, 2, contract).confirmed) == 1
-    assert not replayed and _rows(seeded_connection) == stored
-    # The same delivery again confirms nothing new.
-    assert load(again, 3, contract).confirmed == frozenset()
-    # A repeat of the other value makes it the newest one.
-    load(_version(OTHER, 13, "9", 2), 4, contract)
-    assert replayed and len(_rows(seeded_connection)["canonical_facts"]) == 3

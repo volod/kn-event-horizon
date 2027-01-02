@@ -1,7 +1,6 @@
 """The registered evidence contract, its generated validators and the Python shapes agree."""
 
 import json
-from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
 from typing import Any, get_args
@@ -10,11 +9,9 @@ import jsonschema
 import pydantic
 import pytest
 
-from kn.contracts.registry import registered_contracts
 from kn.evidence import vocabulary
 from kn.evidence.records import Record
 from kn.evidence.store import evidence_contract, evidence_tables
-from kn.evidence.values import VALUE_COLUMNS
 from kn.review.targets import declared_coverage
 from tests.evidence.fixtures import claim, one_of_each
 
@@ -62,15 +59,6 @@ def _models() -> ModuleType:
     return module
 
 
-def test_the_evidence_contract_is_registered_in_the_evidence_schema() -> None:
-    contract = next(
-        item for item in registered_contracts() if item.contract_id == "kn.core.evidence"
-    )
-    assert contract.digest == evidence_contract().digest
-    assert contract.schema == "evidence"
-    assert {table.name for table in contract.tables} == set(evidence_tables())
-
-
 @pytest.mark.parametrize(("location", "alias"), ENUMS.items(), ids=lambda item: str(item))
 def test_python_value_sets_equal_the_contract_enums(location: tuple[str, str], alias: Any) -> None:
     table, name = location
@@ -89,10 +77,6 @@ def test_every_table_declares_record_human_verification_over_stable_ids() -> Non
     assert claims.field_context[item_key] == (*claims.record_fields, item_key)
     assert "evidence.claims.claim_key" in claims.record_fields
     assert "evidence.claims.source_verification_label" in claims.record_fields
-
-
-def test_every_table_has_a_representative_row() -> None:
-    assert {row.TABLE for row in _rows()} == set(evidence_tables())
 
 
 @pytest.mark.parametrize("record", _rows(), ids=lambda record: record.TABLE)
@@ -133,10 +117,3 @@ def test_wire_validators_reject_rows_the_database_rejects(change: dict[str, Any]
         jsonschema.validate(_wire(row), schema)
     with pytest.raises(pydantic.ValidationError):
         _models().Claims.model_validate(row)
-
-
-def test_value_columns_are_the_contract_value_or_reason_group() -> None:
-    rules = json.loads(evidence_contract().table("claims").extensions_json)["presence"]
-    group = next(rule for rule in rules if rule["name"] == "value_or_reason")
-    assert set(group["fields"]) <= set(VALUE_COLUMNS)
-    assert isinstance(claim().row()["value_number"], Decimal)

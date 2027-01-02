@@ -213,7 +213,7 @@ command and its output, or a failing test), and one disposition:
 
 | Disposition | Rule |
 | --- | --- |
-| Fixed | An in-scope defect is fixed in the audit, starting from a failing regression test. |
+| Fixed | An in-scope defect is fixed in the audit under the [bug fix rule](development.md#what-deserves-a-test). |
 | Scheduled | Link the new or updated task in the owning group, including the acceptance check. Add its ID to `Requires` for tasks that depend on it. |
 
 Fix confirmed in-scope findings before closing the audit. Keep blockers and major findings open
@@ -237,7 +237,8 @@ number for the life of its record. The index (`README.md`) and `template.md` are
 A planned task that changes code under `src/` or `scripts/` lists its failure cases in the task
 record before coding. Read the task, its specification section and the code it touches first. Give
 each area at least one concrete case with the promised result and the test that shows it, or one
-line on why it does not apply:
+line on why it does not apply. These cases protect data integrity or a promise of the task, so they
+[deserve a test](development.md#what-deserves-a-test):
 
 - **Order and time.** Input arrives reordered, late, twice or at the same time.
 - **Recovery.** The work is interrupted, retried, rerun or rebuilt.
@@ -267,8 +268,9 @@ search outside the requested scope for more, but resolve everything that you mee
 
 Before closing, give every finding one of two outcomes.
 
-- **Fixed and verified.** Fix in-scope issues and small ones outside the scope in the current task. For
-  a bug, start with a failing regression test. Record the change and the check that now passes.
+- **Fixed and verified.** Fix in-scope issues and small ones outside the scope in the current task.
+  For a bug, follow the [bug fix rule](development.md#what-deserves-a-test). Record the change and
+  the check that now passes.
 - **Tracked in the forward plan.** For every unresolved finding, create a task in the
   [forward plan](../impl/plan.md) or update the open task that already owns it. First
   [find the root cause](#find-the-root-cause). Preserve the
@@ -285,7 +287,7 @@ Documentation alone never resolves a finding, because nobody is expected to read
 finding ends in a fix or in an open task that an agent can take:
 
 - **Small: fix it in the current task, also outside its scope boundary.** The cause is known, the
-  fix and its regression test stay in one place, and it changes no product promise, contract, stored
+  fix and its check stay in one place, and it changes no product promise, contract, stored
   format or migration. Record it like any other finding. If the fix grows beyond that, take it back
   and plan it.
 - **Larger: put it into a bugfix task of at most medium size.** One session can finish a medium task

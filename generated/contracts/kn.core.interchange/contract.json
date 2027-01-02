@@ -25,6 +25,7 @@
               "interchange.bindings.counterpart_key",
               "interchange.bindings.kn_id",
               "interchange.bindings.series",
+              "interchange.bindings.template_key",
               "interchange.bindings.binding_version",
               "interchange.bindings.bound_at",
               "interchange.bindings.status",
@@ -215,6 +216,25 @@
           "name": "series",
           "primaryKey": false,
           "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.template_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
+            }
+          ],
+          "description": "Counterpart key of the template that KN gave to an observation; null without one",
+          "logicalType": "string",
+          "name": "template_key",
+          "primaryKey": false,
+          "required": false
         },
         {
           "customProperties": [

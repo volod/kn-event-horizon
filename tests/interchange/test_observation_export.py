@@ -6,8 +6,14 @@ from zipfile import ZipFile
 
 from kn.evidence.ranking import Audience
 from kn.identity.model import SourceKey
-from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
-from kn.interchange.export.observations import SERIES_CONDITION, Statement, collect_observations
+from kn.interchange.export.model import (
+    ObservationSnapshot,
+    Reading,
+    RelationSnapshot,
+    Snapshot,
+    Statement,
+)
+from kn.interchange.export.observations import SERIES_CONDITION, collect_observations
 from kn.interchange.export.package import build_package
 from kn.interchange.load import load
 from kn.interchange.package_records import record_key

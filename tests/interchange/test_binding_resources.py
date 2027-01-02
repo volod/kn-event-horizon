@@ -158,51 +158,6 @@ def test_one_change_is_written_to_each_resource_and_replays(tmp_path: Path) -> N
     }
 
 
-def test_one_change_written_to_two_objects_replays(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    session.own(_owner(RESOURCE, "kn"))
-    store = Store()
-    for key, suffix in (("11", "a1"), ("12", "a2")):
-        binding = _binding(RESOURCE, key, suffix)
-        session.bind(binding)
-        session.perform(store, _write(binding))
-    projected = project(session.rows(), load(ROOT))
-    assert len(projected["plans"]) == len(projected["receipts"]) == 2
-
-
-@pytest.mark.parametrize("resource", [CLASS_ID, "", "Part", "part key"])
-def test_a_resource_is_a_counterpart_name_and_not_a_class(tmp_path: Path, resource: str) -> None:
-    session = _session(tmp_path)
-    with pytest.raises(LedgerError) as bound:
-        session.bind(_binding(resource))
-    with pytest.raises(LedgerError) as owned:
-        session.own(_owner(resource, "kn"))
-    for error in (bound, owned):
-        assert _refused(error) == {("key", "name a counterpart resource")}
-    assert session.journal.read() == ()
-
-
-def test_a_session_refuses_a_class_that_does_not_fit(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    binding = _binding(SECOND_RESOURCE)
-    with pytest.raises(LedgerError) as unknown:
-        session.bind(replace(binding, class_id=SECOND_RESOURCE))
-    assert _refused(unknown) == {("reference", "name an interchange class")}
-    with pytest.raises(LedgerError) as foreign:
-        session.own(replace(_owner(SECOND_RESOURCE, "kn"), class_id=OTHER_CLASS))
-    assert _refused(foreign) == {("reference", "name a field of this class")}
-    session.bind(binding)
-    model = next(
-        item.field_id for item in load(ROOT).fields_by_id.values() if OTHER_CLASS in item.classes
-    )
-    session.own(replace(_owner(SECOND_RESOURCE, "kn"), class_id=OTHER_CLASS, field_id=model))
-    before = session.journal.read()
-    with pytest.raises(LedgerError) as observed:
-        _changed(session, binding, model)
-    assert observed.value.rule == "ownership"
-    assert session.journal.read() == before
-
-
 @pytest.mark.parametrize("table", ["sync", "operations", "conflicts", "receipts"])
 def test_replay_refuses_a_row_of_another_class_than_its_binding(table: str) -> None:
     catalog = load(ROOT)

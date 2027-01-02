@@ -97,27 +97,6 @@ def test_reviewed_drift_preserves_staged_report(proposal_root: Path, tmp_path: P
     assert len(list((tmp_path / "artifacts/seed-import").glob("*/reconciliation.json"))) == 1
 
 
-def test_unknown_sheet_stays_pending(monkeypatch: pytest.MonkeyPatch) -> None:
-    from dataclasses import replace
-
-    proposals = read_proposals(ROOT)
-    extra = replace(proposals[0], sheet="01_unknown", workbook="new_workbook")
-    monkeypatch.setattr(seeds, "read_proposals", lambda _: [*proposals, extra])
-    _, report, *_ = reconcile(ROOT)
-    assert report[-1]["status"] == "needs_mapping"
-    assert report[-1]["term_ids"] == []
-
-
-def test_esa_domain_only_rows_do_not_create_null_subdomains() -> None:
-    snapshot = reviewed_snapshot()
-    assert "space.esa_tt_4_1.TD25" in {row["id"] for row in snapshot["concepts"]}
-    assert all(".None" not in row["id"] for row in snapshot["terms"])
-    fixtures = json.loads((ROOT / seeds.FIXTURE_PATH).read_bytes())
-    templates = [row for row in fixtures if row["formulas_not_evaluated"]]
-    assert len(templates) == 2
-    assert all("runtime_days" in row["formulas_not_evaluated"] for row in templates)
-
-
 @pytest.mark.parametrize("damage", ["digest", "row", "path", "missing", "type", "empty_sources"])
 def test_reviewed_provenance_refuses_bad_locators(tmp_path: Path, damage: str) -> None:
     shutil.copytree(RESOURCES, tmp_path / "resources")

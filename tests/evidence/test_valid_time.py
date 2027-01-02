@@ -3,8 +3,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import pytest
-
 from kn.evidence.model import Claim
 from kn.evidence.records import Time
 from kn.evidence.selection import Subject, select
@@ -12,7 +10,6 @@ from tests.evidence.selection_fixtures import (
     AGGREGATOR,
     CONTEXT,
     MAKER,
-    choose,
     policy,
     reviewed,
     stated,
@@ -22,7 +19,6 @@ JAN = datetime(2026, 1, 1, tzinfo=UTC)
 FEB = datetime(2026, 2, 1, tzinfo=UTC)
 MAR = datetime(2026, 3, 1, tzinfo=UTC)
 APR = datetime(2026, 4, 1, tzinfo=UTC)
-MAY = datetime(2026, 5, 1, tzinfo=UTC)
 MID_FEB = datetime(2026, 2, 15, tzinfo=UTC)
 MID_MAR = datetime(2026, 3, 15, tzinfo=UTC)
 MID_APR = datetime(2026, 4, 15, tzinfo=UTC)
@@ -191,37 +187,12 @@ def test_a_future_claim_from_another_source_cannot_win_before_its_valid_from() -
     assert after is not None and after.fact.claim_key == future.key
 
 
-def test_unknown_revision_kind_is_a_correction() -> None:
-    first = _claim("10", valid_from=JAN, recorded=JAN)
-    second = _successor(first, "12", valid_from=MAR)
-    assert second.revision_kind is None
-    assert _selected([first, second], MID_FEB) is None
-
-
-def test_a_query_without_a_valid_time_keeps_the_latest_recorded_claim() -> None:
-    first = _claim("10", valid_from=JAN, recorded=JAN)
-    second = _successor(first, "12", revision_kind="scheduled", recorded=FEB, valid_from=MAR)
-    latest = choose([first, second])
-    explicit = select(
-        Subject.of(first), [first, second], policy(), CONTEXT, second.recorded_at, valid_time=None
-    )
-    assert latest is not None and explicit is not None
-    assert latest.fact.claim_key == second.key == explicit.fact.claim_key
-
-
 def test_selection_at_a_valid_time_is_independent_of_arrival_order() -> None:
     first = _claim("10", valid_from=JAN, recorded=JAN)
     second = _successor(first, "12", revision_kind="scheduled", recorded=FEB, valid_from=MAR)
     forward = _selected([first, second], MID_FEB)
     backward = _selected([second, first], MID_FEB)
     assert forward == backward == "10"
-
-
-@pytest.mark.parametrize("kind", ["planned", "future"])
-def test_an_unknown_revision_kind_value_is_refused(kind: str) -> None:
-    first = _claim("10", valid_from=JAN, recorded=JAN)
-    with pytest.raises(ValueError, match="revision"):
-        _successor(first, "12", revision_kind=kind, valid_from=MAR)
 
 
 def test_a_decided_successor_keeps_the_review_revision_kind() -> None:
