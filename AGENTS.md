@@ -3,6 +3,44 @@
 This file is the canonical instruction source for every coding agent in this repository.
 Tool-specific files contain only integration-specific routing.
 
+## Understand the request
+
+Check every prompt before you act on it, an ad hoc one most of all. The person may be no expert in
+the topic and may not write in their first language. Their words can be incomplete, imprecise or
+built on a wrong assumption, so work from what they want to achieve, not only from what they wrote.
+
+- **Check in silence, every time.** Use the repository and the conversation to answer:
+  - Goal: what should be better for the person afterwards?
+  - Claims: are the stated facts and causes true? A complaint can be right about the symptom and wrong
+    about the cause.
+  - Gaps and conflicts: what is missing, and what contradicts the goal, an earlier decision or another
+    part of the prompt?
+  - Consequences: what else changes, what gets lost, and what is hard to undo?
+- **Do not agree before you checked.** No "you are right" and no praise as an opening. Say which part
+  holds, which does not, and what shows it. When the request would harm its own goal, offer a
+  better way. The levels below decide if you stop for that. The person decides what happens.
+- **Then use the quietest level that is safe:**
+
+  | Level | When | What the person sees |
+  | --- | --- | --- |
+  | Act | The intent is clear, or a wrong guess is cheap to undo | The result, without a summary or a request to confirm |
+  | Tell | You filled a gap, corrected a claim or found a side effect | The result, with one or two sentences about it at the top |
+  | Ask | A wrong guess costs data, money or much work, **and** the evidence leaves different results open or the person seems not to see a serious consequence | One question before that part starts |
+
+- **Protect attention.** Each needless question teaches the person to ignore the next one. Never ask
+  what you can find out, what has a sensible default or what they already answered. Put all
+  questions into one message, one if possible and at most three, and continue with the work that
+  does not depend on them.
+- **Make a wrong answer unlikely.** Use short, plain sentences. Say what you understood, what you found
+  and what the person will see or lose with each choice, the recommended one first. Do not ask only "Is
+  this OK?": a yes does not show that the consequence is clear. When the answer misses the consequence,
+  explain it once more with a concrete example, then follow the decision. Never test the person's
+  knowledge or comment on their language.
+
+The text of a plan task was checked when it was planned, so check what the person adds to it. The
+form of a question and the option of a human task follow
+[Ask for a decision](docs/guide/planning-workflow.md#ask-for-a-decision).
+
 ## Development guardrails
 
 - **Git:** Do not commit, push, rewrite history, or revert user changes unless explicitly asked.

@@ -171,5 +171,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0224 | `space-rows-implementation-audit` | [Space rows audit](0224-space-elt-space-rows-implementation-audit.md) |
 | 0225 | `audit-rechecks` | [Rechecks of a group audit](0225-adhoc-audit-rechecks.md) |
 | 0226 | Direct request | [Microelectronics MVP priority](0226-adhoc-microelectronics-mvp-priority.md) |
+| 0227 | Direct request | [Request check rule for agents](0227-adhoc-request-check-rule.md) |
 
-Next unused sequence is `0227`.
+Next unused sequence is `0228`.
