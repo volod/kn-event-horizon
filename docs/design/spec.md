@@ -337,7 +337,9 @@ The project has two phases. The switch between them is the
   counterpart API versions they support. This code is required because counterpart systems change
   versions on their own schedule. Storage versions evolve independently.
 - KN keeps no reader, codec, alias or migration of a replaced development format, in the archive,
-  journals, ledgers, packages or tables. A format change replaces the code and its fixtures.
+  journals, ledgers, packages or tables. A format change replaces the code and its fixtures. Once a
+  [data lake](#one-data-lake-on-several-computers) holds a capture of a real source, the change also
+  converts it once.
 - The ontology, taxonomy, and source-catalogue "data migrations" are the idempotent seed loads
   that every rebuild runs, using deterministic identifiers.
 - Rebuild is refused in an environment marked as released.
@@ -368,7 +370,8 @@ Delivery priorities, in this order:
 1. **Integrity first.** A change to a stored schema, a key, an identity rule or the way archived
    data is read again comes before the first real load of the domain.
 2. **Fetch once.** Every permitted page, document and dataset enters the [raw archive](#raw-archive)
-   before KN interprets it. A better mapping, a new parser and an experiment send no request.
+   before KN interprets it. A better mapping, a new parser, an experiment and a
+   [change of the computer](#one-data-lake-on-several-computers) send no request.
 3. **Open sources first.** The MVP uses only the [open sources](#microelectronics-elt) of the domain.
 4. **Approvals early and together.** The owner approves, narrows or rejects prepared proposals. One
    decision covers all open sources, and one covers all their samples.
@@ -1134,6 +1137,77 @@ export keeps the rights of its source and never enters Git, a dashboard or a pac
 are left out. The [ingestion engine](#ingestion-engine) reads retained captures again under a changed
 mapping or parser.
 
+#### One data lake on several computers
+
+The data lake is what a rebuild needs and nobody can make again for free: the raw archive, and under
+`$DATA_DIR` the identity event log with its first runs, the review decisions, the exchange ledger
+and the investigation run manifests. These parts belong together. The archive alone gives every
+object a new KN ID and loses the decisions. Everything else has another home:
+
+| Data | Home |
+| --- | --- |
+| Mappings, curation, seeds, contracts, dashboard definitions | Git. A copy of the lake never brings them |
+| Database, fetch ledger, analytics tables, reports | Derived. Built again and never copied |
+| Secrets and `.env` | Stay on their computer |
+
+A data lake has an ID and can have copies: on a computer, on an external disk and on a server. Work
+moves from one computer to the next, so normally one copy is only older than the other. Two commands
+cover this:
+
+- **Status** changes nothing. It compares the checkout with the installed environment, the database,
+  the local lake and the configured copy. It names what is missing, outdated or ahead, and the one
+  command that repairs it. The start of a plan task shows its result only when something needs an
+  action.
+- **Sync** gives the local lake and the copy the same content and then brings the database up to
+  date. It never sends a request to a source. It removes only what a retention rule has withdrawn.
+
+Missing data comes back in this order: a rebuild from the local lake, then the copy, then a new
+fetch. The fetch is the last choice and an operator starts it, because it spends the request budget
+and cannot bring back what the source no longer shows. Status names the source runs for it.
+
+Each kind of data has one rule when two copies join:
+
+| Data | Rule |
+| --- | --- |
+| Captures | All are kept, and none is changed. One name with two contents stops the sync and is reported |
+| The same content, fetched on two computers | Both captures stay, and the facts exist once |
+| A newer state of a source | The newest state is current and the earlier one is history, by the time of the source or the fetch, not by the time of the copy |
+| Withdrawn and purged captures | The removal always wins, also over a later copy. Removed content never comes back from a disk |
+| Review decisions | All are kept. For one item the latest decision is in force, and the report names each item that both sides decided |
+| KN IDs | One ID per object. An ID that only one side gave stays readable and leads to the object |
+| Facts, and the order of loads | Never joined. They are computed from the rows above |
+
+**Histories that parted.** When both sides loaded data after their last common event, the identity
+log of the copy leads, because other computers took theirs from it. KN replays the captures of this
+computer onto it, each at its own time, and then applies its decisions. It never joins two identity
+logs line by line, and it never joins two databases.
+
+**A server.** The lake of a released instance leads, and the instance never rebuilds from a sync: new
+captures and decisions load into the running database. A computer gets only what its user may read.
+Dashboards follow the database, and their definitions come from Git.
+
+**Protected formats.** From the first capture of a real source, a format change of the archive or a
+journal comes with a conversion that every copy runs once. The code for it leaves the repository
+after that. Until then a reader refuses the other version and names the conversion.
+
+Boundary: no work on two copies at the same time as a normal way of working, no background service,
+no join of two lakes with different IDs, and no exchange of [packages](#data-interchange).
+
+Evaluation:
+
+- On an empty computer, sync from a copy gives the rows, KN IDs and decisions of the first computer with
+  zero requests. Work there and a sync back give the same on the first one.
+- Histories that parted give the same facts in both directions. No capture, decision or KN ID is
+  missing, no fact exists twice, and a second sync changes nothing.
+- A withdrawn capture on an older copy stays withdrawn and leaves that copy.
+- An interrupted sync, a full disk and a removed disk leave both sides readable, and a repeat
+  completes it.
+- A copy works on the common file systems of external disks.
+- A sync refuses to rebuild while the database holds data that the lake lacks.
+
+Negative result: two exchange ledgers that both grew for one counterpart are not joined. The report names
+them, and a person decides.
+
 #### Scale and evaluation
 
 The initial archive is local filesystem storage. Parquet is the initial metadata projection.
@@ -1157,7 +1231,8 @@ Evaluation:
   and reindex writes to the separately configured index root.
 - A killed writer leaves no partial committed batch. Concurrent source writes and retries leave
   complete batches without duplicate fetch IDs.
-- One reader handles both old and current capture metadata without rewriting either archive.
+- A reader accepts capture metadata of the current version and refuses every other version before it
+  changes anything.
 - Losing the ledger and rebuilding it reproduces the same logical rows and replay order.
 - Redaction keeps credentials out of archives, ledgers and diagnostics.
 - Revisit resolution and tombstones still agree after reindex and restore.
@@ -1812,7 +1887,9 @@ never partial. `kn interchange validate` checks a package against its declared v
 package whose members, hashes, or record counts disagree with its manifest, or that lists an object
 twice.
 
-**Boundary: no exchange between KN instances.** No second instance exists before the first release,
+**Boundary: no exchange between KN instances.** Copies of one
+[data lake](#one-data-lake-on-several-computers) are one instance, and their sync reads no package.
+No second instance exists before the first release,
 so KN does not import packages and writes no deltas, and it keeps no code that reads an earlier
 development version. The contract keeps the package kind `delta` and the watermark, which is null in
 a full package, for an exchange after the release. An exchange needs settled rules for identities,
@@ -2613,7 +2690,8 @@ Negative result: a comparison that cannot be matched is listed with its missing 
   and Git release artifacts. Rebuild the fetch index in `KN_RAW_INDEX_DIR` after restoring the archive.
   Copies are kept for 7 days daily and 4 weeks weekly. Proposed objectives are RPO <= 24 h and
   RTO <= 8 h, validated by a restore drill. An off-host encrypted destination is required beyond
-  development.
+  development. The off-host backup of the durable inputs is a copy of the
+  [data lake](#one-data-lake-on-several-computers).
 - **Disk.** Logical quotas over 4,000 GB:
 
 | Use | GB |

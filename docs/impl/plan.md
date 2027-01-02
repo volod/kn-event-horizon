@@ -25,8 +25,9 @@ The [delivery priorities](../design/spec.md#microelectronics-mvp) decide the ord
 first whatever can change stored data, keys or identity, then open sources, then sources that need
 access. No task of the microelectronics MVP needs an account, a credential or a page saved by the
 owner. Storage contracts, versions and rebuilds follow the
-[development phase](../design/spec.md#development-and-release-phases). Exchange between KN instances
-and compatibility with earlier development formats are outside every required task.
+[development phase](../design/spec.md#development-and-release-phases). Exchange between separate
+KN instances is outside every required task. So is compatibility with earlier development formats, until
+the [data lake](../design/spec.md#one-data-lake-on-several-computers) holds a capture of a real source.
 
 Source tasks follow the [onboarding workflow](../guide/source-onboarding.md) and the
 [TDD growth rule](../design/spec.md#ingestion-engine). Each source adds failing fixtures first, then
@@ -517,6 +518,147 @@ collection would touch all collected data.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md) and
   [Object identity](current/object-identity.md).
 
+### One data lake on several computers -- `data-lake`
+
+#### data-lake-status
+
+After a change of the computer or a `git pull` nobody sees whether the environment, the database and
+the archived data still fit the checkout. Each part fails later, in its own command and with its own
+message.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Discovered in: [Record 0228](records/0228-adhoc-data-lake-on-several-computers.md), D-3
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules.
+  Available today: `make env-check` compares `.venv` with `uv.lock`, `make doctor` checks the tools,
+  and `kn db verify` reports a contract digest drift. Nothing compares the database with the
+  journals or the code that built it, and nothing knows another copy.
+- User-visible outcome: `make data-status` names each part that is missing, outdated or ahead, and
+  the one command that repairs it: environment, database service, schema, loaded captures and
+  journals, mappings and parsers since the last build, the local lake, and the configured copy. The
+  output of `make plan-status` and `make plan-task` has one line about it only when something needs
+  an action.
+- Scope boundary: Read-only, no request to a source, and no start of a service. A database that is
+  stopped is no finding of its own. A computer without any captured data is a normal state.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/quality/`, `src/kn/cli.py`, `Makefile`,
+  `tests/archive/`.
+- Execution path: A rebuild and each load record what the database was built from. Compare that with
+  the checkout, the archive and the journals.
+- Acceptance gates: Each planted state gets its own line and command: an old environment, no
+  database, an old contract, a changed mapping, a database behind the journals, a database that
+  holds more than the lake, an archive without its journals, and a copy that is older, newer,
+  parted, damaged or not connected. A current computer prints nothing in `make plan-status`. A
+  source without a capture in any reachable copy is listed with its `kn source run` command and
+  request budget. `make ci` passes.
+- Documentation target: [Raw archive](current/raw-archive.md) and the
+  [development guide](../guide/development.md).
+
+#### data-lake-sync
+
+There is no command that brings collected data to another computer. A copy by hand can lose data without
+a message, or fail on the disk.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Discovered in: [Record 0228](records/0228-adhoc-data-lake-on-several-computers.md), D-1, D-3, D-4
+- Requires: `data-lake-status`, `data-integrity-implementation-audit`
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules and the
+  [restore order](current/raw-archive.md#back-up-and-restore). Observed with the mapped fixture: a
+  full copy of the archive and the journals rebuilds with the same KN IDs. The archive alone
+  rebuilds with new ones, without a report. A rebuild from an older copy drops the newer facts of
+  the database, also without a report. The directory of a source has a colon in its name, which
+  exFAT, FAT32 and NTFS do not allow.
+- User-visible outcome: `make data-sync` brings the local lake and the copy named in `.env` to the
+  same content, then rebuilds the database when it is outdated. On an empty computer it restores
+  everything from the copy. Without a connected copy it brings only the database up to date. It ends
+  with a short report.
+- Scope boundary: Copies where one side is only older than the other, and a first copy to an empty
+  disk or computer. Parted histories are refused here with both positions. No encryption of its own:
+  the guide asks for an encrypted disk, because the lake holds private data. The data of a
+  disposable InvenTree stack stays on its computer.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/cli.py`, `Makefile`, `.env.example`,
+  `tests/archive/`, `tests/engine/`.
+- Execution path: Give the lake an ID and format versions, and the copy a layout with portable
+  names. Copy only what is missing, verify each digest, and publish as the archive does. Then call
+  the existing rebuild.
+- Acceptance gates: Two synthetic computers and a disk take turns through three loads, a review
+  decision and a withdrawal. After each sync both have the same rows, KN IDs and decisions with zero
+  requests. The withdrawn bytes leave the disk, and an older disk does not bring them back. A stop
+  at each step, a full disk and a removed disk leave both sides readable, and a repeat completes the
+  work. Another lake ID, another format version, a damaged capture and one name with two contents
+  are refused before any change. A database that holds more than the lake is not rebuilt. File names
+  on the disk pass a check against the characters that exFAT, FAT32 and NTFS refuse. No secret is
+  copied. No plan of one computer can write to the InvenTree stack of another. A released
+  environment is never rebuilt. `make ci` and `make ci-local` pass.
+- Documentation target: [Raw archive](current/raw-archive.md), a section on several computers in the
+  [development guide](../guide/development.md), and the rule on earlier formats in
+  [AGENTS.md](../../AGENTS.md) in a change of its own.
+
+#### data-lake-parted-histories
+
+A forgotten sync is enough to give two computers different histories. Their data can then not be
+joined, and a copy of the folders hides the loss.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Discovered in: [Record 0228](records/0228-adhoc-data-lake-on-several-computers.md), D-2, D-5
+- Requires: `data-lake-sync`
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules.
+  Observed: two computers that load one source give its objects different KN IDs. With the captures
+  of both in one archive, `kn raw verify` and `kn db rebuild` report `verified`, but the captures of
+  the second computer are not loaded, because the identity log does not name them. Two logs in one
+  file stop the rebuild with `E_INPUT`. `kn source replay` loads a newer foreign capture with the
+  leading KN IDs, adds nothing for the same content, and skips an older one. Earlier attempts to
+  join whole instances by packages failed case by case
+  ([record 0179](records/0179-data-interchange-instance-exchange-removal.md)), so this task joins
+  captures and decisions only.
+- User-visible outcome: `make data-sync` also joins histories that parted. The report names what
+  came from each side, the KN IDs that now lead to another one, and each item that both sides
+  decided.
+- Scope boundary: Two histories of one lake at a time. Facts and identity logs are not joined. Exchange
+  ledgers that both grew for one counterpart stop the sync. No exchange of packages.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/engine/`, `src/kn/identity/`, `src/kn/review/`,
+  `tests/engine/`, `tests/integration/`.
+- Execution path: Start with the observed cases as failing tests. Keep the log of the copy, replay the
+  captures of this computer at their own time, then apply its decisions.
+- Acceptance gates: For a newer, an older and an equal state of one source, a corrected value, a new
+  object on each side and an object on both, the result is the same in both directions and equals
+  the facts of one computer that fetched all pages. Each KN ID of both sides resolves. A merge, a
+  split and a rejected match on one side stay in force. For an item that both decided, the latest
+  decision is in force and both stay in the history. The report shows both with their times, so that
+  a wrong clock is visible. A removal on either side wins. A second sync changes nothing. An archive
+  that holds captures which no log names is reported by `kn raw verify` and by a rebuild. `make ci`
+  and `make ci-local` pass.
+- Documentation target: [Raw archive](current/raw-archive.md) and
+  [Object identity](current/object-identity.md).
+
+#### data-lake-implementation-audit
+
+A sync writes to the only copies of data that nobody can collect again, so a silent loss would reach
+every computer.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Requires: `data-lake-status`, `data-lake-sync`, `data-lake-parted-histories`
+- Dependencies: The accepted task records of the group and the
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Collected data moves between computers by a verified command. The audit
+  record gives every check a result and every finding a disposition. The current-state pages list
+  known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: loss without a message; removed content that returns; clocks that differ;
+  stops at each step; files that other programs put on the disk; private data and secrets on the
+  copy; needless lines in `make plan-status`. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/engine/`, `tests/archive/`, `tests/engine/`,
+  `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Play a
+  random order of loads, decisions, withdrawals and syncs on three synthetic computers and one disk,
+  and compare the result with one computer that did everything.
+- Acceptance gates: Every random history ends with equal rows, KN IDs and decisions on all
+  computers, or with a refusal that changed nothing. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: [Raw archive](current/raw-archive.md).
+
 ### Open source acquisition and raw data reuse -- `source-acquisition`
 
 #### keyed-request-templates
@@ -687,7 +829,8 @@ capture would repeat in each of them.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `data-integrity-implementation-audit`, `keyed-request-templates`,
+- Requires: `data-integrity-implementation-audit`, `data-lake-implementation-audit`,
+  `keyed-request-templates`,
   `html-page-acquisition`, `permitted-file-capture`, `owner-document-citations`,
   `raw-capture-workbench`, `supply-crawler-review-kit`
 - Dependencies: The accepted task records of the group and the
@@ -705,7 +848,8 @@ capture would repeat in each of them.
 - Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run one
   synthetic source that combines keyed `POST` requests, HTML pages, linked documents and a large
   dataset. Plant a redirect off the allowlist, an interrupted key list, a truncated file and a page
-  outside the saved manifest. Then improve its mapping from a trial to the facts.
+  outside the saved manifest. Then improve its mapping from a trial to the facts, and move its data
+  to a second computer with `make data-sync`.
 - Acceptance gates: Every planted request outside the rules is refused, and no partial file is
   published. A replay makes no request and gives the same outcomes. The improved mapping reaches the
   facts without a request. Every finding has a severity, evidence, and a disposition, no `blocker`
@@ -985,7 +1129,8 @@ A sample shows that a parser works. Useful comparisons need the whole approved s
 - Data and artifact paths: `$KN_RAW_ARCHIVE_DIR/captures/microelectronics/`, `$DATA_DIR/runs/`, and
   the task record.
 - Execution path: Run each source, then work through its quarantine and review items. Correct a parser
-  test-first and apply it to the archived captures. Back up the archive and the journals.
+  test-first and apply it to the archived captures. Copy the lake to the external disk with `make data-sync`
+  after each source.
 - Acceptance gates: Every source ends `success`, or `partial` with named reasons. Requests and bytes
   stay within budget. A second run adds no duplicate. Every quarantined record has a cause and a
   disposition. No page is fetched twice because of a parser correction. `kn raw verify` passes.
@@ -1006,8 +1151,8 @@ on it.
   identity, units, conditions and provenance. A restored copy of the durable inputs gives the same data.
 - Scope boundary: Verification, and fixes in the existing parsers and engine. No new source.
 - Data and artifact paths: `tests/domains/microelectronics/`, `$DATA_DIR/runs/<run-id>/`.
-- Execution path: Block the network, rebuild twice, restore a copy of the archive and the journals under
-  another path and rebuild from it. Change one mapping and apply it to the archive.
+- Execution path: Block the network, rebuild twice, and restore the copy with `make data-sync` under
+  another path. Change one mapping and apply it to the archive.
 - Acceptance gates: All rebuilds give identical rows and KN IDs with zero requests. The changed mapping
   reaches the facts without a request. Every [microelectronics
   ELT](../design/spec.md#microelectronics-elt) evaluation holds on the collected data. `kn lineage`
@@ -4773,13 +4918,42 @@ Recovery objectives must be measured, not assumed.
   achieved RPO and RTO.
 - Data and artifact paths: `deploy/backup/`, `docs/guide/operations-runbook.md`,
   `$DATA_DIR/backups/`, and the task record.
-- Execution path: Restore into an isolated stack with an explicit archive root. Apply current
-  withdrawal records and reapply reported purges before opening reader access. Rebuild the fetch
-  index in its configured root and verify hashes, constraints and dashboard queries. Time the drill
-  including index recovery.
+- Execution path: Use a copy of the data lake for the durable inputs, as `make data-sync` writes it.
+  Restore into an isolated stack with an explicit archive root. Apply current withdrawal records and
+  reapply reported purges before opening reader access. Rebuild the fetch index in its configured
+  root and verify hashes, constraints and dashboard queries. Time the drill including index
+  recovery.
 - Acceptance gates: The restore passes its checks with the index backup withheld. The achieved
   RPO and RTO are recorded against the proposed 24 h and 8 h objectives. Restored inputs
   reproduce the topic investigation answers.
+- Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
+
+#### server-data-lake
+
+A new server starts without data, and collecting everything again would spend the request budgets
+and lose what sources no longer show.
+
+- Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
+- Agent status: RUN NEEDED
+- Requires: `data-lake-implementation-audit`, `backup-restore-drill`
+- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
+  `review-microelectronics-mvp`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `provide-target-server-and-backup`
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules for a
+  server, and the target server.
+- User-visible outcome: The server gets its first data from a copy of the development lake. Later it
+  takes new captures and decisions into the running database, and a computer can get a copy of what
+  its user may read. The dashboards then show the new data.
+- Scope boundary: The sync of `data-lake` with the server as the leading side. No rebuild of a
+  released database, no continuous replication, and no sync of dashboards or accounts, because their
+  definitions come from Git.
+- Data and artifact paths: `src/kn/archive/`, `deploy/`, `docs/guide/operations-runbook.md`, `tests/engine/`.
+- Execution path: Mark a synthetic environment as released, and sync into it while readers use it.
+  Then fill the server.
+- Acceptance gates: The sync into a released environment gives the rows of a rebuild, without one.
+  Readers see the old or the new state and never a mix. A capture without the rights for the target
+  stays out and is counted. The leading side never loses an entry to an older copy. Each dashboard
+  shows the time of its newest data after the sync.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
 #### lifecycle-replay-scale
@@ -4863,7 +5037,7 @@ exposes the whole host.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
-- Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`,
+- Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`, `server-data-lake`,
   `lifecycle-replay-scale`, `performance-gate`
 - Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
   `review-microelectronics-mvp`, `authorize-space-source-sampling`,

@@ -185,6 +185,22 @@ objects using the current archive root. Run verification again and, if using the
 `kn raw reindex`. A retained index covering captures committed after the backup reports
 `capture_lost`. Replay by ID works with the index root unset.
 
+## Move to another computer by hand
+
+Until `make data-sync` exists, move the whole data lake and never a part of it:
+
+1. Stop every KN command on the first computer.
+2. Copy the archive root and, from `DATA_DIR`, the directories `identity/`, `decisions/`,
+   `exchange/` and `investigations/` that exist. Copy them to an empty target. The archive alone
+   gives every object a new KN ID and loses the decisions.
+3. Put the copy on an ext4 disk or into one `tar` file. Directory names of sources contain a colon, which
+   exFAT, FAT32 and NTFS refuse.
+4. On the second computer set `KN_RAW_ARCHIVE_DIR`, then run `make bootstrap`, `make db-up`,
+   `make db-rebuild` and `kn raw verify`.
+
+Never copy the folders of two computers into each other. The rebuild then leaves out the captures of
+one of them and still reports `verified`.
+
 ## Independent checks and verification
 
 `tests/archive/test_independent.py` reads a segment of every record kind with FastWARC
@@ -203,6 +219,19 @@ and requires the current code to read it identically. The fixture holds the curr
 a reviewed format change replaces it. Records are stored as `<role>.warc.txt` and blob bodies as
 `blob.txt`, so `make fixture-check` scans them as text. The `.gitattributes` entry keeps the CRLF
 framing of the records unchanged.
+
+## Known limitations
+
+Each entry names the open task that owns it.
+
+- No command shows whether the environment, the database and the archive fit the checkout after a
+  change of the computer. The planned task `data-lake-status` owns this.
+- A rebuild from an older copy of the archive and journals drops what only the database held,
+  without a report. A rebuild without the journals gives new KN IDs, without a report. The planned
+  task `data-lake-sync` owns this.
+- A batch that no identity log names is left out of a rebuild as a failed load, also when it came from
+  another computer, and neither the rebuild nor `kn raw verify` reports it. The planned task
+  `data-lake-parted-histories` owns this.
 
 ## Boundaries
 

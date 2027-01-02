@@ -37,6 +37,10 @@ its `.sha256.txt` file and its `.sig` signature against the Adoptium GPG key
 `3B04D753C9050D9A5D343F39843C48A565F8F04B`. Then change `version`, `archive`, `sha512`,
 `install_dir` and `pinned` together and run `make skos-reference-tools`.
 
+On another computer, and after a `git pull` that changed dependencies or contracts, run `make bootstrap`,
+`make db-up` and `make db-rebuild`. To take collected data along, follow
+[Move to another computer by hand](../impl/current/raw-archive.md#move-to-another-computer-by-hand).
+
 The lockfile is committed. After changing dependencies in `pyproject.toml`, run `make lock` and
 include the resulting `uv.lock` change.
 

@@ -26,7 +26,8 @@ explains when to revisit earlier decisions.
   writers. The planned task `supply-row-writer` maps the first sources into the supply tables, and
   `space-source-celestrak-gp` those into the space tables.
 - [Packages](current/data-interchange.md#package-export) export objects, observations and relations.
-  KN does not import them, and exchange between KN instances is out of scope before the first release.
+  KN does not import them, and exchange between KN instances is out of scope before the first
+  release. The planned tasks of `data-lake` move the data of one instance between computers.
 - [Bilingual acceptance](current/localization.md#bilingual-acceptance) still needs browser evidence
   for dashboards and maps. The [integrated baseline](plan.md#development-model-baseline) and release
   migration are open.
