@@ -797,6 +797,13 @@ Each entry names the open task that owns it.
   cookies. API keys and OAuth 2.0 client credentials (`source-auth-profiles`), login with the
   owner's account (`source-login-profiles`), requests per key (`keyed-request-templates`) and
   permitted HTML pages (`html-page-acquisition`) are planned.
+- A changed mapping or parser does not reach archived captures. `kn source replay` under another
+  configuration or code digest ends `failed` with `integrity_lost`, and a rebuild keeps the mapping
+  of the capture without a report. Only a new fetch loads the change. With `version_field` a new
+  fetch of the same record version also fails, with `E_INPUT` and no reason, and so does a rebuild
+  whose parser reads another value. The planned task `archive-reinterpretation` owns this.
+- No path downloads a document or a bulk dataset into the archive. The planned task
+  `permitted-file-capture` owns this.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
 - A relation whose target has no single current object is left unstated, and each run that reads it
