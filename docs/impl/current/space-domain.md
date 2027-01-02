@@ -105,8 +105,9 @@ drive it: a table added to them needs no code here. A source needs only its
   such as the scheme and value of `spacecraft_identifier`, needs one source record for each member.
 - **Observation tables** have a row for each reading. A reading is what one source record states
   now. A changed value corrects it. A `scheduled` change starts another reading and keeps the one
-  before it. A source that reports a time series therefore needs a record key with the date of the
-  reading.
+  before it, also when the change states a field for the first time. The declared order of the
+  versions decides this, so a late version gives the same readings as an arrival in order. A source
+  that reports a time series needs a record key with the date of the reading.
 - A column that names an object holds the KN ID that stands for it now, so a merge moves the rows and
   the references. A reference to a split object keeps the KN ID that it named, because no source says
   which part it means.
@@ -118,13 +119,30 @@ reports that verification as `orphan`.
 
 The key of an observation is a content key of its claim and values. `valid_from` and `valid_to` come
 from the claim times when the source maps no column for them, `received_at` from the capture time, and
-`missing_reason` from a stated unknown number when no number is known.
+`missing_reason` from a stated unknown number when no number is known. One claim gives both ends of the
+validity: that of the newest version before the next scheduled change that states one. The precision
+of these times stays with the claim.
 
 A row that the claims do not fill is reported as `row_incomplete`, and the run is `partial`. An
-observation has no row when a required value is missing, half of a pair is missing, a value is outside
-its enum, type, unit or shape, or the band derivation refuses it. An object keeps its row, and only
-the value that does not fit is null. A mass and its basis, or a time and its precision, fill their
-columns only when one source record states both.
+observation has no row when a required value is missing, half of a pair is missing, a value is
+outside its enum, type, unit or shape, its validity ends before it starts, or the band derivation
+refuses it. It has none either when it names an object that KN does not know and the column requires
+one, or when a withdrawn page was the only one that stated a part of it. The kept pages did not
+state that reading. An object keeps its row, and only the value that does not fit is null. A mass
+and its basis, or a time and its precision, fill their columns only when one source record states
+both.
+
+- A number has the unit of its column. A column without a unit, such as `service_metric.value_typical`,
+  takes only a number without one, because another column names its unit.
+- A shape has longitudes from -180 to 180 and latitudes from -90 to 90.
+- A text in a key or an index has at most 1,000 bytes, and the texts of one observation at most 60,000
+  together. Without this check one such text would stop the load of every record.
+- Some columns say what a value means (`Table.qualified`): the currency and basis of an award, the
+  precision and source of a point, the scheme of a legal identifier and the conditions of a power. Such
+  a column is null when no source record states it together with the value.
+
+An object row shows the newest recorded fact, also when a `scheduled` change has not started yet.
+`evidence.canonical_facts` has its `valid_from`.
 
 ## Identity and seeds
 
@@ -152,11 +170,16 @@ sample keeps model versus individual identity, mass bases, claim qualifiers incl
 - `uv run pytest tests/domains/space`: contract binding, SATCOM boundary, separate fields,
   IEEE placement, maturity bases, derived lineage, SATCOM mixture meanings and seed decisions.
 - `tests/domains/space/test_readings.py`: the readings of a record after corrections and scheduled
-  changes, also when one arrives late.
+  changes, also when one arrives late or a later page renews it, what a withdrawn page took from
+  one, and the validity of each.
+- `tests/domains/space/test_row_values.py`: a number whose unit is not that of its column.
 - `tests/engine/test_space_rows.py`: one curated source whose mapping comes from the table specs
   fills every table. It covers repeats, corrections, new readings, scheduled changes, merge, split,
-  reclassification, withdrawal, reviews of a replaced row, incomplete readings, repeated grains and
-  rebuilds. Each step compares the stored rows with a complete projection.
+  reclassification, a record that leaves its object, withdrawal, reviews of a replaced row, incomplete
+  readings, values qualified by another record, repeated grains and rebuilds. Each step compares the
+  stored rows with a complete projection.
+- `tests/engine/test_space_recovery.py`: a load, a correction and a merge that stop between the claims
+  and the rows, and three versions in every order that matters, each with a rebuild.
 - `tests/integration/test_space_model.py`: fixture insert, idempotent rewrite, refusal of
   changed content and of a moved point, a geometry round trip, separate weather observations
   and forecasts, and presence and enum refusals on PostgreSQL.
@@ -169,7 +192,11 @@ sample keeps model versus individual identity, mass bases, claim qualifiers incl
   and Alembic reflection. Verification checks geometry types and SRIDs directly against the
   PostgreSQL catalogue.
 
-Known limitations: no space source is enabled yet, and match profiles stay uncalibrated.
+Known limitations: a `coverage_observation` whose shape has more than about 60,000 bytes of text has
+no row and is reported, because its key holds the shape as text. The planned task
+`space-coverage-shape-key` owns this.
+
+Boundaries: no space source is enabled yet, and match profiles stay uncalibrated.
 Representative fixtures store null geometry; the facility round trip covers a point, and PostGIS type,
 SRID and `ST_IsValid` checks apply to every writer. Each observation row has one `missing_reason`; a
 reading with one known and one unknown amount keeps the unknown as null without its own reason.

@@ -653,7 +653,8 @@ Each entry names the open task that owns it.
   corroborate each other although one copied the other. Selection applies `Context.origins` when a
   caller provides reviewed assignments. The planned task `investigation-evidence-review` stores
   those decisions.
-- `kn review decide` and `kn review replay` refresh every subject whose field declares a policy. A
+- `kn review decide` and `kn review replay` refresh every subject whose field declares a policy and
+  project every [space row](space-domain.md#writer) again. A
   subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
   unrelated decisions. The planned task `performance-gate` measures it against a budget.
 - Two sources that repeat different values in turn under a newest-wins policy give one fact version

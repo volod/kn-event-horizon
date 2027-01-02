@@ -37,6 +37,8 @@ class Table:
     # Never unique: two records, two sources or a merge can state one grain, and both rows stay.
     indexes: tuple[tuple[str, tuple[str, ...]], ...] = ()
     derive: Derive | None = None
+    # A value and the columns that say what it means. They come from a record that states the value.
+    qualified: tuple[tuple[str, tuple[str, ...]], ...] = ()
     # The object table whose objects have the rows of a set table.
     owner: str | None = None
 

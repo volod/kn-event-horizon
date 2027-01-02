@@ -28,6 +28,7 @@ CORE_TABLES: tuple[Table, ...] = (
         "space.ontology.Facility",
         "identity.space_facility",
         ("facility_class", "country", "organization_kn_id"),
+        qualified=(("geometry", ("geometry_precision", "geometry_source")),),
     ),
     Table(
         "terminal_model",
@@ -52,6 +53,10 @@ CORE_TABLES: tuple[Table, ...] = (
         "identity.space_terminal_model",
         ("manufacturer_kn_id", "model_or_mpn"),
         presence=(("mass_pair", "all_or_none", ("mass_kg", "mass_basis")),),
+        qualified=(
+            ("peak_power_w", ("power_conditions",)),
+            ("typical_power_w", ("power_conditions",)),
+        ),
     ),
     Table(
         "terminal_model_system",
@@ -217,6 +222,7 @@ CORE_TABLES: tuple[Table, ...] = (
         "space.ontology.Contract_Award",
         "identity.space_contract_award",
         ("title", "party_kn_id"),
+        qualified=(("stated_value", ("currency", "financial_basis")),),
     ),
 )
 

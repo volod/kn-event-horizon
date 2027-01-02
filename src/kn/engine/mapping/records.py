@@ -145,7 +145,9 @@ def _relations(
         except ValueError:
             problems.append(Problem("value_invalid", native))
             continue
-        result.append(RelationRef(rule.field_id, locator, targets, rule.many, stated))
+        result.append(
+            RelationRef(rule.field_id, locator, targets, rule.many, stated, rule.observed)
+        )
     return result
 
 

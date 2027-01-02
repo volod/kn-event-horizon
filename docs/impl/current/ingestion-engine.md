@@ -282,7 +282,7 @@ record. The core has no source-specific branches.
 | `fields[].unit` | Converts exactly to the quantity's normalized unit and records `original_unit`, `normalized_unit` and the conversion rule, such as `g-to-kg`, or `identity`. |
 | `codes` | Maps a native code of a concept field to a concept ID. A code without a mapping stays the exact source string with language `zxx`. Each batch counts the mapping types it used. |
 | `classes` | Maps the record's native class to an entity class, which selects the parser's identity profile for that class. |
-| `relations` | The native field holds one or more record keys of the same source. After identity resolution each becomes an object value with the times and the revision kind of its record. A registered field holds one target unless its update policy is `accumulate`; more than one quarantines the record as `value_invalid`. An unregistered field holds a set. |
+| `relations` | The native field holds one or more record keys of the same source. After identity resolution each becomes an object value with the times and the revision kind of its record. A registered field holds one target unless its update policy is `accumulate`; more than one quarantines the record as `value_invalid`. An unregistered field holds a set. No mapping states the object of its own row. |
 | `identifiers` | Authoritative identifiers with their issuing authority become authoritative match keys. |
 | `identity_attributes` | Become match attributes; each must equal an attribute of the identity profile. `fields` or `relations` must map its field too, because an [export](data-interchange.md#evidence-of-names) needs a claim behind it. |
 | `time_fields` | `published_at` fills published time, `valid_from` and `effective_at` fill valid-from, `valid_to` fills valid-to, and `observed_at` and `source_timestamp` fill event time, each with its stated precision. `updated_at` orders record versions. A value without an offset needs the field's `timezone`. |
@@ -301,8 +301,9 @@ an identifier below `authoritative` or without its issuing authority, and a dupl
 ID. When a registered contract declares the field, its logical type must accept the mapped type, and
 a declared `kn.units` quantity type and normalized unit must match the mapped unit. A relation needs
 a registered field that holds a KN ID, and no mapping can state a KN ID or a key that KN derives as
-a plain value. A test keeps the units table covering every quantity type that registered contracts
-declare.
+a plain value. None can state the recorded or observed time, the assertion type, the source or the
+evidence of a row, which KN fills from the claim. A test keeps the units table covering every
+quantity type that registered contracts declare.
 
 ## Quality rules
 
@@ -798,12 +799,12 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- A relation whose target has no single current object is left unstated, and each run that reads it ends
-  `partial` with `relation_unresolved`. After the target arrives, the relation loads only with a new
-  version of its record, or with the next changed page of a source without `version_field`. The planned
-  task `late-relation-targets` owns this.
-- Refreshing touched facts reads every stored claim when a touched field declares an update policy.
-  The planned task `performance-gate` measures it against a budget.
+- A relation whose target has no single current object is left unstated, and each run that reads it
+  ends `partial` with `relation_unresolved`. In an observation it is stated as `cannot_verify` with
+  the key that the source gave, so new values never join the object of an earlier version. An object
+  that a person retired is still named. After the
+  target arrives, the relation loads only with a new version of its record, or with the next changed
+  page of a source without `version_field`. The planned task `late-relation-targets` owns this.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed
   mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
   the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
@@ -819,7 +820,7 @@ environment.
 - A claim does not store the SKOS mapping type of the code that produced its concept. The
   reviewed configuration binds it through the capture's configuration digest, and each run
   counts the types it used. Reopen when a consumer needs the type per claim.
-- Relations load as object-valued item sets on the relation field. The engine does not open
+- Relations load as object values on the relation field. The engine does not open
   `relation_assertions` rows. Reopen when a consumer reads relation assertions.
 - Identifiers below `authoritative` are refused, because the identity registry matches only
   authoritative keys. Map them as `identity_attributes`.

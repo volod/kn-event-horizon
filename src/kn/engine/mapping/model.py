@@ -40,7 +40,8 @@ class RelationRef:
     """A stated relation whose target records resolve to KN IDs after identity resolution.
 
     `many` is a set of targets; otherwise there is one or none. `stated` holds the claim times and
-    the revision kind of the record, as its other fields have them.
+    the revision kind of the record, as its other fields have them. An `observed` relation belongs to a
+    row that one version states as a whole.
     """
 
     field_id: str
@@ -48,6 +49,7 @@ class RelationRef:
     targets: tuple[tuple[SourceKey, str], ...]
     many: bool = True
     stated: Mapping[str, Any] = field(default_factory=dict)
+    observed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

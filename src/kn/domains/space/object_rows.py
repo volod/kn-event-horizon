@@ -2,7 +2,8 @@
 
 An object has a row when it has the class of the table and a selected value in it. A column without a
 selected value is null: unknown, in conflict or cleared. Values that belong together, such as a mass
-and its basis, come from one source record or stay out.
+and its basis, come from one source record or stay out. What qualifies a value, such as the currency of
+an amount, stays out when no record states it with the value.
 """
 
 from collections import defaultdict
@@ -14,7 +15,7 @@ from sqlalchemy.engine import Connection, RowMapping
 
 from kn.domains.space.contract import space_tables
 from kn.domains.space.model import Field, Table
-from kn.domains.space.row_values import Refuse, column_value
+from kn.domains.space.row_values import Refuse, column_value, oversized
 from kn.domains.space.schema import TABLES, field_id
 from kn.domains.space.selected_facts import Selected, selected_facts
 from kn.domains.space.store import Row, replace_rows
@@ -97,13 +98,25 @@ def _object(
             row[item.name] = column_value(connection, state, item, claim.value)
         except ValueError:
             misfits.add(item.name)
+    apart = {*_broken_pairs(table, row, found), *_foreign_qualifiers(table, row, found)}
+    row.update(dict.fromkeys(apart))
+    if misfits | apart:
+        refuse(table, kn_id, misfits | apart)
+    yield row
+
+
+def _broken_pairs(table: Table, row: Row, found: Found) -> Iterator[str]:
+    """The values of each pair that no one source record states."""
     for _, _, names in table.presence:
         if not _one_record(names, row, found):
-            misfits.update(name for name in names if row[name] is not None)
-            row.update(dict.fromkeys(names))
-    if misfits:
-        refuse(table, kn_id, misfits)
-    yield row
+            yield from (name for name in names if row[name] is not None)
+
+
+def _foreign_qualifiers(table: Table, row: Row, found: Found) -> Iterator[str]:
+    """What qualifies a value of this row, but comes only from records that do not state the value."""
+    for value, qualifiers in table.qualified:
+        present = [name for name in qualifiers if row[name] is not None and row[value] is not None]
+        yield from (name for name in present if not _shared(found, value, name))
 
 
 def _one_record(names: tuple[str, ...], row: Row, found: Found) -> bool:
@@ -111,6 +124,10 @@ def _one_record(names: tuple[str, ...], row: Row, found: Found) -> bool:
     present = [name for name in names if row[name] is not None]
     if len(present) != len(names):
         return not present
+    return _shared(found, *names)
+
+
+def _shared(found: Found, *names: str) -> bool:
     return bool(set.intersection(*(found[name].records() for name in names)))
 
 
@@ -131,11 +148,18 @@ def _members(
                 continue
             by_record[claim.record_id if len(columns) > 1 else claim.key][name].add(value)
     for stated in by_record.values():
-        if any(len(stated[name]) != 1 for name in columns):
-            misfits.update(columns)
-            continue
-        row = {name: next(iter(stated[name])) for name in columns}
-        members[tuple(row.values())] = row
+        row = {name: next(iter(stated[name]), None) for name in columns}
+        unfit = _unfit_member(table, stated, row)
+        misfits |= unfit
+        if not unfit:
+            members[tuple(row.values())] = row
     if misfits:
         refuse(table, kn_id, misfits)
     yield from members.values()
+
+
+def _unfit_member(table: Table, stated: Mapping[str, set[Any]], row: Row) -> set[str]:
+    """The columns for which a record states no one value, or one that is too long."""
+    if any(len(stated[name]) != 1 for name in row):
+        return {*row}
+    return oversized(table, row)

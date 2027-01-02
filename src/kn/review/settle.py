@@ -60,11 +60,14 @@ def settle(connection: Connection, data_dir: Path, state: State, events: Iterabl
 
 
 def _settle_classes(connection: Connection, state: State, events: Iterable[Event]) -> None:
-    """An object has typed rows only in the tables of its classes, whatever its facts are."""
+    """An object has typed rows only in the tables of its classes, whatever its facts are.
+
+    A record that leaves an object can take a class with it that no other record states.
+    """
     objects = {
         event.payload.kn_id
         for event in events
-        if isinstance(event.payload, Reclassify)
+        if isinstance(event.payload, Reclassify | Unlink)
         or (isinstance(event.payload, ClassStated) and _is_new(state, event, event.payload))
     }
     if not objects:

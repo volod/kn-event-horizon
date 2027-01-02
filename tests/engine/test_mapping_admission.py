@@ -1,8 +1,11 @@
 """Admission refuses mappings the engine cannot apply exactly, and contracts bind types."""
 
+from dataclasses import replace
+
 import pytest
 
 from kn.contracts.model import Contract, Field, Table, canonical
+from kn.contracts.registry import registered_contracts
 from kn.engine.mapping.model import InvalidRecord, MappedRecord, NativeRecord, Problem
 from kn.engine.mapping.records import map_record
 from kn.engine.mapping.rules import compile_mapping
@@ -167,3 +170,41 @@ def test_a_source_states_no_key_of_kn_and_relates_only_kn_ids() -> None:
             compile_mapping(mapping(), (_contract(f"fixture.record.{field}", "string", key=key),))
     with pytest.raises(CrawlerConfigError, match="relation_id"):
         compile_mapping(mapping(), (_contract("fixture.record.operated_by", "string"),))
+
+
+@pytest.mark.parametrize(
+    "traits",
+    [
+        {"temporalProfile": {"recordedTime": "value"}},
+        {"temporalProfile": {"recordedTime": "x", "observedTime": "value"}},
+        {"evidence": {"assertionField": "value", "referenceFields": []}},
+        {"evidence": {"referenceFields": ["value"]}},
+    ],
+)
+def test_a_source_states_no_column_that_kn_fills_from_the_claim(traits: dict[str, object]) -> None:
+    contract = _contract("fixture.record.name", "string")
+    table = replace(contract.tables[0], extensions_json=canonical(traits))
+    with pytest.raises(CrawlerConfigError, match="field_id"):
+        compile_mapping(mapping(), (replace(contract, tables=(table,)),))
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "field_id"),
+    [
+        ("fields", "field_id", "space.tariff_observation.source_id"),
+        ("relations", "relation_id", "space.facility.kn_id"),
+        ("relations", "relation_id", "space.service_constellation.kn_id"),
+    ],
+)
+def test_a_source_states_neither_the_source_nor_the_object_of_a_row(
+    kind: str, name: str, field_id: str
+) -> None:
+    block = {
+        "record_key": ["id"],
+        "fields": [{"native": "name", "field_id": "space.organization.legal_name"}],
+        "classes": [{"native": "organization", "class_id": "core.ontology.Organization"}],
+    }
+    compile_mapping(block, registered_contracts())
+    block[kind] = [{"native": "x", name: field_id}]
+    with pytest.raises(CrawlerConfigError, match=name):
+        compile_mapping(block, registered_contracts())

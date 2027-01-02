@@ -36,28 +36,6 @@ archive.
 
 ## Implementation Tasks
 
-### Canonical space rows -- `space-rows`
-
-#### space-rows-implementation-audit
-
-Every space source and program record goes through this writer, so its errors would repeat in each.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Space sources build on a verified writer with known limitations.
-- Scope boundary: Focus: projections and observations, corrections, merges and splits, withdrawal,
-  interrupted batches and rebuild order. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/domains/space/`, `src/kn/engine/`, `tests/`, `docs/impl/plan.md`,
-  and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
-  Interrupt a batch between claims and rows, and replay a late correction.
-- Acceptance gates: Claims and rows never disagree after a retry or a rebuild. Every finding has a
-  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
-  regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
 ### Space collection and replay -- `space-elt`
 
 #### space-source-terms-review
@@ -103,7 +81,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
@@ -128,7 +106,7 @@ Launch events, vehicles, providers, and pads come from Launch Library 2.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering Launch Library 2. Its current rate limits and API
   version.
@@ -173,7 +151,7 @@ Analysts want issued space weather conditions next to the satellite systems they
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget for the NOAA Space Weather Prediction
   Center products.
@@ -220,7 +198,7 @@ Service, tariff, and coverage facts need cited operator evidence.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering cited-page capture. A curator for at least two
   providers.
@@ -281,6 +259,29 @@ The space domain must prove its acceptance criteria on archived samples before d
   twice.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+#### space-coverage-shape-key
+
+A reported coverage area with a detailed outline gets no row, because its key holds the whole shape.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Discovered in: [Record 0224](records/0224-space-elt-space-rows-implementation-audit.md), D-10
+- Dependencies: The [key registry rules](current/data-contracts/keys.md#key-registry). Observed: the
+  recipe `coverage` takes `space.coverage_observation.geometry` as text, and a canonical key input has
+  at most 65,536 bytes. A shape above about 60,000 bytes, near 2,500 points, is reported as
+  `row_incomplete`. The recipe of `space_weather_alert` takes its message by SHA-256 and has no such
+  limit. A changed recipe needs a new kind and a reviewed pin, and a rebuild under another registry is
+  refused, so the local database needs `make db-reset` after the owner agrees.
+- User-visible outcome: A coverage observation of any stated outline has a row.
+- Scope boundary: The key of `coverage_observation` only. No simplified shapes and no new source.
+- Data and artifact paths: `src/kn/keys/kinds/space.py`, `src/kn/keys/registry.py`,
+  `src/kn/contracts/resources/keys/kn-vectors.json`, `tests/engine/test_space_rows.py`.
+- Execution path: Add the failing load of a large shape. Then give the table a kind that takes the
+  shape by SHA-256, remove the old kind, and update its vectors and the pinned digest.
+- Acceptance gates: A shape of 200,000 bytes has one row with a deterministic key, and a repeated load
+  and a rebuild give the same row. Another shape gives another key. `make ci` passes.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
 #### space-elt-implementation-audit
 
 The space domain is the first real pilot, so the patterns its sources set are copied by every later
@@ -291,7 +292,8 @@ domain.
 - Requires: `space-source-terms-review`, `space-source-celestrak-gp`,
   `space-source-launch-library`, `space-source-natural-earth`,
   `space-source-operator-disclosures`, `space-source-d2d-comparators`,
-  `space-source-space-weather`, `space-visibility-geometry`, `space-elt-integration-gate`
+  `space-source-space-weather`, `space-visibility-geometry`, `space-elt-integration-gate`,
+  `space-coverage-shape-key`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -638,7 +640,9 @@ A relation stays unstated after its target arrives, until the source states a ne
   version of the satellite. That run and every later one end `partial`, and no claim of the relation
   exists until the satellite has a new version. A source without `version_field` states the relation
   with the next changed page, but an unchanged page is `not_modified`, also after a review gave the
-  target back.
+  target back. In a table of observations the version states the relation as `cannot_verify` with the
+  key that the source gave, so the row stays out until a later version
+  ([record 0224](records/0224-space-elt-space-rows-implementation-audit.md), D-18).
 - User-visible outcome: A relation loads in the first run after its target has one current object.
 - Scope boundary: Relations of mapped sources to records of the same source. A relation that loaded
   keeps its object. No `relation_assertions` rows.
@@ -650,7 +654,8 @@ A relation stays unstated after its target arrives, until the source states a ne
   states withdrawn fields, and let an unresolved relation keep its page from being skipped.
 - Acceptance gates: The relation loads after the target arrives in a later page, after a restoration
   and after a split gives the record of the target to one successor, each with and without
-  `version_field` and with an unchanged page. A repeated run adds nothing, and a rebuild gives the same
+  `version_field` and with an unchanged page. An observation gets its row at the same time. A repeated
+  run adds nothing, and a rebuild gives the same
   claims and journal. `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
@@ -1112,7 +1117,7 @@ unassigned.
 
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
-- Requires: `space-rows-implementation-audit`, `space-product-attributes`,
+- Requires: `space-product-attributes`,
   `space-request-contracts`
 - Dependencies: none.
 - User-visible outcome: `kn space portfolio coverage` shows domains, categories, items, open needs
@@ -1144,8 +1149,7 @@ KN cannot show yet.
 
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
-- Requires: `owner-document-citations`, `space-request-contracts`,
-  `space-rows-implementation-audit`
+- Requires: `owner-document-citations`, `space-request-contracts`
 - Dependencies: The owner-supplied `HSN_Open_Ecosystem_Summary_EN.pdf`, found through its location
   variable. Tests use a synthetic document.
 - User-visible outcome: The whole HSN document is available as space programs, components, outcomes,
@@ -4230,10 +4234,11 @@ The target host must handle the declared load within the memory budget.
   diagnose the [previous timing overruns](current/object-identity.md#rebuild-and-verification)
   (ISC-04). At the declared load also measure the commands that read a whole table or journal
   ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-34, L-43, L-51, L-82,
-  L-88): `kn review list`, `kn review decide`, a load that touches a policy field, the first journal
-  read of a command, and `kn lineage`. Declare a budget for each one first. Include a fact whose two
-  sources repeat different values in turn: each turn is a fact version, and a load replays all of
-  them ([record 0189](records/0189-object-identity-declared-order-results.md), D-8).
+  L-88): `kn review list`, `kn review decide` with typed space rows, which it projects again in
+  full, a load that touches a policy field, the first journal read of a command, and `kn lineage`.
+  Declare a budget for each one first. Include a fact whose two sources repeat different values in
+  turn: each turn is a fact version, and a load replays all of them
+  ([record 0189](records/0189-object-identity-declared-order-results.md), D-8).
 - Acceptance gates: Dashboard and map p95 are at most 5 s. There is no out-of-memory failure. Any
   deviation is recorded with measurements, and a command over its budget gets a bugfix task. Record
   whether either archive shape meets the

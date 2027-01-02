@@ -5,7 +5,7 @@ without a mapped field, an identity attribute without one, conflicting time sema
 disagrees with a registered contract. Nothing here branches on a source ID.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Never, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from kn.contracts.diagnostics import Location
 from kn.contracts.model import Contract, Field
 from kn.contracts.physical import extensions
+from kn.engine.mapping.contract_fields import declared_fields, observed_fields, own_fields
 from kn.engine.mapping.units import Unit, unit
 from kn.engine.mapping.values import ValueKind
 from kn.evidence.vocabulary import RevisionKind
@@ -52,11 +53,15 @@ class FieldRule:
 
 @dataclass(frozen=True, slots=True)
 class RelationRule:
-    """`many` relations are sets. A registered field with one value has one target."""
+    """`many` relations are sets. A registered field with one value has one target.
+
+    An `observed` one is a field of a table whose rows each cite the evidence of one record version.
+    """
 
     native: str
     field_id: str
     many: bool
+    observed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,13 +98,17 @@ _OPTIONAL = ("codes", "classes", "relations", "identifiers", "identity_attribute
 
 def compile_mapping(block: Mapping[str, Any], contracts: Iterable[Contract]) -> MappingRules:
     mapping = {**{name: [] for name in _OPTIONAL}, **block}
-    declared = _contract_fields(contracts)
+    registered = tuple(contracts)
+    declared = declared_fields(registered)
+    _check_own(mapping["fields"], own_fields(registered))
     codes, mapping_types = _codes(mapping)
     fields = tuple(
         _field(entry, index, codes, declared) for index, entry in enumerate(mapping["fields"])
     )
+    observed = observed_fields(registered)
     relations = tuple(
-        _relation(item, index, declared) for index, item in enumerate(mapping["relations"])
+        _relation(item, index, declared, observed)
+        for index, item in enumerate(mapping["relations"])
     )
     mapped_ids = [rule.field_id for rule in fields] + [rule.field_id for rule in relations]
     _unique(mapped_ids, ("mapping",))
@@ -169,17 +178,25 @@ def _field(
     )
 
 
-def _relation(item: Mapping[str, Any], index: int, declared: Mapping[str, Field]) -> RelationRule:
-    """A registered field takes a relation when it holds a KN ID, one unless it accumulates."""
+def _relation(
+    item: Mapping[str, Any], index: int, declared: Mapping[str, Field], observed: Collection[str]
+) -> RelationRule:
+    """A registered field takes a relation when it holds a KN ID, one unless it accumulates.
+
+    The object of a row is the linked object of the record, so no source states it as a relation.
+    """
     field = declared.get(item["relation_id"])
     many = True
     if field is not None:
         traits = extensions(field)
-        if (traits.get("key") or {}).get("role") != "opaque_id":
+        own = field.primary_key and not traits.get("updatePolicy")
+        if own or (traits.get("key") or {}).get("role") != "opaque_id":
             location: Location = ("mapping", "relations", index, "relation_id")
-            _refuse(location, "map a relation to a field that holds a KN ID")
+            _refuse(location, "map a relation to a field that holds another KN ID")
         many = (traits.get("updatePolicy") or {}).get("mode") == "accumulate"
-    return RelationRule(item["native"], item["relation_id"], many)
+    return RelationRule(
+        item["native"], item["relation_id"], many, not many and item["relation_id"] in observed
+    )
 
 
 def _contract_bound(
@@ -243,13 +260,12 @@ def _times(entries: list[dict[str, Any]]) -> tuple[tuple[str, str, Mapping[str, 
     return tuple(times)
 
 
-def _contract_fields(contracts: Iterable[Contract]) -> dict[str, Field]:
-    return {
-        field.field_id: field
-        for contract in contracts
-        for table in contract.tables
-        for field in table.fields
-    }
+def _check_own(entries: Iterable[Mapping[str, Any]], own: Collection[str]) -> None:
+    """Refuse a mapping of a field that KN fills from the claim."""
+    for index, entry in enumerate(entries):
+        if entry["field_id"] in own:
+            location: Location = ("mapping", "fields", index, "field_id")
+            _refuse(location, "map a claim time as a time field; KN records the rest itself")
 
 
 def _unique(values: list[str], location: Location) -> None:

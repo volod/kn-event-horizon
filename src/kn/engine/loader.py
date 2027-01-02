@@ -125,8 +125,12 @@ def track_all(
     claims: list[Claim] = []
     confirmed: set[str] = set()
     withheld: set[str] = set()
+    records: set[str] = set()
     for delivery in deliveries:
         receipt = _track(connection, journal, delivery, actor, withdrawals)
+        if receipt.tracked.before is not None:
+            # A late version can change what a record stated when, also without a claim of its own.
+            records.add(delivery.record.record_id)
         claims += (row for row in receipt.rows if isinstance(row, Claim))
         withheld |= receipt.withheld
         confirmed |= receipt.confirmed
@@ -134,7 +138,7 @@ def track_all(
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
     # A fragment that moved to another parent ends the facts of the object that it described.
     touched |= superseded_subjects(connection, evidence_tables(), claims)
-    records = {claim.record_id for claim in claims}
+    records |= {claim.record_id for claim in claims}
     incomplete = refresh(
         connection, journal, contracts, touched=touched, arrived=arrived, records=records
     )

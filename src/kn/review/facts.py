@@ -87,7 +87,7 @@ def refresh_from(
     `replace_history` first deletes the stored histories, also those of objects that now redirect.
 
     The typed rows of the domains follow in the same transaction. `records` names the source records
-    whose claims changed; without it every record of a touched fact is read. Return how many rows or
+    whose claims or history changed; without it every record of a touched fact is read. Return how many rows or
     values have no place in the typed tables.
     """
     tables = tables or evidence_tables()

@@ -3,6 +3,7 @@
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -259,7 +260,7 @@ def test_the_parameters_of_a_split_object_follow_its_binding(tmp_path: Path) -> 
 
 
 def test_an_unlinked_record_takes_the_binding_of_its_class_along(tmp_path: Path) -> None:
-    """The settling of a change runs for an unlink too, and it needs no database for a binding."""
+    """The settling of a change runs for an unlink too, also of an object without a stored claim."""
     record = SourceKey(source="fixture:family", key="1")
     before = (
         Link(record=record, kn_id=kn("b1"), method="existing_link"),
@@ -269,6 +270,7 @@ def test_an_unlinked_record_takes_the_binding_of_its_class_along(tmp_path: Path)
     journal = Journal(tmp_path, INSTANCE)
     rows = [_company("b1", "9"), _binding("manufacturer_part", PART, kn("b1"), "4")]
     journal.append([("binding", row) for row in rows])
-    settle(cast(Connection, None), tmp_path, replay(events), events[-1:])
+    unclaimed = SimpleNamespace(execute=lambda _: SimpleNamespace(mappings=lambda: ()))
+    settle(cast(Connection, unclaimed), tmp_path, replay(events), events[-1:])
     active = [row.resource for row in fold(journal.read()).bindings if row.ended_at is None]
     assert active == ["company"]

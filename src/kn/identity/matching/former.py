@@ -30,6 +30,22 @@ def record_owners(state: State, record: SourceKey) -> tuple[str, ...]:
     return () if kn_id is None else state.resolve(kn_id)
 
 
+def retired_object(state: State, record: SourceKey, before: int | None = None) -> str | None:
+    """The object whose retirement closed the last link of a record, as of a journal position."""
+    links = [
+        link
+        for link in source_links(state, record)
+        if before is None or link.event.sequence < before
+    ]
+    if not links or not closed_by_retirement(state, links[-1]):
+        return None
+    if before is not None and links[-1].was_active(before):
+        return None
+    kn_id = links[-1].kn_id if before is None else links[-1].owner_before(before)
+    found = state.resolve(kn_id, before)
+    return found[0] if len(found) == 1 else kn_id
+
+
 def takers(state: State, record: SourceKey) -> tuple[str, ...]:
     """The objects that accept a record, whatever classes they have."""
     return tuple(key for key in record_owners(state, record) if is_active(state, key))

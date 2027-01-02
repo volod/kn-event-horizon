@@ -16,7 +16,7 @@ from kn.contracts.physical import extensions
 from kn.keys.forms import DIGEST_ROLES
 from kn.keys.kinds import RECIPES
 from kn.keys.recipe import ARCHIVE_PREFIX
-from kn.keys.registry import derive
+from kn.keys.registry import derive, fits_key
 
 type _Source = tuple[Member, str, bool]
 _RECIPES = {item.label: item for item in RECIPES}
@@ -31,6 +31,16 @@ def row_key(contract: Contract, label: str, row: Mapping[str, Any]) -> str:
         for item, column, hashed in _sources(contract, label)
     }
     return derive(label, fields).text
+
+
+def fits_row_key(contract: Contract, label: str, row: Mapping[str, Any]) -> bool:
+    """Whether the texts of a row fit in its key. One that is hashed first always does."""
+    texts = (
+        row[column]
+        for item, column, hashed in _sources(contract, label)
+        if item.value.type != "digest" and not hashed and isinstance(row[column], str)
+    )
+    return fits_key(*texts)
 
 
 def _sources(contract: Contract, label: str) -> tuple[_Source, ...]:

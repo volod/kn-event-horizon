@@ -102,6 +102,18 @@ class Fields:
     def claims(self, slot: SlotKey) -> list[Baseline]:
         return self.slots.get(slot[0], {}).get(slot[1], [])
 
+    def since(self, slot: SlotKey, version_id: str, change_set_id: str | None) -> int:
+        """The position of the first observation that states a stored claim.
+
+        A claim that renews a withdrawn one is not in the history. It has that of its own version.
+        """
+        made = (
+            item.since
+            for item in self.claims(slot)
+            if (item.version_id, item.change_set_id) == (version_id, change_set_id)
+        )
+        return self._index().get(next(made, version_id), len(self.timeline))
+
     def latest(self, field_id: str) -> dict[str | None, Baseline]:
         return {key: claims[-1] for key, claims in self.slots.get(field_id, {}).items() if claims}
 

@@ -1,4 +1,4 @@
-"""The value of a typed column from a claim value, and the null rules of a whole row.
+"""The value of a typed column from a claim value, and the rules of a whole row.
 
 A value that does not fit its column raises `ValueError`, so it is reported and never rounded,
 guessed or stored under another meaning.
@@ -34,6 +34,10 @@ from kn.partial_dates import is_partial_date
 # Reports why a table has no row, or an empty column, for a source record or an object.
 type Refuse = Callable[[Table, str, Collection[str]], None]
 _MISFIT = "the value does not fit its column"
+# An index entry of PostgreSQL has at most 2,704 bytes. Two texts and the fixed columns fit in it.
+INDEXED_TEXT_BYTES = 1_000
+MAX_LONGITUDE, MAX_LATITUDE = 180, 90
+VALIDITY = ("valid_from", "valid_to")
 
 
 def column_value(connection: Connection, state: State, field: Field, value: Value) -> Any:
@@ -84,7 +88,7 @@ def _text(connection: Connection, field: Field, value: Value) -> str:
 def _number(field: Field, value: Value) -> Decimal | int:
     if not isinstance(value, NumberValue):
         raise ValueError(_MISFIT)
-    if field.unit is not None and value.normalized_unit != field.unit[1]:
+    if value.normalized_unit != (None if field.unit is None else field.unit[1]):
         raise ValueError("the value has another unit than its column")
     if field.logical == "number":
         return value.number
@@ -96,12 +100,23 @@ def _number(field: Field, value: Value) -> Decimal | int:
 
 
 def _shape(connection: Connection, geometry_type: str, text: str) -> str:
-    """A shape that PostGIS reads as the declared type. PostGIS alone decides what is valid."""
+    """A shape that PostGIS reads as the declared type. PostGIS alone decides what is valid.
+
+    Its longitudes and latitudes are on the Earth. An empty shape has none.
+    """
     stated = text if text.upper().startswith("SRID=") else f"SRID={SRID};{text}"
     shape = sa.cast(sa.literal(stated), Geometry(geometry_type, SRID))
+    on_earth = sa.and_(
+        sa.func.ST_XMin(shape) >= -MAX_LONGITUDE,
+        sa.func.ST_XMax(shape) <= MAX_LONGITUDE,
+        sa.func.ST_YMin(shape) >= -MAX_LATITUDE,
+        sa.func.ST_YMax(shape) <= MAX_LATITUDE,
+    )
     try:
         with connection.begin_nested():
-            valid = connection.scalar(sa.select(sa.func.ST_IsValid(shape)))
+            valid = connection.scalar(
+                sa.select(sa.and_(sa.func.ST_IsValid(shape), sa.func.coalesce(on_earth, True)))
+            )
     except DBAPIError:
         valid = False
     if not valid:
@@ -110,7 +125,7 @@ def _shape(connection: Connection, geometry_type: str, text: str) -> str:
 
 
 def broken_rules(table: Table, row: Mapping[str, Any]) -> list[tuple[str, ...]]:
-    """The fields of each null rule that a row breaks, and each required field without a value."""
+    """The fields of each rule that a row breaks, and each required field without a value."""
     broken: list[tuple[str, ...]] = [
         (field.name,) for field in table.fields if field.required and row.get(field.name) is None
     ]
@@ -118,4 +133,18 @@ def broken_rules(table: Table, row: Mapping[str, Any]) -> list[tuple[str, ...]]:
         present = sum(row.get(name) is not None for name in names)
         if present != 1 if rule == EXACTLY_ONE else present not in {0, len(names)}:
             broken.append(names)
+    start, end = (row.get(name) for name in VALIDITY)
+    if start is not None and end is not None and end < start:
+        broken.append(VALIDITY)
     return broken
+
+
+def oversized(table: Table, row: Mapping[str, Any]) -> set[str]:
+    """The texts that are too long for the key or an index of their table."""
+    indexed = {name for _, names in table.indexes for name in names}
+    indexed |= {field.name for field in table.fields if field.pk}
+    return {
+        name
+        for name in indexed
+        if isinstance(text := row.get(name), str) and len(text.encode()) > INDEXED_TEXT_BYTES
+    }

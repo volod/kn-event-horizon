@@ -43,7 +43,7 @@ def project(
     """Project the touched facts and their source records, or everything; return what has no place.
 
     `touched` names facts by KN ID and field ID. `records` names the source records whose claims
-    changed; without it they are all records that state a touched field.
+    or history changed; without it they are all records that state a touched field.
     """
     refused: list[str] = []
 
@@ -57,8 +57,8 @@ def project(
         records = _records(connection, evidence, None, COLUMNS)
     else:
         _project_touched(connection, state, evidence, touched, refuse)
-        stated = {item for item in touched if item[1] in COLUMNS}
-        if records is None or not stated:
+        if records is None:
+            stated = {item for item in touched if item[1] in COLUMNS}
             records = _touched_records(connection, state, evidence, stated)
     project_readings(connection, state, evidence, records, refuse)
     return len(refused)

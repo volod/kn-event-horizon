@@ -1,6 +1,8 @@
 """One synthetic curated source that states every registered space table, built from the specs."""
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
@@ -171,9 +173,10 @@ class SpaceSource:
 
     def load(self, records: list[Record]) -> dict[str, Any]:
         (self.root / OBSERVATIONS).write_text(json.dumps({"records": records}), encoding="ascii")
-        result = invoke(self.profile, self.caplog)
+        with _as_loader(self.engine):
+            result = invoke(self.profile, self.caplog)
         self.runs.append(result["run_id"])
-        assert self.projected_again() == self.tables()
+        self.stays_projected()
         return result
 
     def tables(self) -> dict[str, list[dict[str, Any]]]:
@@ -183,6 +186,12 @@ class SpaceSource:
             order = [column.name for column in table.primary_key]
             found[name] = rows(self.engine, table, *order)
         return found
+
+    def stays_projected(self) -> None:
+        """The stored rows are those that a projection of everything gives."""
+        stored, again = self.tables(), self.projected_again()
+        different = [name for name in stored if again[name] != stored[name]]
+        assert not different, different
 
     def projected_again(self) -> dict[str, list[dict[str, Any]]]:
         """The rows that a projection of everything gives, without storing them."""
@@ -213,7 +222,7 @@ class SpaceSource:
         policy = self.root / "retention.json"
         policy.write_text("{}", encoding="ascii")
         assert main(["--json", "raw", "enforce-retention", "--at", expiry.isoformat()]) == 0
-        assert self.projected_again() == self.tables()
+        self.stays_projected()
 
     def rebuilds_alike(self) -> None:
         live = self.tables()
@@ -221,6 +230,20 @@ class SpaceSource:
         rebuilt = self.tables()
         different = [name for name in live if rebuilt[name] != live[name]]
         assert not different, different
+
+
+@contextmanager
+def _as_loader(engine: sa.Engine) -> Iterator[None]:
+    """Transactions with the rights of an ordinary load. The test engine is an administrator."""
+
+    def start(connection: sa.Connection) -> None:
+        connection.exec_driver_sql("SET LOCAL ROLE kn_loader")
+
+    sa.event.listen(engine, "begin", start)
+    try:
+        yield
+    finally:
+        sa.event.remove(engine, "begin", start)
 
 
 def number(value: float | int) -> Decimal:

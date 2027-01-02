@@ -25,6 +25,7 @@ CRAFT_TABLES: tuple[Table, ...] = (
         "space.ontology.Organization",
         "identity.space_organization",
         ("legal_id_value", "legal_name", "jurisdiction"),
+        qualified=(("legal_id_value", ("legal_id_scheme",)),),
     ),
     Table(
         "organization_alias",

@@ -16,6 +16,9 @@ acceptance evidence.
 - The audit of the documented limits closed with
   [record 0222](0222-evidence-model-documented-limits-implementation-audit.md). Its members, 0176
   and the bugfix tasks from 0188 through 0221, stay by the same rules.
+- The audit of the space rows closed with
+  [record 0224](0224-space-elt-space-rows-implementation-audit.md). Its member 0223 stays by the same
+  rules.
 - Older records remain where an approval, source dossier, data file, research decision or future
   acceptance check relies on their evidence.
 
@@ -165,5 +168,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0221 | `inventree-moved-observations` | [InvenTree moved observations](0221-inventree-exchange-inventree-moved-observations.md) |
 | 0222 | `documented-limits-implementation-audit` | [Documented limits audit](0222-evidence-model-documented-limits-implementation-audit.md) |
 | 0223 | `space-row-writer` | [Space row writer](0223-space-elt-space-row-writer.md) |
+| 0224 | `space-rows-implementation-audit` | [Space rows audit](0224-space-elt-space-rows-implementation-audit.md) |
+| 0225 | `audit-rechecks` | [Rechecks of a group audit](0225-adhoc-audit-rechecks.md) |
 
-Next unused sequence is `0224`.
+Next unused sequence is `0226`.

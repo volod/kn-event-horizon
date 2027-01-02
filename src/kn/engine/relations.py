@@ -1,7 +1,8 @@
 """Turn the stated relations of a mapped record into object values, after identity resolution."""
 
 from kn.engine.mapping.model import MappedRecord, RelationRef
-from kn.evidence.values import ObjectValue
+from kn.evidence.values import Missing, ObjectValue
+from kn.identity.matching.former import retired_object
 from kn.identity.model import SourceKey
 from kn.identity.state import State
 from kn.identity.tracking.changes import version_position
@@ -20,6 +21,8 @@ def with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
         members = _targets(state, relation, before)
         if members is None:
             unresolved += 1
+            if relation.observed:
+                statements.append(_observed(state, relation, before))
         elif relation.many:
             sets.append(
                 SetStatement(field_id=relation.field_id, locator=relation.locator, items=members)
@@ -38,6 +41,24 @@ def _one(relation: RelationRef, members: tuple[SetItem, ...]) -> Statement:
         field_id=relation.field_id,
         locator=relation.locator,
         revision_kind=relation.stated.get("revision_kind"),
+    )
+
+
+def _observed(state: State, relation: RelationRef, before: int | None) -> Statement:
+    """What an observation says about a target that no current object stands for.
+
+    It names a retired object as its source does. Any other target is unknown. Without that statement
+    the new values would join the object that an earlier version named.
+    """
+    # All targets of a field with one value have the same key.
+    target, locator = relation.targets[0]
+    kn_id = retired_object(state, target, before)
+    return Statement(
+        field_id=relation.field_id,
+        value=Missing(reason="cannot_verify") if kn_id is None else ObjectValue(kn_id=kn_id),
+        original_value=target.key,
+        locator=locator,
+        **relation.stated,
     )
 
 

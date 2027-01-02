@@ -4,6 +4,8 @@
 """
 
 import json
+from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +20,10 @@ from kn.domains.space.contract import space_contract
 from kn.domains.space.schema import CONTRACT_ID, TABLES
 from kn.evidence.ranking import RankTable
 from kn.evidence.store import evidence_tables
-from kn.identity.journal import Journal
-from kn.identity.model import Assignment, Merge, Reclassify, Split
+from kn.identity import store
+from kn.identity.events import event
+from kn.identity.journal import Journal, LockedJournal
+from kn.identity.model import Assignment, Merge, Reclassify, Retire, SourceKey, Split, Unlink
 from kn.instants import utc
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.targets import ContractResolver
@@ -41,9 +45,16 @@ from tests.engine.test_curated_run import profile as profile
 from tests.engine.test_retired_records import _change
 from tests.engine.test_snapshot import rows
 from tests.integration.review_fixtures import approve
+from tests.sources.lifecycle_support import SOURCE
 
 SPECS = {table.name: table for table in TABLES}
 INCOMPLETE = ["row_incomplete"]
+# Text that compression does not bring below the size of an index entry.
+LONG_TEXT = "".join(sha256(bytes([item])).hexdigest() for item in range(100))
+QUALIFIED = {
+    "contract_award": ("stated_value", ("currency", "financial_basis")),
+    "facility": ("geometry", ("geometry_precision", "geometry_source")),
+}
 
 
 @pytest.fixture
@@ -223,7 +234,7 @@ def test_a_merge_and_a_split_move_the_rows_of_an_object(source: SpaceSource) -> 
     )
     kept, merged = source.owner("launch_vehicle"), source.owner("vehicle-2")
     _change(source.engine, source.root, Merge(kn_id=merged, survivor=kept))
-    assert source.projected_again() == source.tables()
+    source.stays_projected()
     assert merged not in str(source.tables())
     assert _named(source, "launch_performance", "vehicle_kn_id") == [kept, kept]
     assert _named(source, "launch_event", "vehicle_kn_id") == [kept]
@@ -237,7 +248,7 @@ def test_a_merge_and_a_split_move_the_rows_of_an_object(source: SpaceSource) -> 
     _change(
         source.engine, source.root, Split(kn_id=kept, successors=tuple(parts), assignments=given)
     )
-    assert source.projected_again() == source.tables()
+    source.stays_projected()
     assert _named(source, "launch_vehicle", "kn_id") == sorted(parts)
     # No source says which part a reference means, so it keeps the object that it named.
     assert _named(source, "launch_performance", "vehicle_kn_id") == sorted([kept, merged])
@@ -256,22 +267,49 @@ def test_an_object_has_rows_only_in_the_tables_of_its_classes(source: SpaceSourc
         ended="space.ontology.Constellation_Fleet",
     )
     _change(source.engine, source.root, change)
-    assert source.projected_again() == source.tables()
+    source.stays_projected()
     found = source.tables()
     assert (found["constellation"], found["constellation_service_tag"]) == ([], [])
     assert len(found["orbital_shell"]) == 1
+
+    # A class that one record states goes when that record leaves the object.
+    service = {**_again("service", "other"), "object": "constellation"}
+    source.load([*only("constellation_service_tag", "orbital_shell", "service"), service])
+    kept = source.owner("constellation")
+    assert kept in _named(source, "service", "kn_id")
+    _unlink(source, "other", kept)
+    assert kept not in _named(source, "service", "kn_id")
+    source.stays_projected()
     source.rebuilds_alike()
 
 
+def _unlink(source: SpaceSource, key: str, kn_id: str) -> None:
+    """What an identity decision does to a record that describes another object."""
+    at = datetime.now(UTC)
+    payload = Unlink(record=SourceKey(source=SOURCE, key=key), kn_id=kn_id)
+
+    def write(locked: LockedJournal) -> None:
+        details = {"occurred_at": at, "actor": "fixture", "reason": "Fixture"}
+        locked.append(event(payload, previous=locked.head, evidence="archive:r", **details))
+
+    with source.engine.begin() as connection:
+        store.apply(connection, Journal(source.root), write)
+
+
 def test_a_withdrawn_capture_leaves_only_what_another_one_states(source: SpaceSource) -> None:
-    records = only("service_metric", "tariff_observation", "constellation")
+    partly = _again("tariff_observation", "partly")
+    records = [*only("service_metric", "tariff_observation", "constellation"), partly]
     source.load(records)
     first = source.tables()
     renamed = _with(records, "organization", legal_name="Renamed", website=None)
     renamed = _with(renamed, "service_metric", value_max=9)
+    del partly[native("tariff_observation", "promotion")]
     source.load([item for item in renamed if item["id"] not in {"tariff_observation", "program"}])
     before = source.tables()
+    source.caplog.clear()
     source.purge(1)
+    # The kept page does not state the promotion that the row of the record showed.
+    assert '"fields": ["promotion"]' in source.caplog.text
     after = source.tables()
     gone = {"tariff_observation", "program"}
     assert {name for name, found in first.items() if found and not after[name]} == gone
@@ -297,6 +335,11 @@ def test_an_incomplete_reading_has_no_row_and_is_reported(source: SpaceSource) -
         "delivery_path_segment": {"ordinal": 1.5},
         "system_band_assignment": {"frequency_low_hz": 15_000_000_000},
         "spacecraft_identifier": {"scheme": ["norad", "cospar"]},
+        # Texts for which there is no key and no index entry. The other records still load.
+        "launch_performance": {"conditions": "x" * 70_000},
+        "organization_alias": {"alias": [LONG_TEXT]},
+        "orbital_element_set": {"catalog_id": LONG_TEXT},
+        "space_weather_alert": {"valid_to": "2026-01-01T00:00:00Z"},
     }
     for key, values in wrong.items():
         records = _with(records, key, **values)
@@ -321,6 +364,66 @@ def test_an_incomplete_reading_has_no_row_and_is_reported(source: SpaceSource) -
     source.rebuilds_alike()
     assert _ended(source.load([*every_table(), records[-1]])) == ("success", [])
     assert all(source.tables().values())
+
+
+def test_what_qualifies_a_value_comes_from_the_record_that_states_it(source: SpaceSource) -> None:
+    def part(table: str, key: str, **values: Any) -> dict[str, Any]:
+        return _again(table, key, **values) | {"object": table}
+
+    others = [item for item in only("contract_award", "facility") if item["id"] not in QUALIFIED]
+    amount = part("contract_award", "amount", currency=None, financial_basis=None)
+    currency = part("contract_award", "currency", stated_value=None, currency="EUR")
+    point = part("facility", "point", geometry_precision=None, geometry_source=None)
+    survey = part("facility", "survey", geometry=None, geometry_source="Other survey")
+    records = [*others, amount, currency, point, survey]
+    assert _ended(source.load(records)) == ("partial", INCOMPLETE)
+    for table, (value, qualifiers) in QUALIFIED.items():
+        (row,) = source.tables()[table]
+        assert row[value] is not None
+        assert {name: row[name] for name in qualifiers} == dict.fromkeys(qualifiers)
+    # The source of the value states its currency later, and a point outside the Earth is no place.
+    amount |= {native("contract_award", "currency"): "EUR"}
+    point |= {native("facility", "geometry"): "POINT(500 100)"}
+    assert _ended(source.load(records)) == ("partial", INCOMPLETE)
+    (award,), (facility,) = (source.tables()[table] for table in QUALIFIED)
+    assert (award["stated_value"], award["currency"]) == (number(2.5), "EUR")
+    assert (facility["geometry"], facility["geometry_source"]) == (None, "Other survey")
+    source.rebuilds_alike()
+
+
+def test_an_observation_never_keeps_the_object_of_an_earlier_version(source: SpaceSource) -> None:
+    """A source can name an object that KN does not know yet, and state new values with it."""
+    records = only("tariff_observation")
+    source.load(records)
+    # A list can name one object twice.
+    twice = ["later", "later"]
+    unknown = _with(records, "tariff_observation", plan_kn_id=twice, recurring_amount=99)
+    unresolved = ["relation_unresolved", "row_incomplete"]
+    status, conditions = _ended(source.load(unknown))
+    assert (status, sorted(conditions)) == ("partial", unresolved)
+    assert source.tables()["tariff_observation"] == []
+    source.rebuilds_alike()
+    plan = {**_again("tariff_plan", "later"), "object": "later"}
+    assert _ended(source.load([*unknown, plan])) == ("success", [])
+    (row,) = source.tables()["tariff_observation"]
+    assert (row["plan_kn_id"], row["recurring_amount"]) == (source.owner("later"), 99)
+    source.rebuilds_alike()
+
+
+def test_an_observation_keeps_an_object_that_a_person_retired(source: SpaceSource) -> None:
+    """The source states the same object, and the retirement does not change that."""
+    records = only("tariff_observation")
+    source.load(records)
+    service = source.owner("service")
+    _change(source.engine, source.root, Retire(kn_id=service))
+    for amount in (2.5, 99):
+        changed = _with(records, "tariff_observation", recurring_amount=amount)
+        page = [*changed, {**_again("program", f"other-{amount}"), "object": "other"}]
+        status, conditions = _ended(source.load(page))
+        assert (status, conditions) == ("partial", ["relation_unresolved"])
+        (row,) = source.tables()["tariff_observation"]
+        assert (row["service_kn_id"], row["recurring_amount"]) == (service, number(amount))
+    source.rebuilds_alike()
 
 
 def test_two_records_of_one_grain_keep_their_rows(source: SpaceSource) -> None:
