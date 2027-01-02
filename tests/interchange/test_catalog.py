@@ -20,7 +20,7 @@ from kn.interchange.model import (
 from kn.review.model import Purpose
 from kn.supply.contract import columns, supply_contract
 from kn.supply.coverage import check
-from tests.interchange.catalog_oracle import class_catalog, field_catalog
+from tests.interchange.catalog_oracle import TAGGED, class_catalog, field_catalog
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "contracts" / "interchange" / "0.1.0"
@@ -52,6 +52,9 @@ def test_every_matrix_field_is_exposed_with_its_storage_shape() -> None:
     classes = {f"core.{field.owner_class}" for field in matrix.values()}
     assert set(contract.classes_by_id) == classes
     for field_id, spec in contract.fields_by_id.items():
+        if matrix[field_id].type == "classification":
+            assert (spec.storage_field_id, spec.value_kind) == (TAGGED, "concept")
+            continue
         column = stored[field_id][1]
         units = extensions(column).get("units", {})
         assert spec.storage_field_id == field_id

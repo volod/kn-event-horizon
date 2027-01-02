@@ -27,6 +27,7 @@ from kn.identity.model import Assignment, Merge, Reclassify, Retire, SourceKey, 
 from kn.instants import utc
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.targets import ContractResolver
+from kn.semantic.classification import tag_table
 from kn.sources.ranks import Override
 from tests.engine.conftest import ProfileFile
 from tests.engine.space_source import (
@@ -47,6 +48,8 @@ from tests.engine.test_snapshot import rows
 from tests.integration.review_fixtures import approve
 from tests.sources.lifecycle_support import SOURCE
 
+# Two reviewed concepts of the space role scheme, by the code of the fixture.
+CODES = {"OP": "space.organization_roles.END_USER", "MF": "space.organization_roles.FINANCE"}
 SPECS = {table.name: table for table in TABLES}
 INCOMPLETE = ["row_incomplete"]
 # Text that compression does not bring below the size of an index entry.
@@ -435,4 +438,38 @@ def test_two_records_of_one_grain_keep_their_rows(source: SpaceSource) -> None:
     assert {name for name, rows_ in found.items() if len(rows_) == 2} == {
         *(table.name for table in indexed),
         "spacecraft_identifier",
+    }
+
+
+def test_a_mapped_source_classifies_its_objects_and_reports_an_unknown_code(
+    source: SpaceSource,
+) -> None:
+    scheme = "space.organization_roles"
+    config = source.profile.config["mapping"]
+    config["fields"].append(
+        {
+            "native": "roles",
+            "field_id": f"classification.{scheme}.scheme",
+            "cardinality": "many",
+        }
+    )
+    config["codes"] = [
+        {"native": "roles", "code": code, "concept": concept, "mapping_type": "exactMatch"}
+        for code, concept in CODES.items()
+    ]
+    source.profile.save()
+    (organization,) = only("organization")
+    assert _ended(source.load([organization | {"roles": ["OP", "MF"]}])) == ("success", [])
+    assert _tagged(source) == {(source.owner("organization"), item) for item in CODES.values()}
+    unknown = ("partial", ["classification_unknown"])
+    assert _ended(source.load([organization | {"roles": ["OP", "ACQ"]}])) == unknown
+    assert _tagged(source) == {(source.owner("organization"), CODES["OP"])}
+    source.rebuilds_alike()
+    assert _tagged(source) == {(source.owner("organization"), CODES["OP"])}
+
+
+def _tagged(source: SpaceSource) -> set[tuple[str, str]]:
+    return {
+        (row["entity_id"], row["concept_id"])
+        for row in rows(source.engine, tag_table(), "concept_id")
     }

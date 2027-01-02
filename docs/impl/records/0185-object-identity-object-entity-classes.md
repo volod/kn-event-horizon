@@ -11,7 +11,7 @@ a review or a record that stays out.
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
 - Dependencies: The owner decided it in
-  [record 0182](records/0182-adhoc-object-classes-and-classifications.md). Observed: `identity.objects`
+  record 0182. Observed: `identity.objects`
   holds one `entity_class`, and a reclassification retires the object and mints a successor. A record
   of a mismatched class goes to review, or stays out as `object_reclassified` with an `identity_drift`
   item.

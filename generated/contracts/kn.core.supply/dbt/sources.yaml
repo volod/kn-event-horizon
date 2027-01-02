@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f",
+        "contract_digest": "7dfe2432bec3a3b0ff7708b70a7ea789a2e500d13b34a25141c78e9c300d4dda",
         "contract_id": "kn.core.supply"
       },
       "name": "supply",
@@ -2954,93 +2954,6 @@
             {
               "description": "Organization KN ID",
               "meta": {
-                "fieldId": "supply.organization_roles.kn_id",
-                "key": {
-                  "role": "opaque_id",
-                  "unlinked": "projection"
-                }
-              },
-              "name": "kn_id"
-            },
-            {
-              "description": "organization.role",
-              "meta": {
-                "enum": [
-                  "manufacturer",
-                  "brand_owner",
-                  "distributor",
-                  "authorized_reseller",
-                  "contract_manufacturer"
-                ],
-                "fieldId": "organization.role",
-                "updatePolicy": {
-                  "emptyValueHandling": "review",
-                  "freshnessSeconds": 0,
-                  "minimumEvidenceClass": "secondary",
-                  "minimumSourceRank": "third_party",
-                  "mode": "accumulate",
-                  "priorityCriteria": [
-                    "source_rank",
-                    "evidence_class",
-                    "data_time"
-                  ],
-                  "timeBasis": "observed",
-                  "valueTolerance": 0
-                }
-              },
-              "name": "role"
-            },
-            {
-              "description": "UTC knowledge time of the selected facts",
-              "meta": {
-                "fieldId": "supply.organization_roles.projected_at"
-              },
-              "name": "projected_at"
-            },
-            {
-              "description": "SHA-256 over the canonical fact versions the row reflects",
-              "meta": {
-                "fieldId": "supply.organization_roles.fact_digest",
-                "key": {
-                  "role": "version_digest"
-                }
-              },
-              "name": "fact_digest"
-            }
-          ],
-          "description": "Selected supply roles of an organization.",
-          "meta": {
-            "humanVerification": {
-              "defaultFieldContext": "record",
-              "fieldContexts": {},
-              "recordFields": [
-                "supply.organization_roles.kn_id",
-                "organization.role",
-                "supply.organization_roles.projected_at",
-                "supply.organization_roles.fact_digest"
-              ],
-              "resolver": "contract-v1",
-              "strategy": "external"
-            },
-            "lineageRefs": [
-              {
-                "dataset": "kn.core.evidence.canonical_facts",
-                "mapping": "supply.canonical-projection-v1"
-              }
-            ],
-            "temporalProfile": {
-              "asOf": "knowledge_time",
-              "nullSemantics": "unknown",
-              "recordedTime": "projected_at"
-            }
-          },
-          "name": "organization_roles"
-        },
-        {
-          "columns": [
-            {
-              "description": "Organization KN ID",
-              "meta": {
                 "fieldId": "supply.organization_tax_ids.kn_id",
                 "key": {
                   "role": "opaque_id",
@@ -3380,7 +3293,7 @@
               "name": "observation_id"
             },
             {
-              "description": "Manufacturer part, orderable variant or product model KN ID",
+              "description": "KN ID of the object that the reading describes, of any entity class",
               "meta": {
                 "fieldId": "supply.parameter_observations.subject_kn_id",
                 "key": {
@@ -3389,6 +3302,13 @@
                 }
               },
               "name": "subject_kn_id"
+            },
+            {
+              "description": "Version or revision of the subject that the reading applies to, as stated",
+              "meta": {
+                "fieldId": "supply.parameter_observations.subject_version"
+              },
+              "name": "subject_version"
             },
             {
               "description": "Attribute dictionary parameter ID",
@@ -3461,6 +3381,21 @@
                 }
               },
               "name": "native_code"
+            },
+            {
+              "description": "Why the source gives no value; exclusive with every value and unit",
+              "meta": {
+                "enum": [
+                  "source_empty",
+                  "not_found",
+                  "not_disclosed",
+                  "requires_vendor_quote",
+                  "cannot_verify",
+                  "not_applicable"
+                ],
+                "fieldId": "supply.parameter_observations.missing_reason"
+              },
+              "name": "missing_reason"
             },
             {
               "description": "Value text exactly as published.",
@@ -3773,9 +3708,11 @@
               "recordFields": [
                 "supply.parameter_observations.observation_id",
                 "supply.parameter_observations.subject_kn_id",
+                "supply.parameter_observations.subject_version",
                 "parameter.field_id",
                 "parameter.native_name",
                 "parameter.native_code",
+                "supply.parameter_observations.missing_reason",
                 "parameter.raw_value",
                 "parameter.unit",
                 "parameter.min",
@@ -3808,6 +3745,28 @@
               }
             ],
             "presence": [
+              {
+                "fields": [
+                  "raw_value",
+                  "missing_reason"
+                ],
+                "name": "value_or_reason",
+                "rule": "exactly_one"
+              },
+              {
+                "fields": [
+                  "missing_reason",
+                  "unit",
+                  "value_min",
+                  "value_typ",
+                  "value_max",
+                  "normalized_unit",
+                  "conversion_rule",
+                  "value_text"
+                ],
+                "name": "reason_alone",
+                "rule": "excludes"
+              },
               {
                 "fields": [
                   "normalized_unit",

@@ -10,7 +10,7 @@ match.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
+- Dependencies: Record 0167, discovered
   work D-1. Observed: a local part exists, and a package of another producer brings the same part. The
   supplied profiles are uncalibrated, so the match needs a review and the import is refused with
   `the package identity needs review`. The refusal records no review item, and `kn identity` has no

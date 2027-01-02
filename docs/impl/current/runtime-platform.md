@@ -1,10 +1,11 @@
 # Runtime Platform
 
 This page owns the local Compose stack and its database service. It serves the
-[`runtime-platform`](../../design/spec.md#runtime-platform) capability. The stack has one service
-so far, PostgreSQL with PostGIS. The [integration test harness](#integration-tests) runs database
-tests against it on the development host; GitHub Actions runs no database test. Kestra, Superset,
-the proxy, and inference are still in the [forward plan](../plan.md).
+[`runtime-platform`](../../design/spec.md#runtime-platform) capability. The stack has PostgreSQL
+with PostGIS and, when it is started, [Superset](dashboard-platform.md). The
+[integration test harness](#integration-tests) runs database tests against it on the development
+host; GitHub Actions runs no database test. Kestra, the proxy and inference are still in the
+[forward plan](../plan.md).
 
 ## Commands
 
@@ -14,8 +15,8 @@ helper. The targets refuse to run as root and need Docker Engine with the Compos
 | Command | Behavior |
 | --- | --- |
 | `make db-up` | Creates the default password files and `$DATA_DIR/postgres/` if they are missing, starts the service, waits up to 180 s for server readiness, then runs Python platform governance, Alembic upgrade, contract and privilege verification, and prints the host address and the password file path. When the service does not become healthy, it prints the last 30 log lines and a hint about a taken port or a failed first initialization, and exits 1. |
-| `make db-down` | Removes the containers and the networks. `$DATA_DIR/postgres/` is kept. |
-| `make db-reset` | Runs `db-down`, deletes `$DATA_DIR/postgres/`, then runs `db-up`. The password files and the rest of `$DATA_DIR` are kept. It refuses a `DATA_DIR` that is empty, relative, or `/`, and refuses `KN_ENVIRONMENT=released`. |
+| `make db-down` | Removes the containers, also Superset, and the networks. `$DATA_DIR/postgres/` is kept. |
+| `make db-reset` | Runs `db-down`, deletes `$DATA_DIR/postgres/`, then runs `db-up`. This also deletes the dashboards and users of Superset. The password files and the rest of `$DATA_DIR` are kept. It refuses a `DATA_DIR` that is empty, relative, or `/`, and refuses `KN_ENVIRONMENT=released`. |
 | `make db-upgrade` | Runs `alembic upgrade head`, whose environment converges the Python platform policy, then verifies the installed contract. |
 | `make db-rebuild` | Recreates all disposable KN schemas from compiled DDL when `KN_ENVIRONMENT=development`; runs reviewed seed hooks and verifies the catalog. See [rebuild](data-contracts/rebuild.md). |
 | `make db-verify` | Checks roles, grants, contracts and structure as `kn_reader`. It prints `Database schemas and roles verified.` on success and exits nonzero on drift. |
@@ -66,14 +67,15 @@ and service `postgres`.
 | Health | TCP `pg_isready` to `127.0.0.1`; `make db-up` subsequently requires successful governance and verification |
 | Restart | `unless-stopped`, 1 min stop grace period, 256 MB shared memory |
 
-The default password files under `$DATA_DIR/secrets/` are `postgres-password`, `loader-password` and
-`reader-password`. Override their paths with `KN_POSTGRES_PASSWORD_FILE`, `KN_LOADER_PASSWORD_FILE`
-and `KN_READER_PASSWORD_FILE`. Custom files must exist. `make db-up`, `make db-upgrade` and
-`make db-rebuild` generate missing defaults with 64 random hex characters each and mode `0600` in a
-private directory. Empty or shared passwords fail deployment. The image initializes the superuser
-password only on an empty volume. To rotate either application password, replace its file and run
-`make db-upgrade`. CLI upgrade and rebuild apply both through libpq in the deployment transaction.
-Passwords stay out of SQLAlchemy URLs and statement logs.
+The default password files under `$DATA_DIR/secrets/` are `postgres-password`, `loader-password`,
+`reader-password` and `analyst-password`. Override their paths with `KN_POSTGRES_PASSWORD_FILE`,
+`KN_LOADER_PASSWORD_FILE`, `KN_READER_PASSWORD_FILE` and `KN_ANALYST_PASSWORD_FILE`. Custom files
+must exist. `make db-up`, `make db-upgrade` and `make db-rebuild` generate missing defaults with 64
+random hex characters each and mode `0600` in a private directory. Empty or shared passwords fail
+deployment. The image initializes the superuser password only on an empty volume. To rotate an
+application password, replace its file and run `make db-upgrade`. CLI upgrade and rebuild apply them
+through libpq in the deployment transaction. Passwords stay out of SQLAlchemy URLs and statement
+logs.
 
 Authentication: TCP connections need a SCRAM password, through the host port and also from inside
 the container. Unix socket connections inside the container are trusted, and only
@@ -114,7 +116,8 @@ development needs an explicit guarded rebuild and source backfill, described und
 | `kn_<schema>_loader` | Schema usage, table reads and inserts, sequence usage and reads. Only declared projections can be updated or deleted. No DDL, truncation or temporary tables |
 | `kn_<schema>_reader` | Schema usage and table reads |
 
-The two application logins inherit their matching groups across all schemas. Only the deployment,
+The logins `kn_reader` and `kn_loader` inherit their matching groups across all schemas. `kn_analyst`
+belongs to `kn_analytics_reader` only. Only the deployment,
 rebuild and retention commands use the database administrator. Give each worker access only to the
 password file it needs.
 
@@ -122,6 +125,7 @@ password file it needs.
 | --- | --- |
 | `kn_reader` | Source list and status, review list and target inspection, lineage, package export and database verification |
 | `kn_loader` | Source runs and replays, SATCOM import, identity changes, review decisions and replay, InvenTree plan and apply. Both InvenTree commands can finish interrupted identity changes |
+| `kn_analyst` | Superset queries, within the [limits of the role](dashboard-platform.md#limits) |
 | `postgres` | Bootstrap, upgrade, development rebuild, the retention sweep, which deletes withdrawn claims, and the administrative test harness |
 
 Owners create tables under `SET ROLE kn_<schema>_owner`. Default grants allow the loader to append.
@@ -132,7 +136,7 @@ update rights. The schema owner's fixed, argument-free `identity.lock_lifecycle_
 loader exclude concurrent writers during checkpoint validation without granting general maintenance
 or event changes.
 
-Bootstrap replaces grants on managed tables and sequences for their schema groups, both logins and
+Bootstrap replaces grants on managed tables and sequences for their schema groups, the logins and
 `PUBLIC`. It installs required memberships. Unexpected memberships or grants left over from manual
 changes fail verification. Correct the reported drift as administrator before retrying deployment.
 Cluster roles and their memberships are shared by all databases.
@@ -208,10 +212,11 @@ image's default version and the manifest. The tests change nothing on a database
 
 | Stage | Command | Evidence |
 | --- | --- | --- |
-| Task | `make ci-task` | Static checks and affected tests selected by changed inputs ([Task tests](#task-tests)) |
+| Task | `make ci-task` | `make ci` and the few database cases of the changed paths ([Task tests](#task-tests)) |
 | Merge and GitHub Actions | `make ci` or `make ci-github` | Static checks and all lightweight unit tests |
 | Optional development run | `make ci-dev` | `make ci` and ordinary integration tests |
 | Group gate | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
+| On request, or the audit of a group that changed Superset | `make test-superset` | The [real Superset service](dashboard-platform.md#verification). No other stage starts it |
 | Group audit and release | `make ci-release` | Group checks, or their [recorded pass](#full-suite) for the same content, then the remaining heavy tests and the seeded local InvenTree gate, [together](#shared-runs) when memory allows it |
 
 GitHub Actions runs only lightweight unit tests: no test there needs a service endpoint, large
@@ -230,7 +235,7 @@ The unit selection is `-m "not integration and not heavy"`, the development sele
 `-m "not heavy"`. `make ci-local` runs the development selection, then the isolated history. Release
 runs the remaining heavy cases and handles the live adapter separately. `tests/conftest.py` defines
 them as `UNIT_SELECTION`, `DEV_SELECTION`, `HEAVY_SELECTION`, and `COVERAGE_SELECTION`, and the
-`Makefile` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`. Keep both equal.
+`make/config.mk` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`. Keep both equal.
 
 Local database checks use pytest-xdist with a clone for each worker
 ([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count and `PYTEST_WORKERS=0`
@@ -379,10 +384,11 @@ finish, so the run becomes slower and does not stop. The summary says how many t
 ### Task tests
 
 The [task selection rules](../../guide/development.md#how-a-task-selects-tests) are shared with the
-template. KN defines its checks in `src/kn/quality/task_policy.py`. For example, an identity store
-edit runs identity units and the rollback and concurrent writer cases. A translation edit selects
-localization tests. A change to the schema, a shared journal or an unmapped input requires the group
-gate. Pinned adapter checks are additional and use only the disposable test stack.
+template. KN defines its checks in `src/kn/quality/task_policy.py`. Every change of code runs all
+unit tests. An identity store edit adds the rollback and concurrent writer cases, and a change of
+the raw archive adds the replay and withdrawal cases. A translation edit adds no database case.
+Other database tests, heavy tests and the pinned adapter checks wait for the milestone audit, and
+the gate names the changed ones.
 
 ## Verification
 
@@ -493,7 +499,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   its choice at session start.
 - pytest reads the command line before it loads the plugin that defines an option: with
   `--run-evidence DIR` as two arguments it took an existing `DIR` for a test path and its
-  rootdir. The Makefile writes `--run-evidence=DIR`.
+  rootdir. `make/config.mk` writes `--run-evidence=DIR`.
 - The user systemd instance on the development host delegates only the `cpu`, `memory`, and
   `pids` controllers, so `systemd-run --user -p AllowedCPUs=...` is ignored without a message and
   the process keeps every CPU. `taskset` limits the affinity that the sizing rule reads.

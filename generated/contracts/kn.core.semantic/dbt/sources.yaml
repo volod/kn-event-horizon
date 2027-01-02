@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46",
+        "contract_digest": "ed44a5e4a33481b721ce5b3d0662bb3d57375364794ef0bb7b52a7366d6a08eb",
         "contract_id": "kn.core.semantic"
       },
       "name": "semantic",
@@ -794,26 +794,7 @@
         {
           "columns": [
             {
-              "description": "Stable qualified identifier",
-              "meta": {
-                "fieldId": "semantic.entity_tags.id",
-                "foreignKey": {
-                  "fields": [
-                    "id"
-                  ],
-                  "table": "terms",
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "key": {
-                  "role": "logical_id"
-                }
-              },
-              "name": "id"
-            },
-            {
-              "description": "KN object reference resolved by caller",
+              "description": "The object that has the classification. It follows a merge and a split.",
               "meta": {
                 "fieldId": "semantic.entity_tags.entity_id",
                 "key": {
@@ -824,7 +805,7 @@
               "name": "entity_id"
             },
             {
-              "description": "Reference to concepts",
+              "description": "The classification, a concept of a reviewed or native scheme. Its policy holds for the classification field of every scheme.",
               "meta": {
                 "fieldId": "semantic.entity_tags.concept_id",
                 "foreignKey": {
@@ -838,19 +819,50 @@
                 },
                 "key": {
                   "role": "logical_id"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
                 }
               },
               "name": "concept_id"
             },
             {
-              "description": "Tagging method",
+              "description": "The source record that states the classification",
               "meta": {
-                "fieldId": "semantic.entity_tags.method"
+                "fieldId": "semantic.entity_tags.record_id",
+                "key": {
+                  "kinds": [
+                    "srcrecord"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
+              },
+              "name": "record_id"
+            },
+            {
+              "description": "How the record gives the classification",
+              "meta": {
+                "fieldId": "semantic.entity_tags.method",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "method"
             },
             {
-              "description": "Evidence reference resolved by caller",
+              "description": "The evidence of the statement, in the evidence schema",
               "meta": {
                 "fieldId": "semantic.entity_tags.evidence_id",
                 "key": {
@@ -888,15 +900,15 @@
               "name": "valid_to"
             }
           ],
-          "description": "Evidence-backed entity concepts with half-open validity.",
+          "description": "The classifications of each object: one row for each concept, source record that states it and method.",
           "meta": {
             "humanVerification": {
               "defaultFieldContext": "record",
               "fieldContexts": {},
               "recordFields": [
-                "semantic.entity_tags.id",
                 "semantic.entity_tags.entity_id",
                 "semantic.entity_tags.concept_id",
+                "semantic.entity_tags.record_id",
                 "semantic.entity_tags.method",
                 "semantic.entity_tags.evidence_id",
                 "semantic.entity_tags.verification_state",
@@ -1499,7 +1511,6 @@
                   "concept_scheme",
                   "concept",
                   "concept_mapping",
-                  "entity_tag",
                   "attribute_definition",
                   "condition_set",
                   "comparison_profile",

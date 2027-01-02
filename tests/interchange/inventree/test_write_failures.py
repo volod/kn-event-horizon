@@ -25,10 +25,10 @@ from tests.interchange.inventree.test_write_export import (
 )
 from tests.interchange.inventree.write_site import WriteSite, instance
 from tests.interchange.ledger_fixture import kn
+from tests.organization_roles import DISTRIBUTOR, ROLE
 
 COMPANIES = "/api/company/"
 WEBSITE = "organization.website"
-ROLE = "organization.role"
 _AS_OF = "2026-06-15T00:00:00Z"
 
 
@@ -161,7 +161,7 @@ def _apply(data_dir: Path, plan, usage: Usage | None = None) -> ApplyResult:
 def test_a_company_with_both_roles_holds_the_role_kn_wrote(tmp_path: Path, site: WriteSite) -> None:
     from kn.interchange.inventree.export.remote import counterpart_objects
 
-    _apply(tmp_path, _company(name="KN Both", role="distributor"))
+    _apply(tmp_path, _company(name="KN Both", role=DISTRIBUTOR))
     key = site.created(COMPANIES)[0]["pk"]
     site.objects[COMPANIES][key]["is_manufacturer"] = True
     with Connection(instance(tmp_path)) as connection:
@@ -174,14 +174,14 @@ def test_a_company_with_both_roles_holds_the_role_kn_wrote(tmp_path: Path, site:
                 company_object(
                     kn("b1"),
                     Reading(NAME, "added", "KN Both", True, rights="permitted"),
-                    Reading(ROLE, "added", "distributor", True, rights="permitted"),
+                    Reading(ROLE, "added", DISTRIBUTOR, True, rights="permitted"),
                 ),
             ),
         ),
         bindings=(binding,),
         remotes=remotes,
         last_writes={
-            ("company", str(key), ROLE): "distributor",
+            ("company", str(key), ROLE): DISTRIBUTOR,
             ("company", str(key), NAME): "KN Both",
         },
     )

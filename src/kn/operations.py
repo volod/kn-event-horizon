@@ -14,6 +14,7 @@ from kn.contracts.lint import lint_contract
 from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
+from kn.db.bi_metadata import provision_metadata_database
 from kn.db.connection import engine_from_env, provision_logins, read_transaction
 from kn.db.governance import upgrade, verify
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
@@ -67,6 +68,9 @@ def _summary(contract: Contract) -> dict[str, object]:
 
 def database_operation(action: str, engine: Engine | None = None) -> dict[str, object]:
     """Run a governance action on `engine`, by default the configured database; dispose it after."""
+    if action == "superset":
+        provision_metadata_database()
+        return {"status": "verified"}
     if action == "rebuild":
         require_development()
     # An invalid registry, such as a contract outside the KN schemas, fails before any connection.

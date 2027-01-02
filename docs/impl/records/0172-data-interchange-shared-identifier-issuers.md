@@ -10,7 +10,7 @@ different source.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
+- Dependencies: Record 0167, discovered
   work D-2. Observed: two producers each export an organization with one LEI. The second import is
   refused with `the package identity needs review`. `identity_observation` in
   `src/kn/interchange/import_identity.py` takes the producer of the package as the issuer of the

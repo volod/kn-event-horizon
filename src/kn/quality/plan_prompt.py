@@ -9,13 +9,19 @@ from kn.quality.plan_model import AGENT_LANE, HUMAN_LANE
 
 FINDING_RULE = (
     "Keep the planned work to the scope boundary of the task. "
-    "Record every bug, issue or corner case under Discovered work with evidence as you find it. "
-    "Before closing, fix it and verify the fix when it is in scope or small, or create or update a "
-    "plan task with an acceptance check. Collect related findings by root cause in one bugfix task of "
-    "at most medium size. Remove or refuse behavior that nothing uses. Leave no finding only "
-    "documented or for a person to remember. "
+    "Do not search for rare cases, the milestone audit does. "
+    "Fix a bug that you meet in this task and rerun only the related tests. Plan it, with evidence and "
+    "an acceptance check, when the fix is large or changes the design. Collect related findings by root "
+    "cause in one bugfix task of at most medium size. Remove or refuse behavior that nothing uses. "
+    "Leave no finding only documented or for a person to remember. "
     "When a decision is mine to make, ask me at once with the options, your recommendation and the "
     "option to create a human task. Report each fix or linked task ID."
+)
+
+CHECK_RULE = (
+    "Test the main path and the promised result, then finish with one `make ci-task`. Do not run the full "
+    "gates, unless the task names one or is a milestone audit. A task that changes keys, identity, "
+    "deletion or the raw archive also tests recovery and a repeated load."
 )
 
 REBUILD_LOCAL_DATABASE = "Rebuild the local development database if needed."
@@ -24,7 +30,8 @@ AGENT_PROMPT = (
     "Implement plan task `{task}`. Run `make plan-task TASK={task}` and treat its output as the "
     'contract. Follow AGENTS.md "Start work" and "Finish work". '
     "Stop and report if a dependency is unmet. "
-    "Start an independent review only when the task is a group audit. "
+    f"{CHECK_RULE} "
+    "Only a milestone audit starts an independent review. It first decides what stays. "
     f"{FINDING_RULE} "
     "Report gate results, skipped gates, the review verdict of an audit and task counts before "
     "and after. "

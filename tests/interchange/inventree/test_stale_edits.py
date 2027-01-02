@@ -39,10 +39,11 @@ from tests.interchange.inventree.test_write_export import (
 )
 from tests.interchange.inventree.write_site import WriteSite, instance
 from tests.interchange.ledger_fixture import kn
+from tests.organization_roles import DISTRIBUTOR, MANUFACTURER, ROLE
 
 COMPANIES = "/api/company/"
 BREAKS = "/api/company/price-break/"
-WEBSITE, ROLE, TAX = "organization.website", "organization.role", "organization.tax_id"
+WEBSITE, TAX = "organization.website", "organization.tax_id"
 PRICE = "price.unit_price"
 START = datetime(2026, 6, 15, tzinfo=UTC)
 PROFILE = ExportProfile(profile_id="supply", create_parts=True)
@@ -207,13 +208,13 @@ def test_the_value_that_kn_would_send_needs_no_write_and_no_report(owner: Owner)
 
 
 def test_a_flag_that_the_owner_clears_after_the_plan_stays_clear(owner: Owner) -> None:
-    owner.apply(owner.plan(_kn(_company(name="A", role="manufacturer"))))
-    wanted = _kn(_company(name="A", role="distributor"))
+    owner.apply(owner.plan(_kn(_company(name="A", role=MANUFACTURER))))
+    wanted = _kn(_company(name="A", role=DISTRIBUTOR))
     plan = owner.plan(wanted)
     owner.row()["is_manufacturer"] = False
     assert [item[1] for item in _fields(owner.apply(plan))] == [ROLE]
     assert owner.row()["is_supplier"] is False
-    assert _conflicts(owner.plan(wanted)) == [(ROLE, "distributor", None)]
+    assert _conflicts(owner.plan(wanted)) == [(ROLE, DISTRIBUTOR, None)]
 
 
 def _prices(price: str) -> Snapshot:
@@ -241,8 +242,8 @@ def test_a_stopped_write_resumes_and_is_sent_once(
     before, after, field_id = {
         "plain": (_kn(_company(name="A")), _kn(_company(name="A2")), NAME),
         "flag": (
-            _kn(_company(name="A", role="manufacturer")),
-            _kn(_company(name="A", role="distributor")),
+            _kn(_company(name="A", role=MANUFACTURER)),
+            _kn(_company(name="A", role=DISTRIBUTOR)),
             ROLE,
         ),
         "emptied": (

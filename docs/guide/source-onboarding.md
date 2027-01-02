@@ -82,8 +82,8 @@ data, source-specific identifiers, custom secret fields, encoded content and red
 The check uses patterns, so reviewers also inspect free text and source-specific formats.
 
 Put general engine changes in the core with regression tests. Follow the
-[ingestion engine growth rule](../design/spec.md#ingestion-engine) and rerun prior source suites
-and the fixture-archive rebuild with `make ci-local` as those suites are added.
+[ingestion engine growth rule](../design/spec.md#ingestion-engine) and finish with
+`make ci-task`. The milestone audit reruns the suites of all sources and the fixture-archive rebuild.
 
 ## 5. Review and merge
 

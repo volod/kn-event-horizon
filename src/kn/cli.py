@@ -64,6 +64,7 @@ from kn.semantic.skos import export_scheme
 from kn.sources.config import source_validate_operation
 from kn.sources.config.schema import CrawlerConfigError
 from kn.sources.status import source_status_operation
+from kn.supply.vendor_search import search_page_operation
 
 _LOG = logging.getLogger("kn.operator")
 
@@ -90,7 +91,7 @@ def build_parser(
     contracts.add_argument("--references", type=Path, help=tr.text("cli.references_help"))
     contracts.add_argument("--check", action="store_true", help=tr.text("cli.check_help"))
     database = subcommands.add_parser("db", help=tr.text("cli.db_help"))
-    database.add_argument("action", choices=("upgrade", "verify", "rebuild"))
+    database.add_argument("action", choices=("upgrade", "verify", "rebuild", "superset"))
     identity = subcommands.add_parser("identity", help=tr.text("cli.identity_help"))
     _identity_arguments(identity, parser_class, tr)
     review = subcommands.add_parser("review", help=tr.text("cli.review_help"))
@@ -112,6 +113,10 @@ def build_parser(
         dest="action", required=True, title=tr.text("cli.commands"), parser_class=parser_class
     )
     source_actions.add_parser("list", help=tr.text("cli.source_list_help"))
+    search_page = source_actions.add_parser(
+        "search-page", help=tr.text("cli.source_search_page_help")
+    )
+    search_page.add_argument("--data-dir", type=Path, help=tr.text("cli.data_dir_help"))
     validate_source = source_actions.add_parser(
         "validate", help=tr.text("cli.source_validate_help")
     )
@@ -478,6 +483,8 @@ def _run_source(args: argparse.Namespace) -> dict[str, object]:
         return source_validate_operation(args.source)
     if args.action == "list":
         return source_list_operation()
+    if args.action == "search-page":
+        return search_page_operation(_journal(args).data_dir)
     if args.action == "status":
         return source_status_operation(args.source, scope=args.scope, backfill=args.backfill)
     return source_operation(

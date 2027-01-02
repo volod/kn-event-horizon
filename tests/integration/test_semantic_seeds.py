@@ -9,7 +9,7 @@ from kn.db.rebuild import rebuild
 from kn.db.seeds import load_reviewed_seeds
 from kn.semantic.seeds import reviewed_snapshot
 from kn.semantic.structure import semantic_contract
-from tests.semantic.test_authored_seeds import SCHEMES
+from tests.semantic.test_text_integrity import authored
 
 
 def stored_snapshot(connection: Connection) -> dict[str, list[dict]]:
@@ -30,7 +30,7 @@ def stored_snapshot(connection: Connection) -> dict[str, list[dict]]:
 def _assert_source_text(snapshot: dict[str, list[dict]]) -> None:
     assert {row["locale"] for row in snapshot["labels"]} == {"en"}
     assert all(
-        (row["definition"] is not None) == (row["namespace_id"].removeprefix("space.") in SCHEMES)
+        (row["definition"] is not None) == authored(row["namespace_id"])
         for row in snapshot["terms"]
         if row["kind"] == "concept"
     )
@@ -49,7 +49,7 @@ def test_reviewed_seeds_rebuild_twice_idempotency_and_conflict(
     rebuild(connection)
     first = stored_snapshot(connection)
     expected = reviewed_snapshot()
-    assert len(first["terms"]) == 1418
+    assert len(first["terms"]) == 1426
     _assert_mappings(first)
     _assert_source_text(first)
     assert sum(row["verification_state"] == "verified" for row in first["concept_schemes"]) == 4

@@ -21,6 +21,7 @@ from kn.quality.plan_model import (
     Task,
     read_tasks,
 )
+from kn.quality.plan_order import open_ancestors
 from kn.quality.plan_prompt import task_prompt
 from kn.quality.project_root import discover_project_root
 
@@ -30,8 +31,10 @@ _LOG = logging.getLogger(__name__)
 INVALID_PLAN_MESSAGE = "plan is invalid; run make lint-spec-plan"
 
 
-def _next_task(tasks: list[Task], lane: str, weak_host: bool) -> Task | None:
-    candidates = (task for task in tasks if task.lane == lane and not prerequisites(task))
+def _next_task(tasks: list[Task], lane: str, weak_host: bool, waiting: bool = False) -> Task | None:
+    candidates = (
+        task for task in tasks if task.lane == lane and bool(prerequisites(task)) == waiting
+    )
     # The agent document order already follows audited delivery groups. A weak computer gets the
     # tasks that need a strong one last.
     return min(
@@ -41,15 +44,23 @@ def _next_task(tasks: list[Task], lane: str, weak_host: bool) -> Task | None:
     )
 
 
+def _waiting_note(task: Task, tasks: list[Task]) -> str:
+    needed = open_ancestors(task, {other.identifier: other for other in tasks})
+    # The plan check puts every prerequisite before its dependents, so the first one is ready.
+    first = next(other for other in tasks if other.identifier in needed)
+    return f"waits for {len(needed)} open task(s), first {first.identifier}"
+
+
 def _lane_priority(tasks: list[Task], lane: str, weak_host: bool) -> str:
-    task = _next_task(tasks, lane, weak_host)
+    ready = _next_task(tasks, lane, weak_host)
+    task = ready or _next_task(tasks, lane, weak_host, waiting=True)
     if task is None:
-        lane_has_tasks = any(other.lane == lane for other in tasks)
-        return "all waiting on prerequisites" if lane_has_tasks else "none"
+        return "none"
     optional = " (optional)" if task.optional else ""
     optional += " (needs a strong computer)" if weak_host and task.needs_strong_host else ""
     group = task.serves if lane == HUMAN_LANE and task.serves else task.group
-    return f"{task.identifier}{optional} [{group}]"
+    note = "" if ready else f"; {_waiting_note(task, tasks)}"
+    return f"{task.identifier}{optional} [{group}]{note}"
 
 
 def _host_line(tasks: list[Task], memory: int | None) -> str:
@@ -65,6 +76,12 @@ def _prompt_lines(tasks: list[Task], weak_host: bool) -> list[str]:
         task = _next_task(tasks, lane, weak_host)
         if task is not None:
             lines += ["", f"next {lane.lower()} prompt:", task_prompt(task.identifier, lane)]
+        elif waiting := _next_task(tasks, lane, weak_host, waiting=True):
+            lines += [
+                "",
+                f"next {lane.lower()} prompt: none yet, {waiting.identifier} "
+                f"{_waiting_note(waiting, tasks)}",
+            ]
     return lines
 
 
@@ -122,9 +139,12 @@ def _print_prompt(project_root: Path, lane: str) -> int:
     if integrity_findings(project_root):
         _LOG.error("ERROR: %s", INVALID_PLAN_MESSAGE)
         return 1
-    task = _next_task(read_tasks(project_root / PLAN_DOC), lane, is_weak(total_memory()))
+    tasks = read_tasks(project_root / PLAN_DOC)
+    weak_host = is_weak(total_memory())
+    task = _next_task(tasks, lane, weak_host)
     if task is None:
-        _LOG.error("ERROR: no ready %s task; run make plan-status", lane.lower())
+        priority = _lane_priority(tasks, lane, weak_host)
+        _LOG.error("ERROR: no ready %s task: %s", lane.lower(), priority)
         return 1
     # The prompt is the output of the command, so it can be passed to an agent CLI.
     sys.stdout.write(f"{task_prompt(task.identifier, lane)}\n")

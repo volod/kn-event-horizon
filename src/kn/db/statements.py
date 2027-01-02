@@ -6,6 +6,7 @@ Each renders through the dialect's identifier preparer, so names are quoted when
 statement is assembled from free text. Keywords come from fixed sets and are checked on creation.
 """
 
+import re
 from collections.abc import Sequence
 from typing import Any, Literal
 
@@ -22,6 +23,15 @@ ROLE_ATTRIBUTES = frozenset(
     {"NOLOGIN", "NOSUPERUSER", "NOCREATEDB", "NOCREATEROLE", "NOREPLICATION", "NOBYPASSRLS"}
     | {"INHERIT", "LOGIN"}
 )
+ROLE_SETTINGS = frozenset(
+    {
+        "statement_timeout",
+        "idle_in_transaction_session_timeout",
+        "temp_file_limit",
+        "default_transaction_read_only",
+    }
+)
+ROLE_SETTING_VALUE = re.compile(r"[0-9A-Za-z]+")
 type ObjectKind = Literal[
     "DATABASE",
     "SCHEMA",
@@ -58,6 +68,36 @@ class AlterRole(_Statement):
         if not attributes or not set(attributes) <= ROLE_ATTRIBUTES:
             raise ValueError("use known role attributes")
         self.name, self.attributes = name, attributes
+
+
+class LimitConnections(_Statement):
+    """The number of sessions that a login may have open at the same time."""
+
+    def __init__(self, name: str, sessions: int) -> None:
+        if sessions < 1:
+            raise ValueError("allow at least one session")
+        self.name, self.sessions = name, sessions
+
+
+class AlterRoleSetting(_Statement):
+    """A session setting that the server applies when the role logs in, in every database."""
+
+    def __init__(self, name: str, setting: str, value: str) -> None:
+        if setting not in ROLE_SETTINGS or not ROLE_SETTING_VALUE.fullmatch(value):
+            raise ValueError("use a known role setting and a plain value")
+        self.name, self.setting, self.value = name, setting, value
+
+
+class ResetRoleSettings(_Statement):
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+
+class CreateDatabase(_Statement):
+    """Runs outside a transaction."""
+
+    def __init__(self, name: str, owner: str) -> None:
+        self.name, self.owner = name, owner
 
 
 class GrantMembership(_Statement):
@@ -176,6 +216,28 @@ def _create_role(element: CreateRole, compiler: DDLCompiler, **kw: Any) -> str:
 @compiles(AlterRole)
 def _alter_role(element: AlterRole, compiler: DDLCompiler, **kw: Any) -> str:
     return f"ALTER ROLE {compiler.preparer.quote(element.name)} {' '.join(element.attributes)}"
+
+
+@compiles(LimitConnections)
+def _limit_connections(element: LimitConnections, compiler: DDLCompiler, **kw: Any) -> str:
+    return f"ALTER ROLE {compiler.preparer.quote(element.name)} CONNECTION LIMIT {element.sessions}"
+
+
+@compiles(AlterRoleSetting)
+def _alter_role_setting(element: AlterRoleSetting, compiler: DDLCompiler, **kw: Any) -> str:
+    role = compiler.preparer.quote(element.name)
+    return f"ALTER ROLE {role} SET {element.setting} = '{element.value}'"
+
+
+@compiles(ResetRoleSettings)
+def _reset_role_settings(element: ResetRoleSettings, compiler: DDLCompiler, **kw: Any) -> str:
+    return f"ALTER ROLE {compiler.preparer.quote(element.name)} RESET ALL"
+
+
+@compiles(CreateDatabase)
+def _create_database(element: CreateDatabase, compiler: DDLCompiler, **kw: Any) -> str:
+    quote = compiler.preparer.quote
+    return f"CREATE DATABASE {quote(element.name)} OWNER {quote(element.owner)}"
 
 
 @compiles(AlterSchemaOwner)

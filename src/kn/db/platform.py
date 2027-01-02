@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.schemas import platform_policy
 from kn.db.access import APPEND, READ, SEQUENCE, table_rights
+from kn.db.analyst import ANALYST, ANALYST_SCHEMA, limit_analyst
 from kn.db.catalog import (
     PG_CLASS,
     PG_MEMBERS,
@@ -47,7 +48,9 @@ ROLE_ATTRIBUTES = (
     "NOBYPASSRLS",
     "INHERIT",
 )
+# The logins of KN commands hold one role kind in every schema. The analyst reads one schema.
 LOGINS = {"kn_loader": "loader", "kn_reader": "reader"}
+ALL_LOGINS = (*LOGINS, ANALYST)
 
 
 def role_name(schema: str, kind: str) -> str:
@@ -111,8 +114,9 @@ def apply_platform(connection: Connection) -> None:
             connection.execute(Privileges("GRANT", ("CONNECT",), "DATABASE", database, (role,)))
         connection.execute(sa.schema.CreateSchema(schema, if_not_exists=True))
         connection.execute(AlterSchemaOwner(schema, role_name(schema, "owner")))
-    for login in LOGINS:
+    for login in ALL_LOGINS:
         _role(connection, login, login=True)
+    limit_analyst(connection)
     actual = {(group, member) for group, member, *_ in memberships(connection)}
     for group, member in sorted(expected_memberships() - actual):
         connection.execute(GrantMembership(group, member))
@@ -141,14 +145,16 @@ def _role(connection: Connection, name: str, *, login: bool) -> None:
 def expected_memberships() -> set[tuple[str, str]]:
     return {
         (role_name(schema, kind), login) for login, kind in LOGINS.items() for schema in SCHEMAS
-    }
+    } | {(role_name(ANALYST_SCHEMA, "reader"), ANALYST)}
 
 
 def memberships(connection: Connection) -> set[tuple[str, str, bool, bool, bool]]:
     edges = PG_MEMBERS.c
     group = sa.func.pg_get_userbyid(edges.roleid)
     member = sa.func.pg_get_userbyid(edges.member)
-    managed = [role_name(schema, kind) for schema in SCHEMAS for kind in ROLE_KINDS] + list(LOGINS)
+    managed = [role_name(schema, kind) for schema in SCHEMAS for kind in ROLE_KINDS] + list(
+        ALL_LOGINS
+    )
     query = sa.select(
         group, member, edges.admin_option, edges.inherit_option, edges.set_option
     ).where(group.in_(managed) | member.in_(managed))
@@ -159,7 +165,7 @@ def memberships(connection: Connection) -> set[tuple[str, str, bool, bool, bool]
 
 def _grants(connection: Connection, schema: str) -> None:
     owner, loader, reader = (role_name(schema, kind) for kind in ROLE_KINDS)
-    revoked = (PUBLIC, loader, reader, *LOGINS)
+    revoked = (PUBLIC, loader, reader, *ALL_LOGINS)
     connection.execute(Privileges("REVOKE", ("ALL",), "SCHEMA", schema, revoked))
     connection.execute(Privileges("GRANT", ("USAGE",), "SCHEMA", schema, (loader, reader)))
     objects: tuple[tuple[ObjectKind, ObjectKind], ...] = (

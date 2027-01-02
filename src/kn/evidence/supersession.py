@@ -103,6 +103,24 @@ def retired(
     return {*extra, *(key for key, item in claims.items() if item.place in ended)}
 
 
+def replaced_from(claims: Collection[Placed]) -> dict[str, datetime | None]:
+    """The time from which each replaced claim no longer holds, by key; none means at any time.
+
+    Only a scheduled successor leaves its predecessor in force, until the change starts.
+    """
+    places = {item.place: item for item in claims}
+    ended: dict[str, datetime | None] = {}
+    for place, follower in followers(claims):
+        successor = places.get(follower)
+        if successor is None:
+            continue
+        starts = [None] if kind(successor) != SCHEDULED else _schedule_starts(successor, places)
+        known = [ended[place]] if place in ended else []
+        found = [item for item in (*starts, *known) if item is not None]
+        ended[place] = None if None in (*starts, *known) else min(found)
+    return {item.key: ended[item.place] for item in claims if item.place in ended}
+
+
 def eligible(
     claims: Iterable[Claim], valid_time: datetime | None, retired_keys: Collection[str]
 ) -> list[Claim]:

@@ -11,6 +11,7 @@ from kn.contracts.model import Contract
 from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import MappedRecord
 from kn.engine.replay_order import Journaled
+from kn.evidence.policy import UpdatePolicy
 from kn.identity.journal import Journal
 from kn.identity.profiles import Profile, load_profiles
 from kn.identity.state import State
@@ -38,6 +39,8 @@ from kn.interchange.inventree.imports.unchanged import NewDecision, ReadOnlyReso
 from kn.interchange.inventree.mapping import FieldMapping
 from kn.interchange.model import InterchangeContract
 from kn.review.model import digest
+from kn.semantic.classification import classification_policy, classified_scheme
+from kn.semantic.structure import semantic_contract
 from kn.supply.contract import policies, supply_contract
 from kn.supply.dictionary import load_dictionary
 
@@ -85,7 +88,7 @@ class Import:
         writes = resolver.ledger.last_writes(collected.fetched_at)
         builder = StatementBuilder(
             contract=self.contract,
-            policies=policies(supply_contract()),
+            policies=_policies(self.contract),
             echoes=Echoes(writes, self.contract, resolver.state(), resolver.before),
             report=report,
             refer=lambda mapping, item: _refer(matcher, mapping, item),
@@ -98,6 +101,15 @@ class Import:
         dictionary = load_dictionary(self.root)
         records = list(ClaimBuilder(collected, matcher, builder, places, dictionary).records())
         return Mapped(matched, records, report)
+
+
+def _policies(contract: InterchangeContract) -> dict[str, UpdatePolicy]:
+    """The declared policies of the exchanged fields, also of those that state classifications."""
+    declared = policies(supply_contract())
+    shared = classification_policy([semantic_contract()])
+    assert shared is not None
+    classified = filter(classified_scheme, contract.fields_by_id)
+    return {**declared, **dict.fromkeys(classified, shared)}
 
 
 def unchanged(item: Import, previous: Previous, again: frozenset[str]) -> ImportReport | None:
@@ -149,7 +161,9 @@ def load_import(
         restoring=restoring,
         journaled=journaled,
     )
-    classify(connection, item.root, source, collected, matched, item.adapter_digest)
+    classify(
+        connection, item.root, source, collected, matched, item.adapter_digest, journal.state()
+    )
     if settled:
         return Outcome(loaded, report, ledger.Changes())
     changes = ledger.record(

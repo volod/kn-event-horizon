@@ -105,15 +105,17 @@ terms of each one still decide whether and how it is used:
 | Order | Source | Why first |
 | --- | --- | --- |
 | 1 | MLPerf Tiny results (D16) | Published results with versions, divisions, and measurement boundaries; anchors the benchmark layer |
-| 2 | CORDIS projects (D04) | Official bulk datasets; R&D projects, participants, funding |
-| 3 | Publication metadata from arXiv (D14) or Crossref (D15) | Public interfaces; measured prototypes before they become products |
+| 2 | CORDIS projects (D04) | Official SPARQL queries; R&D projects, participants, funding |
+| 3 | Publication metadata from Crossref (D15), with arXiv (D14) in reserve | Public interface; measured prototypes before they become products |
 | 4 | Public pages and files of Bosch Sensortec (V17), Sensirion (V20) and NXP (V03, V13) | The agent can reach them, and the [coverage matrix](../../impl/current/part-supply-model.md#studied-channels) classifies their fields |
 | 5 | Public pages and files of further watchlist manufacturers | Fill the product classes that the first manufacturers leave empty |
 | 6 | Curated vendor datasheet observations | Values with conditions for the comparison profiles, recorded with datasheet revision, page, and table |
 
-The second wave needs access from the owner and waits until the owner accepts the MVP: the distributor
-APIs (C01-C03, accounts and terms), STMicroelectronics and Infineon pages (saved by the owner), and
-account-gated or script-rendered NXP content. Later candidates include OpenAlex (D12, key), EPO OPS
-(D13, account), GLEIF (C07) and TED (C08). Each follows the same workflow.
-The priority watch topics W01-W07 (`04_Prospective_Signals`) become GDELT and source watch
-definitions after review.
+The [technology topics to follow](topic-watches.md) refine the proposed watches W01-W07
+(`04_Prospective_Signals`) for periodic review of the first wave. GDELT adds media leads later under
+its own approval.
+
+The second wave needs access from the owner and waits until the owner accepts the MVP: the
+distributor APIs (C01-C03, accounts and terms), STMicroelectronics and Infineon pages (saved by the
+owner), and account-gated or script-rendered NXP content. Later candidates include OpenAlex (D12,
+key), EPO OPS (D13, account), GLEIF (C07) and TED (C08). Each follows the same workflow.

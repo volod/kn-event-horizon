@@ -8,6 +8,7 @@ from kn.evidence.model import Evidence
 from kn.interchange.inventree.capture import RIGHTS
 from kn.interchange.inventree.crosswalks import Crosswalk
 from kn.interchange.inventree.imports.batch import Collected, Item
+from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched
 from kn.interchange.inventree.imports.native import (
     CATEGORIES,
@@ -27,8 +28,8 @@ TAG_METHOD = "InvenTree tag"
 CLASS_METHOD = "reviewed analyst crosswalk"
 UNREVIEWED = "unreviewed"
 CROSSWALK = "analyst_crosswalk"
-ASSIGN = "assign"
-CLASSIFY = "class"
+# The tags that an import writes itself. Claims give every other tag.
+METHODS = frozenset({TAG_METHOD, CLASS_METHOD})
 MAP = "crosswalk"
 
 
@@ -124,9 +125,8 @@ def _classified(
             evidence,
             source_id,
             item,
-            found.kn_id,
+            found,
             target,
-            f"{CLASSIFY}.{key}.{category}",
             CLASS_METHOD,
             adapter_digest,
             f"{item.pointer}/category",
@@ -158,9 +158,8 @@ def _object_tags(
                 evidence,
                 source_id,
                 item,
-                found.kn_id,
+                found,
                 concept,
-                f"{ASSIGN}.{resource}.{key}.{tag_key}",
                 TAG_METHOD,
                 adapter_digest,
                 f"{item.pointer}/tags",
@@ -172,22 +171,19 @@ def _tag(
     evidence: list[Evidence],
     source_id: str,
     item: Item,
-    entity_id: str,
+    found: Resolved,
     concept: str,
-    code: str,
     method: str,
     adapter_digest: str,
     locator: str,
 ) -> None:
     proof = _evidence(item, source_id, locator, adapter_digest)
     evidence.append(proof)
-    identifier = f"{namespace_id(source_id, TAGS)}.{code}"
-    extra["terms"].append(_term(identifier, namespace_id(source_id, TAGS), code, "entity_tag"))
     extra["entity_tags"].append(
         {
-            "id": identifier,
-            "entity_id": entity_id,
+            "entity_id": found.kn_id,
             "concept_id": concept,
+            "record_id": found.record.record_id,
             "method": method,
             "evidence_id": proof.key,
             "verification_state": UNREVIEWED,
@@ -229,14 +225,12 @@ def _paths(collected: Collected) -> dict[str, str]:
     return found
 
 
-def _term(
-    identifier: str, namespace: str, code: str, kind: str = "concept_mapping"
-) -> dict[str, str | None]:
+def _term(identifier: str, namespace: str, code: str) -> dict[str, str | None]:
     return {
         "id": identifier,
         "namespace_id": namespace,
         "code": code,
-        "kind": kind,
+        "kind": "concept_mapping",
         "status": "active",
         "definition": None,
     }

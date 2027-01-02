@@ -21,12 +21,14 @@ from kn.contracts.model import decimal_text
 from kn.evidence.ranking import Audience
 from kn.evidence.store import evidence_tables
 from kn.instants import utc
+from kn.semantic.classification import classified_scheme, qualifies, tag_table
 
 JSON_SUFFIX = "_json"
 type Row = Mapping[str, Any]
 type View = dict[str, object]
 # Claim and evidence columns that a row shows only when it has them.
 _HIDDEN_WHEN_EMPTY = {"source_item_key", "cited_source_id", "revision_kind", "precedes", "renews"}
+TAGS = "entity_tags"
 # Evidence tables and the key that orders their rows.
 TABLE_KEYS = {
     "claims": "claim_key",
@@ -37,6 +39,7 @@ TABLE_KEYS = {
     "review_items": "item_id",
     "review_decisions": "decision_id",
     "withdrawn_claims": "claim_key",
+    TAGS: "concept_id",
 }
 
 
@@ -64,7 +67,7 @@ class SqlEvidenceRows:
 
     def __init__(self, connection: Connection, tables: Mapping[str, sa.Table] | None = None):
         self.connection = connection
-        self.tables = tables or evidence_tables()
+        self.tables = tables or {**evidence_tables(), TAGS: tag_table()}
 
     def rows(self, table: str, column: str, values: Collection[str], **equal: object) -> list[Row]:
         if not values:
@@ -149,7 +152,8 @@ def evidence_view(
     claims.sort(key=lambda row: (row["field_id"], row["recorded_at"], row["claim_key"]))
     keys = {row["claim_key"] for row in claims}
     confirmations = rows.rows("claim_confirmations", "claim_key", keys)
-    wanted = {row["evidence_id"] for row in (*claims, *confirmations)}
+    tags = _tags(rows, terminals, field_id)
+    wanted = {row["evidence_id"] for row in (*claims, *confirmations, *tags)}
     records = {
         row["evidence_id"]: row for row in rows.rows("evidence_records", "evidence_id", wanted)
     }
@@ -167,7 +171,8 @@ def evidence_view(
         confirmations,
         lambda row: row["claim_key"] in visible and permitted(row),
     )
-    _evidence(view, records, [*shown, *kept], audience)
+    tagged = view.keep("classifications", tags, permitted)
+    _evidence(view, records, [*shown, *kept, *tagged], audience)
 
     def allowed(key: str | None) -> bool:
         """A claim the view does not hold has unknown rights; only an open audience sees it."""
@@ -180,6 +185,17 @@ def evidence_view(
     gone = [row for row in rows.rows("withdrawn_claims", "kn_id", kn_ids, **fields) if belongs(row)]
     view.keep("withdrawn", map(withdrawn_view, gone), lambda _: audience.unrestricted)
     return view
+
+
+def _tags(rows: EvidenceRows, terminals: Collection[str], field_id: str | None) -> list[Row]:
+    """The entity tags of the objects, or those of the scheme that a classification field names."""
+    scheme = None if field_id is None else classified_scheme(field_id)
+    if field_id is not None and scheme is None:
+        return []
+    found = rows.rows(TAGS, "entity_id", terminals)
+    named = [row for row in found if scheme is None or qualifies(scheme, row["concept_id"])]
+    order = ("entity_id", "concept_id", "record_id", "method")
+    return sorted(named, key=lambda row: tuple(row[name] for name in order))
 
 
 def _evidence(

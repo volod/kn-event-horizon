@@ -65,7 +65,8 @@ should name the specific input, decision, or authorization required and what an 
 Both prerequisite lists can continue on the next line with two spaces of indentation.
 
 `make plan-status` reports how many agent tasks have human prerequisites. It skips tasks with an
-open `Requires` entry when it lists priority in each lane.
+open `Requires` entry when it lists priority in each lane. When all tasks of a lane wait, it names the
+first one and what it waits for.
 Check the `Dependencies` field and the task's acceptance gates before starting.
 
 Tasks can label contracts and fixture-based storage work `Execution stage: MODEL`. Other work
@@ -114,6 +115,11 @@ The group's tasks can serve different capabilities. Keep the specification owner
 dependent task. Keep required agent groups first and scan past blocked tasks for independent
 ready work. MODEL and DELIVERY can occur in either order when dependencies permit it.
 
+A delivery group is a milestone. Plan at most 12 agent tasks before its audit, so that a late
+finding has few changes to search. Use fewer when more would make other work wait for an approval
+that it does not need. Close a group that grows past that with its audit, and move the rest to a new
+one.
+
 End each group's agent work with `<group-id>-implementation-audit`. Its prerequisites cover every
 open agent member, including measured runs, directly or through another member. A consumer in
 another agent group requires the producing audit, directly or transitively. Name any human
@@ -121,6 +127,33 @@ decisions separately.
 Keep a human approval that enables the group's own run inside that dependency path. Split fixture
 delivery and external acceptance when one can be audited independently. Once only the audit
 remains, keep its heading and run it against accepted records.
+
+### Task and milestone checks
+
+Later tasks can still change or remove what a task builds. So a task proves that its result works,
+and the milestone proves that what stays is right.
+
+| Step | Checks | Left out |
+| --- | --- | --- |
+| Task | A test of the main path and of each promised result, then `make ci-task` once | Full gates, review agent, search for rare cases |
+| Bug found in a task | [Fix it there](#fix-it-now-or-plan-it) and rerun only the related tests | A full rerun after each fix |
+| Milestone audit | The [direction check](#direction-check), then `make ci-release`, rare cases, the [group review](task-review.md) and the fixes, for what stays | Work on parts that change or go |
+| Before the release | Recovery, security, performance and the whole path on the integrated model | |
+
+**Exception.** A task that changes keys, identity, deletion or the raw archive also lists its
+[failure cases](#failure-cases), and tests recovery and a repeated load of what it changes. A
+mistake there spreads into everything that is built later, and a deleted original does not come
+back.
+
+Between two audits a combination of features can be broken without anyone knowing. Before a release
+that is acceptable. One commit for each task keeps the search short.
+
+`make test-superset` is in no gate, also not in `make ci-release`, because Superset is slow to
+start. A milestone audit runs it when its group changed the service: `make ci-task` names it after
+such a change. An ordinary task does not run it, unless the person asks.
+
+An acceptance gate of a source task that names fixtures or replay covers the source of that task. The
+audit reruns the suites of all sources.
 
 ### Sequence and test cost
 
@@ -131,14 +164,15 @@ group audit require `make ci-release` on the audited content. It reuses the reco
 - Define the observable failure and the smallest check that can expose it. Include a real
   transaction when persistence, isolation or permissions are at risk. Record any additional checks
   the selector misses.
-- Leave the group gate to the audit. `make ci-task` runs every unit test and every named transaction
-  case for shared storage, migrations, journals, privilege changes or unclear impact. A defect that only
-  another service test shows is found at the audit; before a release that is acceptable.
+- Leave the group gate to the audit, and do not name `make ci-local` as the gate of an ordinary task.
+- Put the first run of a whole path early in a group, on realistic data. Parts that pass alone can still
+  fail together.
 - Keep separate checks for independent sessions, grants, constraints, upgrades and failed recovery.
   At acceptance also exercise one connected history through normal entry points, verify independent
   expected results and check durable inputs after replay.
-- Before merge run `make ci`. Only group audits and releases name `make ci-release` as a gate. A task
-  that needs evidence from one heavy test or adapter names that check.
+- Before merge run `make ci`, which `make ci-task` includes. Only group audits and releases name
+  `make ci-release` as a gate. A task that needs evidence from one heavy test or adapter names that
+  check.
 - [Split a task](#split-wide-tasks) that changes every contract, producer or consumer.
 - List in `Requires` only tasks whose result is used. The written order already gives the sequence, and
   a needless entry makes one missing approval, curator or account hold up unrelated work.
@@ -149,7 +183,7 @@ group audit require `make ci-release` on the audited content. It reuses the reco
 ### Split wide tasks
 
 Before planning a task, list the contracts, producers and consumers that it changes. When it touches
-all of them, a small mistake repeats everywhere, every check widens to the whole suite, and one
+all of them, a small mistake repeats everywhere, the audit has too much to search, and one
 reviewer cannot see the whole change. Split it into parts that each leave the project working:
 
 1. The shared mechanism with one contract that uses it, and the regressions for the hard cases.
@@ -162,6 +196,22 @@ stand alone, say why in `Dependencies`. A checkpoint that only verifies every co
 change, but its missing fixtures and fixes are work of their own.
 
 ## Implementation audits
+
+### Direction check
+
+An audit starts here, before any full test run. Perfecting a part that then changes is lost work.
+
+1. Run the whole path of the milestone on realistic data, through the normal entry points.
+2. Decide for each part: keep, change or drop. Use the result of the run, the specification and the next
+   milestones. Name the evidence.
+3. [Ask the owner](#ask-for-a-decision) before a change of direction or the removal of a promise.
+   Update the specification and the plan.
+4. Put a large change into plan tasks before the audit, and continue after them. Remove dropped
+   parts with their tests.
+
+Then add the missing tests of data integrity and public contracts for what stays, and do the checks below.
+
+### Audit checks
 
 Each required group has a required closing audit. An optional extension has an audit with the
 same optional status and must pass it to claim acceptance of that extension. Compare the group
@@ -234,8 +284,12 @@ number for the life of its record. The index (`README.md`) and `template.md` are
 
 ## Failure cases
 
-A planned task that changes code under `src/` or `scripts/` lists its failure cases in the task
-record before coding. Read the task, its specification section and the code it touches first. Give
+A task under the [exception](#task-and-milestone-checks) for keys, identity, deletion and the raw
+archive lists its failure cases in the task record before coding. A milestone audit lists them for
+every part that stays. Another task tests its main path and its acceptance gates, and leaves these
+cases to the audit.
+
+Read the task, its specification section and the code it touches first. Give
 each area at least one concrete case with the promised result and the test that shows it, or one
 line on why it does not apply. These cases protect data integrity or a promise of the task, so they
 [deserve a test](development.md#what-deserves-a-test):
@@ -286,14 +340,15 @@ satisfy a failing acceptance gate. Keep the affected task open until its gates p
 Documentation alone never resolves a finding, because nobody is expected to read it and act. Every
 finding ends in a fix or in an open task that an agent can take:
 
-- **Small: fix it in the current task, also outside its scope boundary.** The cause is known, the
-  fix and its check stay in one place, and it changes no product promise, contract, stored
-  format or migration. Record it like any other finding. If the fix grows beyond that, take it back
-  and plan it.
-- **Larger: put it into a bugfix task of at most medium size.** One session can finish a medium task
-  and one review can cover it. Collect related findings of one capability or one cause in one task,
-  and add to the open bugfix task of that capability while it stays medium. Start another one, or
-  [split the task](#split-wide-tasks), when it does not. Do not open a task for each small finding.
+- **Default: fix it in the current task, also outside its scope boundary.** The task already has the
+  context, and a later one has to build it again. This holds while the cause is known and the fix
+  changes no product promise, contract, stored format or migration outside the task. Rerun only the
+  related tests. Record it in one row. If the fix grows beyond that, take it back and plan it.
+- **Large, or a change of the design: put it into a bugfix task of at most medium size.** One
+  session can finish a medium task and one review can cover it. Collect related findings of one
+  capability or one cause in one task, and add to the open bugfix task of that capability while it
+  stays medium. Start another one, or [split the task](#split-wide-tasks), when it does not. Do not
+  open a task for each small finding.
 - **Needs a person: [ask at once](#ask-for-a-decision).** A remark in a report, a record or a page is
   not a question.
 
@@ -389,8 +444,9 @@ Before reporting completion:
 1. Capture the initial counts with `make plan-status` before editing the plan.
 2. Run the declared acceptance checks. Record exact commands, results, and any outstanding gate.
    A declared research negative can satisfy acceptance when the evidence supports it.
-3. For a group audit, run the [group review](task-review.md) in a fresh subagent and resolve its findings
-   while the audit is still in the plan. An ordinary task needs no review agent.
+3. For a group audit, do the [direction check](#direction-check) before the full gates. Then run the
+   [group review](task-review.md) in a fresh subagent and resolve its findings while the audit is
+   still in the plan. An ordinary task needs no review agent.
 4. Update current-state docs with interfaces, locations, verification methods, and durable findings.
    Give each [discovered work](#discovered-work) note its outcome.
 5. For a research task that closes negative, add its section to the
@@ -401,7 +457,8 @@ Before reporting completion:
    `Human prerequisites` lists of affected agent tasks using their remaining dependency chains.
    Add links to current facts in `Dependencies` where useful. Mark a newly available capability
    `shipped` and link its current documentation.
-7. Run `make ci-task` on the resulting tree, including Markdown lint and spec-plan integrity.
+7. Run `make ci-task` on the resulting tree. When only prose changed since its last pass, it checks the
+   Markdown and the plan: run `make lint-md` and `make lint-spec-plan` for that.
    Capture the final counts and close the record when all gates pass.
 8. Review the diff and report verification, count changes, affected capabilities, and open gates.
 

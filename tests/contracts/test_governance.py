@@ -116,7 +116,7 @@ def test_bootstrap_refuses_shared_secrets(tmp_path, monkeypatch):
 
     secret = tmp_path / "same"
     secret.write_text("fixture")
-    for role in ("POSTGRES", "LOADER", "READER"):
+    for role in ("POSTGRES", "LOADER", "READER", "ANALYST"):
         monkeypatch.setenv(f"KN_{role}_PASSWORD_FILE", str(secret))
     with pytest.raises(ValueError, match="distinct"):
         provision_logins(None)

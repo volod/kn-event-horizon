@@ -1,30 +1,27 @@
-"""Production paths, their service-free suites and required transaction checks."""
+"""The database cases that each production path needs after a task, and those of a milestone."""
 
-# Shared storage, privilege, contract and journal changes take the full gate.
-FULL = (
-    "src/kn/quality/task_",
-    "src/kn/quality/project_",
-    "src/kn/quality/full_suite.py",
-    "src/kn/db/",
-    "src/kn/contracts/",
-    "contracts/",
-    "src/kn/operations.py",
-)
-UNITS = {
-    "src/kn/quality/": "tests/quality",
-    "src/kn/metadata.py": "tests/i18n",
-    "src/kn/i18n/": "tests/i18n",
-    "locales/": "tests/i18n",
-}
 SNAPSHOT = (
     "tests/engine/test_snapshot.py::test_snapshot_is_idempotent_and_offline_replay_restores_claims"
 )
 ROLLBACK = "tests/integration/test_identity.py::test_durable_append_survives_sql_rollback_and_retry"
-# Most specific prefix first. Mapped domains also run the units in tests/<domain>.
-BOUNDARIES = {
+REBUILD = (
+    "tests/integration/test_rebuild.py"
+    "::test_rebuild_from_empty_is_identical_and_loads_seeds_as_loader"
+)
+# Removed data stays removed after a stop, a repeat and a rebuild.
+WITHDRAWAL = (
+    "tests/integration/test_withdrawal_rebuild.py::test_a_withdrawal_has_one_effect",
+    "tests/integration/test_withdrawal_rebuild.py"
+    "::test_an_interrupted_sweep_is_completed_by_the_next_one",
+)
+# Below src/kn/, most specific prefix first. Keys, identity, deletion, the raw archive and the schema
+# have recovery cases here, because a mistake there spreads into everything that is built later.
+_SOURCE_CASES: dict[str, tuple[str, ...]] = {
+    "keys/": (SNAPSHOT, "tests/integration/test_compact_key_storage.py"),
     "identity/matching/": (ROLLBACK, "tests/integration/test_identity_matching.py"),
     "identity/tracking/": (ROLLBACK, "tests/integration/test_identity_tracking.py"),
     "identity/lifecycle": (
+        ROLLBACK,
         "tests/integration/test_identity_lifecycle.py::test_cli_merge_split_rebuild_and_reclassify",
     ),
     "identity/": (
@@ -32,8 +29,16 @@ BOUNDARIES = {
         "tests/integration/test_identity_database.py::test_concurrent_sql_writers_mint_once_and_reject_unsupported_isolation",
     ),
     "review/": ("tests/integration/test_review_recovery.py",),
+    "engine/claim_withdrawals.py": (SNAPSHOT, *WITHDRAWAL),
+    "engine/kept_copies.py": (SNAPSHOT, *WITHDRAWAL),
+    "engine/retention.py": (SNAPSHOT, *WITHDRAWAL),
+    "engine/withdrawal_receipts.py": (SNAPSHOT, *WITHDRAWAL),
+    "engine/packages/withdrawals.py": (SNAPSHOT, *WITHDRAWAL),
     "engine/": (SNAPSHOT,),
-    "archive/": (SNAPSHOT,),
+    "archive/": (SNAPSHOT, *WITHDRAWAL),
+    "db/": (SNAPSHOT, "tests/integration/test_rebuild.py"),
+    "contracts/": (REBUILD, "tests/integration/test_contract_governance.py"),
+    "operations.py": (SNAPSHOT, REBUILD),
     "sources/": (
         SNAPSHOT,
         "tests/integration/test_source_catalogue.py::test_reapplying_changed_seeds_refuses_and_rolls_back_partial_inserts",
@@ -56,6 +61,13 @@ BOUNDARIES = {
     "semantic/": ("tests/integration/test_semantic.py",),
     "domains/space/satcom/": ("tests/integration/test_satcom.py",),
 }
+BOUNDARIES = {
+    **{f"src/kn/{prefix}": cases for prefix, cases in _SOURCE_CASES.items()},
+    "contracts/": (REBUILD,),
+    # A shared fixture can break every database test. Two cases show that the harness still works.
+    "tests/conftest.py": (SNAPSHOT, ROLLBACK),
+    "tests/integration/": (SNAPSHOT, ROLLBACK),
+}
 GROUP_CASES = ("tests/integration/test_integrity_history.py::test_durable_history",)
 
 LIVE_CASES = (
@@ -66,7 +78,19 @@ LIVE_CASES = (
     "tests/interchange/inventree/test_write_export_live.py::test_a_live_apply_stopped_after_its_create_resumes_with_one_object",
 )
 
-# Only the disposable test stack. Mapping changes use scripted inputs until group acceptance.
+# The service takes long to start, so no gate runs its test, also not make ci-release. The audit of a
+# group that changed it runs the test, and a person can ask for it.
+ON_REQUEST: dict[str, tuple[str, ...]] = {
+    "test-superset": (
+        "deploy/superset/",
+        "scripts/shared/superset.sh",
+        "src/kn/db/analyst.py",
+        "src/kn/db/bi_metadata.py",
+    ),
+}
+
+# Changes that the seeded InvenTree test stack checks at the milestone. Until then tests use scripted
+# inputs.
 _ADAPTER = "src/kn/interchange/inventree/"
 LOCAL_ADAPTERS = {
     "test-inventree": (

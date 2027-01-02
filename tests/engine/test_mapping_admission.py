@@ -1,6 +1,7 @@
 """Admission refuses mappings the engine cannot apply exactly, and contracts bind types."""
 
 from dataclasses import replace
+from typing import Any
 
 import pytest
 
@@ -132,6 +133,35 @@ def test_contract_types_and_units_bind_the_mapping() -> None:
     ):
         with pytest.raises(CrawlerConfigError):
             compile_mapping(mapping(), (contract,))
+
+
+ROLES = "classification.core.organization_roles.scheme"
+ROLE_CODE = {
+    "native": "roles",
+    "code": "M",
+    "concept": "core.organization_roles.manufacturer",
+    "mapping_type": "exactMatch",
+}
+
+
+def test_a_classification_is_a_complete_list_of_concepts_of_its_scheme() -> None:
+    def compiled(field: dict[str, Any], *codes: dict[str, Any]) -> None:
+        base = mapping()
+        stated = {"native": "roles", "field_id": ROLES, **field}
+        given = {"fields": [*base["fields"], stated], "codes": [*base["codes"], *codes]}
+        compile_mapping({**base, **given}, ())
+
+    compiled({"cardinality": "many"}, ROLE_CODE)
+    foreign = {**ROLE_CODE, "concept": "space.organization_roles.manufacturer"}
+    column = {"cardinality": "many", "field_id": "semantic.entity_tags.concept_id"}
+    for field, code, location in (
+        ({}, ROLE_CODE, "type"),
+        ({"cardinality": "many", "type": "text"}, None, "type"),
+        ({"cardinality": "many"}, foreign, "field_id"),
+        (column, ROLE_CODE, "field_id"),
+    ):
+        with pytest.raises(CrawlerConfigError, match=location):
+            compiled(field, *([] if code is None else [code]))
 
 
 KN_ID = {"role": "opaque_id", "kinds": ["object"]}

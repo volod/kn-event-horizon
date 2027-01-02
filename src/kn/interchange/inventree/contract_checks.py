@@ -5,7 +5,7 @@ from collections.abc import Iterator
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.errors import problem
-from kn.interchange.inventree.losses import carried
+from kn.interchange.inventree.losses import carried, known_values
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping, Subject
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.model import FieldSpec, InterchangeContract
@@ -60,8 +60,8 @@ def _record(
         if spec is None:
             yield problem(place, "reference", "name a field of this class")
             continue
-        if not set(item.values) <= set(spec.enum):
-            yield problem(place, "enum", "use values of the interchange enum")
+        if not set(item.values) <= set(known_values(spec)):
+            yield problem(place, "enum", "use values of the interchange enum or the scheme")
         if item.scale is not None and spec.value_kind not in NUMBERS:
             yield problem(place, "scale", "declare a scale only for a number")
     mapped = {item.field_id for item in fields}

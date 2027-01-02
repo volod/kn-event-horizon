@@ -1,7 +1,7 @@
 """The role flags of a company, and the parts that need them.
 
 InvenTree refuses a part whose company does not have the flag of its role. A part that a plan writes
-therefore gives its company the flag, whatever `organization.role` says. A flag that InvenTree once had
+therefore gives its company the flag, whatever the roles in KN say. A flag that InvenTree once had
 and no longer has was removed by the owner: it is a conflict, and the parts that need it are blocked.
 Each flag is decided on its own. All flags of a company are one field, so one write names each flag
 that KN has set. The next import then reads none of them as a role that the owner stated.
@@ -21,9 +21,10 @@ from kn.interchange.inventree.export.model import (
 from kn.interchange.inventree.export.shapes import Group, Remote, members
 from kn.interchange.inventree.mapping import FieldMapping
 from kn.interchange.inventree.profiles import InventreeProfile
+from kn.semantic.classification import classification_field
 
 COMPANY = "company"
-ROLE = "organization.role"
+ROLE = classification_field("core.organization_roles.scheme")
 # The reference to a company, and the flag without which InvenTree does not find that company.
 _FLAGS = {"part.manufacturer": "is_manufacturer", "offer.supplier": "is_supplier"}
 

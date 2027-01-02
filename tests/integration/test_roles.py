@@ -6,11 +6,13 @@ unchanged afterwards. Probe tables carry a random name, so parallel runs never c
 
 import secrets
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
 from psycopg import errors, sql
 
+from kn.db.analyst import SETTINGS
 from kn.db.platform import SCHEMAS as PLATFORM_SCHEMAS
 from kn.db.platform import apply_platform
 from kn.db.verification import verify_privileges
@@ -120,7 +122,7 @@ def test_only_application_roles_can_log_in(probe: Connection) -> None:
         "SELECT rolname FROM pg_catalog.pg_roles WHERE rolname ~ '^kn_' AND rolcanlogin"
     ).fetchall()
 
-    assert sorted(rows) == [("kn_loader",), ("kn_reader",)]
+    assert sorted(rows) == [("kn_analyst",), ("kn_loader",), ("kn_reader",)]
 
 
 def test_a_login_in_a_reader_group_becomes_no_other_role(
@@ -223,6 +225,97 @@ def test_application_login_boundaries(command_database, role, statement):
             transaction.rollback()
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def analyst_probes(command_database, probe_name: str) -> Iterator[sa.Connection]:
+    """One table with a row in every schema, and a session of the real login of the BI service."""
+    from kn.db.connection import engine_from_env
+
+    admin, analyst = engine_from_env("postgres"), engine_from_env("analyst")
+    try:
+        with admin.begin() as connection:
+            for schema in SCHEMAS:
+                connection.exec_driver_sql(f"SET LOCAL ROLE kn_{schema}_owner")
+                connection.exec_driver_sql(f"CREATE TABLE {schema}.{probe_name} AS SELECT 1 AS id")
+                connection.exec_driver_sql("RESET ROLE")
+        with analyst.connect() as connection:
+            yield connection
+    finally:
+        with admin.begin() as connection:
+            for schema in SCHEMAS:
+                connection.exec_driver_sql(f"DROP TABLE IF EXISTS {schema}.{probe_name}")
+        admin.dispose()
+        analyst.dispose()
+
+
+def test_the_analyst_login_reads_only_analytics_within_its_limits(
+    analyst_probes: sa.Connection, probe_name: str
+) -> None:
+    connection = analyst_probes
+    assert connection.exec_driver_sql(f"SELECT id FROM analytics.{probe_name}").scalar_one() == 1
+    connection.rollback()
+    refused = [
+        f"SELECT id FROM {schema}.{probe_name}" for schema in SCHEMAS if schema != "analytics"
+    ]
+    # The session may switch its read-only default off; its rights still refuse a write.
+    writes = [f"DELETE FROM analytics.{probe_name}", "CREATE TABLE analytics.forbidden (id int)"]
+    for statement in [*refused, *writes]:
+        with pytest.raises(sa.exc.ProgrammingError) as error, connection.begin():
+            connection.exec_driver_sql("SET TRANSACTION READ WRITE")
+            connection.exec_driver_sql(statement)
+        assert isinstance(error.value.orig, errors.InsufficientPrivilege), statement
+    for name, value in SETTINGS.items():
+        shown = connection.exec_driver_sql(f"SHOW {name}").scalar_one()
+        assert shown == {"60s": "1min"}.get(value, value), name
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "ALTER ROLE kn_analyst SET statement_timeout = 0",
+        "ALTER ROLE kn_analyst CONNECTION LIMIT -1",
+        "GRANT kn_evidence_reader TO kn_analyst",
+    ],
+)
+def test_changed_limits_or_rights_of_the_analyst_fail_verification(
+    rebuild_connection: sa.Connection, damage: str
+) -> None:
+    rebuild_connection.exec_driver_sql(damage)
+    with pytest.raises(ValueError, match="analyst"):
+        verify_privileges(rebuild_connection)
+
+
+def test_the_superset_database_is_private_and_survives_a_repeat(
+    command_database, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from kn.db.bi_metadata import provision_metadata_database
+    from kn.db.connection import engine_from_env
+
+    name = f"kn_test_meta_{secrets.token_hex(4)}"
+    secret = tmp_path / "password"
+    secret.write_text(secrets.token_hex(16))
+    monkeypatch.setenv("KN_SUPERSET_PASSWORD_FILE", str(secret))
+    admin = engine_from_env("postgres")
+    own = sa.create_engine(admin.url.set(username=name, password=secret.read_text(), database=name))
+    try:
+        provision_metadata_database(name)
+        with own.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE dashboards AS SELECT 7 AS id")
+        provision_metadata_database(name)
+        with own.begin() as connection:
+            assert connection.exec_driver_sql("SELECT id FROM dashboards").scalar_one() == 7
+        allowed = sa.text("SELECT has_database_privilege(:login, :database, 'CONNECT')")
+        with admin.connect() as connection:
+            for login, database in (("kn_analyst", name), (name, admin.url.database)):
+                values = {"login": login, "database": database}
+                assert connection.execute(allowed, values).scalar_one() is False, values
+    finally:
+        own.dispose()
+        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+            connection.exec_driver_sql(f"DROP DATABASE IF EXISTS {name}")
+            connection.exec_driver_sql(f"DROP ROLE IF EXISTS {name}")
+        admin.dispose()
 
 
 @pytest.mark.parametrize(

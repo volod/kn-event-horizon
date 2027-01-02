@@ -30,7 +30,7 @@ the open cases of that import can join, split or lose objects.
 - Execution path: Add failing checks that the command and `--since` are unknown and that a rebuild
   names an archived package capture and stops with a clear error. Then remove the code with the tests
   that `IMPORT_ONLY` in `tests/interchange/test_import_boundary.py` lists
-  ([record 0178](records/0178-data-interchange-exchange-free-coverage.md)), the rule for a rejected
+  (record 0178), the rule for a rejected
   package match in `src/kn/review/identity.py`, the rank of the package source, and the deferral of
   `load_records`. Decide whether the manifest keeps its watermark field. Look for package captures
   in the local archive first, and ask the owner before any of that data is removed.

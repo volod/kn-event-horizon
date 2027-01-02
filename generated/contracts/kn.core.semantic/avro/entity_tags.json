@@ -2,26 +2,6 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "semantic.entity_tags.id",
-        "foreignKey": {
-          "fields": [
-            "id"
-          ],
-          "table": "terms",
-          "targetFields": [
-            "id"
-          ]
-        },
-        "key": {
-          "role": "logical_id"
-        }
-      },
-      "kn.fieldId": "semantic.entity_tags.id",
-      "name": "id",
-      "type": "string"
-    },
-    {
-      "kn.extensions": {
         "fieldId": "semantic.entity_tags.entity_id",
         "key": {
           "role": "opaque_id",
@@ -51,6 +31,20 @@
         },
         "key": {
           "role": "logical_id"
+        },
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
         }
       },
       "kn.fieldId": "semantic.entity_tags.concept_id",
@@ -59,7 +53,30 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "semantic.entity_tags.method"
+        "fieldId": "semantic.entity_tags.record_id",
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
+      },
+      "kn.fieldId": "semantic.entity_tags.record_id",
+      "name": "record_id",
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "semantic.entity_tags.method",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "semantic.entity_tags.method",
       "name": "method",
@@ -122,16 +139,16 @@
       ]
     }
   ],
-  "kn.contractDigest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46",
+  "kn.contractDigest": "ed44a5e4a33481b721ce5b3d0662bb3d57375364794ef0bb7b52a7366d6a08eb",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
       "defaultFieldContext": "record",
       "fieldContexts": {},
       "recordFields": [
-        "semantic.entity_tags.id",
         "semantic.entity_tags.entity_id",
         "semantic.entity_tags.concept_id",
+        "semantic.entity_tags.record_id",
         "semantic.entity_tags.method",
         "semantic.entity_tags.evidence_id",
         "semantic.entity_tags.verification_state",

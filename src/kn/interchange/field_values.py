@@ -7,7 +7,15 @@ from typing import Any, cast
 
 from kn.contracts.model import canonical, decimal_text
 from kn.evidence.records import Time
-from kn.evidence.values import BooleanValue, DateValue, Missing, NumberValue, ObjectValue, TextValue
+from kn.evidence.values import (
+    BooleanValue,
+    ConceptValue,
+    DateValue,
+    Missing,
+    NumberValue,
+    ObjectValue,
+    TextValue,
+)
 from kn.evidence.vocabulary import MissingReason
 from kn.identity.tracking.delivery import Statement
 from kn.instants import read, utc
@@ -15,7 +23,8 @@ from kn.interchange.claim_reference import locator
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.model import FieldSpec
 
-type ClaimValue = TextValue | NumberValue | BooleanValue | DateValue | ObjectValue | Missing | None
+type FieldValue = TextValue | NumberValue | BooleanValue | DateValue | ObjectValue | ConceptValue
+type ClaimValue = FieldValue | Missing | None
 
 
 def field_statement(field: dict[str, Any], spec: FieldSpec) -> Statement | None:
@@ -72,9 +81,7 @@ def _value(field: dict[str, Any], spec: FieldSpec) -> ClaimValue:
     return typed_value(field.get("value"), spec)
 
 
-def typed_value(
-    raw: object, spec: FieldSpec
-) -> TextValue | NumberValue | BooleanValue | DateValue | ObjectValue:
+def typed_value(raw: object, spec: FieldSpec) -> FieldValue:
     """The claim value of a value in wire form. ValueError when it does not fit the field."""
     if spec.value_kind == "boolean":
         if not isinstance(raw, bool):
@@ -96,6 +103,8 @@ def typed_value(
         return TextValue(text=canonical(raw), language="und")
     if not isinstance(raw, str):
         raise ValueError("text")
+    if spec.value_kind == "concept":
+        return ConceptValue(concept=raw)
     return TextValue(text=raw, language="und")
 
 

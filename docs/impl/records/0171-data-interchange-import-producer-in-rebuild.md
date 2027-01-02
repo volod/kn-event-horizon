@@ -9,15 +9,15 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+- Dependencies: Record 0166, discovered
   work D-9. Observed: `kn interchange import --producer other-host` of a package of `other-host`
   keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
   another producer: the four claims get the rights `owner_private` and other keys, and the facts
-  change with them. [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md),
+  change with them. Record 0167,
   discovered work D-4. Observed: an own package whose field names an object of this instance that it
   does not list imports. After a change of `KN_INSTANCE_ID` the rebuild stops with
   `name an object of this package or of an earlier import`.
-  [Record 0168](records/0168-data-interchange-refused-load-rebuild.md), D-14. Treating this failure
+  Record 0168, D-14. Treating this failure
   as an earlier refusal rebuilt one claim out of three.
   [Record 0170](records/0170-data-interchange-own-package-known-objects.md), D-3. Observed: another
   producer brought an organization with an LEI, and an own package states it. After a change of

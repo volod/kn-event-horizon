@@ -80,6 +80,8 @@ def _source_result(translator: Translator, result: dict[str, object]) -> str:
         return "\n".join(
             (summary, *import_lines(translator, result), *_left_out(translator, result))
         )
+    if "search_page" in result:
+        return translator.text("cli.source_search_page", **result)
     if "source_status" in result:
         status = result["source_status"]
         assert isinstance(status, dict)

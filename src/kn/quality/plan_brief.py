@@ -170,11 +170,15 @@ def _test_block(root: Path, task: Task, data_dir: Path | None) -> str:
     """Say which test runs the task needs beyond the checks of its own change."""
     lines = []
     if task.is_group_audit:
-        lines.append(f"- This audit needs `{AUDIT_COMMAND}` on the audited content.")
+        lines.append(
+            "- Do the direction check first, so that the full tests cover only what stays."
+        )
+        lines.append(f"- This milestone audit then needs `{AUDIT_COMMAND}` on the audited content.")
         if is_covered(root, data_dir):
             lines.append("- The recorded pass covers the current content, so the gate reuses it.")
     else:
-        lines.append("- `make ci-task` during and after the task.")
+        lines.append("- `make ci-task` once at the end. It includes `make ci`.")
+        lines.append("- No full gate, unless the task names one. The milestone audit runs it.")
     if task.needs_strong_host and is_weak(total_memory()):
         lines.append(
             "- This task needs a strong computer, and this one is weak. Ask before starting."

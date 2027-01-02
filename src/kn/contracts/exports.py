@@ -9,7 +9,7 @@ from kn.contracts.diagnostics import ContractError
 from kn.contracts.field_exports import json_field
 from kn.contracts.key_profile import avro_key, native_key
 from kn.contracts.model import Contract, Field, Table
-from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
+from kn.contracts.physical import EXACTLY_ONE, EXCLUDES, column_names, extensions, presence_rules
 from kn.contracts.postgresql import manifest as postgresql_manifest
 from kn.contracts.templates import contract_docs, dbt_sources, pydantic_models
 
@@ -121,6 +121,8 @@ def _json_presence(table: Table, rule: dict[str, Any]) -> dict[str, Any]:
     ]
     if rule["rule"] == EXACTLY_ONE:
         return {"oneOf": present}
+    if rule["rule"] == EXCLUDES:
+        return {"anyOf": [{"not": present[0]}, {"not": {"anyOf": present[1:]}}]}
     return {"anyOf": [{"allOf": present}, {"not": {"anyOf": present}}]}
 
 

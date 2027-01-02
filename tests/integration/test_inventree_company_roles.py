@@ -19,8 +19,8 @@ from tests.interchange.inventree.import_support import (
 )
 from tests.interchange.inventree.instance_site import InstanceSite
 from tests.interchange.inventree.planted import write
+from tests.organization_roles import DISTRIBUTOR, MANUFACTURER, ROLE
 
-ROLE = "organization.role"
 MAKER = 1
 
 type Runner = Callable[..., dict[str, Any]]
@@ -64,12 +64,12 @@ def test_a_plan_knows_a_role_that_an_import_read_and_the_owner_removed(
     imported()
     kn_id = _company(instance_profile).kn_id
     assert kn_id is not None
-    assert _role(_known(import_engine, instance_profile), kn_id) == ["manufacturer"]
+    assert _role(_known(import_engine, instance_profile), kn_id) == [MANUFACTURER]
     company["is_manufacturer"] = False
     imported()
     known = _known(import_engine, instance_profile)
     assert _role(known, kn_id) == []
-    assert known.stated_roles[kn_id] == {"manufacturer"}
+    assert known.stated_roles[kn_id] == {MANUFACTURER}
     other = read_known(import_engine, instance_profile.data_dir, INSTANCE, "internal", "a:other")
     assert other.stated_roles == {}
 
@@ -84,7 +84,7 @@ def test_flags_that_kn_set_for_parts_never_become_a_role(
     company.update(is_manufacturer=False, is_supplier=False)
     imported()
     binding = _company(instance_profile)
-    both = ["manufacturer", "distributor"]
+    both = [MANUFACTURER, DISTRIBUTOR]
     write(instance_profile, binding, ROLE, both, datetime.now(UTC))
     company.update(is_manufacturer=True, is_supplier=True)
     assert imported()["exchange"]["echoes"] == len(both)

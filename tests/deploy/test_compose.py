@@ -33,6 +33,16 @@ MANIFEST = _load("versions.yaml")
 SERVICES: dict[str, dict[str, Any]] = COMPOSE["services"]
 
 
+def _pinned_image(service: dict[str, Any]) -> str:
+    """The image of a service, or the one that its own Dockerfile starts from."""
+    if "build" not in service:
+        return str(service["image"])
+    assert service["pull_policy"] == "never", "the local name exists in no registry"
+    dockerfile = (DEPLOY / service["build"]["context"] / "Dockerfile").read_text("utf-8")
+    (base,) = re.findall(r"^FROM (\S+)$", dockerfile, re.MULTILINE)
+    return str(base)
+
+
 def test_every_manifest_image_is_the_pinned_image_of_its_service() -> None:
     images = MANIFEST["images"]
     assert images
@@ -40,7 +50,7 @@ def test_every_manifest_image_is_the_pinned_image_of_its_service() -> None:
         assert DIGEST.match(entry["digest"]), name
         assert entry["tag"] not in FLOATING_TAGS, name
         expected = f"{entry['image']}:{entry['tag']}@{entry['digest']}"
-        assert SERVICES[entry["service"]]["image"] == expected, name
+        assert _pinned_image(SERVICES[entry["service"]]) == expected, name
 
 
 def _mount_targets(service: dict[str, Any]) -> set[str]:
@@ -63,7 +73,7 @@ def test_every_service_image_comes_from_the_manifest() -> None:
     pinned = {entry["service"] for entry in MANIFEST["images"].values()}
     assert set(SERVICES) == pinned
     for name, service in SERVICES.items():
-        reference, _, digest = service["image"].partition("@")
+        reference, _, digest = _pinned_image(service).partition("@")
         assert DIGEST.match(digest), name
         assert reference.rsplit(":", 1)[-1] not in FLOATING_TAGS, name
 

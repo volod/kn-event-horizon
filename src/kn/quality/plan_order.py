@@ -6,7 +6,8 @@ from kn.quality.plan_dependencies import prerequisites, task_id_list
 from kn.quality.plan_model import AGENT_LANE, HUMAN_LANE, Task
 
 
-def _ancestors(task: Task, by_id: dict[str, Task]) -> set[str]:
+def open_ancestors(task: Task, by_id: dict[str, Task]) -> set[str]:
+    """Find the open tasks that a task needs directly or through another task."""
     pending = prerequisites(task)
     seen: set[str] = set()
     while pending:
@@ -24,7 +25,7 @@ def _prerequisite_order_findings(tasks: list[Task]) -> list[str]:
     return [
         f"`{task.identifier}`: place prerequisite `{identifier}` before its dependent in the plan"
         for task in tasks
-        for identifier in sorted(_ancestors(task, by_id))
+        for identifier in sorted(open_ancestors(task, by_id))
         if positions[identifier] > positions[task.identifier]
     ]
 
@@ -55,7 +56,7 @@ def _audit_findings(group: str, members: list[Task], by_id: dict[str, Task]) -> 
         findings.append(f"`{group}`: end the group with its implementation audit")
     if any(task.optional != audit.optional for task in members):
         findings.append(f"`{group}`: separate required and optional delivery groups")
-    missing = {task.identifier for task in members[:-1]} - _ancestors(audit, by_id)
+    missing = {task.identifier for task in members[:-1]} - open_ancestors(audit, by_id)
     if missing:
         findings.append(f"`{audit.identifier}`: audit must require {', '.join(sorted(missing))}")
     return findings
@@ -67,7 +68,7 @@ def _handoff_findings(tasks: list[Task]) -> list[str]:
     for task in tasks:
         if task.lane != AGENT_LANE:
             continue
-        ancestors = _ancestors(task, by_id)
+        ancestors = open_ancestors(task, by_id)
         missing = set()
         for identifier in sorted(ancestors):
             producer = by_id[identifier]
@@ -85,7 +86,9 @@ def _handoff_findings(tasks: list[Task]) -> list[str]:
 def human_prerequisites(task: Task, by_id: dict[str, Task]) -> set[str]:
     """Find the open human tasks anywhere on a task's prerequisite paths."""
     return {
-        identifier for identifier in _ancestors(task, by_id) if by_id[identifier].lane == HUMAN_LANE
+        identifier
+        for identifier in open_ancestors(task, by_id)
+        if by_id[identifier].lane == HUMAN_LANE
     }
 
 

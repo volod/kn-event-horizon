@@ -32,8 +32,8 @@ enum, required flag, presence rule, index, unit or policy parameter therefore fa
 The packaged source is `src/kn/contracts/resources/space/1.0.0.json`. Reviewed copies under
 `domains/space/contracts/` stay byte-identical. The registry still loads only files beside
 `registry.json`; space ODCS contracts are package resources. The local reference catalog
-resolves entity classes, match profiles, units and lineage. The contract registers 34 tables
-and 430 fields after SATCOM in the [deployment set](data-contracts.md#deployment-set).
+resolves entity classes, match profiles, units and lineage. The contract registers 33 tables
+and 426 fields after SATCOM in the [deployment set](data-contracts.md#deployment-set).
 Canonical field IDs are `space.<table>.<column>`. SATCOM field IDs stay `space.satcom.*`.
 Every table declares external human verification coverage.
 
@@ -43,8 +43,11 @@ the identity and supply contracts.
 | Kind | Tables | Rows |
 | --- | --- | --- |
 | Object projections | `organization`, `launch_vehicle`, `launch_event`, `constellation`, `spacecraft_model`, `spacecraft`, `facility`, `terminal_model`, `service`, `tariff_plan`, `regulatory_record`, `program`, `contract_award` | One row per KN ID with selected facts, `kn.entityClass`, `kn.identity` and its match profile |
-| Set projections | `organization_alias`, `organization_role`, `spacecraft_identifier`, `constellation_service_tag`, `spacecraft_model_band`, `terminal_model_system`, `terminal_model_band`, `service_constellation` | One accumulated alias, role, qualified identifier, tag, band or related object, with `projected_at` and `fact_digest` |
+| Set projections | `organization_alias`, `spacecraft_identifier`, `constellation_service_tag`, `spacecraft_model_band`, `terminal_model_system`, `terminal_model_band`, `service_constellation` | One accumulated alias, qualified identifier, tag, band or related object, with `projected_at` and `fact_digest` |
 | Observations | `launch_performance`, `launch_payload`, `orbital_shell`, `orbital_element_set`, `tariff_observation`, `service_metric`, `coverage_observation`, `delivery_path_segment`, `maturity_assessment`, `visibility_statistic`, `space_weather_observation`, `space_weather_alert`, `system_band_assignment` | One reading that a source record states, with its claim and evidence |
+
+The roles of a space organization are [classifications](object-identity.md#classifications) with
+concepts of `space.organization_roles.scheme`.
 
 Projection and set rows carry `projected_at` and `fact_digest`, with lineage to
 `kn.core.evidence.canonical_facts`. Observation rows carry claim, source, evidence, assertion

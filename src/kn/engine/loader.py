@@ -32,7 +32,7 @@ from kn.identity.state import State
 from kn.identity.tracking.delivery import Delivery
 from kn.identity.tracking.stored import MissingPredecessor
 from kn.identity.tracking.writer import Receipt, track
-from kn.review.facts import Arrived, refresh
+from kn.review.facts import Arrived, Unplaced, refresh
 
 ACTOR = "engine:ingestion"
 
@@ -51,15 +51,17 @@ class Loaded:
     withheld: int = 0
     # Typed rows and values that the claims do not fill completely.
     incomplete_rows: int = 0
+    # Stated classifications that name no concept of their scheme.
+    unknown_classifications: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class TrackedClaims:
-    """How many claims were stated, how many stay out and how many typed rows are incomplete."""
+    """How many claims were stated, how many stay out, and what the projections could not place."""
 
     stated: int
     withheld: int
-    incomplete_rows: int
+    unplaced: Unplaced
 
 
 def load_records(
@@ -109,7 +111,8 @@ def load_records(
         unresolved,
         tuple(left_out.values()),
         tracked.withheld,
-        tracked.incomplete_rows,
+        tracked.unplaced.rows,
+        tracked.unplaced.classifications,
     )
 
 
@@ -139,10 +142,10 @@ def track_all(
     # A fragment that moved to another parent ends the facts of the object that it described.
     touched |= superseded_subjects(connection, evidence_tables(), claims)
     records |= {claim.record_id for claim in claims}
-    incomplete = refresh(
+    unplaced = refresh(
         connection, journal, contracts, touched=touched, arrived=arrived, records=records
     )
-    return TrackedClaims(len(arrived.claims - withheld), len(withheld), incomplete)
+    return TrackedClaims(len(arrived.claims - withheld), len(withheld), unplaced)
 
 
 def _track(

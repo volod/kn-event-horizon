@@ -9,6 +9,97 @@ registrations:
   approver: source-owner
   reference: vl-itree-read-acceptance-0114
   date: '2026-12-19'
+- source_id: microelectronics:raspberry-pi
+  label: 'Raspberry Pi microcontroller datasheets'
+  priority: P1
+  cadence: Release
+  access_notes:
+    primary_entity_coverage: 'Datasheets of RP2040 and RP2350'
+    access_format: 'PDF files'
+    access_terms: 'CC BY-ND 4.0 on the licence page of the RP2350 datasheet'
+    url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:eu-cellar
+  label: 'EU legal acts on trade and export control (CELLAR)'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    primary_entity_coverage: 'EU dual-use and trade measures'
+    access_format: 'XML and HTML by document number'
+    access_terms: 'EUR-Lex permits reuse of legal documents; consolidated texts CC BY 4.0'
+    url: 'https://publications.europa.eu'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:us-federal-register
+  label: 'US Federal Register'
+  priority: P1
+  cadence: Weekly
+  access_notes:
+    primary_entity_coverage: 'Rules and notices of US authorities'
+    access_format: 'XML bulk files of GPO'
+    access_terms: 'Public domain, 17 U.S.C. 105'
+    url: 'https://www.govinfo.gov/bulkdata'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:us-ecfr-bulk
+  label: 'US Code of Federal Regulations bulk data'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    primary_entity_coverage: 'Title 15, Export Administration Regulations'
+    access_format: 'XML files'
+    access_terms: 'Public domain, 17 U.S.C. 105'
+    url: 'https://www.govinfo.gov/bulkdata'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:uk-legislation
+  label: 'UK legislation (legislation.gov.uk)'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    primary_entity_coverage: 'UK export control and trade measures'
+    access_format: 'XML API'
+    access_terms: 'Permissive licence, name not read at the source'
+    url: 'https://www.legislation.gov.uk'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:ca-justice-laws
+  label: 'Canadian consolidated laws in XML'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    primary_entity_coverage: 'Export Control List'
+    access_format: 'XML files on GitHub'
+    access_terms: 'Open Government Licence - Canada 2.0'
+    url: 'https://github.com/justicecanada/laws-lois-xml'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:ua-rada-open-data
+  label: 'Open data of the Verkhovna Rada of Ukraine'
+  priority: P1
+  cadence: Monthly
+  access_notes:
+    primary_entity_coverage: 'Ukrainian legislation'
+    access_format: 'CSV, JSON and XML'
+    access_terms: 'CC BY 4.0, but robots.txt bars the KN agent'
+    url: 'https://data.rada.gov.ua/open/main/api'
+    checked: '2027-01-02'
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
 decisions:
 - source_id: microelectronics:vl-itree
   state: investigating
@@ -27,3 +118,231 @@ decisions:
   reference: vl-itree-read-acceptance-0114
   date: '2026-12-19'
   profile: interchange/inventree/instances/vl-itree.yaml
+- source_id: microelectronics:D04
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:D14
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:D15
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:D16
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V03
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V04
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V07
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V08
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V09
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V10
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V13
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V17
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V18
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V20
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V22
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V23
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:V24
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:raspberry-pi
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:eu-cellar
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:us-federal-register
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:us-ecfr-bulk
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:uk-legislation
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:ca-justice-laws
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:ua-rada-open-data
+  state: investigating
+  approver: agent-proposal
+  reference: microelectronics-source-terms-review-0231
+  date: '2027-01-02'
+- source_id: microelectronics:D16
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:D04
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:D15
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:raspberry-pi
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V17
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V20
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V07
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:eu-cellar
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:us-federal-register
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:us-ecfr-bulk
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:ca-justice-laws
+  state: sampling_authorized
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Bounded sample within the scope, budget and expiry of the decision sheet. No full collection.
+- source_id: microelectronics:V03
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V04
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V13
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V18
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V08
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V09
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.
+- source_id: microelectronics:V10
+  state: approved
+  approver: source-owner
+  reference: authorize-microelectronics-sources-0234
+  date: '2027-01-02'
+  reason: Curated observations only, read by a person. KN sends no request and keeps no page or document.

@@ -34,7 +34,6 @@ _UPDATES = {
     },
     "supply": {
         "organizations",
-        "organization_roles",
         "organization_brands",
         "organization_aliases",
         "organization_tax_ids",

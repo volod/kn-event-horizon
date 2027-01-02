@@ -19,6 +19,7 @@ from tests.interchange.inventree.snapshot_edits import (
     target,
     target_profile,
 )
+from tests.organization_roles import ROLE
 
 REMOVED = {"edit": "remove_field", "resource": "manufacturer_part", "field": "MPN"}
 ADDED = {
@@ -93,8 +94,12 @@ def test_the_profile_command_reports_the_losses(caplog: pytest.LogCaptureFixture
     assert len(result["fields"]) == sum(result["counts"].values())
     assert main(["inventree", "profile", target_profile().profile_id]) == 0
     text = caplog.records[-1].message
+    lost = ", ".join(
+        f"core.organization_roles.{code}"
+        for code in ("brand_owner", "contract_manufacturer", "finance_company", "publisher")
+    )
     assert "not in the list schema: supplier_part.available, " in text
     assert "read and never written: price.observed_at, stock.observed_at, stock.quantity" in text
-    assert "organization.role: no place for brand_owner, contract_manufacturer" in text
+    assert f"{ROLE}: no place for {lost}" in text
     assert "not representable: family.manufacturer, family.name: InvenTree has no" in text
     assert "held in part: parameter.native_name: A template has one name" in text

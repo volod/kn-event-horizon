@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `ce5830274b69f7bc1e919e8f24b5de66d11fb145a0b1b28dbf4896759d2f581f`
+Digest: `7dfe2432bec3a3b0ff7708b70a7ea789a2e500d13b34a25141c78e9c300d4dda`
 
 Storage schema: `supply`
 
@@ -214,17 +214,6 @@ Cited parent or control relations between organizations; never inferred from nam
 | assertion_type | supply.organization_control.assertion_type | string | True | False | How the source asserts the row |
 | recorded_at | supply.organization_control.recorded_at | timestamp | True | False | UTC knowledge time KN recorded the row |
 
-## organization_roles
-
-Selected supply roles of an organization.
-
-| Field | Stable ID | Type | Required | Primary key | Description |
-| --- | --- | --- | --- | --- | --- |
-| kn_id | supply.organization_roles.kn_id | string | True | True | Organization KN ID |
-| role | organization.role | string | True | True | organization.role |
-| projected_at | supply.organization_roles.projected_at | timestamp | True | False | UTC knowledge time of the selected facts |
-| fact_digest | supply.organization_roles.fact_digest | string | True | False | SHA-256 over the canonical fact versions the row reflects |
-
 ## organization_tax_ids
 
 Tax or VAT identifiers of an organization, each per jurisdiction.
@@ -259,11 +248,13 @@ Technical parameters keyed by the attribute dictionary, with unit and condition 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
 | observation_id | supply.parameter_observations.observation_id | string | True | True | Key derived from the observation and its source version |
-| subject_kn_id | supply.parameter_observations.subject_kn_id | string | True | False | Manufacturer part, orderable variant or product model KN ID |
+| subject_kn_id | supply.parameter_observations.subject_kn_id | string | True | False | KN ID of the object that the reading describes, of any entity class |
+| subject_version | supply.parameter_observations.subject_version | string | False | False | Version or revision of the subject that the reading applies to, as stated |
 | field_id | parameter.field_id | string | True | False | Attribute dictionary parameter ID |
 | native_name | parameter.native_name | string | False | False | Channel-native attribute label, kept for crosswalk review. |
 | native_code | parameter.native_code | string | False | False | parameter.native_code |
-| raw_value | parameter.raw_value | string | True | False | Value text exactly as published. |
+| missing_reason | supply.parameter_observations.missing_reason | string | False | False | Why the source gives no value; exclusive with every value and unit |
+| raw_value | parameter.raw_value | string | False | False | Value text exactly as published. |
 | unit | parameter.unit | string | False | False | Unit symbol exactly as published. |
 | value_min | parameter.min | number | False | False | Expressed in parameter.normalized_unit. |
 | value_typ | parameter.typ | number | False | False | Expressed in parameter.normalized_unit. |

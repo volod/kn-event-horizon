@@ -9,7 +9,7 @@ An instance cannot import its own package when another source brought the object
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+- Dependencies: Record 0166, discovered
   work D-8. Observed: an offer arrives from another producer and gets a local KN ID. A package of
   this instance that lists the offer under that ID with a stated field is refused with
   `the package identity needs review`. The same package without a field is imported.

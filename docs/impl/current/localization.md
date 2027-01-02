@@ -42,11 +42,12 @@ LOG_LEVEL=INFO kn --json book import PACKAGE --source SOURCE.yaml
 The level applies to the `kn` loggers only, so `INFO` or `DEBUG` never enables SQL, HTTP or other
 third-party records. With a chosen level under `--json`, every stderr line is a JSON object and the
 last one is the result. The value is case-insensitive, and Python's aliases `WARN` and `FATAL` are
-accepted. Third-party warnings and errors print from a chosen `WARNING` or lower. A repeated book
-import prints only its `cli.book_ok` line, and its `book package <identity> is unchanged` record
-appears under `LOG_LEVEL=INFO`. [`.env.example`](../../../.env.example) leaves the variable unset; a
-local `.env` that still sets `LOG_LEVEL=INFO` turns these diagnostics on for commands run through
-it.
+accepted. A Python `warnings` message is outside this stream and would print as plain text, also
+under `--json`. No command is known to raise one. Third-party warnings and errors print from a
+chosen `WARNING` or lower. A repeated book import prints only its `cli.book_ok` line, and its
+`book package <identity> is unchanged` record appears under `LOG_LEVEL=INFO`.
+[`.env.example`](../../../.env.example) leaves the variable unset; a local `.env` that still sets
+`LOG_LEVEL=INFO` turns these diagnostics on for commands run through it.
 
 ## Catalogs and formatting
 
@@ -133,8 +134,7 @@ fixture `--json interchange export` each give stderr that parses as one JSON doc
 human repeat prints exactly its `cli.book_ok` line
 (`tests/books/test_book_import_stream.py`, `tests/interchange/test_export_stream.py`).
 `tests/i18n/test_operator_stream.py` covers the levels, the refused value, the third-party limit
-and the restored logging state of an in-process `main`. The test suite unsets `LOG_LEVEL`. See the
-[operator stream record](../records/0131-localization-operator-stream-diagnostics.md).
+and the restored logging state of an in-process `main`. The test suite unsets `LOG_LEVEL`.
 
 ## Bilingual acceptance
 

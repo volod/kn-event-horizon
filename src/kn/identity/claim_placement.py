@@ -75,6 +75,23 @@ def claim_owner(state: State, kn_id: str, record_id: str, version_id: str) -> st
     return claim_successor(state, record_id, version_id, terminals)
 
 
+def record_owner(state: State, kn_id: str, record_id: str) -> str:
+    """The current object of what a record states about `kn_id`, without a version of the record.
+
+    After a split the latest link of the record that names a successor decides. Without one the split
+    object keeps it, because nothing says which successor is meant.
+    """
+    terminals = state.resolve(kn_id)
+    if len(terminals) == 1:
+        return terminals[0]
+    record = state.records.get(record_id)
+    for link in reversed(() if record is None else state.links(record)):
+        chosen = state.resolve(link.kn_id)
+        if len(chosen) == 1 and chosen[0] in terminals:
+            return chosen[0]
+    return kn_id
+
+
 def claim_successor(
     state: State, record_id: str, version_id: str, terminals: tuple[str, ...]
 ) -> str | None:

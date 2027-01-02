@@ -37,6 +37,10 @@ its `.sha256.txt` file and its `.sig` signature against the Adoptium GPG key
 `3B04D753C9050D9A5D343F39843C48A565F8F04B`. Then change `version`, `archive`, `sha512`,
 `install_dir` and `pinned` together and run `make skos-reference-tools`.
 
+On another computer, and after a `git pull` that changed dependencies or contracts, run `make bootstrap`,
+`make db-up` and `make db-rebuild`. To take collected data along, follow
+[Move to another computer by hand](../impl/current/raw-archive.md#move-to-another-computer-by-hand).
+
 The lockfile is committed. After changing dependencies in `pyproject.toml`, run `make lock` and
 include the resulting `uv.lock` change.
 
@@ -60,9 +64,9 @@ and showing that a representative defect still fails it.
 | When | Required evidence |
 | --- | --- |
 | Editing | The smallest relevant example or regression |
-| Finish a task | `make ci-task` plus named gates and any missing risk-specific checks |
+| Finish a task | `make ci-task` once, plus the gates that the task names. [Keys, identity, deletion and the raw archive](planning-workflow.md#task-and-milestone-checks) need a recovery check too |
 | Merge | Complete service-free `make ci` on supported Python versions |
-| Group audit | `make ci-release` on the audited inputs and the group's own boundary checks |
+| Group audit | After the [direction check](planning-workflow.md#direction-check), `make ci-release` on the audited inputs and the group's own boundary checks |
 | Release | `make ci-release` plus installation, upgrade, recovery and environment evidence |
 
 ### What deserves a test
@@ -91,29 +95,28 @@ for every fix: a fix of the second kind meets it with the recorded reproduction.
 
 ### How a task selects tests
 
-`make test-task` runs the tests without the static checks. `make ci-task` adds static checks and
-runs only Markdown, links and plan checks for prose alone. Both compare the working tree with HEAD,
-including staged and untracked files. Use `BASE=<revision>` for an earlier starting point. The
-selection includes any other pending work in that diff.
+`make ci-task` runs `make ci`, which is the static checks and every unit test, and then the few
+database tests of the change. `make test-task` leaves the static checks out. For prose alone only
+the Markdown, link and plan checks run. Both compare the working tree with HEAD, including staged
+and untracked files. Use `BASE=<revision>` for an earlier starting point. The selection includes any
+other pending work in that diff.
 
-`src/kn/quality/task_policy.py` maps production paths to unit suites and named transaction cases.
-Paths under `BOUNDARIES` also run the corresponding service-free domain suite. `tests/task_gate.py`
-collects candidate files without starting services. It uses pytest markers after fixture resolution
-to run ordinary changed tests and the required service cases once. Heavy tests in changed files run
-separately. A missing case or a skipped required test fails the gate.
+`src/kn/quality/task_policy.py` maps production paths to named database cases. The paths for keys,
+identity, deletion, the raw archive and the schema have recovery cases there. `tests/task_gate.py`
+adds the database tests of changed test files. It collects them with their fixtures and markers
+before it starts a service. A missing case or a skipped required test fails the gate.
 
-Use the selection as a minimum. Run the regression test or the reproduction of the bug even when its
-file did not change. For persistence, permissions or concurrency, verify the smallest real failure
-across that boundary. Update the map when ownership changes. Unmapped inputs, shared fixtures,
-deleted tests, migrations, shared contracts, journals and an empty diff select every unit test and
-every named transaction case. The other service tests run in the group gate, at the group audit.
+Everything else waits for the milestone: the other database tests, the heavy tests and the InvenTree
+stack. The gate prints the command for each changed heavy test and adapter that it leaves out. Run
+the regression test or the reproduction of a bug even when its file did not change. Update the map
+when ownership changes.
 
 `make ci-local` records a successful run in `$DATA_DIR/cache/full-suite.json`, outside Git.
 `make plan-status` reports whether the pass covers current inputs. The digest includes new files and
 configuration templates under `docs/`. It excludes prose and owner helpers. A change to tested
-inputs during the run prevents recording. A task with shared impact that a recorded pass covers runs
-only the static checks. For changed services or environment, run the gate again. Each computer keeps
-its own pass, and without one the gate runs.
+inputs during the run prevents recording. A task that a recorded pass covers runs only the static
+checks. For changed services or environment, run the gate again. Each computer keeps its own pass,
+and without one the gate runs.
 
 ### Group and release checks
 
@@ -189,8 +192,9 @@ intact schemas instead of recreating them; mark a test of the rebuild itself `fu
 `make test-inventree` runs the tests marked `inventree` against the seeded InvenTree test stack,
 which it starts and stops like the database
 ([InvenTree instance setup](inventree-instance.md#test-runs)). Those tests are also `integration`
-and `heavy`. Mapping cases use scripted responses. The task gate adds this stack for compatibility,
-authentication and write paths in `LOCAL_ADAPTERS`. Run it at adapter group acceptance too. Missing
+and `heavy`. Mapping cases use scripted responses. For changed compatibility,
+authentication and write paths in `LOCAL_ADAPTERS` the task gate names this command, and the milestone
+audit runs it. Missing
 or skipped required cases fail. Follow the
 [release verification rules](inventree-instance.md#test-runs) for the real installation.
 
@@ -210,6 +214,17 @@ without the `heavy` ones, and requires 70%. It is a guard against a lost suite, 
 add a test for its percentage. It uses the database like the local tiers.
 `make quality-report` reports files over the 250-line soft limit without turning cohesion into a
 numeric failure.
+
+## Make targets
+
+The root `Makefile` only includes the files in `make/`. Each file holds one section of `make help`,
+which its `##@` line names. `make/config.mk` has the shared variables, the test tiers and two
+helpers: `WITH_ENV` loads `.env` and `DATA_DIR` for a recipe, and `REQUIRE_VENV` stops it without an
+environment.
+
+Put a new target into the file of its section, with a description after `##` and an entry in
+`.PHONY`. A target without a description does not appear in the help, which suits internal steps. A
+new file needs an `include` line in the root `Makefile`, after `make/config.mk`.
 
 ## Direct uv commands
 
@@ -276,7 +291,7 @@ id. Keep fixtures under `tests/` only when they are small, deterministic, safe t
 required for CI.
 
 `.env.example` declares `DATA_DIR=.data`, and relative values resolve against the project root.
-A `DATA_DIR` in `.env` wins over the environment. The `Makefile` resolves it through `kn_load_env`,
+A `DATA_DIR` in `.env` wins over the environment. `make/config.mk` resolves it through `kn_load_env`,
 so Ruff, mypy, pytest, and complexipy caches stay below the same root as the database volume, also
 when the path contains spaces. `.gitignore` excludes runtime
 artifacts, local environments, secrets, caches, and root build outputs without hiding same-named
@@ -347,8 +362,9 @@ before the next task there, and `make plan-task` repeats the note in the brief o
 agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
 hand-edited task cannot break it. Both prompts require a verified fix or a linked plan task with an
 acceptance check for each [finding](planning-workflow.md#discovered-work), and collect related ones by
-[root cause](planning-workflow.md#find-the-root-cause). A lane with no ready task
-gets no prompt, and `plan-prompt` exits with status 1.
+[root cause](planning-workflow.md#find-the-root-cause). When every task
+of a lane waits, its prompt would start work too early. Both commands then name the first waiting
+task, the number of open tasks before it and the first of them, and `plan-prompt` exits with status 1.
 
 `make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working
 tree by task ID. `plan_diff.py` lists removed tasks with their task records, added tasks, and

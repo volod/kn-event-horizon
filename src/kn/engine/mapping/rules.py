@@ -17,6 +17,7 @@ from kn.engine.mapping.contract_fields import declared_fields, observed_fields, 
 from kn.engine.mapping.units import Unit, unit
 from kn.engine.mapping.values import ValueKind
 from kn.evidence.vocabulary import RevisionKind
+from kn.semantic.classification import DECLARED_BY, classified_scheme, qualifies
 from kn.sources.config.schema import CrawlerConfigError
 
 # Claim time slots of each declared semantics; `updated_at` orders record versions instead.
@@ -167,6 +168,7 @@ def _field(
     revision = entry.get("revision_kind")
     if revision is not None and revision not in {"correction", "scheduled"}:
         _refuse((*location, "revision_kind"), "use correction or scheduled")
+    _classification(location, entry, kind, codes.get(entry["native"], {}))
     declared_kind = cast(RevisionKind | None, revision)
     return FieldRule(
         entry["native"],
@@ -176,6 +178,21 @@ def _field(
         entry.get("cardinality") == "many",
         declared_kind,
     )
+
+
+def _classification(
+    location: Location, entry: Mapping[str, Any], kind: ValueKind, codes: Mapping[str, str]
+) -> None:
+    """A record states its complete list of classifications of one scheme, as concepts of it."""
+    if entry["field_id"] == DECLARED_BY:
+        _refuse((*location, "field_id"), "name the scheme: classification.<scheme id>")
+    scheme = classified_scheme(entry["field_id"])
+    if scheme is None:
+        return
+    if kind != "concept" or entry.get("cardinality") != "many":
+        _refuse((*location, "type"), "map a classification as many concepts")
+    if not all(qualifies(scheme, concept) for concept in codes.values()):
+        _refuse((*location, "field_id"), "map each code to a concept of the scheme")
 
 
 def _relation(

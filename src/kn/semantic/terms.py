@@ -12,13 +12,12 @@ DATASETS = {
     "concept_scheme": "concept_schemes",
     "concept": "concepts",
     "concept_mapping": "concept_mappings",
-    "entity_tag": "entity_tags",
     "attribute_definition": "attribute_definitions",
     "condition_set": "condition_sets",
     "comparison_profile": "comparison_profiles",
     "rubric": "rubrics",
 }
-UNLABELED_KINDS = {"concept_mapping", "entity_tag"}
+UNLABELED_KINDS = {"concept_mapping"}
 NAMESPACE_CODE = re.compile(r"[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*")
 NATIVE_CODE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]*")
 LOCALE = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")

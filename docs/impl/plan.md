@@ -11,173 +11,133 @@ through another task under `Human prerequisites`. `Requires` defines scheduling 
 Choose the first ready required task in each lane, checking its external dependencies.
 Optional extensions follow required agent work. The order follows the [rules for sequence and test cost](../guide/planning-workflow.md#sequence-and-test-cost).
 
-Delivery groups describe outcomes a consumer can use. Each group's agent work ends with its
-implementation audit. `Serves` identifies the specification owner. Human tasks appear where
-their inputs and decisions fit in the sequence.
+A delivery group is a **milestone** of at most 12 agent tasks, with a usable outcome. Its agent work
+ends with one implementation audit. Until then a task is checked only for its own result, as
+[task and milestone checks](../guide/planning-workflow.md#task-and-milestone-checks) define. The
+audit first decides what stays, and then proves that it is right. `Serves` identifies the
+specification owner. Human tasks appear where their inputs and decisions fit in the sequence. An
+optional extension is a milestone of its own, because the owner chooses each one separately.
 
 Follow the [contract and fixture checks](../guide/schema-first-development.md) for each group.
 The integrated model and backfill audit gates release approval. A consumer can start as soon as
 its own producers pass their audits. Run `make plan-status` for lane counts and next candidates.
-Record findings during implementation and at each handoff under the
-[planning workflow](../guide/planning-workflow.md#implementation-audits).
+Record findings under the [planning workflow](../guide/planning-workflow.md#discovered-work).
 
 The [delivery priorities](../design/spec.md#microelectronics-mvp) decide the order of the groups:
-first whatever can change stored data, keys or identity, then open sources, then sources that need
-access. No task of the microelectronics MVP needs an account, a credential or a page saved by the
-owner. Storage contracts, versions and rebuilds follow the
-[development phase](../design/spec.md#development-and-release-phases). Exchange between KN instances
-and compatibility with earlier development formats are outside every required task.
+first one small trial of the whole path with a real source, then whatever can change stored data,
+keys or identity, then open sources, then sources that need access. No task of the microelectronics
+MVP needs an account, a credential or a page saved by the owner. Storage contracts, versions and
+rebuilds follow the [development phase](../design/spec.md#development-and-release-phases). Exchange
+between separate KN instances is outside every required task. So is compatibility with earlier
+development formats, until the [data lake](../design/spec.md#one-data-lake-on-several-computers)
+holds a capture of a real source.
 
 Source tasks follow the [onboarding workflow](../guide/source-onboarding.md) and the
-[TDD growth rule](../design/spec.md#ingestion-engine). Each source adds failing fixtures first, then
-general engine changes, and reruns every earlier source suite plus a rebuild from the fixture
-archive.
+[TDD growth rule](../design/spec.md#ingestion-engine). Each source adds a failing fixture of its
+main path first, then general engine changes. The milestone audit reruns every source suite and the
+rebuild from the fixture archive.
 
 ## Implementation Tasks
 
-### Open microelectronics sources and their approval -- `open-source-approval`
+### One real source on one dashboard -- `first-path`
 
-#### microelectronics-source-terms-review
+This milestone is small on purpose. It shows early if the whole path works, before many sources,
+contracts and dashboards are built on it.
 
-Microelectronics sources need documented terms before sampling, and the owner can decide on all open
-ones at once only when they are described in the same way.
+#### first-path-trial
 
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Agent status: CLEAR
-- Research: yes
-- Dependencies: Public documentation of the [open sources of the first
-  wave](../design/domains/microelectronics.md#sources): MLPerf Tiny results, CORDIS datasets, open
-  publication metadata, the manufacturers NXP, Bosch Sensortec and Sensirion, the other manufacturers
-  of the vendor watchlist, and official trade-policy publications for target markets. The
-  [coverage licence findings](current/part-supply-model.md#licence-findings) record the vendor terms
-  already read. The Sensirion terms of sale are unread. Distributor, STMicroelectronics and Infineon
-  terms belong to `supply-source-terms-dossiers`.
-- User-visible outcome: A dossier for each source states whether it works without an account, the
-  permitted route, which raw bytes KN may keep locally and for how long, the redistribution and export
-  rights, the rate limits and a proposed request budget. One decision sheet lists all sources for the
-  owner. Catalogue state `investigating`.
-- Scope boundary: Documentation only; no data endpoint is called. A source that needs an account, a
-  login or a page saved by the owner is listed with that reason and waits for `supply-crawlers`.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
-- Execution path: Follow the dossier template. Propose manufacturers that cover the product classes of
-  the comparison profiles, and name the classes that stay without an open source.
-- Acceptance gates: Each source has a dossier or a blocker. Raw retention is stated apart for pages,
-  documents and datasets. Each permission cites the text that grants it, and an inference is marked as
-  one. Prohibitive vendor terms move that vendor to curated datasheet observations or exclusion.
-- Documentation target: A new `current/microelectronics-domain.md` page listed in the
-  [areas index](current.md#areas).
+No real source has gone through KN from a request to a dashboard. A wrong direction would show only
+after the whole MVP is built.
 
-#### open-source-approval-implementation-audit
-
-The owner decides from the dossiers, so a misread licence would become an approved collection.
-
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Agent status: CLEAR
-- Requires: `microelectronics-source-terms-review`
-- Dependencies: The accepted task record of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The owner gets a checked decision sheet. The audit record gives every check a
-  result and every finding a disposition.
-- Scope boundary: Focus: permissions against the cited text; automated access and raw retention; the
-  claim that no account is needed; request budgets against published limits; catalogue states; product
-  classes without a source. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, `docs/impl/plan.md`, and the
+- Serves: `microelectronics-dashboards`
+  -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
+- Agent status: RUN NEEDED
+- Dependencies: The running [BI service](current/dashboard-platform.md). It has no host port, so the
+  owner opens it through the [temporary view](current/dashboard-platform.md#temporary-view). The
+  Crossref (`D15`) sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  budget and expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/crossref.md).
+  It is the only authorized source whose route, one `http_json` endpoint, the engine has today. A
+  [sampling run](current/source-management.md#sampling-authorization) archives the response, charges
+  the budget and loads nothing. `KN_DATABASE_URL` selects the database.
+- User-visible outcome: The owner opens one dashboard with real publications of one approved topic, and
+  follows a shown value to the archived response. A short report says what worked, what was slow or awkward,
+  and what to keep, change or drop before more is built.
+- Scope boundary: One request for one approved phrase, one table and one dashboard in one language. The
+  trial load goes into a disposable database, never into `kn`, and that database is dropped at the end.
+  The archived response stays. No domain contract, no dbt project, no dashboard generator, no
+  enablement of the source and no product code that only the trial needs. A missing part is a finding,
+  not a reason to build it here.
+- Data and artifact paths: `$KN_RAW_ARCHIVE_DIR/captures/`, `$DATA_DIR/first-path/<run-id>/`, and the
   task record.
-- Execution path: Read the cited terms again without the dossier, then compare the route, the
-  retention and the budget. Work through the audit checks that apply to documents.
-- Acceptance gates: Every route and retention statement is confirmed by its cited text or changed to
-  unknown. Every finding has a severity, evidence, and a disposition, and no `blocker` is accepted.
-  `make ci` passes with the scheduled tasks in the plan.
+- Execution path: Run the sample once. Serve the archived response from a local server to the same
+  `http_json` mapping, and load it into the disposable database. Put one view over the facts, and build
+  the dashboard by hand. Rebuild the disposable database once from its own archive.
+- Acceptance gates: The source gets at most one data request and its `robots.txt` check, within the
+  budget. No request carries an author field or an email address. The facts and the dashboard show
+  the same number of publications. One shown value leads to its archived response. The rebuild gives
+  the same facts. `kn` has no row of the trial, and the disposable database is gone. The report
+  names a decision or an open question for each step of the path. A path that does not work is a
+  valid result when the report shows where and why it stops. `make ci` passes.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
-#### authorize-microelectronics-sources
+#### first-path-implementation-audit
 
-Microelectronics sampling needs the owner's authorization.
+The next milestones build on this path, so its problems have to change the plan now.
 
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Requires: `open-source-approval-implementation-audit`
-- Dependencies: The checked dossiers and the decision sheet with proposed scope, budget and raw
-  retention, prepared by an agent. No account, key or saved page is needed. The owner can add a saved
-  copy of a terms page that the agent could not read. Without it that source waits for
-  `provide-supply-source-access`.
-- User-visible outcome: One recorded decision for each open source: benchmark results, research
-  datasets, publication metadata, manufacturer pages and documents, and official policy publications.
-  Each names scope, route, raw retention, request budget and expiry. Catalogue state
-  `sampling_authorized` where approved.
-- Scope boundary: Bounded sampling of the open sources only, not full collection.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
-- Execution path: The owner reviews the decision sheet in one session and approves, narrows or rejects
-  each source.
-- Acceptance gates: Each source has a decision. The record names every result of the
-  [MVP](../design/spec.md#microelectronics-mvp) that a rejection removes.
-- Documentation target: `current/microelectronics-domain.md` listed in the
-  [areas index](current.md#areas).
+- Serves: `microelectronics-dashboards`
+  -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
+- Agent status: CLEAR
+- Requires: `first-path-trial`
+- Dependencies: The accepted task records of the group and the
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: The owner knows if the architecture carries a real source to a dashboard,
+  and the plan follows what the trial showed.
+- Scope boundary: Focus: the decision to keep, change or drop each step; work in the plan that the trial
+  made needless or wrong; read-only database roles of Superset, and that it
+  has no host port. Fixes only; new
+  behavior becomes plan tasks.
+- Data and artifact paths: `deploy/superset/`, `$DATA_DIR/first-path/<run-id>/`,
+  `docs/impl/plan.md`, and the task record.
+- Execution path: Do the direction check with the trial report and ask the owner about each change of
+  direction. Then work through the audit checks for the service that stays.
+- Acceptance gates: Each step of the path has a decision, and each change of direction has the
+  answer of the owner and its plan tasks. Every finding has a severity, evidence, and a disposition,
+  and no `blocker` is accepted. `make test-superset` and `make ci-release` pass.
+- Documentation target: `current/dashboard-platform.md` listed in the [areas index](current.md#areas).
 
 ### Data integrity before collection -- `data-integrity`
 
-#### object-classifications
+#### native-tag-claims
 
-An organization can hold only five supply roles, so KN cannot say that one legal entity is also a
-publisher or a finance company.
+InvenTree tags and crosswalk classes are written beside the claims, so a withdrawal can leave the live
+database without a tag that a rebuild restores.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Discovered in: [Record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-1
-- Dependencies: The owner asked for it. Observed: `organization.role` already holds several
-  values for one object, but `kn.supply.objects.Role` and the interchange contract fix them to
-  `manufacturer`, `brand_owner`, `distributor`, `authorized_reseller` and `contract_manufacturer`.
-  `space.organization_role` has a list of its own. No production writer fills either table. Entity
-  tags already give any object several concepts with evidence and validity.
-- User-visible outcome: One object shows all that it is from every point of view, each with its source
-  and validity, and a new kind of classification needs only vocabulary rows.
-- Scope boundary: The [classification rule](../design/spec.md#object-identity): entity tags are the one
-  relation from an object to any number of classifications, for all domains. One open role scheme
-  replaces both fixed lists, and the two role tables are removed. Sources, curated files and the
-  InvenTree import write the tags. The [entity classes](current/object-identity.md#entity-classes) are
-  available.
-- Data and artifact paths: `src/kn/supply/objects.py`, `src/kn/semantic/`, `src/kn/engine/`,
-  `src/kn/domains/space/`, `src/kn/contracts/resources/`, `contracts/interchange/`,
-  `interchange/inventree/profiles/`, `tests/supply/`, `tests/integration/`.
-- Execution path: Add the failing load of one organization that three sources describe as a manufacturer,
-  a publisher and a finance company. Then write the tags, replace the fixed lists by the scheme, and
-  rebuild the local data after the owner confirms it.
-- Acceptance gates: The organization keeps one KN ID and shows the three roles, each with its evidence.
-  A source that stops or withdraws one role changes only that role. An unknown role is reported and
-  creates no term. A new role and a second scheme load from fixture rows without a code or contract
-  change. A merge keeps the roles of both objects once. InvenTree still maps the two company
-  flags and reports the roles that it cannot hold. A rebuild gives the same rows. `make ci` and
-  `make ci-local` pass.
+- Discovered in: [Record 0236](records/0236-object-identity-object-classifications.md), D-4 and D-5
+- Dependencies: The [classification fields](current/object-identity.md#classifications). Observed in
+  `src/kn/interchange/inventree/imports/classify.py`: the import writes its entity tags directly. No
+  receipt tells about them. When every page of a later import was withdrawn and an earlier import
+  was kept, the live tags lacked the tag of part 1 and a rebuild gave it. Each import also reads
+  every KN ID and evidence ID of the database to validate its tags.
+- User-visible outcome: A tag of InvenTree appears, moves and ends by the same rules as any other
+  classification, and the cost of an import does not grow with objects of other sources.
+- Scope boundary: The native tags and the crosswalk classes become claims of the classification
+  field of their scheme, and the projection writes their rows. Remove the direct writer, its rules
+  for waiting and moved records, and the validation against all KN and evidence IDs. The package
+  export does not change. No new scheme and no write to InvenTree.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/`, `src/kn/review/tags.py`,
+  `src/kn/engine/claim_withdrawals.py`, `tests/integration/test_inventree_categories.py`.
+- Execution path: Add the failing case: two imports, the withdrawal of every page of the second, then
+  a rebuild. Then state the tags in the deliveries of their records and remove the direct writer.
+- Acceptance gates: The failing case gives the same tags live and after a rebuild. The existing
+  merge, withdrawal and crosswalk cases keep their results. A tag that the owner removed ends, also
+  when its object waits for the owner. An import runs the same number of queries with 10 and with
+  1,000 objects of another source, and reads none of their IDs. An export has no new record.
+  `make ci` passes.
 - Documentation target: [Object identity](current/object-identity.md).
-
-#### parameter-version-and-missing-value
-
-A parameter observation cannot say which product version it applies to, and it cannot record that a
-source leaves an expected value out.
-
-- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The
-  [specification design](../design/domains/space-portfolio.md#product-specifications). Observed in
-  `src/kn/supply/parameters.py`: `raw_value` is required and no column names a version.
-- User-visible outcome: A specification of any domain keeps the product version that it applies to,
-  or the reason why its value is missing.
-- Scope boundary: The optional columns `subject_version` and `missing_reason` of the shared
-  `parameter_observations`, their part in the row key, the row checks, the comparison rule, and the
-  description of the subject, which can be any KN object. No new table and no domain attribute.
-- Data and artifact paths: `src/kn/supply/`, `src/kn/keys/kinds/supply.py`,
-  `src/kn/contracts/resources/supply/`, `contracts/core/supply/`, `tests/supply/`,
-  `tests/integration/test_supply.py`.
-- Execution path: Add failing row, key and comparison tests, change the contract, then rebuild the fixtures.
-- Acceptance gates: A row with a value and a missing reason, or with neither, is refused by the row
-  type and by PostgreSQL. Two versions of one product give two rows and are not compared as one. A
-  missing value is never compared or read as zero. The reasons are those of evidence claims, from
-  one definition. Existing readings keep their meaning. `make model-baseline` and `make ci-local`
-  pass.
-- Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### space-coverage-shape-key
 
@@ -210,14 +170,16 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
 - Agent status: CLEAR
 - Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-101, L-105
   and L-107
-- Requires: `object-classifications`
 - Dependencies: The typed rows and `kn.supply.store.write`. Observed: the engine and the InvenTree
   import store claims only. A supply row names no predecessor, so a curated correction with the time
   of the row that it corrects stays a `conflict`. No rule says which kind of value a condition name
   takes, so two parameters can use one name for a token and for a quantity. A mapping has no value
   kind for a KN object (`_LOGICAL` in `src/kn/engine/mapping/rules.py`), so an ordinary source cannot
   state the maker of a part or the supplier of an offer as an object
-  ([record 0186](records/0186-object-identity-identity-effects-implementation-audit.md), D-1).
+  ([record 0186](records/0186-object-identity-identity-effects-implementation-audit.md), D-1). A
+  parameter row has a `subject_version`, but no claim field or condition states it, so a mapping
+  cannot fill it
+  ([record 0237](records/0237-part-supply-model-parameter-version-and-missing-value.md), D-2).
 - User-visible outcome: Parts, offers, prices, stock and declarations of a mapped source are in the `supply`
   tables with their evidence, and a correction replaces the row that it names.
 - Scope boundary: One writer from mapped claims and curated files to the existing rows, the link of a
@@ -232,8 +194,10 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
   names its supplier and a mapped part its maker by a stable key of that object, also when both are
   new in the same batch, and an unknown one is reported. A repeated load adds nothing. A correction
   gives one current row and keeps the history. A merge moves the rows of an object. A condition name
-  with two value kinds is refused. A rebuild gives identical rows. `make ci` and `make ci-local`
-  pass.
+  with two value kinds is refused. A source that states one parameter for two versions of a product,
+  and leaves it out for a third, gives three rows with their version and the missing reason, and an
+  export keeps the versions apart. A version text that is too long for a key is quarantined. A
+  rebuild gives identical rows. `make ci` passes.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### manufacturer-name-resolution
@@ -389,7 +353,7 @@ and a source that numbers its records refuses even that.
   The earlier claims stay readable as history. A review decision about an unchanged value stays in
   force, and one about a changed value is reported. A repeated command adds nothing, and an interrupted
   one completes. A rebuild gives the same rows and KN IDs. An unreviewed revision is refused, a
-  withdrawn capture is not read, and each refusal names its reason. `make ci` and `make ci-local` pass.
+  withdrawn capture is not read, and each refusal names its reason. `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### observation-source-choice
@@ -457,7 +421,7 @@ scanning whole tables outside the identity schema.
 - Acceptance gates: Between the writes of one batch the event queue does not grow with the records
   already written. The commit of an evidence, a review and a supply write starts no sequential scan
   of a grown referenced table. Both regressions fail without the fix. A dangling reference refuses
-  the whole batch, and two rebuilds give identical rows. `make ci` and `make ci-local` pass.
+  the whole batch, and two rebuilds give identical rows. `make ci` passes.
 - Documentation target: [Object identity](current/object-identity.md) and
   [Ingestion engine](current/ingestion-engine.md).
 
@@ -480,8 +444,36 @@ The baseline checkpoint can only verify when every registered model already has 
   references and permissions over the whole registry, and run `make model-baseline`.
 - Acceptance gates: The check fails for a registered owner without a fixture, for a planted trait or
   field ID conflict, for a reference with another key form, and for a missing permission. The exchange
-  journal round trip is identical in two rebuilds. `make ci` and `make ci-local` pass.
+  journal round trip is identical in two rebuilds. `make ci` passes.
 - Documentation target: [Registered model baseline](current/data-contracts/model-baseline.md).
+
+#### repeated-contract-loads
+
+KN reads, checks and compiles all registered contracts again in each step of a command, so a rebuild
+and every database test spend much of their time on the same unchanged files.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Discovered in: [Record 0238](records/0238-adhoc-milestone-checks.md), D-1
+- Dependencies: Observed in a profile of three cases of
+  `tests/integration/test_withdrawal_rebuild.py`: `registered_contracts` in
+  `src/kn/contracts/registry.py` ran 36 times and loaded 432 contract files, and
+  `ContractResolver.registered` in `src/kn/review/targets.py` built the same metadata 15 times. With
+  both results kept in memory, four cases took 17 s instead of 29 s. The ordinary database tests
+  took 143 s for 339 tests on one day, and 1,656 s for 790 tests a week later, on the same computer.
+  The trial did not show how much of that has this cause.
+- User-visible outcome: Rebuilds, commands and database tests load the registered contracts once in
+  a process.
+- Scope boundary: The registered set and what is computed from it alone. A registry from another
+  path, and contracts that a test builds, are read each time. No cache on disk.
+- Data and artifact paths: `src/kn/contracts/registry.py`, `src/kn/review/targets.py`, `tests/contracts/`.
+- Execution path: Check that no caller changes the shared result. Keep it in the process, then
+  profile the same cases and the next largest cause.
+- Acceptance gates: A rebuild loads each registered contract file once. A test that changes a
+  registry or a contract still sees its change. Two rebuilds give identical rows. The record
+  compares the time of all ordinary database tests before and after, and names the next cause when
+  they take over 10 minutes. `make ci` passes.
+- Documentation target: [Data contracts](current/data-contracts.md).
 
 #### data-integrity-implementation-audit
 
@@ -490,11 +482,10 @@ collection would touch all collected data.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `object-classifications`, `parameter-version-and-missing-value`,
-  `space-coverage-shape-key`, `supply-row-writer`, `manufacturer-name-resolution`,
-  `engine-identity-decisions`, `inventree-rejected-matches`, `late-relation-targets`,
+- Requires: `native-tag-claims`, `space-coverage-shape-key`, `supply-row-writer`,
+  `manufacturer-name-resolution`, `inventree-rejected-matches`, `late-relation-targets`,
   `archive-reinterpretation`, `observation-source-choice`, `batch-reference-check-cost`,
-  `model-baseline-coverage`
+  `model-baseline-coverage`, `repeated-contract-loads`
 - Dependencies: The accepted task records of the group and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Collection starts on verified shared schemas and identity rules. The audit
@@ -507,17 +498,128 @@ collection would touch all collected data.
   becomes plan tasks.
 - Data and artifact paths: `src/kn/engine/`, `src/kn/identity/`, `src/kn/supply/`, `src/kn/evidence/`,
   `src/kn/contracts/resources/`, `tests/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Load one
-  synthetic source with two manufacturers' spellings of one name, a rejected match, a late relation
-  target and a correction. Read its archive again under a changed mapping, and rebuild twice.
-- Acceptance gates: The connected history gives the same rows, KN IDs and journal after each rebuild,
-  and no step needs a second fetch. Every finding has a severity, evidence, and a disposition, no
-  `blocker` is accepted, and every fix starts from a failing regression test. `make ci` passes with the
-  scheduled tasks in the plan.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Load one synthetic source with two manufacturers'
+  spellings of one name, a rejected match, a late relation target and a correction. Read its archive
+  again under a changed mapping, and rebuild twice.
+- Acceptance gates: The connected history gives the same rows, KN IDs and journal after each
+  rebuild, and no step needs a second fetch. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md) and
   [Object identity](current/object-identity.md).
 
-### Open source acquisition and raw data reuse -- `source-acquisition`
+### Open source acquisition and one data lake -- `source-acquisition`
+
+#### data-lake-status
+
+After a change of the computer or a `git pull` nobody sees whether the environment, the database and
+the archived data still fit the checkout. Each part fails later, in its own command and with its own
+message.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Discovered in: [Record 0228](records/0228-adhoc-data-lake-on-several-computers.md), D-3
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules.
+  Available today: `make env-check` compares `.venv` with `uv.lock`, `make doctor` checks the tools,
+  and `kn db verify` reports a contract digest drift. Nothing compares the database with the
+  journals or the code that built it, and nothing knows another copy.
+- User-visible outcome: `make data-status` names each part that is missing, outdated or ahead, and
+  the one command that repairs it: environment, database service, schema, loaded captures and
+  journals, mappings and parsers since the last build, the local lake, and the configured copy. The
+  output of `make plan-status` and `make plan-task` has one line about it only when something needs
+  an action.
+- Scope boundary: Read-only, no request to a source, and no start of a service. A database that is
+  stopped is no finding of its own. A computer without any captured data is a normal state.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/quality/`, `src/kn/cli.py`, `make/`,
+  `tests/archive/`.
+- Execution path: A rebuild and each load record what the database was built from. Compare that with
+  the checkout, the archive and the journals.
+- Acceptance gates: Each planted state gets its own line and command: an old environment, no
+  database, an old contract, a changed mapping, a database behind the journals, a database that
+  holds more than the lake, an archive without its journals, and a copy that is older, newer,
+  parted, damaged or not connected. A current computer prints nothing in `make plan-status`. A
+  source without a capture in any reachable copy is listed with its `kn source run` command and
+  request budget. `make ci` passes.
+- Documentation target: [Raw archive](current/raw-archive.md) and the
+  [development guide](../guide/development.md).
+
+#### data-lake-sync
+
+There is no command that brings collected data to another computer. A copy by hand can lose data without
+a message, or fail on the disk.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Discovered in: [Record 0228](records/0228-adhoc-data-lake-on-several-computers.md), D-1, D-3, D-4
+- Requires: `data-lake-status`, `data-integrity-implementation-audit`
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules and the
+  [restore order](current/raw-archive.md#back-up-and-restore). Observed with the mapped fixture: a
+  full copy of the archive and the journals rebuilds with the same KN IDs. The archive alone
+  rebuilds with new ones, without a report. A rebuild from an older copy drops the newer facts of
+  the database, also without a report. The directory of a source has a colon in its name, which
+  exFAT, FAT32 and NTFS do not allow.
+- User-visible outcome: `make data-sync` brings the local lake and the copy named in `.env` to the
+  same content, then rebuilds the database when it is outdated. On an empty computer it restores
+  everything from the copy. Without a connected copy it brings only the database up to date. It ends
+  with a short report.
+- Scope boundary: Copies where one side is only older than the other, and a first copy to an empty
+  disk or computer. Parted histories are refused here with both positions. No encryption of its own:
+  the guide asks for an encrypted disk, because the lake holds private data. The data of a
+  disposable InvenTree stack stays on its computer.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/cli.py`, `make/`, `.env.example`,
+  `tests/archive/`, `tests/engine/`.
+- Execution path: Give the lake an ID and format versions, and the copy a layout with portable
+  names. Copy only what is missing, verify each digest, and publish as the archive does. Then call
+  the existing rebuild.
+- Acceptance gates: Two synthetic computers and a disk take turns through three loads, a review
+  decision and a withdrawal. After each sync both have the same rows, KN IDs and decisions with zero
+  requests. The withdrawn bytes leave the disk, and an older disk does not bring them back. A stop
+  at each step, a full disk and a removed disk leave both sides readable, and a repeat completes the
+  work. Another lake ID, another format version, a damaged capture and one name with two contents
+  are refused before any change. A database that holds more than the lake is not rebuilt. File names
+  on the disk pass a check against the characters that exFAT, FAT32 and NTFS refuse. No secret is
+  copied. No plan of one computer can write to the InvenTree stack of another. A released
+  environment is never rebuilt. `make ci` passes.
+- Documentation target: [Raw archive](current/raw-archive.md), a section on several computers in the
+  [development guide](../guide/development.md), and the rule on earlier formats in
+  [AGENTS.md](../../AGENTS.md) in a change of its own.
+
+#### data-lake-parted-histories
+
+A forgotten sync is enough to give two computers different histories. Their data can then not be
+joined, and a copy of the folders hides the loss.
+
+- Serves: `raw-archive` -- [Raw archive](../design/spec.md#raw-archive)
+- Agent status: CLEAR
+- Discovered in: [Record 0228](records/0228-adhoc-data-lake-on-several-computers.md), D-2, D-5
+- Requires: `data-lake-sync`
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules.
+  Observed: two computers that load one source give its objects different KN IDs. With the captures
+  of both in one archive, `kn raw verify` and `kn db rebuild` report `verified`, but the captures of
+  the second computer are not loaded, because the identity log does not name them. Two logs in one
+  file stop the rebuild with `E_INPUT`. `kn source replay` loads a newer foreign capture with the
+  leading KN IDs, adds nothing for the same content, and skips an older one. Earlier attempts to
+  join whole instances by packages failed case by case
+  ([record 0179](records/0179-data-interchange-instance-exchange-removal.md)), so this task joins
+  captures and decisions only.
+- User-visible outcome: `make data-sync` also joins histories that parted. The report names what
+  came from each side, the KN IDs that now lead to another one, and each item that both sides
+  decided.
+- Scope boundary: Two histories of one lake at a time. Facts and identity logs are not joined. Exchange
+  ledgers that both grew for one counterpart stop the sync. No exchange of packages.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/engine/`, `src/kn/identity/`, `src/kn/review/`,
+  `tests/engine/`, `tests/integration/`.
+- Execution path: Start with the observed cases as failing tests. Keep the log of the copy, replay the
+  captures of this computer at their own time, then apply its decisions.
+- Acceptance gates: For a newer, an older and an equal state of one source, a corrected value, a new
+  object on each side and an object on both, the result is the same in both directions and equals
+  the facts of one computer that fetched all pages. Each KN ID of both sides resolves. A merge, a
+  split and a rejected match on one side stay in force. For an item that both decided, the latest
+  decision is in force and both stay in the history. The report shows both with their times, so that
+  a wrong clock is visible. A removal on either side wins. A second sync changes nothing. An archive
+  that holds captures which no log names is reported by `kn raw verify` and by a rebuild. `make ci` passes.
+- Documentation target: [Raw archive](current/raw-archive.md) and
+  [Object identity](current/object-identity.md).
 
 #### keyed-request-templates
 
@@ -540,7 +642,10 @@ engine runs only one fixed `GET` endpoint.
   that key and its code. All keys failing ends `failed` or `blocked` with exit status 1. An
   interrupted run resumes without refetching committed keys, and a rerun creates no duplicates.
   Replay reproduces the outcome for every key. A changed body template changes the configuration
-  digest. `make ci` passes.
+  digest. A run under a sampling authorization takes several approved keys, charges each to the one
+  budget and refuses a key outside the decision. Today `http_profile` in `src/kn/engine/profile.py`
+  admits one `http_json` endpoint ([record
+  0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-3). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### html-page-acquisition
@@ -565,7 +670,8 @@ per-page error propagation.
   value quarantines the record as `payload_invalid`. A link outside the patterns is not followed,
   and the page cap ends discovery as `budget_exhausted`. A failed page ends the run `partial` with
   the page listed. Replay from WARC reproduces the claims and locators. Hostile markup and
-  oversized pages are refused within the body limits. `make ci` passes.
+  oversized pages are refused within the body limits. A run under a sampling authorization archives its
+  approved pages within the budget and loads nothing (record 0231, D-3). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### permitted-file-capture
@@ -595,7 +701,15 @@ archive.
   capture beside the first. A wrong media type, an oversized or truncated file and a redirect off
   the allowlist are refused with their codes and leave no partial batch. An interrupted run resumes
   without fetching finished files. A source without retention permission leaves no bytes. Replay and
-  rebuild send no request. `make ci` passes.
+  rebuild send no request. A run under a sampling authorization archives its approved files within
+  the budget and loads nothing (record 0231, D-3). Such a run follows a redirect, also of
+  `robots.txt`, to a host that the sampling decision names, reads the `robots.txt` of that host
+  first and charges each hop to the budget. A hop to any other host ends as `permission_denied`.
+  Today `http_profile` in `src/kn/engine/profile.py` disables every redirect of a sample, and
+  `test_sample_blocks_redirect_even_to_an_allowlisted_host` pins that. MLPerf Tiny, Raspberry Pi and
+  CELLAR need it
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-11). `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### owner-document-citations
@@ -682,36 +796,41 @@ in pages that the owner saved in a browser.
 
 #### source-acquisition-implementation-audit
 
-Every later crawler relies on these request, page and file rules, and an unbounded request or a lost
-capture would repeat in each of them.
+A sync writes to the only copies of data that nobody can collect again, so a silent loss would reach
+every computer. Every later crawler relies on these request, page and file rules, and an unbounded
+request or a lost capture would repeat in each of them.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `data-integrity-implementation-audit`, `keyed-request-templates`,
-  `html-page-acquisition`, `permitted-file-capture`, `owner-document-citations`,
-  `raw-capture-workbench`, `supply-crawler-review-kit`
+- Requires: `data-lake-parted-histories`, `owner-document-citations`, `raw-capture-workbench`, `supply-crawler-review-kit`
 - Dependencies: The accepted task records of the group and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Crawlers extend verified acquisition controls. The audit record gives every
-  check a result and every finding a disposition. The current-state pages list known limitations,
-  and each scheduled finding is a plan task.
-- Scope boundary: Focus: page and file requests counted against the budget; allowlists on every request
-  path; per-key outcomes, resume and replay without requests; files that the approval does not let KN
-  keep; template drift; owner-saved page and document provenance; listing, export and trial that change
-  nothing; the review report over a synthetic matrix channel. Fixes only; new behavior becomes plan
-  tasks.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/archive/`, `src/kn/sources/`, `src/kn/supply/`,
-  `tests/engine/`, `tests/archive/`, `tests/sources/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run one
-  synthetic source that combines keyed `POST` requests, HTML pages, linked documents and a large
-  dataset. Plant a redirect off the allowlist, an interrupted key list, a truncated file and a page
-  outside the saved manifest. Then improve its mapping from a trial to the facts.
-- Acceptance gates: Every planted request outside the rules is refused, and no partial file is
-  published. A replay makes no request and gives the same outcomes. The improved mapping reaches the
-  facts without a request. Every finding has a severity, evidence, and a disposition, no `blocker`
-  is accepted, and every fix starts from a failing regression test. `make ci` passes with the
-  scheduled tasks in the plan.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+- User-visible outcome: Collected data moves between computers by a verified command. Crawlers
+  extend verified acquisition controls. The audit record gives every check a result and every
+  finding a disposition. The current-state pages list known limitations, and each scheduled finding
+  is a plan task.
+- Scope boundary: Focus: loss without a message; removed content that returns; clocks that differ;
+  stops at each step; files that other programs put on the disk; private data and secrets on the
+  copy; needless lines in `make plan-status`; page and file requests counted against the budget;
+  allowlists on every request path; per-key outcomes, resume and replay without requests; files that
+  the approval does not let KN keep; template drift; owner-saved page and document provenance;
+  listing, export and trial that change nothing; the review report over a synthetic matrix channel.
+  Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/archive/`, `src/kn/engine/`, `tests/archive/`, `tests/engine/`,
+  `src/kn/sources/`, `src/kn/supply/`, `tests/sources/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Play a random order of loads, decisions, withdrawals and
+  syncs on three synthetic computers and one disk, and compare the result with one computer that did
+  everything. Run one synthetic source that combines keyed `POST` requests, HTML pages, linked
+  documents and a large dataset. Plant a redirect off the allowlist, an interrupted key list, a
+  truncated file and a page outside the saved manifest. Then improve its mapping from a trial to the
+  facts, and move its data to a second computer with `make data-sync`.
+- Acceptance gates: Every random history ends with equal rows, KN IDs and decisions on all
+  computers, or with a refusal that changed nothing. Every planted request outside the rules is
+  refused, and no partial file is published. A replay makes no request and gives the same outcomes.
+  The improved mapping reaches the facts without a request. Every finding has a severity, evidence,
+  and a disposition, and no `blocker` is accepted. `make ci-release` passes.
+- Documentation target: [Raw archive](current/raw-archive.md); [Ingestion engine](current/ingestion-engine.md).
 
 ### Microelectronics sources and observations -- `microelectronics-elt`
 
@@ -753,10 +872,13 @@ The benchmark layer starts from published MLPerf Tiny results.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization covering MLPerf Tiny results.
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
+- Dependencies: The sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/mlperf-tiny.md). The
+  route is the archive endpoint of the GitHub API
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-2, A-3).
 - User-visible outcome: Benchmark runs load with version, division, workload, boundary, and
   energy where reported, linked to systems and MPNs only through evidenced identity.
 - Scope boundary: Published results only. No derived rankings across versions.
@@ -764,7 +886,11 @@ The benchmark layer starts from published MLPerf Tiny results.
   `tests/fixtures/microelectronics/mlperf_tiny/`.
 - Execution path: Follow onboarding steps 3-4.
 - Acceptance gates: Results from different versions or divisions never share a comparison group.
-  All earlier suites pass.
+  Each result keeps its
+  division, scenario, verification, result ID, source and date of retrieval. Energy comes only from the
+  measured system power. The archive states its commit, and a result less than two weeks after its
+  official publication is not exported.
+
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -774,21 +900,30 @@ Funded research projects provide the prospective technology signal.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization covering the CORDIS datasets.
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
+- Dependencies: The sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/cordis.md). `robots.txt`
+  bars the folder `/data/`, where the bulk files probably are, and the publisher names SPARQL for
+  automated access
+  ([record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-1).
 - User-visible outcome: Relevant projects, participants, funding, and dates load, with technology
   tags as candidates for review.
-- Scope boundary: Official bulk datasets filtered by the approved topics. A project is never
-  treated as a product.
+- Scope boundary: SPARQL queries of the approved topics, or an official bulk file whose address
+  `robots.txt` does not bar. No names or contact details of persons. A project is never treated as a
+  product.
 - Data and artifact paths: `domains/microelectronics/sources/cordis.yaml`,
   `tests/fixtures/microelectronics/cordis/`.
-- Execution path: Follow the onboarding steps 3-4, using the bulk-file method.
-- Acceptance gates: Maturity stays separate from commercial availability. Tags are reviewable
-  candidates. Exercise the shared mapping path with a reviewed concept and an unknown concept.
-  Link the known target, keep the unknown code available for review, and retain the source
-  locator. Rebuild reproduces the same candidate. All earlier suites pass.
+- Execution path: Follow the onboarding steps 3-4 with one reviewed query per topic. Apply the approved
+  topic filters from the decision sheet locally.
+- Acceptance gates: No request goes to a path that `robots.txt` bars, and no person is stored.
+  The sample reads the licence of each record before its objective is kept for
+  export, and an objective without an open licence stays `owner_private`
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md), A-4).
+  Maturity stays separate from commercial availability. Tags are reviewable candidates. Exercise the
+  shared mapping path with a reviewed concept and an unknown concept. Link the known target, keep
+  the unknown code available for review, and retain the source locator. Rebuild reproduces the same
+  candidate.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -798,23 +933,28 @@ Funded projects show intent. Publications show measured prototypes, often years 
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Sampling authorization for one open metadata source, arXiv (`D14`) or Crossref (`D15`),
-  as the dossiers recommend.
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
+- Dependencies: The Crossref (`D15`) sample authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with its
+  expiry, and its [dossier](../../domains/microelectronics/sources/dossiers/crossref.md). The query
+  API of arXiv (`D14`) is barred by `robots.txt`. Crossref states institutes only inside the author
+  field ([record 0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md),
+  D-2).
 - User-visible outcome: Publications of the approved topics load with their identifiers, title, dates,
-  organizations and technology tags as candidates for review.
+  organizations and technology tags as candidates for review. The organizations are publisher and funders.
+  The owner decided against the author field, so institutes stay out ([record
+  0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 - Scope boundary: Metadata within the approved topics and budget. No full text, no author names and no
   measured value taken from an abstract. A publication is never treated as a product.
 - Data and artifact paths: `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
   `tests/fixtures/microelectronics/publications/`.
 - Execution path: Follow onboarding steps 3-4, with pagination and topic queries through general engine
-  features.
-- Acceptance gates: A preprint and its published version are two records with a stated link and count
-  once. Maturity stays separate from commercial availability. A tag without a reviewed concept stays
-  available for review. A rerun creates no duplicates, and a rebuild gives the same rows. All earlier
-  suites pass.
+  features. Keep the approved phrases and concept references from the decision sheet in the source configuration.
+- Acceptance gates: A preprint and its published version are two records with a stated link and
+  count once. Maturity stays separate from commercial availability. A tag without a reviewed concept
+  stays available for review. In fixtures a specific phrase yields a candidate, an ambiguous
+  abbreviation alone yields none and neither confirms a tag. A rerun creates no duplicates, and a
+  rebuild gives the same rows.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -824,10 +964,11 @@ Bosch Sensortec product pages and datasheet revisions need their own crawler.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The Bosch Sensortec dossier and sampling decision. The legal note forbids
-  commercial copying and dissemination, so facts enter as cited observations.
+- Requires: `source-acquisition-implementation-audit`
+- Dependencies: The Bosch Sensortec
+  [dossier](../../domains/microelectronics/sources/dossiers/bosch-sensortec.md) and sampling
+  decision. The legal note forbids commercial copying and dissemination, so facts enter as cited
+  observations. Ten datasheets need a login and stay out.
 - User-visible outcome: Authorized sensors load with package dimensions, technical parameters as
   native name and raw value, and document number, revision, and release date.
 - Scope boundary: Product pages and the datasheet metadata of the authorized parts. Datasheet
@@ -839,7 +980,7 @@ Bosch Sensortec product pages and datasheet revisions need their own crawler.
 - Execution path: Onboarding steps 3-4 with `html_permitted` pages, `parsel` selectors, and
   conditional requests on the datasheet links.
 - Acceptance gates: Fixtures cover a new datasheet revision that supersedes the old one, a
-  parameter without a unit, and a moved page. All earlier suites pass.
+  parameter without a unit, and a moved page.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### supply-crawler-sensirion
@@ -848,10 +989,10 @@ Sensirion catalogue pages need their own crawler.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The Sensirion dossier and sampling decision. The legal notice has no content-use
-  clause; the dossier reads the terms of sale.
+- Requires: `source-acquisition-implementation-audit`
+- Dependencies: The Sensirion
+  [dossier](../../domains/microelectronics/sources/dossiers/sensirion.md) and sampling decision.
+  Neither the legal notice nor the terms of sale has a clause on website content.
 - User-visible outcome: Authorized sensors load with their specification table as native name and
   raw value, and their documents as link-and-hash references.
 - Scope boundary: Catalogue pages of the authorized parts within the budget.
@@ -859,7 +1000,7 @@ Sensirion catalogue pages need their own crawler.
   `src/kn/domains/microelectronics/sensirion.py`, `tests/fixtures/microelectronics/sensirion/`.
 - Execution path: Onboarding steps 3-4 with `html_permitted` pages and `parsel` selectors.
 - Acceptance gates: Fixtures cover a part with a sparse specification table, a value range, and a
-  moved page. All earlier suites pass.
+  moved page.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### supply-crawler-nxp
@@ -869,10 +1010,13 @@ NXP part identity, lifecycle and package quality data need a crawler for the sta
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `source-acquisition-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The NXP dossier and sampling decision. NXP permits reproduction only unmodified
-  for personal non-commercial use, so facts enter as cited observations.
+- Requires: `source-acquisition-implementation-audit`
+- Dependencies: The NXP [dossier](../../domains/microelectronics/sources/dossiers/nxp.md) and
+  sampling decision. NXP permits reproduction only unmodified for personal non-commercial use, and
+  its server refused a plain HTTP client once and answered later on the same day. The owner approved
+  curated observations only
+  ([record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md)), so this
+  task closes without a request.
 - User-visible outcome: The Package/Quality rows of the authorized families (part and package, 12NC,
   status, RoHS, REACH, MSL, reflow) load as cited observations, with links to their documents.
 - Scope boundary: Permitted static pages without a login. Documents stay link-and-hash references unless
@@ -883,7 +1027,7 @@ NXP part identity, lifecycle and package quality data need a crawler for the sta
 - Execution path: Onboarding steps 3-4 with `html_permitted` pages and `parsel` selectors. Fixtures
   cover each page template variant found in the sample.
 - Acceptance gates: Fixtures cover a part with two 12NC codes and a changed table layout detected as
-  schema drift. All earlier suites pass. If the terms leave only curated observations, the source
+  schema drift. If the terms leave only curated observations, the source
   closes in the [closed-research register](future-research.md) and its parts enter through
   `microelectronics-curated-datasheets`.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
@@ -895,9 +1039,9 @@ Three manufacturers cover only some of the product classes that the comparison p
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `supply-crawler-nxp`, `supply-crawler-bosch-sensortec`, `supply-crawler-sensirion`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: The sampling decisions for further manufacturers of the vendor watchlist whose pages
-  and documents are open.
+- Dependencies: The sampling decisions for further manufacturers whose pages and documents are open.
+  The [decision sheet](../../domains/microelectronics/sources/dossiers/decision-sheet.md) approves
+  Raspberry Pi and Cologne Chip, and holds Boreas.
 - User-visible outcome: Up to four more manufacturers load products, parameters and document
   references. A coverage table shows each product class with its manufacturers, products and filled
   required fields, and names the classes without an open source.
@@ -909,7 +1053,7 @@ Three manufacturers cover only some of the product classes that the comparison p
 - Execution path: Onboarding steps 3-4 for each manufacturer, in the order of the coverage gaps.
 - Acceptance gates: Each manufacturer has fixtures for a normal part, a sparse part and a changed
   page template. The engine does not change for a single manufacturer. The coverage table reproduces
-  from the database. A rerun creates no duplicates. All earlier suites pass.
+  from the database. A rerun creates no duplicates.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -920,11 +1064,13 @@ crawler reads.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`,
-  `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
+- Requires: `microelectronics-domain-contracts`, `source-acquisition-implementation-audit`
 - Dependencies: Datasheets that the decisions permit, as archived files or as documents of the
   owner. An agent can act as curator. Its rows stay unreviewed until a person verifies them.
+  The terms of NXP can bar an AI system from its documents, so the
+  [dossier](../../domains/microelectronics/sources/dossiers/nxp.md) names a person as curator there,
+  and the owner approved that ([record
+  0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md)).
 - User-visible outcome: Curated observations for selected MPNs load with datasheet revision, page,
   table, conditions, and qualifier. Each comparison profile with open datasheets has at least two
   products that it can compare, or the reason why not.
@@ -933,9 +1079,10 @@ crawler reads.
   `tests/fixtures/microelectronics/datasheets/`.
 - Execution path: Use the curated-file schema for observations, with fixture tests for comparison
   profile gates. Read every row a second time against its page, without the first value in view.
-- Acceptance gates: Records with unknown required fields are excluded from matched groups but stay
-  visible. Each row resolves to its document, page and table. The record gives the differences of the
-  second reading and their correction. All earlier suites pass.
+- Acceptance gates: An agent reads an NXP document only if the decision of the owner says so.
+  Records with unknown required fields are excluded from matched groups but stay visible. Each row
+  resolves to its document, page and table. The record gives the differences of the second reading
+  and their correction.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -974,7 +1121,7 @@ A sample shows that a parser works. Useful comparisons need the whole approved s
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: RUN NEEDED
 - Requires: `review-microelectronics-samples`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: A host with network access, a raw archive root with enough space, and the approved
   budgets. The owner decides scored identity matches, which the agent lists with a recommendation.
 - User-visible outcome: The approved scope of every open source is archived and loaded. A coverage
@@ -985,7 +1132,8 @@ A sample shows that a parser works. Useful comparisons need the whole approved s
 - Data and artifact paths: `$KN_RAW_ARCHIVE_DIR/captures/microelectronics/`, `$DATA_DIR/runs/`, and
   the task record.
 - Execution path: Run each source, then work through its quarantine and review items. Correct a parser
-  test-first and apply it to the archived captures. Back up the archive and the journals.
+  test-first and apply it to the archived captures. Copy the lake to the external disk with `make data-sync`
+  after each source.
 - Acceptance gates: Every source ends `success`, or `partial` with named reasons. Requests and bytes
   stay within budget. A second run adds no duplicate. Every quarantined record has a cause and a
   disposition. No page is fetched twice because of a parser correction. `kn raw verify` passes.
@@ -1000,14 +1148,14 @@ on it.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `microelectronics-open-collection`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The collected captures and journals.
 - User-visible outcome: One command rebuilds the domain from the archive without a network and checks
   identity, units, conditions and provenance. A restored copy of the durable inputs gives the same data.
 - Scope boundary: Verification, and fixes in the existing parsers and engine. No new source.
 - Data and artifact paths: `tests/domains/microelectronics/`, `$DATA_DIR/runs/<run-id>/`.
-- Execution path: Block the network, rebuild twice, restore a copy of the archive and the journals under
-  another path and rebuild from it. Change one mapping and apply it to the archive.
+- Execution path: Block the network, rebuild twice, and restore the copy with `make data-sync` under
+  another path. Change one mapping and apply it to the archive.
 - Acceptance gates: All rebuilds give identical rows and KN IDs with zero requests. The changed mapping
   reaches the facts without a request. Every [microelectronics
   ELT](../design/spec.md#microelectronics-elt) evaluation holds on the collected data. `kn lineage`
@@ -1022,11 +1170,8 @@ comparisons depend on them.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `microelectronics-source-mlperf-tiny`,
-  `microelectronics-source-cordis`, `microelectronics-source-publications`,
-  `microelectronics-source-open-vendors`, `microelectronics-curated-datasheets`,
-  `microelectronics-open-collection`, `microelectronics-elt-integration-gate`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Requires: `microelectronics-elt-integration-gate`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Comparisons rest on verified product identity and observation conditions.
@@ -1040,38 +1185,18 @@ comparisons depend on them.
   Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `domains/microelectronics/`, `src/kn/domains/microelectronics/`,
   `tests/fixtures/microelectronics/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Load
-  two datasheet revisions with a changed value, observations under different conditions, and results
-  from two benchmark versions.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Load two datasheet revisions with a changed value,
+  observations under different conditions, and results from two benchmark versions.
 - Acceptance gates: A newer datasheet revision replaces the older one from the same source.
   Observations under different conditions or benchmark versions are never compared as equal. Every
   manufacturer crawler maps its matrix channel without unclassified natives, and no source stores
-  data beyond its terms. Every finding has a severity, evidence, and a disposition, no `blocker` is
-  accepted, and every fix starts from a failing regression test. `make ci` passes with the scheduled
-  tasks in the plan.
+  data beyond its terms. Every finding has a severity, evidence, and a disposition, and no `blocker`
+  is accepted. `make ci-release` passes.
 - Documentation target: `current/microelectronics-domain.md` listed in the [areas
   index](current.md#areas).
 
-### Shared dashboard service -- `dashboard-platform`
-
-#### superset-service
-
-Dashboards need a pinned, bilingual, read-only BI service.
-
-- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
-- Agent status: CLEAR
-- Dependencies: A pinned Superset release that bundles a `uk` catalog.
-- User-visible outcome: Superset runs with `en` and `uk` enabled, its own `superset` metadata
-  database, a read-only `analytics` connection, and SQL Lab restrictions.
-- Scope boundary: The service, roles, the overlay catalog for missing critical strings, and
-  configuration. The proxy comes later, so Superset binds only to the internal network until then.
-- Data and artifact paths: `deploy/superset/`, `deploy/compose.yaml`, `deploy/versions.yaml`.
-- Execution path: Pin by digest, check the language switch, and test that the read-only role cannot
-  reach other schemas.
-- Acceptance gates: Both locales render. SQL Lab cannot read `raw`, `evidence`, or domain schemas
-  directly. Timeouts and row limits apply through database roles.
-- Documentation target: A new `current/dashboard-platform.md` page listed in the
-  [areas index](current.md#areas).
+### Microelectronics dashboards, investigations and MVP -- `microelectronics-mvp`
 
 #### analytics-project
 
@@ -1104,8 +1229,9 @@ Dashboards must deploy reproducibly from one definition in both locales.
 
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
-- Requires: `superset-service`
-- Dependencies: The pinned Superset import and export API.
+- Requires: `first-path-implementation-audit`
+- Dependencies: The import and export API of the pinned [Superset](current/dashboard-platform.md). A
+  bundle names the `analytics` connection by its fixed UUID.
 - User-visible outcome: `kn dashboards build` and `kn dashboards deploy` generate `en` and `uk`
   twin bundles with stable UUIDs from a semantic definition and detect drift.
 - Scope boundary: The generator, deployment, and drift check, plus a fixture dashboard. Domain
@@ -1142,37 +1268,6 @@ Dashboards must deploy reproducibly from one definition in both locales.
   unreviewed/stale state, independently of source verification labels and data observation dates.
 - Documentation target: `current/dashboard-platform.md` listed in the [areas index](current.md#areas).
 
-#### dashboard-platform-implementation-audit
-
-Every domain builds its dashboards on this service, so mart tests, bilingual builds and fact explanation
-must be right before the first domain uses them.
-
-- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
-- Agent status: CLEAR
-- Requires: `superset-service`, `analytics-project`, `dashboards-as-code`,
-  `analyst-fact-explanation`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Domains reuse a verified dashboard pattern. The audit record gives every
-  check a result and every finding a disposition. The current-state page lists known limitations,
-  and each scheduled finding is a plan task.
-- Scope boundary: Focus: tables that read only reviewed models; read-only database roles; deterministic
-  builds in `en` and `uk`; fact explanation down to raw evidence; filters, empty states and
-  denominators; repeated deployment and Superset upgrades; ports on loopback only. Fixes only; new
-  behavior becomes plan tasks.
-- Data and artifact paths: `deploy/superset/`, `analytics/`, `src/kn/dashboards/`,
-  `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Build and
-  deploy the fixture dashboard twice, explain each of its values, and open it with an empty filter result
-  and a stale source.
-- Acceptance gates: Every value of the fixture dashboard explains down to its raw record. A repeated
-  deploy changes nothing. Empty and stale states show a message, not an error or a silent zero. Every
-  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts
-  from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/dashboard-platform.md` listed in the [areas index](current.md#areas).
-
-### Microelectronics comparison dashboards -- `microelectronics-dashboards`
-
 #### microelectronics-comparison-marts
 
 Comparisons need marts that only ever group matched condition sets.
@@ -1180,21 +1275,26 @@ Comparisons need marts that only ever group matched condition sets.
 - Serves: `microelectronics-dashboards`
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
-- Requires: `microelectronics-elt-implementation-audit`, `dashboard-platform-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Requires: `microelectronics-elt-implementation-audit`, `analyst-fact-explanation`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds one comparison mart per profile, a technology
-  landscape mart over products, projects, publications and benchmark results, a data coverage mart, a
-  technology scouting mart with rubric inputs and missing-evidence flags, and a watch mart.
+  landscape mart over products, projects, publications and benchmark results, a data coverage mart,
+  a technology scouting mart with rubric inputs and missing-evidence flags, and a watch mart over
+  the same four classes. The watch groups first sightings and source revisions by
+  [topic and review period](../design/domains/topic-watches.md#what-to-read-each-period) and shows
+  coverage per source.
 - Scope boundary: dbt models and tests. Rank from the technical comparison profile.
 - Data and artifact paths: `analytics/dbt/models/microelectronics/`, `tests/analytics/`.
 - Execution path: dbt tests for comparison-group isolation, unit normalization, and unknown
   handling.
 - Acceptance gates: Fixtures prove that incomparable records never share a comparison group. Missing
-  conditions are listed. Landscape counts name their denominator, and a project or publication is never
-  counted as a product. No score is computed with incomplete rubric inputs. The shared [book-rights
-  fixture](current/book-sources.md#export-exclusion) passes `check_export` for every mart that reads
-  evidence.
+  conditions are listed. Landscape counts name their denominator, and a project or publication is
+  never counted as a product. A fixture spanning two periods counts a revision once across
+  overlapping topics, keeps the original source date and adds nothing on replay. No score is
+  computed with incomplete rubric inputs. The shared
+  [book-rights fixture](current/book-sources.md#export-exclusion) passes `check_export` for every
+  mart that reads evidence.
 - Documentation target: A new `current/microelectronics-dashboards.md` page listed in the
   [areas index](current.md#areas).
 
@@ -1206,12 +1306,13 @@ Analysts need matched-condition comparisons and the scouting view in both langua
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `microelectronics-comparison-marts`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: Comparison dashboards per profile, a technology landscape with filters by
-  class, technology, application, maturity and manufacturer, a technology scouting view that shows the
-  rubric as editable policy, a watch view of new projects and publications, and a coverage view that
-  shows what is unknown, all in `en` and `uk`.
+  class, technology, application, maturity and manufacturer, a technology scouting view that shows
+  the rubric as editable policy, a watch filtered by topic and period with links to evidence and the
+  last confirmed fetch per source, and a coverage view that shows what is unknown, all in `en` and
+  `uk`.
 - Scope boundary: Dashboard bundles over the existing marts. No new collection. Market policy and media
   signals belong to `microelectronics-context-panels`.
 - Data and artifact paths: `analytics/dashboards/microelectronics/`, `tests/dashboards/`,
@@ -1220,41 +1321,13 @@ Analysts need matched-condition comparisons and the scouting view in both langua
 - Acceptance gates: An analyst can open "Why this fact?" from a canonical comparison value. A filter
   that matches nothing shows an empty state with its reason. Assert identical product IDs, row
   counts, scores, and ranks in both locales. No chart ranks across comparison groups. Advertised and
-  measured values are labeled. Both locales render.
+  measured values are labeled. A chart or table with MLPerf results shows the details and the
+  footnote that the [dossier](../../domains/microelectronics/sources/dossiers/mlperf-tiny.md) lists
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-3). Both locales render the same watch entries and distinguish no matches from missing, stale or
+  partial coverage.
 - Documentation target: `current/microelectronics-dashboards.md` listed in the
   [areas index](current.md#areas).
-
-#### microelectronics-dashboards-implementation-audit
-
-Comparison dashboards must group only matched conditions, so a grouping error would produce
-plausible but wrong rankings.
-
-- Serves: `microelectronics-dashboards` -- [Microelectronics
-  dashboards](../design/spec.md#microelectronics-dashboards)
-- Agent status: CLEAR
-- Requires: `microelectronics-comparison-marts`, `microelectronics-comparison-dashboards`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Comparisons are shown to group only matched conditions. The audit record
-  gives every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: matched-condition grouping in every mart; unit conversion; missing
-  observations shown as missing; scouting signals kept apart from product facts; bilingual labels;
-  reuse of the dashboard pattern. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `analytics/dbt/models/microelectronics/`,
-  `analytics/dashboards/microelectronics/`, `tests/analytics/`, `tests/dashboards/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  observations that differ in one condition, a missing value, and a unit that needs conversion.
-- Acceptance gates: Mismatched conditions never share a comparison group. Missing values show as
-  missing. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
-- Documentation target: `current/microelectronics-dashboards.md` listed in the [areas
-  index](current.md#areas).
-
-### Reusable investigations for every domain -- `investigation-core`
 
 #### investigation-contracts
 
@@ -1334,33 +1407,6 @@ named.
 - Documentation target: `current/topic-investigations.md` listed in the
   [areas index](current.md#areas).
 
-#### investigation-core-implementation-audit
-
-Each domain asks its questions through this evaluation, so a wrong verdict would look like a finding
-about the world.
-
-- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
-- Agent status: CLEAR
-- Requires: `investigation-contracts`, `investigation-evidence-review`, `investigation-brief-build`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Domains add questions to a verified evaluation. The audit record gives every
-  check a result and every finding a disposition. The current-state page lists known limitations, and
-  each scheduled finding is a plan task.
-- Scope boundary: Focus: contracts, review, origin grouping, verdicts, comparisons, rights and
-  rebuild. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/investigations/`, `tests/investigations/`, `docs/impl/plan.md`, and
-  the task record.
-- Execution path: Rerun every group gate, then work through the audit checks. Withdraw one cited
-  capture, add a contrary observation, and rebuild both briefs.
-- Acceptance gates: Each planted change alters only the answers that depend on it. Every finding has
-  a severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/topic-investigations.md` listed in the
-  [areas index](current.md#areas).
-
-### Microelectronics MVP on real questions -- `microelectronics-mvp`
-
 #### technology-question-profiles
 
 An analyst wants to know which existing technologies could meet a need. Without a common form, each such
@@ -1368,8 +1414,8 @@ question is a research project of its own.
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `microelectronics-elt-implementation-audit`, `investigation-core-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Requires: `microelectronics-elt-implementation-audit`, `investigation-brief-build`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: Questions of the owner. Until the owner names some, the agent proposes questions from
   the reviewed watch topics and marks them as proposals. A question is input data.
 - User-visible outcome: A reviewed [technology question](../design/domains/microelectronics.md#technology-questions)
@@ -1399,8 +1445,8 @@ Each part can pass its checks while the whole still answers no question worth as
 - Serves: `microelectronics-dashboards`
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: RUN NEEDED
-- Requires: `technology-question-profiles`, `microelectronics-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Requires: `technology-question-profiles`, `microelectronics-comparison-dashboards`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The collected archive of the domain and the local services.
 - User-visible outcome: One run goes from the archive to dashboards and briefs on real data. Its
   report says what KN shows that no single source shows, where the data is too thin, and which
@@ -1422,30 +1468,52 @@ Each part can pass its checks while the whole still answers no question worth as
 
 #### microelectronics-mvp-implementation-audit
 
+Every domain builds its dashboards on this service, so mart tests, bilingual builds and fact
+explanation must be right before the first domain uses them. Comparison dashboards must group only
+matched conditions, so a grouping error would produce plausible but wrong rankings. Each domain asks
+its questions through this evaluation, so a wrong verdict would look like a finding about the world.
 The owner decides from this milestone whether KN is worth accounts, hosting and more domains.
 
 - Serves: `microelectronics-dashboards`
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: RUN NEEDED
-- Requires: `technology-question-profiles`, `microelectronics-mvp-run`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
+- Requires: `microelectronics-mvp-run`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The owner reviews a milestone with known limits. The audit record gives every
-  check a result and every finding a disposition, and each scheduled finding is a plan task.
-- Scope boundary: Focus: each condition of the [MVP goal](../design/spec.md#microelectronics-mvp);
-  agreement of dashboards, briefs and lineage; labels of unknown, advertised and measured values;
-  claims of the report against its data; questions that leaked into code. Fixes only; new behavior
-  becomes plan tasks.
-- Data and artifact paths: `src/kn/investigations/`, `analytics/`, `tests/`, `docs/impl/plan.md`, and
-  the task record.
-- Execution path: Repeat the run from the guide, then work through the audit checks. Add one question
-  that the earlier work did not see.
-- Acceptance gates: Every condition of the MVP goal has evidence or a recorded gap. The new question
-  builds without a code change. Every finding has a severity, evidence, and a disposition, no `blocker`
-  is accepted, and every fix starts from a failing regression test. `make ci` passes with the scheduled
-  tasks in the plan.
-- Documentation target: `current/microelectronics-dashboards.md` listed in the
+- User-visible outcome: Domains reuse a verified dashboard pattern. Comparisons are shown to group
+  only matched conditions. Domains add questions to a verified evaluation. The owner reviews a
+  milestone with known limits. The audit record gives every check a result and every finding a
+  disposition. The current-state pages list known limitations, and each scheduled finding is a plan
+  task.
+- Scope boundary: Focus: tables that read only reviewed models; read-only database roles;
+  deterministic builds in `en` and `uk`; fact explanation down to raw evidence; filters, empty
+  states and denominators; repeated deployment and Superset upgrades; ports on loopback only;
+  matched-condition grouping in every mart; unit conversion; missing observations shown as missing;
+  scouting signals kept apart from product facts; bilingual labels; reuse of the dashboard pattern;
+  contracts, review, origin grouping, verdicts, comparisons, rights and rebuild; each condition of
+  the [MVP goal](../design/spec.md#microelectronics-mvp); agreement of dashboards, briefs and
+  lineage; labels of unknown, advertised and measured values; claims of the report against its data;
+  questions that leaked into code. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `deploy/superset/`, `analytics/`, `src/kn/dashboards/`,
+  `tests/analytics/`, `tests/dashboards/`, `analytics/dbt/models/microelectronics/`,
+  `analytics/dashboards/microelectronics/`, `src/kn/investigations/`, `tests/investigations/`,
+  `tests/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Build and deploy the fixture dashboard twice, explain
+  each of its values, and open it with an empty filter result and a stale source. Plant observations
+  that differ in one condition, a missing value, and a unit that needs conversion. Withdraw one
+  cited capture, add a contrary observation, and rebuild both briefs. Repeat the run from the guide.
+  Add one question that the earlier work did not see.
+- Acceptance gates: Every value of the fixture dashboard explains down to its raw record. A repeated
+  deploy changes nothing. Empty and stale states show a message, not an error or a silent zero.
+  Mismatched conditions never share a comparison group. Missing values show as missing. Each planted
+  change alters only the answers that depend on it. Every condition of the MVP goal has evidence or
+  a recorded gap. The new question builds without a code change. Every finding has a severity,
+  evidence, and a disposition, and no `blocker` is accepted. `make ci-release` passes.
+- Documentation target: `current/dashboard-platform.md` listed in the
+  [areas index](current.md#areas); `current/microelectronics-dashboards.md` listed in the
+  [areas index](current.md#areas); `current/topic-investigations.md` listed in the
   [areas index](current.md#areas).
 
 #### review-microelectronics-mvp
@@ -1531,7 +1599,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 - Execution path: Follow the onboarding workflow steps 3-4: bounded sample capture, investigation
   report, config, parser, sanitized fixtures, and failing tests first.
 - Acceptance gates: Fixtures and the authorized sample load. A rerun creates no duplicates. A
-  6-digit catalog number round-trips. The rebuild reproduces the result. All earlier suites pass.
+  6-digit catalog number round-trips. The rebuild reproduces the result.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-source-launch-library
@@ -1553,8 +1621,7 @@ Launch events, vehicles, providers, and pads come from Launch Library 2.
 - Execution path: Follow the onboarding steps 3-4, with pagination and incremental cursors through
   the general engine.
 - Acceptance gates: Planned and actual launches stay distinct. Payload links never invent
-  spacecraft. Identities reconcile with CelesTrak only through qualified IDs. All earlier suites
-  pass.
+  spacecraft. Identities reconcile with CelesTrak only through qualified IDs.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-source-natural-earth
@@ -1576,7 +1643,7 @@ Maps need versioned, licence-reviewed reference boundaries.
 - Execution path: Use a bulk-file method through the engine, PostGIS validity checks, and
   antimeridian fixtures.
 - Acceptance gates: Every geometry is valid or repaired with an audit record. The originals are
-  kept. All earlier suites pass.
+  kept.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-source-space-weather
@@ -1599,7 +1666,7 @@ Analysts want issued space weather conditions next to the satellite systems they
   report, config, parser, sanitized fixtures, and failing tests first.
 - Acceptance gates: Forecasts keep issue time and valid interval and never overwrite observations.
   A later forecast for the same interval is a new claim. A changed product format reports
-  `schema_drift`. A rerun creates no duplicates. All earlier suites pass.
+  `schema_drift`. A rerun creates no duplicates.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-visibility-geometry
@@ -1646,8 +1713,7 @@ Service, tariff, and coverage facts need cited operator evidence.
 - Execution path: Write the curated-file schema for SATCOM observations from the design page, and
   fixture-first tests for comparability rules.
 - Acceptance gates: Tariff fixtures keep recurring and one-time amounts, currency, tax, class, and
-  date separate. A missing price records its reason. Coverage never comes from orbits. All earlier
-  suites pass.
+  date separate. A missing price records its reason. Coverage never comes from orbits.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-source-d2d-comparators
@@ -1670,7 +1736,7 @@ Frontier satellite IoT claims need a standards-based comparator with real terms 
 - Execution path: Extend the curated SATCOM schema to direct-to-device services and module
   offers, with fixture-first tests.
 - Acceptance gates: Module price, energy per message where stated, certification and service terms
-  keep currency, market and date. A missing value records its reason. All earlier suites pass.
+  keep currency, market and date. A missing value records its reason.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-elt-integration-gate
@@ -1700,9 +1766,7 @@ domain.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-terms-review`, `space-source-celestrak-gp`, `space-source-launch-library`,
-  `space-source-natural-earth`, `space-source-operator-disclosures`, `space-source-d2d-comparators`,
-  `space-source-space-weather`, `space-visibility-geometry`, `space-elt-integration-gate`
+- Requires: `space-elt-integration-gate`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -1716,13 +1780,13 @@ domain.
   regulatory sources without contract changes. Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `domains/space/`, `src/kn/domains/space/`, `tests/domains/space/`,
   `tests/fixtures/space/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Replay
-  a revised launch event, a stale element set, and a boundary edition change, and run each source
-  suite alone and together.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Replay a revised launch event, a stale element set, and a
+  boundary edition change, and run each source suite alone and together.
 - Acceptance gates: Revisions update events through the update policy without duplicates. Stale or
   superseded inputs are marked, not shown as current. Each source suite passes alone and together.
-  Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
+  Every finding has a severity, evidence, and a disposition, and no `blocker` is accepted.
+  `make ci-release` passes.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### approve-space-source-enablement
@@ -1745,7 +1809,7 @@ Scheduled collection of space sources needs maintainer approval after review.
   stays disabled.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
-### Object dossiers -- `object-dossiers`
+### Object dossiers, space portfolio and programs -- `space-programs`
 
 #### dossier-profiles
 
@@ -1817,28 +1881,6 @@ A dossier for about 25 satellite systems needs each watched system resolved to o
 - Documentation target: `current/object-dossiers.md` listed in the
   [areas index](current.md#areas).
 
-#### object-dossiers-implementation-audit
-
-Every later entity class copies the dossier pattern, so its profiles and rendering must be right.
-
-- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
-- Agent status: CLEAR
-- Requires: `dossier-profiles`, `dossier-cli`, `space-system-crosswalk`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: An audited dossier pattern with known limitations and follow-up tasks.
-- Scope boundary: Profiles, watch lists, validation, rendering and rights filtering. Fixes only;
-  new behavior becomes plan tasks.
-- Data and artifact paths: `tests/dossiers/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
-- Acceptance gates: Every group gate reproduces. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
-  `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/object-dossiers.md` listed in the
-  [areas index](current.md#areas).
-
-### Authored domain vocabularies and catalogues -- `domain-seeds`
-
 #### domain-seed-import
 
 The `roboai` and `distedge` proposals exist only as authored JSON, so neither domain has reviewed
@@ -1877,35 +1919,6 @@ places.
 - Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md) and
   [Source management](current/source-management.md).
 
-#### domain-seeds-implementation-audit
-
-Both new domains build on these seeds, so a misread authored manifest or a colliding identifier
-would spread into their contracts and catalogues.
-
-- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
-- Agent status: CLEAR
-- Requires: `domain-seed-import`
-- Dependencies: The accepted task record of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The new domains extend verified seeds and catalogue rows. The audit record
-  gives every check a result and every finding a disposition. The current-state pages list known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: authored-manifest provenance, the single domain registry, identifier
-  qualification and collisions, official-scheme verification states, catalogue lifecycle,
-  reconciliation completeness, and unchanged output for the original domains. Fixes only; new
-  behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
-  `domains/distedge/seeds/`, `tests/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  an authored manifest that claims a workbook, a code that collides across domains, and a removed
-  authored row.
-- Acceptance gates: The planted cases are refused or reported. Every finding has a severity,
-  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
-  regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
-
-### Space portfolio and programs -- `space-programs`
-
 #### space-portfolio-vocabulary
 
 The space vocabulary has no portfolio categories, and no relation type has a program as an endpoint.
@@ -1913,7 +1926,7 @@ The space vocabulary has no portfolio categories, and no relation type has a pro
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `domain-seed-import`
 - Dependencies: The [portfolio and program design](../design/domains/space.md#product-portfolio-and-programs).
 - User-visible outcome: The [schemes](../design/domains/space-portfolio.md#vocabulary), two entity
   classes and the [relation types](../design/domains/space-portfolio.md#relations) of the portfolio
@@ -1954,8 +1967,7 @@ and the unit registry lacks units that their datasheets use.
   conditions, or a recorded reuse of a shared one. A redefined shared parameter is refused. Each new
   unit converts exactly, and `arcsec` is not compared with `deg`. A field map refuses a field
   without a target, with two targets, or with a parameter where the object has a column. A synthetic
-  space source loads its readings through the shared writer, and a rebuild gives identical rows. All
-  earlier suites pass.
+  space source loads its readings through the shared writer, and a rebuild gives identical rows.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2089,8 +2101,7 @@ unassigned.
 
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
-- Requires: `space-product-attributes`,
-  `space-request-contracts`
+- Requires: `space-product-attributes`, `space-request-contracts`
 - Dependencies: none.
 - User-visible outcome: `kn space portfolio coverage` shows domains, categories, items, open needs
   and unassigned products at any date.
@@ -2143,53 +2154,50 @@ KN cannot show yet.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
-#### program-dossier-profile
-
-Analysts need one view of a program: its end result, what is filled, what is open and who takes part.
-
-- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
-- Agent status: CLEAR
-- Requires: `object-dossiers-implementation-audit`, `space-portfolio-reads`,
-  `space-hsn-document`
-- Dependencies: none.
-- User-visible outcome: `kn dossier show` renders each watched program with components, open needs,
-  participants, outcomes, dependencies, requests and funding.
-- Scope boundary: A watch list, a dossier profile and fixtures over registered fields. No class-specific
-  rendering code. The dashboard page comes from the generic template in `dossier-dashboard`.
-- Data and artifact paths: `domains/space/dossiers/`, `tests/dossiers/`.
-- Execution path: Add the profile and watch list, then render all five programs at two as-of dates.
-- Acceptance gates: Every value cites its page. An open component and an undemonstrated outcome are visible
-  with their reason. Restricted values show as restricted. The profile needs no code change.
-- Documentation target: `current/object-dossiers.md` listed in the
-  [areas index](current.md#areas).
-
 #### space-programs-implementation-audit
 
-Dashboards and later sources build on these records, so plans and facts must stay apart in them.
+Every later entity class copies the dossier pattern, so its profiles and rendering must be right.
+Both new domains build on these seeds, so a misread authored manifest or a colliding identifier
+would spread into their contracts and catalogues. Dashboards and later sources build on these
+records, so plans and facts must stay apart in them. Verify the owner's decision and its effect on
+the published interface.
 
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
-- Requires: `space-portfolio-vocabulary`, `space-product-attributes`, `space-portfolio-contracts`,
-  `space-technology-records`, `space-program-contracts`, `space-request-contracts`,
-  `space-portfolio-reads`, `space-hsn-document`, `program-dossier-profile`
+- Requires: `dossier-cli`, `space-system-crosswalk`, `space-technology-records`,
+  `space-portfolio-reads`, `space-hsn-document`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Audited portfolio and program records with known limitations and follow-up tasks.
-- Scope boundary: Focus: complete coverage of the HSN document; additions only in the existing space
-  model; target and achieved outcomes; participant status; each structure of the
-  [data structures page](../design/domains/space-portfolio.md) against the contract; current rows and
-  derived needs; document evidence and rights; a second
-  portfolio and program. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/domains/space/`, `domains/space/`, `tests/`, `docs/impl/plan.md`,
-  and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Compare
-  the document line by line with the loaded rows.
-- Acceptance gates: Every statement of the document maps to a row or has a recorded reason. Every
-  [evaluation](../design/spec.md#space-programs-and-product-portfolio) that needs no dashboard holds.
-  Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every
-  fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: A new `current/space-programs.md` page listed in the
-  [areas index](current.md#areas).
+- User-visible outcome: An audited dossier pattern with known limitations and follow-up tasks. The
+  new domains extend verified seeds and catalogue rows. Audited portfolio and program records with
+  known limitations and follow-up tasks. Exports reflect the approved namespace and preserve
+  internal keys. The audit record gives every check a result and every finding a disposition. The
+  current-state pages list known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: profiles, watch lists, validation, rendering and rights filtering;
+  authored-manifest provenance, the single domain registry, identifier qualification and collisions,
+  official-scheme verification states, catalogue lifecycle, reconciliation completeness, and
+  unchanged output for the original domains; complete coverage of the HSN document; additions only
+  in the existing space model; target and achieved outcomes; participant status; each structure of
+  the [data structures page](../design/domains/space-portfolio.md) against the contract; current
+  rows and derived needs; document evidence and rights; a second portfolio and program; the approved
+  public URI base, exports and stable internal term IDs. Fixes only; new behavior becomes plan
+  tasks.
+- Data and artifact paths: `tests/dossiers/`, `src/kn/semantic/`, `src/kn/sources/`,
+  `domains/roboai/seeds/`, `domains/distedge/seeds/`, `tests/`, `src/kn/domains/space/`,
+  `domains/space/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Plant an authored manifest that claims a workbook, a code
+  that collides across domains, and a removed authored row. Compare the document line by line with
+  the loaded rows. Re-export multilingual SKOS fixtures and compare term identities across parses.
+- Acceptance gates: Every group gate reproduces. The planted cases are refused or reported. Every
+  statement of the document maps to a row or has a recorded reason. Every
+  [evaluation](../design/spec.md#space-programs-and-product-portfolio) that needs no dashboard
+  holds. Exports use the approved namespace, and downstream consumers still resolve. Every finding
+  has a severity, evidence, and a disposition, and no `blocker` is accepted. `make ci-release`
+  passes.
+- Documentation target: `current/object-dossiers.md` listed in the [areas index](current.md#areas);
+  [Ontology and taxonomy](current/ontology-taxonomy.md); A new `current/space-programs.md` page
+  listed in the [areas index](current.md#areas).
 
 ### Space product data sources -- `space-product-sources`
 
@@ -2252,7 +2260,7 @@ public survey with product tables.
 - Acceptance gates: Each table maps by its own headers, and a changed header reports `schema_drift`.
   A blank cell has a missing reason. A new edition adds readings and keeps the earlier ones. Values
   rank below a manufacturer datasheet. The field map of the source is complete. A rerun creates no
-  duplicates. All earlier suites pass.
+  duplicates.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2274,7 +2282,7 @@ Satellite components need specifications and datasheets beyond the yearly survey
 - Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
 - Acceptance gates: Units convert exactly or the row is quarantined. A datasheet is a link and hash
   unless its rights permit a copy. The field map of the source is complete. A rerun creates no
-  duplicates. All earlier suites pass.
+  duplicates.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2295,7 +2303,7 @@ Sensor payloads need the measured bands, resolution and accuracy of real instrum
 - Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
 - Acceptance gates: Attribution for CC BY 4.0 travels with every export. Planned and flying
   instruments stay distinct. The field map of the source is complete. A rerun creates no duplicates.
-  All earlier suites pass.
+
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2318,7 +2326,7 @@ component sources.
 - Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
 - Acceptance gates: A series and a model stay distinct. A certification keeps its scheme and source.
   A product without numeric values keeps missing reasons. The field map of the source is complete. A
-  rerun creates no duplicates. All earlier suites pass.
+  rerun creates no duplicates.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2339,7 +2347,7 @@ Processing, API and operations software fills several portfolio categories and h
 - Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
 - Acceptance gates: An OGC certification loads as an interoperability result with its standard and
   edition. An uncertified product never shows as certified. The field map of the source is complete.
-  A rerun creates no duplicates. All earlier suites pass.
+  A rerun creates no duplicates.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2361,7 +2369,7 @@ Terminals, hubs, modems, optical links, orbital gateways and orchestration have 
   need.
 - Acceptance gates: Every row cites the page of its product. A press release sets no specification.
   An announced product never shows as available. The field map of the source is complete. A rerun
-  creates no duplicates. All earlier suites pass.
+  creates no duplicates.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2403,7 +2411,7 @@ Wrong specifications or duplicate products would mislead every program that uses
 
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
-- Requires: `space-product-source-terms-review`, `space-portfolio-product-coverage`
+- Requires: `space-portfolio-product-coverage`
 - Human prerequisites: `authorize-space-source-sampling`, `authorize-space-product-sources`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -2412,12 +2420,12 @@ Wrong specifications or duplicate products would mislead every program that uses
   rank, duplicates, attribution, and coverage per category. Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`, `tests/`,
   `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Compare
-  a sample of products from each source with its page.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Compare a sample of products from each source with its
+  page.
 - Acceptance gates: Every sampled value matches its source. Each source suite passes alone and
-  together. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
+  together. Every finding has a severity, evidence, and a disposition, and no `blocker` is accepted.
+  `make ci-release` passes.
 - Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
@@ -2470,7 +2478,8 @@ A Starlink investigation needs package rows with resolved identity before it can
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `investigation-core-implementation-audit`
+- Requires: `microelectronics-mvp-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The imported SATCOM package.
 - User-visible outcome: The Starlink terminal, service and tariff subset of the package becomes
   reviewable canonical claims that investigations and dossiers can cite.
@@ -2492,7 +2501,8 @@ The owner tracks terminal specifications and know-how per model, not per constel
 
 - Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
 - Agent status: CLEAR
-- Requires: `object-dossiers-implementation-audit`, `starlink-subset-mapping`
+- Requires: `space-programs-implementation-audit`, `starlink-subset-mapping`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: A terminal-model watch list and dossier profile show each model's
   specifications, compatible services and applicable know-how.
@@ -2512,7 +2522,8 @@ Buyers need to separate terminal upgrades, session performance and billing effec
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `investigation-core-implementation-audit`, `starlink-subset-mapping`
+- Requires: `microelectronics-mvp-implementation-audit`, `starlink-subset-mapping`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: A dated brief explains terminal and configuration know-how with its
   applicability and evidence strength, and a tariff calendar for a declared usage scenario.
@@ -2539,7 +2550,8 @@ An isolated link demonstration can look like an affordable end-to-end service.
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `investigation-core-implementation-audit`
+- Requires: `microelectronics-mvp-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: Analysts trace a proposed breakthrough from physical mechanism to useful
   data at the destination, against a declared standards-based comparator.
@@ -2563,6 +2575,7 @@ Analysts need to know which conclusions changed and why.
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
 - Requires: `investigation-starlink-decisions`, `investigation-satellite-io`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: Dated briefs, explanations and diffs identify the next test and material
   changes.
@@ -2582,13 +2595,33 @@ Analysts need to know which conclusions changed and why.
 - Documentation target: `current/topic-investigations.md` listed in the
   [areas index](current.md#areas).
 
+#### program-dossier-profile
+
+Analysts need one view of a program: its end result, what is filled, what is open and who takes part.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`
+- Dependencies: none.
+- User-visible outcome: `kn dossier show` renders each watched program with components, open needs,
+  participants, outcomes, dependencies, requests and funding.
+- Scope boundary: A watch list, a dossier profile and fixtures over registered fields. No class-specific
+  rendering code. The dashboard page comes from the generic template in `dossier-dashboard`.
+- Data and artifact paths: `domains/space/dossiers/`, `tests/dossiers/`.
+- Execution path: Add the profile and watch list, then render all five programs at two as-of dates.
+- Acceptance gates: Every value cites its page. An open component and an undemonstrated outcome are visible
+  with their reason. Restricted values show as restricted. The profile needs no code change.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
 #### topic-investigations-implementation-audit
 
 Analysts must be able to reproduce both positive and inconclusive answers.
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `forecast-ledger`, `terminal-dossier-profile`, `investigation-brief-replay`
+- Requires: `forecast-ledger`, `terminal-dossier-profile`, `investigation-brief-replay`, `program-dossier-profile`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: An audited investigation workflow with known limitations and follow-up
@@ -2597,12 +2630,12 @@ Analysts must be able to reproduce both positive and inconclusive answers.
   Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `tests/investigations/`, `tests/discovery/`, `docs/impl/plan.md`, and
   the task record.
-- Execution path: Rerun every group gate and perform all [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks. Rebuild both briefs from
-  durable inputs.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Rerun every group gate and perform all
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks. Rebuild both
+  briefs from durable inputs.
 - Acceptance gates: Every group gate reproduces. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
-  `make ci` passes with the scheduled tasks in the plan.
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/topic-investigations.md` listed in the
   [areas index](current.md#areas).
 
@@ -2615,6 +2648,7 @@ Analysts need to notice when independent changes make a rejected opportunity via
 - Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
 - Agent status: CLEAR
 - Requires: `topic-investigations-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: none.
 - User-visible outcome: Reviewed mechanism cards and opportunity files compute gaps, statuses and
   counterfactual answers that explain every operand.
@@ -2640,6 +2674,7 @@ A historical backtest needs sources whose terms permit the corpus.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `constraint-gap-model`
+- Human prerequisites: `review-microelectronics-samples`
 - Dependencies: Public terms of the candidate historical sources.
 - User-visible outcome: A dossier per candidate historical source and an outcome-blind sampling
   frame for the backtest.
@@ -2678,7 +2713,7 @@ Discovery advantage must be measured against a simpler watch on held-out history
 - Agent status: RUN NEEDED
 - Research: yes
 - Requires: `constraint-gap-model`, `authorize-discovery-backtest-corpus`
-- Human prerequisites: `authorize-discovery-backtest-corpus`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-discovery-backtest-corpus`
 - Dependencies: Authorized historical samples and an independent judge or a pre-registered
   rule-based check.
 - User-visible outcome: A reported yield, lead time and false-lead count against a keyword watch
@@ -2703,24 +2738,24 @@ Discovery claims must trace to frozen forecasts, explained gaps or a recorded ba
 
 - Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
 - Agent status: CLEAR
-- Requires: `constraint-gap-model`, `discovery-backtest-corpus-terms`, `discovery-backtest`
-- Human prerequisites: `authorize-discovery-backtest-corpus`
+- Requires: `discovery-backtest`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-discovery-backtest-corpus`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: An audited discovery workflow with known limitations and follow-up tasks.
 - Scope boundary: Mechanism cards, opportunities, gap computation, forecast scoring and the
   backtest record. Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `tests/discovery/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun every group gate and perform all [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- Acceptance gates: Every [constraint discovery](../design/spec.md#constraint-discovery)
-  evaluation has evidence or a recorded negative. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
-  `make ci` passes with the scheduled tasks in the plan.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Rerun every group gate and perform all
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
+- Acceptance gates: Every [constraint discovery](../design/spec.md#constraint-discovery) evaluation
+  has evidence or a recorded negative. Every finding has a severity, evidence, and a disposition,
+  and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/constraint-discovery.md` listed in the
   [areas index](current.md#areas).
 
-### Evidence vault export -- `obsidian-export`
+### Space schedules, exports, dashboards and analyst views -- `space-views`
 
 #### obsidian-export-core
 
@@ -2762,40 +2797,6 @@ The SATCOM knowledge needs a reviewed export profile on real data.
   stays within limits.
 - Documentation target: `current/obsidian-export.md` listed in the
   [areas index](current.md#areas).
-
-#### obsidian-export-implementation-audit
-
-Exported vaults leave KN's control, so a rights, link, or determinism defect cannot be withdrawn
-once a vault is shared.
-
-- Serves: `obsidian-export` -- [Obsidian export](../design/spec.md#obsidian-export)
-- Agent status: CLEAR
-- Requires: `obsidian-export-core`, `obsidian-space-profile`
-- Human prerequisites: `authorize-space-source-sampling`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Shared vaults come from a verified, deterministic export. The audit record
-  gives every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: rights and licence filtering across notes, attachments, and front matter;
-  deterministic names and content; stable links when objects merge, split, or retire; file-name
-  safety across operating systems, including reserved names, length, case collisions, and Cyrillic;
-  text language and fallback metadata; vault verification; export after the knowledge base
-  changes; further domain profiles. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/export/obsidian/`, `domains/<domain>/exports/`, `tests/export/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Export
-  twice and compare bytes, export after a merge and a retire, and plant a restricted value, names
-  that differ only in case, and a reserved file name.
-- Acceptance gates: Two exports give identical bytes. No restricted value appears in the vault,
-  and the shared [book-rights fixture](current/book-sources.md#export-exclusion) passes again.
-  Links to merged or retired objects resolve to successors. File names are valid on Linux, macOS,
-  and Windows. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted,
-  and every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in
-  the plan.
-- Documentation target: `current/obsidian-export.md` listed in the [areas index](current.md#areas).
-
-### Scheduled space ingestion -- `orchestration`
 
 #### kestra-service
 
@@ -2842,8 +2843,7 @@ Approved space sources must run unattended within their budgets.
 
 - Serves: `orchestration` -- [Orchestration](../design/spec.md#orchestration)
 - Agent status: RUN NEEDED
-- Requires: `kestra-flow-generation`, `approve-space-source-enablement`,
-  `space-elt-implementation-audit`
+- Requires: `kestra-flow-generation`, `approve-space-source-enablement`, `space-elt-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: Enablement approval and a declared run window (default 72 hours) on a host with
   network access.
@@ -2858,48 +2858,14 @@ Approved space sources must run unattended within their budgets.
   within budgets. The killed run retries without duplicates. Checkpoints survive the restart.
 - Documentation target: `current/orchestration.md` listed in the [areas index](current.md#areas).
 
-#### orchestration-implementation-audit
-
-Generated flows run unattended, so scheduling, secrets, and failure handling must hold before real
-sources run on them.
-
-- Serves: `orchestration` -- [Orchestration](../design/spec.md#orchestration)
-- Agent status: RUN NEEDED
-- Requires: `kestra-service`, `kestra-flow-generation`, `scheduled-space-ingestion`
-- Human prerequisites: `authorize-space-source-sampling`, `approve-space-source-enablement`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks. Review the scheduled run
-  and its recorded source budgets.
-- User-visible outcome: Unattended runs start from verified, generated flows. The audit record gives
-  every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: flows generated only from reviewed configurations, with no hand edit
-  surviving a deploy; deterministic generation; overlapping runs and concurrency limits; retries
-  within source budgets; missed schedules after downtime; time zones and daylight-saving changes;
-  secrets kept out of flow definitions and logs; removal of flows for disabled sources; Kestra
-  upgrades against pinned versions. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `deploy/kestra/`, `src/kn/orchestration/`, `generated/kestra/`,
-  `tests/orchestration/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
-  Generate twice and compare, disable a source and redeploy, simulate downtime across a schedule,
-  and search flows and logs for a planted secret.
-- Acceptance gates: Generation is byte-identical. A disabled source has no deployed flow.
-  Overlapping runs of one source are prevented. No secret appears in a flow or log. Every finding
-  has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/orchestration.md` listed in the [areas index](current.md#areas).
-
-### Space analytics and dashboards -- `space-dashboards`
-
 #### space-analytics-marts
 
 Dashboards may read only reviewed, tested marts.
 
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
-- Requires: `space-elt-implementation-audit`, `space-programs-implementation-audit`,
-  `dashboard-platform-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`
+- Requires: `space-elt-implementation-audit`, `space-programs-implementation-audit`, `microelectronics-mvp-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds every space mart in the
   [design](../design/domains/space.md#analytical-marts), with localized label joins and freshness
@@ -2922,7 +2888,7 @@ Operators need the SATCOM dashboards and map in both languages.
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
 - Requires: `space-analytics-marts`
-- Human prerequisites: `authorize-space-source-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`
 - Dependencies: A map basemap decision with lawful terms, or the no-basemap fallback.
 - User-visible outcome: The six space dashboards deploy in `en` and `uk`, with freshness indicators,
   the space weather panel, the portfolio and program views, evidence drill-down, and the coverage
@@ -2938,64 +2904,14 @@ Operators need the SATCOM dashboards and map in both languages.
 - Documentation target: `current/space-dashboards.md` listed in the
   [areas index](current.md#areas).
 
-#### space-dashboards-implementation-audit
-
-Dashboards are what analysts trust, so each space mart, map and status must show what its source says.
-
-- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
-- Agent status: CLEAR
-- Requires: `space-analytics-marts`, `space-dashboard-bundles`
-- Human prerequisites: `authorize-space-source-sampling`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The space dashboards rest on verified marts and maps. The audit record gives
-  every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: marts that read only reviewed models, with tests on grain, keys, and
-  freshness; fact explanation down to raw evidence for every shown value; filters, empty states, and
-  denominators; map geometry and projection; deploy idempotency; use of the shared platform without a
-  copy of it. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `analytics/`, `src/kn/dashboards/`,
-  `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Build
-  and deploy twice, explain a sample of values from each dashboard, and open each dashboard with an
-  empty filter result and a stale source.
-- Acceptance gates: Every sampled value explains down to its raw record. A repeated deploy changes
-  nothing. The shared [book-rights fixture](current/book-sources.md#export-exclusion) passes again
-  for every mart. Empty and stale states show a message, not an error or a silent zero. Every
-  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/space-dashboards.md` listed in the [areas index](current.md#areas).
-
-#### review-space-dashboards
-
-Whether the SATCOM dashboards answer the operator's questions is the owner's judgment.
-
-- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Requires: `space-dashboards-implementation-audit`, `orchestration-implementation-audit`
-- Dependencies: The deployed bundles on scheduled live data. An agent prepares a review guide with
-  screenshots in both locales.
-- User-visible outcome: Owner acceptance, or a list of changes attached to the owning tasks.
-- Scope boundary: Product judgment on content, layout, and semantics.
-- Data and artifact paths: The task record.
-- Execution path: The owner walks the review guide, and the agent schedules any findings.
-- Acceptance gates: An acceptance or a change list is recorded.
-- Documentation target: `current/space-dashboards.md` listed in the
-  [areas index](current.md#areas).
-
-### Dossier and investigation views -- `analyst-views`
-
 #### dossier-dashboard
 
 Analysts want every watched object on one dossier page in both languages.
 
 - Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
 - Agent status: CLEAR
-- Requires: `object-dossiers-implementation-audit`, `space-dashboards-implementation-audit`,
-  `topic-investigations-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`
+- Requires: `space-programs-implementation-audit`, `space-dashboard-bundles`, `topic-investigations-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: One bilingual Superset template keyed by entity class and object ID renders
   every watched object, starting with the space systems, programs and terminal models.
@@ -3019,7 +2935,7 @@ Catalog users need to follow a change through comparisons to permitted evidence.
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
 - Requires: `topic-investigations-implementation-audit`, `dossier-dashboard`
-- Human prerequisites: `authorize-space-source-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: Both locales expose the same questions from catalog rows, object dossiers
   and a standalone gap list.
@@ -3033,31 +2949,84 @@ Catalog users need to follow a change through comparisons to permitted evidence.
 - Documentation target: `current/topic-investigations.md` listed in the
   [areas index](current.md#areas).
 
-#### analyst-views-implementation-audit
+#### space-views-implementation-audit
 
-Dossier and investigation views must show the same answers and restrictions as the CLI.
+Exported vaults leave KN's control, so a rights, link, or determinism defect cannot be withdrawn
+once a vault is shared. Generated flows run unattended, so scheduling, secrets, and failure handling
+must hold before real sources run on them. Dashboards are what analysts trust, so each space mart,
+map and status must show what its source says. Dossier and investigation views must show the same
+answers and restrictions as the CLI.
 
-- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
-- Agent status: CLEAR
-- Requires: `dossier-dashboard`, `investigation-drill-down`
-- Human prerequisites: `authorize-space-source-sampling`
+- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
+- Agent status: RUN NEEDED
+- Requires: `obsidian-space-profile`, `scheduled-space-ingestion`, `investigation-drill-down`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Audited bilingual dossiers and drill-down with known limitations and
-  follow-up tasks.
-- Scope boundary: Views, bundles, rights exclusions and both locales. Fixes only; new behavior
+- User-visible outcome: Shared vaults come from a verified, deterministic export. Unattended runs
+  start from verified, generated flows. The space dashboards rest on verified marts and maps.
+  Audited bilingual dossiers and drill-down with known limitations and follow-up tasks. The audit
+  record gives every check a result and every finding a disposition. The current-state pages list
+  known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: rights and licence filtering across notes, attachments, and front matter;
+  deterministic names and content; stable links when objects merge, split, or retire; file-name
+  safety across operating systems, including reserved names, length, case collisions, and Cyrillic;
+  text language and fallback metadata; vault verification; export after the knowledge base changes;
+  further domain profiles; flows generated only from reviewed configurations, with no hand edit
+  surviving a deploy; deterministic generation; overlapping runs and concurrency limits; retries
+  within source budgets; missed schedules after downtime; time zones and daylight-saving changes;
+  secrets kept out of flow definitions and logs; removal of flows for disabled sources; Kestra
+  upgrades against pinned versions; marts that read only reviewed models, with tests on grain, keys,
+  and freshness; fact explanation down to raw evidence for every shown value; filters, empty states,
+  and denominators; map geometry and projection; deploy idempotency; use of the shared platform
+  without a copy of it; views, bundles, rights exclusions and both locales. Fixes only; new behavior
   becomes plan tasks.
-- Data and artifact paths: `analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task
-  record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
-- Acceptance gates: Every [object dossiers](../design/spec.md#object-dossiers) and [topic
-  investigations](../design/spec.md#topic-investigations) evaluation passes. Every finding has a
-  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/topic-investigations.md` listed in the
+- Data and artifact paths: `src/kn/export/obsidian/`, `domains/<domain>/exports/`, `tests/export/`,
+  `deploy/kestra/`, `src/kn/orchestration/`, `generated/kestra/`, `tests/orchestration/`,
+  `analytics/`, `src/kn/dashboards/`, `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`,
+  and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Export twice and compare bytes, export after a merge and
+  a retire, and plant a restricted value, names that differ only in case, and a reserved file name.
+  Generate twice and compare, disable a source and redeploy, simulate downtime across a schedule,
+  and search flows and logs for a planted secret. Build and deploy twice, explain a sample of values
+  from each dashboard, and open each dashboard with an empty filter result and a stale source.
+- Acceptance gates: Two exports give identical bytes. No restricted value appears in the vault, and
+  the shared [book-rights fixture](current/book-sources.md#export-exclusion) passes again. Links to
+  merged or retired objects resolve to successors. File names are valid on Linux, macOS, and
+  Windows. Generation is byte-identical. A disabled source has no deployed flow. Overlapping runs of
+  one source are prevented. No secret appears in a flow or log. Every sampled value explains down to
+  its raw record. A repeated deploy changes nothing. The shared
+  [book-rights fixture](current/book-sources.md#export-exclusion) passes again for every mart. Empty
+  and stale states show a message, not an error or a silent zero. Every
+  [object dossiers](../design/spec.md#object-dossiers) and
+  [topic investigations](../design/spec.md#topic-investigations) evaluation passes. Every finding
+  has a severity, evidence, and a disposition, and no `blocker` is accepted. `make ci-release`
+  passes.
+- Documentation target: `current/obsidian-export.md` listed in the [areas index](current.md#areas);
+  `current/orchestration.md` listed in the [areas index](current.md#areas);
+  `current/space-dashboards.md` listed in the [areas index](current.md#areas);
+  `current/topic-investigations.md` listed in the [areas index](current.md#areas).
+
+#### review-space-dashboards
+
+Whether the SATCOM dashboards answer the operator's questions is the owner's judgment.
+
+- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-views-implementation-audit`
+- Dependencies: The deployed bundles on scheduled live data. An agent prepares a review guide with
+  screenshots in both locales.
+- User-visible outcome: Owner acceptance, or a list of changes attached to the owning tasks.
+- Scope boundary: Product judgment on content, layout, and semantics.
+- Data and artifact paths: The task record.
+- Execution path: The owner walks the review guide, and the agent schedules any findings.
+- Acceptance gates: An acceptance or a change list is recorded.
+- Documentation target: `current/space-dashboards.md` listed in the
   [areas index](current.md#areas).
 
-### GDELT collection and correlation -- `gdelt-elt`
+### GDELT collection, watch dashboard and market context -- `gdelt-elt`
 
 #### gdelt-domain-contracts
 
@@ -3135,7 +3104,7 @@ Native codes must resolve against full official dictionaries, not workbook subse
   `tests/fixtures/gdelt/dictionaries/`.
 - Execution path: Follow onboarding steps 3-4, using bulk-file methods through the engine.
 - Acceptance gates: Every proposal code is found in the official dictionary or flagged. Checksums
-  are recorded. All earlier suites pass.
+  are recorded.
 - Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
 
 #### gdelt-source-doc-watches
@@ -3156,7 +3125,7 @@ Technology watches need bounded, honest media discovery.
 - Execution path: Follow the onboarding steps 3-4, with window and cap logic as general cursor
   features.
 - Acceptance gates: A capped window splits. A non-JSON `200` fails. Syndicated items cluster.
-  Signals stay unverified. All earlier suites pass.
+  Signals stay unverified.
 - Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
 
 #### gdelt-cross-domain-candidates
@@ -3177,46 +3146,15 @@ Media signals should point reviewers at domain entities without changing them.
   candidate, never a canonical fact change.
 - Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
 
-#### gdelt-elt-implementation-audit
-
-Media signals must never become canonical facts, and GDELT limits change outside KN, so boundary and
-window defects would corrupt the domain silently.
-
-- Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
-- Agent status: CLEAR
-- Requires: `gdelt-domain-contracts`, `gdelt-source-terms-review`, `gdelt-source-dictionaries`,
-  `gdelt-source-doc-watches`, `gdelt-cross-domain-candidates`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-gdelt-collection`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Watch signals rest on verified, bounded collection. The audit record gives
-  every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: the rule that GDELT never writes canonical domain facts; DOC 2.0 window
-  splitting, result caps, and truncated windows; duplicate and syndicated articles; dictionary
-  editions and unknown codes; article time zones; candidate links that stay in review; honest
-  denominators; the optional native streams. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `domains/gdelt/`, `src/kn/domains/gdelt/`, `tests/domains/gdelt/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant a
-  window that hits the result cap, an unknown code, and a syndicated duplicate, and search the
-  domain schemas for any GDELT write.
-- Acceptance gates: A capped window is split or reported, never treated as complete. Unknown codes
-  are reported. No GDELT path writes a canonical domain fact. Every finding has a severity,
-  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
-  regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
-
-### GDELT watch dashboard -- `gdelt-dashboards`
-
 #### gdelt-watch-dashboard
 
 Operators need the technology watch view with honest denominators.
 
 - Serves: `gdelt-dashboards` -- [GDELT dashboards](../design/spec.md#gdelt-dashboards)
 - Agent status: CLEAR
-- Requires: `gdelt-elt-implementation-audit`, `space-dashboards-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-gdelt-collection`
+- Requires: `gdelt-cross-domain-candidates`, `space-views-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`
 - Dependencies: none.
 - User-visible outcome: The `technology_signal_daily` mart and the watch section of the acquisition
   dashboard deploy in `en` and `uk`.
@@ -3230,34 +3168,6 @@ Operators need the technology watch view with honest denominators.
 - Documentation target: A new `current/gdelt-dashboards.md` page listed in the
   [areas index](current.md#areas).
 
-#### gdelt-dashboards-implementation-audit
-
-The watch dashboard reports signal volume, so a denominator or window error would mislead without
-any visible failure.
-
-- Serves: `gdelt-dashboards` -- [GDELT dashboards](../design/spec.md#gdelt-dashboards)
-- Agent status: CLEAR
-- Requires: `gdelt-watch-dashboard`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-gdelt-collection`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Watch figures are shown to match their marts. The audit record gives every
-  check a result and every finding a disposition. The current-state page lists known limitations,
-  and each scheduled finding is a plan task.
-- Scope boundary: Focus: denominators and normalization; partial and current days; gaps from capped
-  or failed windows; time zones; bilingual labels; consistency with the space dashboard pattern.
-  Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `analytics/dbt/models/gdelt/`, `analytics/dashboards/gdelt/`,
-  `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Load a
-  day with a failed window and a partial current day, and compare dashboard totals with the mart.
-- Acceptance gates: Failed windows show as gaps, not zero. Dashboard totals match the mart. Every
-  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/gdelt-dashboards.md` listed in the [areas index](current.md#areas).
-
-### Market policy and media context of products -- `microelectronics-context`
-
 #### target-market-policy-observations
 
 Trade and export-control measures decide whether a product can be used in a market, and they change by
@@ -3265,16 +3175,26 @@ date and jurisdiction.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-elt-implementation-audit`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`
-- Dependencies: Official publications and source-specific approval for live samples.
+- Requires: `microelectronics-elt-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`
+- Dependencies: The [dossier](../../domains/microelectronics/sources/dossiers/trade-policy.md) of
+  the official publications and the samples authorized in
+  [record 0234](records/0234-microelectronics-elt-authorize-microelectronics-sources.md) with their
+  expiry. The United Kingdom is on hold. Ukraine has no permitted route, because `robots.txt` bars
+  the agent. It stays visible as missing coverage. The licence page and `robots.txt` of
+  legislation.gov.uk did not open, and the API pages of federalregister.gov answer with a captcha
+  ([record 0233](records/0233-microelectronics-elt-open-source-approval-implementation-audit.md),
+  A-6, A-7).
 - User-visible outcome: Cited trade and export-control measures can be queried by target market
   and effective date, with source coverage and missing classifications visible.
 - Scope boundary: Informational policy evidence, including country and bloc scope.
 - Data and artifact paths: `domains/microelectronics/`, `tests/fixtures/microelectronics/`.
 - Execution path: Use the shared source workflow for each authority. Archive approved publications,
   map revisions and stated conditions, and link evidence to the applicable market scope.
-- Acceptance gates: Offline fixtures cover a cross-border rule, a bloc rule, a superseded
+- Acceptance gates: Before the first UK request its licence page and `robots.txt` are read and the
+  dossier states both, or the United Kingdom stays missing coverage and its data `owner_private`. US
+  notices come from the bulk files of GPO, and no request goes to the API of federalregister.gov
+  before its documentation is read. Offline fixtures cover a cross-border rule, a bloc rule, a superseded
   measure, and missing coverage. Replay reproduces the as-of results and source locators.
 - Documentation target: `current/microelectronics-domain.md` listed in the [areas
   index](current.md#areas).
@@ -3286,10 +3206,9 @@ A technical comparison leaves out the market rules and the media signals about i
 - Serves: `microelectronics-dashboards`
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
-- Requires: `target-market-policy-observations`, `microelectronics-dashboards-implementation-audit`,
-  `gdelt-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`
+- Requires: `target-market-policy-observations`, `microelectronics-mvp-implementation-audit`, `gdelt-watch-dashboard`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`
 - Dependencies: none.
 - User-visible outcome: The comparison dashboards show the cited policy detail of a chosen target market,
   and the watch view adds GDELT signals, in `en` and `uk`.
@@ -3304,52 +3223,50 @@ A technical comparison leaves out the market rules and the media signals about i
 - Documentation target: `current/microelectronics-dashboards.md` listed in the
   [areas index](current.md#areas).
 
-#### microelectronics-context-implementation-audit
+#### gdelt-elt-implementation-audit
 
-Policy detail and media signals stand beside technical facts, so a mixed label would mislead a buyer.
+Media signals must never become canonical facts, and GDELT limits change outside KN, so boundary and
+window defects would corrupt the domain silently. The watch dashboard reports signal volume, so a
+denominator or window error would mislead without any visible failure. Policy detail and media
+signals stand beside technical facts, so a mixed label would mislead a buyer.
 
-- Serves: `microelectronics-dashboards`
-  -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
+- Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
-- Requires: `target-market-policy-observations`, `microelectronics-context-panels`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`
+- Requires: `microelectronics-context-panels`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Market and media context rests on verified sources and labels. The audit record
-  gives every check a result and every finding a disposition, and each scheduled finding is a plan task.
-- Scope boundary: Focus: jurisdiction and validity of each measure; superseded measures; missing
+- User-visible outcome: Watch signals rest on verified, bounded collection. Watch figures are shown
+  to match their marts. Market and media context rests on verified sources and labels. The audit
+  record gives every check a result and every finding a disposition. The current-state pages list
+  known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: the rule that GDELT never writes canonical domain facts; DOC 2.0 window
+  splitting, result caps, and truncated windows; duplicate and syndicated articles; dictionary
+  editions and unknown codes; article time zones; candidate links that stay in review; honest
+  denominators; the optional native streams; denominators and normalization; partial and current
+  days; gaps from capped or failed windows; time zones; bilingual labels; consistency with the space
+  dashboard pattern; jurisdiction and validity of each measure; superseded measures; missing
   coverage shown as unknown; signals apart from facts; technical ranks that no panel changes. Fixes
   only; new behavior becomes plan tasks.
-- Data and artifact paths: `domains/microelectronics/`, `analytics/`, `tests/`, `docs/impl/plan.md`,
-  and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant a
+- Data and artifact paths: `domains/gdelt/`, `src/kn/domains/gdelt/`, `tests/domains/gdelt/`,
+  `analytics/dbt/models/gdelt/`, `analytics/dashboards/gdelt/`, `tests/dashboards/`,
+  `domains/microelectronics/`, `analytics/`, `tests/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Plant a window that hits the result cap, an unknown code,
+  and a syndicated duplicate, and search the domain schemas for any GDELT write. Load a day with a
+  failed window and a partial current day, and compare dashboard totals with the mart. Plant a
   superseded measure, a product without a classification and a repeated news story.
-- Acceptance gates: Each planted case shows its promised label. Ranks are identical for every market.
-  Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/microelectronics-dashboards.md` listed in the
-  [areas index](current.md#areas).
+- Acceptance gates: A capped window is split or reported, never treated as complete. Unknown codes
+  are reported. No GDELT path writes a canonical domain fact. Failed windows show as gaps, not zero.
+  Dashboard totals match the mart. Each planted case shows its promised label. Ranks are identical
+  for every market. Every finding has a severity, evidence, and a disposition, and no `blocker` is
+  accepted. `make ci-release` passes.
+- Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas);
+  `current/gdelt-dashboards.md` listed in the [areas index](current.md#areas);
+  `current/microelectronics-dashboards.md` listed in the [areas index](current.md#areas).
 
-### Vocabulary publication namespace -- `vocabulary-namespace`
-
-#### vocabulary-namespace-implementation-audit
-
-Verify the owner's decision and its effect on the published interface.
-
-- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
-- Agent status: CLEAR
-- Dependencies: The [namespace decision and its retained evidence](records/0041-ontology-taxonomy-decide-vocabulary-uri-namespace.md).
-- User-visible outcome: Exports reflect the approved namespace and preserve internal keys.
-- Scope boundary: The approved public URI base, exports and stable internal term IDs.
-- Data and artifact paths: The owner task record, its artifacts and the numbered audit record.
-- Execution path: Re-export multilingual SKOS fixtures and compare term identities across parses.
-- Acceptance gates: Check the group's evidence and downstream compatibility under the
-  [audit procedure](../guide/planning-workflow.md#implementation-audits). Fix or gate blockers,
-  assign every finding and run `make ci`.
-- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
-
-### AI and robotics sources and observations -- `roboai-elt`
+### AI and robotics sources and dashboards -- `roboai-elt`
 
 #### roboai-domain-contracts
 
@@ -3359,7 +3276,7 @@ loads.
 - Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `space-programs-implementation-audit`
 - Dependencies: [AI and robotics design](../design/domains/roboai.md) and the reviewed `roboai`
   seeds.
 - User-visible outcome: The `roboai` schema holds model families and releases with typed lineage,
@@ -3389,7 +3306,7 @@ AI and robotics sources need documented terms and limits before sampling.
 - Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `space-programs-implementation-audit`
 - Dependencies: Public documentation for the Epoch AI datasets, the Hugging Face Hub API and terms,
   the watchlist manufacturers' datasheet terms, and EUR-Lex reuse terms.
 - User-visible outcome: A dossier per first-wave source and catalogue state `investigating`.
@@ -3437,8 +3354,7 @@ The model release registry starts from a published, licensed dataset.
   `tests/fixtures/roboai/epoch_notable_models/`.
 - Execution path: Follow onboarding steps 3-4, using the bulk-file method.
 - Acceptance gates: Two releases of one family stay separate. A disclosed and an estimated compute
-  value for one release are both kept with their qualifiers. A rerun creates no duplicates. All
-  earlier suites pass.
+  value for one release are both kept with their qualifiers. A rerun creates no duplicates.
 - Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
 
 #### roboai-source-model-hub
@@ -3459,7 +3375,7 @@ Open model and dataset metadata come from the Hugging Face Hub.
 - Execution path: Follow onboarding steps 3-4, with pagination and conditional requests through
   general engine features.
 - Acceptance gates: A re-upload, a quantized derivative, and a fine-tune are separate releases with
-  typed lineage. A missing licence is a missing reason, never open. All earlier suites pass.
+  typed lineage. A missing licence is a missing reason, never open.
 - Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
 
 #### roboai-curated-robot-datasheets
@@ -3479,39 +3395,8 @@ Robot baselines need exact datasheet observations for the watchlist families.
   comparison profile gates.
 - Acceptance gates: A repeatability value without its ISO 9283 conditions is excluded from matched
   groups but stays visible. A demonstration without a stated autonomy mode cannot rise above the
-  recorded-demonstration level. All earlier suites pass.
+  recorded-demonstration level.
 - Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
-
-#### roboai-elt-implementation-audit
-
-Release identity and condition-bound results are the hardest parts of the domain to change once
-comparisons depend on them.
-
-- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
-- Agent status: CLEAR
-- Requires: `roboai-domain-contracts`, `roboai-source-terms-review`, `roboai-source-notable-models`,
-  `roboai-source-model-hub`, `roboai-curated-robot-datasheets`
-- Human prerequisites: `authorize-roboai-sources`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Comparisons rest on verified release and robot identity and on matched
-  settings. The audit record gives every check a result and every finding a disposition. The
-  current-state page lists known limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: release identity and derivative lineage; benchmark, harness and setting
-  comparability; trial counts; robot identity through the shared supply model; maturity levels;
-  regulatory citations with application dates; metadata-only storage; licences. Fixes only; new
-  behavior becomes plan tasks.
-- Data and artifact paths: `domains/roboai/`, `src/kn/domains/roboai/`, `tests/fixtures/roboai/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  a re-uploaded model, a result with a changed harness version, a success rate without trials, and
-  a demonstration claimed as available.
-- Acceptance gates: The planted cases never share a comparison group or set availability. Every
-  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
-
-### AI and robotics dashboards -- `roboai-dashboards`
 
 #### roboai-analytics-marts
 
@@ -3519,8 +3404,9 @@ Model and robot comparisons need marts that group only matched settings.
 
 - Serves: `roboai-dashboards` -- [AI and robotics dashboards](../design/spec.md#ai-and-robotics-dashboards)
 - Agent status: CLEAR
-- Requires: `roboai-elt-implementation-audit`, `space-dashboards-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-roboai-sources`
+- Requires: `roboai-source-model-hub`, `roboai-curated-robot-datasheets`, `space-views-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-roboai-sources`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds a model release landscape mart, one comparison
   mart per profile, a robot platform mart with maturity levels, and a regulation and standards mart.
@@ -3542,7 +3428,8 @@ Analysts need the model, benchmark, robot, and regulation views in both language
 - Serves: `roboai-dashboards` -- [AI and robotics dashboards](../design/spec.md#ai-and-robotics-dashboards)
 - Agent status: CLEAR
 - Requires: `roboai-analytics-marts`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-roboai-sources`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-roboai-sources`
 - Dependencies: none.
 - User-visible outcome: Model landscape, benchmark comparison, robot platform, and regulation
   dashboards in `en` and `uk`.
@@ -3556,35 +3443,42 @@ Analysts need the model, benchmark, robot, and regulation views in both language
 - Documentation target: `current/roboai-dashboards.md` listed in the
   [areas index](current.md#areas).
 
-#### roboai-dashboards-implementation-audit
+#### roboai-elt-implementation-audit
 
-Benchmark dashboards invite rankings, so a grouping error would produce plausible but wrong
-leaders.
+Release identity and condition-bound results are the hardest parts of the domain to change once
+comparisons depend on them. Benchmark dashboards invite rankings, so a grouping error would produce
+plausible but wrong leaders.
 
-- Serves: `roboai-dashboards` -- [AI and robotics dashboards](../design/spec.md#ai-and-robotics-dashboards)
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
-- Requires: `roboai-analytics-marts`, `roboai-comparison-dashboards`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-roboai-sources`
+- Requires: `roboai-comparison-dashboards`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-roboai-sources`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Comparisons are shown to group only matched settings. The audit record
-  gives every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: matched-setting grouping in every mart; maturity filters; derivative
-  releases; missing values shown as missing; bilingual labels; reuse of the dashboard pattern.
-  Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `analytics/dbt/models/roboai/`, `analytics/dashboards/roboai/`,
-  `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  results that differ only in harness version, a derivative release, and a pilot shown as
-  available.
-- Acceptance gates: Mismatched settings never share a ranking, and missing values show as missing.
-  Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every
-  fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/roboai-dashboards.md` listed in the
-  [areas index](current.md#areas).
+- User-visible outcome: Comparisons rest on verified release and robot identity and on matched
+  settings. Comparisons are shown to group only matched settings. The audit record gives every check
+  a result and every finding a disposition. The current-state pages list known limitations, and each
+  scheduled finding is a plan task.
+- Scope boundary: Focus: release identity and derivative lineage; benchmark, harness and setting
+  comparability; trial counts; robot identity through the shared supply model; maturity levels;
+  regulatory citations with application dates; metadata-only storage; licences; matched-setting
+  grouping in every mart; maturity filters; derivative releases; missing values shown as missing;
+  bilingual labels; reuse of the dashboard pattern. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `domains/roboai/`, `src/kn/domains/roboai/`, `tests/fixtures/roboai/`,
+  `analytics/dbt/models/roboai/`, `analytics/dashboards/roboai/`, `tests/analytics/`,
+  `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Plant a re-uploaded model, a result with a changed
+  harness version, a success rate without trials, and a demonstration claimed as available. Plant
+  results that differ only in harness version, a derivative release, and a pilot shown as available.
+- Acceptance gates: The planted cases never share a comparison group or set availability. Mismatched
+  settings never share a ranking, and missing values show as missing. Every finding has a severity,
+  evidence, and a disposition, and no `blocker` is accepted. `make ci-release` passes.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas);
+  `current/roboai-dashboards.md` listed in the [areas index](current.md#areas).
 
-### Distributed edge sources and observations -- `distedge-elt`
+### Distributed edge sources and dashboards -- `distedge-elt`
 
 #### distedge-domain-contracts
 
@@ -3594,7 +3488,7 @@ source loads.
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `space-programs-implementation-audit`
 - Dependencies: [Distributed edge design](../design/domains/distedge.md) and the reviewed
   `distedge` seeds.
 - User-visible outcome: The `distedge` schema holds software projects and releases, interface
@@ -3624,7 +3518,7 @@ Distributed edge sources need documented terms and limits before sampling.
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `space-programs-implementation-audit`
 - Dependencies: Public documentation for MLPerf Inference results, the CNCF landscape repository,
   CEPT frequency information, and the watchlist vendors' datasheet terms.
 - User-visible outcome: A dossier per first-wave source and catalogue state `investigating`. Each
@@ -3673,8 +3567,7 @@ Edge platform identity starts from structured landscape data.
   `tests/fixtures/distedge/cncf_landscape/`.
 - Execution path: Follow onboarding steps 3-4.
 - Acceptance gates: A project in two categories is one project. A changed maturity level is a new
-  dated claim, and the old one stays as history. A rerun creates no duplicates. All earlier suites
-  pass.
+  dated claim, and the old one stays as history. A rerun creates no duplicates.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
 
 #### distedge-source-spectrum-allocations
@@ -3694,7 +3587,7 @@ Market views need official allocation tables with their history.
 - Execution path: Follow onboarding steps 3-4.
 - Acceptance gates: Overlapping allocations in two jurisdictions stay separate. A superseded table
   keeps history, and as-of queries return the allocation in force. A range on a band edge tags by
-  the declared rule. All earlier suites pass.
+  the declared rule.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
 
 #### distedge-source-mlperf-inference
@@ -3703,10 +3596,8 @@ Edge system performance starts from published MLPerf Inference results.
 
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
-- Requires: `distedge-domain-contracts`, `authorize-distedge-sources`,
-  `microelectronics-elt-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-distedge-sources`
+- Requires: `distedge-domain-contracts`, `authorize-distedge-sources`, `microelectronics-elt-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-distedge-sources`
 - Dependencies: Sampling authorization covering the edge-category results.
 - User-visible outcome: Edge results load with round, division, scenario, model, accuracy target,
   system, and measured power where reported. Systems link to parts only through evidenced identity.
@@ -3719,7 +3610,7 @@ Edge system performance starts from published MLPerf Inference results.
   a second one.
 - Acceptance gates: Results from different rounds, divisions, scenarios, or power boundaries never
   share a comparison group. Both catalogue rows point to the one source definition, and a rerun
-  creates no duplicate results. The MLPerf Tiny suite still passes. All earlier suites pass.
+  creates no duplicate results. The MLPerf Tiny suite still passes.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
 
 #### distedge-curated-rf-datasheets
@@ -3739,7 +3630,7 @@ RF and edge product baselines need exact datasheet observations for the watchlis
   comparison profile gates.
 - Acceptance gates: A noise figure without its frequency and gain is excluded from matched groups
   but stays visible. A bearing accuracy without its test environment stays labeled vendor-stated
-  and unranked. All earlier suites pass.
+  and unranked.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
 
 #### distedge-policy-references
@@ -3748,9 +3639,9 @@ Export-control entries cited for RF and edge products need the shared policy evi
 
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
-- Requires: `distedge-curated-rf-datasheets`, `microelectronics-context-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
+- Requires: `distedge-curated-rf-datasheets`, `gdelt-elt-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: The target-market policy observations from the microelectronics group and an
   approval covering the control-list sources named in the dossier.
 - User-visible outcome: Control-list entries relevant to SDR, monitoring, and edge products are
@@ -3762,43 +3653,8 @@ Export-control entries cited for RF and edge products need the shared policy evi
 - Execution path: Extend the shared policy sources with the cited entries and link products through
   curated classification statements.
 - Acceptance gates: A product without a cited classification shows unknown. A superseded list
-  version keeps history. Switching markets changes only the policy detail. All earlier suites pass.
+  version keeps history. Switching markets changes only the policy detail.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
-
-#### distedge-elt-implementation-audit
-
-The content boundary and condition-bound RF observations decide whether the domain stays technology
-awareness and whether its comparisons hold.
-
-- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
-- Agent status: CLEAR
-- Requires: `distedge-domain-contracts`, `distedge-source-terms-review`,
-  `distedge-source-cncf-landscape`, `distedge-source-spectrum-allocations`,
-  `distedge-curated-rf-datasheets`, `distedge-source-mlperf-inference`,
-  `distedge-policy-references`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The domain rests on enforced content boundaries and matched conditions. The
-  audit record gives every check a result and every finding a disposition. The current-state page
-  lists known limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: refused content classes at every intake path, including curated files and
-  replay; RF observation conditions; band derivation at edges; allocation history and
-  jurisdictions; MLPerf round and division comparability; export-control citations; shared supply
-  identity. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `domains/distedge/`, `src/kn/domains/distedge/`,
-  `tests/fixtures/distedge/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  an I/Q recording in a curated file, an emitter identifier with coordinates in a dataset record, a
-  range on a band edge, and two allocation table editions.
-- Acceptance gates: Every planted refused class is rejected before staging at every intake path,
-  and allocation history answers as-of queries. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
-  `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
-
-### Distributed edge dashboards -- `distedge-dashboards`
 
 #### distedge-analytics-marts
 
@@ -3806,9 +3662,11 @@ RF and edge comparisons need marts that group only matched conditions.
 
 - Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
 - Agent status: CLEAR
-- Requires: `distedge-elt-implementation-audit`, `space-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
+- Requires: `distedge-source-cncf-landscape`, `distedge-source-spectrum-allocations`,
+  `distedge-source-mlperf-inference`, `distedge-policy-references`,
+  `space-views-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds one comparison mart per RF and edge profile,
   an edge platform mart, an allocation mart by jurisdiction and date, and a watch mart.
@@ -3829,9 +3687,9 @@ Analysts need RF, edge platform, allocation, and watch views in both languages.
 
 - Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
 - Agent status: CLEAR
-- Requires: `distedge-analytics-marts`, `microelectronics-context-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
+- Requires: `distedge-analytics-marts`, `gdelt-elt-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: none.
 - User-visible outcome: RF comparison, edge platform, allocation, and watch dashboards in `en` and
   `uk`, with the shared market panel for allocation and export-control detail.
@@ -3846,104 +3704,56 @@ Analysts need RF, edge platform, allocation, and watch views in both languages.
 - Documentation target: `current/distedge-dashboards.md` listed in the
   [areas index](current.md#areas).
 
-#### distedge-dashboards-implementation-audit
+#### distedge-elt-implementation-audit
 
-Market panels sit beside technical rankings, so a leak of policy or allocation into a rank would
-mislead without any visible failure.
+The content boundary and condition-bound RF observations decide whether the domain stays technology
+awareness and whether its comparisons hold. Market panels sit beside technical rankings, so a leak
+of policy or allocation into a rank would mislead without any visible failure.
 
-- Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
-- Requires: `distedge-analytics-marts`, `distedge-comparison-dashboards`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-distedge-sources`
+- Requires: `distedge-comparison-dashboards`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`, `authorize-distedge-sources`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Rankings are shown to depend only on matched technical conditions. The
-  audit record gives every check a result and every finding a disposition. The current-state page
-  lists known limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: matched-condition grouping; band filters at edges; jurisdiction switches;
-  missing values shown as missing; absence of any location or live spectrum surface; bilingual
-  labels. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `analytics/dbt/models/distedge/`, `analytics/dashboards/distedge/`,
+- User-visible outcome: The domain rests on enforced content boundaries and matched conditions.
+  Rankings are shown to depend only on matched technical conditions. The audit record gives every
+  check a result and every finding a disposition. The current-state pages list known limitations,
+  and each scheduled finding is a plan task.
+- Scope boundary: Focus: refused content classes at every intake path, including curated files and
+  replay; RF observation conditions; band derivation at edges; allocation history and jurisdictions;
+  MLPerf round and division comparability; export-control citations; shared supply identity;
+  matched-condition grouping; band filters at edges; jurisdiction switches; missing values shown as
+  missing; absence of any location or live spectrum surface; bilingual labels. Fixes only; new
+  behavior becomes plan tasks.
+- Data and artifact paths: `domains/distedge/`, `src/kn/domains/distedge/`,
+  `tests/fixtures/distedge/`, `analytics/dbt/models/distedge/`, `analytics/dashboards/distedge/`,
   `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  observations that differ in one condition, a range on a band edge, and a market with no cited
-  entry.
-- Acceptance gates: Mismatched conditions never share a ranking, and a market switch never changes
-  a rank. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
-- Documentation target: `current/distedge-dashboards.md` listed in the
-  [areas index](current.md#areas).
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Plant an I/Q recording in a curated file, an emitter
+  identifier with coordinates in a dataset record, a range on a band edge, and two allocation table
+  editions. Plant observations that differ in one condition, a range on a band edge, and a market
+  with no cited entry.
+- Acceptance gates: Every planted refused class is rejected before staging at every intake path, and
+  allocation history answers as-of queries. Mismatched conditions never share a ranking, and a
+  market switch never changes a rank. Every finding has a severity, evidence, and a disposition, and
+  no `blocker` is accepted. `make ci-release` passes.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas);
+  `current/distedge-dashboards.md` listed in the [areas index](current.md#areas).
 
-### Supplier inquiries and response evidence -- `supplier-inquiries`
+### Accounts, distributors and restricted vendor crawlers -- `supply-crawlers`
 
-#### inquiry-contact-lists
-
-Operators need a justified list of business channels for a specific request.
-
-- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
-- Agent status: CLEAR
-- Dependencies: Approved-source fixtures with synthetic organizations, channels and relations.
-- User-visible outcome: An operator can review matches for a product, company or topic and
-  export selected contacts or just email addresses for an RFI, RFP or RFQ.
-- Scope boundary: Versioned briefs, identity and topic resolution, cited channel observations,
-  eligibility, ranking, deduplication, selection, suppression and private export. No live
-  discovery, personal contacts, mailbox access or message delivery.
-- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/` and
-  `$DATA_DIR/inquiries/<run-id>/`.
-- Execution path: Register contracts and use the existing source, identity, semantic and
-  evidence layers. Exercise the CLI from brief through review and export with a fixed clock.
-- Acceptance gates: Assert exact ordered results, reasons and citations across target and
-  request types. Cover ambiguous aliases, regional filters, duplicate paths, shared inboxes,
-  forms, stale evidence and empty lists. Changed selections invalidate approval. Recheck
-  restrictions at export and verify zero prohibited addresses and zero outbound calls.
-  `make ci` and the database integration tests pass.
-- Documentation target: New `current/supplier-inquiries.md` in the [areas index](current.md#areas).
-
-#### inquiry-response-evidence
-
-Operators need to trace a supplier's answer to the exact question and terms it covers.
-
-- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
-- Agent status: CLEAR
-- Requires: `inquiry-contact-lists`
-- Dependencies: Synthetic replies and permissions only.
-- User-visible outcome: Operators can record recipient outcomes, import sanitized answers,
-  inspect revisions and review disputed or incomplete evidence.
-- Scope boundary: Private prefetched packages, per-recipient events, suppression, conditional supply
-  observations, rights, retention and replay. Exclude correspondence, awards and ordering.
-- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/`,
-  `tests/integration/` and `$DATA_DIR/inquiries/<run-id>/`.
-- Execution path: Validate the reviewed package profile and rights before staging. Exercise
-  CLI intake through identity resolution, claim selection and supply projections. Rebuild
-  twice from permitted inputs and decisions.
-- Acceptance gates: Match answers to the correct request revision and respondent. Test
-  duplicate, corrected, conflicting and unmatched replies, missing quantities, expired prices,
-  declines and silence. Verify opt-outs across inquiries, refusal before storage, redacted
-  diagnostics and identical replay without restoring purged data. `make ci` and `make ci-local`
-  pass.
-- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
-
-#### supplier-inquiries-implementation-audit
-
-Verify the full path from a brief to a rights-filtered answer before integrated backfill.
-
-- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
-- Agent status: CLEAR
-- Requires: `inquiry-response-evidence`
-- Dependencies: Both task records and the [audit checks](../guide/planning-workflow.md#implementation-audits).
-- User-visible outcome: Reproducible contact lists and response lineage with documented limits.
-- Scope boundary: CLI, access controls, contracts, evidence, supply and recovery. No live contact.
-- Data and artifact paths: `src/kn/`, `tests/`, `$DATA_DIR/inquiries/<run-id>/` and the task record.
-- Execution path: Repeat both fixture suites through the CLI. Withdraw rights between review
-  and export, then restore with a suppressed address and a restricted quote.
-- Acceptance gates: All six audit checks have evidence. No blocked channel or private value
-  reaches an unauthorized reader. Every finding has a disposition, no blocker remains and
-  fixes start with failing regressions. `make ci` and the database integration tests pass.
-- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
-
-### Acquisition with accounts -- `account-acquisition`
+Sources that need an account, a saved page or a decision about restricted content wait here until
+the owner accepts the [MVP](../design/spec.md#microelectronics-mvp). Each one gets its own crawler,
+tuned against real samples with the owner. The channels and fields come from the
+[coverage matrix](current/part-supply-model.md#studied-channels). Crawlers follow the
+[onboarding workflow](../guide/source-onboarding.md) and the
+[source safety rules](../design/spec.md#source-safety-and-data-rights). The owner supplies what an
+agent cannot: accounts, terms accepted at sign-up, pages the agent's network cannot reach, and
+judgment on sample output. All crawlers share the
+[acquisition path](current/ingestion-engine.md#acquisition-design), with standalone `parsel`
+selectors for HTML.
 
 #### source-auth-profiles
 
@@ -4001,47 +3811,6 @@ disables cookies.
   account approval fails validation. `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
 
-#### account-acquisition-implementation-audit
-
-A leaked credential or an unbounded login would repeat in every source that uses an account.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `source-acquisition-implementation-audit`, `source-auth-profiles`,
-  `source-login-profiles`
-- Dependencies: The accepted task records of the group and the
-  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks. No real
-  account is needed.
-- User-visible outcome: Crawlers with an account extend verified controls. The audit record gives every
-  check a result and every finding a disposition. The current-state pages list known limitations,
-  and each scheduled finding is a plan task.
-- Scope boundary: Focus: credentials, cookies and login bodies kept out of archives, logs and
-  errors; token, login and page requests counted against the budget; allowlists on every request
-  path; replay without requests. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/`, `tests/engine/`, `tests/sources/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run one
-  synthetic source that combines a login, keyed `POST` requests and HTML pages. Plant a secret in a
-  redirect and in an error body, and a token endpoint off the allowlist.
-- Acceptance gates: No planted secret reaches an archive, a log or an error. Every planted request
-  outside the rules is refused. A replay makes no request and gives the same outcomes. Every finding
-  has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
-### Distributor and restricted vendor crawlers -- `supply-crawlers`
-
-Sources that need an account, a saved page or a decision about restricted content wait here until
-the owner accepts the [MVP](../design/spec.md#microelectronics-mvp). Each one gets its own crawler,
-tuned against real samples with the owner. The channels and fields come from the
-[coverage matrix](current/part-supply-model.md#studied-channels). Crawlers follow the
-[onboarding workflow](../guide/source-onboarding.md) and the
-[source safety rules](../design/spec.md#source-safety-and-data-rights). The owner supplies what an
-agent cannot: accounts, terms accepted at sign-up, pages the agent's network cannot reach, and
-judgment on sample output. All crawlers share the
-[acquisition path](current/ingestion-engine.md#acquisition-design), with standalone `parsel`
-selectors for HTML.
-
 #### provide-supply-source-access
 
 Distributor APIs need the owner's accounts, and some vendor pages do not answer the agent's
@@ -4055,7 +3824,9 @@ network, although they open in the owner's browser.
   pages to save. The list holds terms pages and one sample product page per vendor that the
   [coverage study](current/part-supply-model.md#known-limitations) could not read: ST
   (`www.st.com` timed out), Mouser API terms (timed out), Infineon terms and a PSOC 6 part page
-  (script-rendered or HTTP 404), and the NXP ordering and parametric tables (script-rendered).
+  (script-rendered or HTTP 404), the NXP ordering and parametric tables (script-rendered), and the
+  Melexis terms and one sensor page (bot check, [record
+  0231](records/0231-microelectronics-elt-microelectronics-source-terms-review.md), D-7).
 - User-visible outcome: Developer accounts for the DigiKey Product Information v4, Mouser Search,
   and Nexar APIs, and website accounts for vendors with account-gated content (for example NXP
   documents marked "Account Required"), as the owner chooses. Credentials sit under environment
@@ -4079,13 +3850,12 @@ Crawlers for supply sources need terms read in full before any sample is fetched
 - Agent status: CLEAR
 - Research: yes
 - Requires: `provide-supply-source-access`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`, `provide-supply-source-access`
 - Dependencies: The [coverage licence findings](current/part-supply-model.md#licence-findings), the
-  owner-saved pages and account terms, and any accepted `microelectronics-source-terms-review`
-  dossier for the same vendor.
+  owner-saved pages and account terms, and the accepted
+  [dossier](current/microelectronics-domain.md#source-dossiers) for the same vendor.
 - User-visible outcome: A terms dossier for each of DigiKey, Mouser, Nexar, STMicroelectronics,
-  Infineon, and the account-gated NXP content. Each records the permitted route (API, permitted
+  Infineon, Melexis, and the account-gated NXP content. Each records the permitted route (API, permitted
   HTML, automated login, owner-assisted capture, curated only, or none), whether the account
   terms permit automated access, rate limits, caching and retention, redistribution, export
   policy, and a proposed request budget. Catalogue state `investigating`.
@@ -4097,8 +3867,12 @@ Crawlers for supply sources need terms read in full before any sample is fetched
   page and API terms rather than writing a second one. Update each channel's licence block in the
   matrix.
 - Acceptance gates: Each source has a dossier or a recorded blocker, and no matrix licence stays
-  `not_read` without one. Terms that forbid storage route the source to curated observations or
-  rejection, which is a valid negative result.
+  `not_read` without one. The quotations of the ST and Mouser terms in the
+  [vendor search dossier](../../domains/microelectronics/sources/dossiers/vendor-search.md) are
+  confirmed or corrected, with the vendor rules of the search page. For each vendor API the dossier
+  says if results may be shown live next to those of other vendors without storage. Terms that
+  forbid storage route the source to curated observations or rejection, which is a valid negative
+  result.
 - Documentation target: [Part and supply model](current/part-supply-model.md#licence-findings).
 
 #### authorize-supply-crawler-sampling
@@ -4125,9 +3899,9 @@ Watchlist parts need DigiKey identity, packaging variants, and offers within the
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `account-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
+- Requires: `source-acquisition-implementation-audit`, `source-login-profiles`, `authorize-supply-crawler-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The DigiKey dossier and sampling decision, and the OAuth credentials under their
   alias. The matrix classifies 86 documented Product Information v4 fields.
 - User-visible outcome: Authorized MPNs load as manufacturer parts, orderable variants, and offers
@@ -4143,7 +3917,7 @@ Watchlist parts need DigiKey identity, packaging variants, and offers within the
   and the schema fingerprint go through the general engine.
 - Acceptance gates: Fixtures cover an MPN with two packaging variants counted as one part, a price
   break table, an unknown MPN, an expired token, `429`, and schema drift. A rerun creates no
-  duplicates. Replay reproduces the sample. All earlier suites pass. A rejected route closes in the
+  duplicates. Replay reproduces the sample. A rejected route closes in the
   [closed-research register](future-research.md).
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
@@ -4175,9 +3949,9 @@ Mouser offers and compliance fields need their own crawler.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `account-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
+- Requires: `source-acquisition-implementation-audit`, `source-login-profiles`, `authorize-supply-crawler-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The meaning of the undocumented fields `RTM`, `IPCCode`, `AttributeCost` and
   `ActualMfrName` in the sample. The Mouser dossier, sampling decision, and API key alias. The
   matrix classifies 53 Search API V2 fields; `RTM`, `IPCCode`, `AttributeCost`, and `ActualMfrName`
@@ -4191,7 +3965,7 @@ Mouser offers and compliance fields need their own crawler.
   keyed `POST` search template.
 - Acceptance gates: Fixtures cover a multi-break price list, missing stock, an unknown MPN, a
   rejected key, `429`, and schema drift. An undocumented field stays raw-only until the sample
-  shows its meaning. A rerun creates no duplicates, and all earlier suites pass.
+  shows its meaning. A rerun creates no duplicates.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### tune-supply-crawler-mouser
@@ -4222,9 +3996,9 @@ Multi-distributor offers come from Nexar only within its 24-hour storage limit.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `account-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
+- Requires: `source-acquisition-implementation-audit`, `source-login-profiles`, `authorize-supply-crawler-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The introspected type list, which also classifies the document, image, CAD and
   description types. The Nexar dossier, sampling decision, and account alias. Nexar's terms limit
   storage to 24 hours (1.2(vi)) and forbid price or inventory trends (1.6).
@@ -4238,8 +4012,7 @@ Multi-distributor offers come from Nexar only within its 24-hour storage limit.
 - Execution path: Onboarding steps 3-4 with the `oauth2_client_credentials` profile, a keyed
   GraphQL `POST` template, the plan's part limit, and schema fingerprinting from introspection.
 - Acceptance gates: Fixtures cover an expired offer, a seller with no stock, the plan's part limit,
-  and schema drift. Data older than the limit is purged and never forms a time series. All earlier
-  suites pass.
+  and schema drift. Data older than the limit is purged and never forms a time series.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### tune-supply-crawler-nexar
@@ -4272,10 +4045,10 @@ the static pages leave gaps.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `microelectronics-elt-implementation-audit`, `account-acquisition-implementation-audit`,
-  `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
+- Requires: `microelectronics-elt-implementation-audit`, `source-acquisition-implementation-audit`,
+  `source-login-profiles`, `authorize-supply-crawler-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The NXP dossier with its account terms, the sampling decision, and the pages that the
   owner saved.
 - User-visible outcome: The ordering and parametric tables of the authorized NXP families load from owner
@@ -4286,9 +4059,9 @@ the static pages leave gaps.
   `src/kn/domains/microelectronics/nxp.py`, `tests/fixtures/microelectronics/nxp/`.
 - Execution path: Onboarding steps 3-4 on the owner-capture package, with the parser of the static pages
   extended by the table templates.
-- Acceptance gates: Fixtures cover an ordering table, a parametric table, and an owner capture outside
-  the allowlist. A captured table and the static page of one part join to one part. All earlier suites
-  pass. A route that the terms forbid closes in the [closed-research register](future-research.md).
+- Acceptance gates: Fixtures cover an ordering table, a parametric table, and an owner capture
+  outside the allowlist. A captured table and the static page of one part join to one part. A route
+  that the terms forbid closes in the [closed-research register](future-research.md).
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### tune-supply-crawler-nxp-captures
@@ -4322,8 +4095,8 @@ captures until a network route works.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The ST dossier and sampling decision, read from the owner-saved terms page. The
   owner's saved STM32U5 product pages.
 - User-visible outcome: The authorized STM32U5 parts load with order codes, packages, marketing
@@ -4337,7 +4110,7 @@ captures until a network route works.
   parser that a permitted network route would use. Classify the ST natives in the matrix.
 - Acceptance gates: Fixtures cover two page templates, a part with several order codes, and a
   capture with a missing manifest entry. A network timeout maps to `transient_network` within the
-  retry budget. All earlier suites pass. If no route is permitted, the source closes in the
+  retry budget. If no route is permitted, the source closes in the
   [closed-research register](future-research.md) and its parts enter through
   `microelectronics-curated-datasheets`.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
@@ -4373,8 +4146,8 @@ Infineon part pages render their body by script, so its crawler starts from owne
 - Agent status: CLEAR
 - Research: yes
 - Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`, `authorize-supply-crawler-sampling`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`
 - Dependencies: The Infineon dossier and sampling decision, read from the owner-saved terms page.
   The owner's saved PSOC 6 part pages.
 - User-visible outcome: The authorized PSOC 6 and XENSIV parts load with OPN, package, status,
@@ -4387,7 +4160,7 @@ Infineon part pages render their body by script, so its crawler starts from owne
 - Execution path: Onboarding steps 3-4 on the owner-capture package or the permitted export, with
   `parsel` selectors for saved pages. Classify the Infineon natives in the matrix.
 - Acceptance gates: Fixtures cover a part page, a family page, a moved URL that answers HTTP 404,
-  and schema drift. All earlier suites pass. If no route is permitted, the source closes in the
+  and schema drift. If no route is permitted, the source closes in the
   [closed-research register](future-research.md) and its parts enter through
   `microelectronics-curated-datasheets`.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
@@ -4417,35 +4190,43 @@ The Infineon crawler is trusted only after the owner checks its sample output.
 
 #### supply-crawlers-implementation-audit
 
-Crawler behavior is hard to change once collected supply data and its licence limits depend on it.
+A leaked credential or an unbounded login would repeat in every source that uses an account. Crawler
+behavior is hard to change once collected supply data and its licence limits depend on it.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
 - Requires: `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`,
   `tune-supply-crawler-nexar`, `tune-supply-crawler-nxp-captures`, `tune-supply-crawler-st`,
   `tune-supply-crawler-infineon`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `provide-supply-source-access`,
-  `authorize-supply-crawler-sampling`, `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`,
-  `tune-supply-crawler-nexar`, `tune-supply-crawler-nxp-captures`, `tune-supply-crawler-st`,
-  `tune-supply-crawler-infineon`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `provide-supply-source-access`, `authorize-supply-crawler-sampling`,
+  `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`, `tune-supply-crawler-nexar`,
+  `tune-supply-crawler-nxp-captures`, `tune-supply-crawler-st`, `tune-supply-crawler-infineon`
 - Dependencies: The accepted task records of the group, the owner sign-offs, and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Every supply crawler is robust and within its terms. The audit record gives
-  every check a result and every finding a disposition, and each scheduled finding is a plan task.
-- Scope boundary: Focus: one MPN from two manufacturers, packaging variants, price breaks, offer
-  expiry and retention limits, schema drift, page template changes, owner-capture provenance and
-  allowlists, error codes and retry classes, request budgets, and replay. Fixes only; new behavior
-  becomes plan tasks.
-- Data and artifact paths: `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
+- User-visible outcome: Crawlers with an account extend verified controls. Every supply crawler is
+  robust and within its terms. The audit record gives every check a result and every finding a
+  disposition. The current-state pages list known limitations, and each scheduled finding is a plan
+  task.
+- Scope boundary: Focus: credentials, cookies and login bodies kept out of archives, logs and
+  errors; token, login and page requests counted against the budget; allowlists on every request
+  path; replay without requests; one MPN from two manufacturers, packaging variants, price breaks,
+  offer expiry and retention limits, schema drift, page template changes, owner-capture provenance
+  and allowlists, error codes and retry classes, request budgets, and replay. Fixes only; new
+  behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/`, `tests/engine/`, `tests/sources/`,
+  `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
   `tests/fixtures/microelectronics/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands and every source suite, then work through
-  the audit checks.
-- Acceptance gates: No source stores data beyond its terms. Every crawler maps its matrix channel
-  without unclassified natives. Every finding has a severity, evidence, and a disposition, no
-  `blocker` is accepted, and every fix starts from a failing regression test. `make ci` passes
-  with the scheduled tasks in the plan.
-- Documentation target: [Part and supply model](current/part-supply-model.md).
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Run one synthetic source that combines a login, keyed
+  `POST` requests and HTML pages. Plant a secret in a redirect and in an error body, and a token
+  endpoint off the allowlist. and every source suite, then work through the audit checks.
+- Acceptance gates: No planted secret reaches an archive, a log or an error. Every planted request
+  outside the rules is refused. A replay makes no request and gives the same outcomes. No source
+  stores data beyond its terms. Every crawler maps its matrix channel without unclassified natives.
+  Every finding has a severity, evidence, and a disposition, and no `blocker` is accepted.
+  `make ci-release` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md); [Part and supply model](current/part-supply-model.md).
 
 #### approve-supply-crawler-enablement
 
@@ -4468,7 +4249,53 @@ Scheduled collection from the supply crawlers needs maintainer approval after re
   stays disabled.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
-### Integrated model and backfill -- `model-baseline`
+### Supplier inquiries, integrated model, languages and operations -- `operations-hardening`
+
+#### inquiry-contact-lists
+
+Operators need a justified list of business channels for a specific request.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Dependencies: Approved-source fixtures with synthetic organizations, channels and relations.
+- User-visible outcome: An operator can review matches for a product, company or topic and
+  export selected contacts or just email addresses for an RFI, RFP or RFQ.
+- Scope boundary: Versioned briefs, identity and topic resolution, cited channel observations,
+  eligibility, ranking, deduplication, selection, suppression and private export. No live
+  discovery, personal contacts, mailbox access or message delivery.
+- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/` and
+  `$DATA_DIR/inquiries/<run-id>/`.
+- Execution path: Register contracts and use the existing source, identity, semantic and
+  evidence layers. Exercise the CLI from brief through review and export with a fixed clock.
+- Acceptance gates: Assert exact ordered results, reasons and citations across target and
+  request types. Cover ambiguous aliases, regional filters, duplicate paths, shared inboxes,
+  forms, stale evidence and empty lists. Changed selections invalidate approval. Recheck
+  restrictions at export and verify zero prohibited addresses and zero outbound calls.
+  `make ci` and the database integration tests pass.
+- Documentation target: New `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
+#### inquiry-response-evidence
+
+Operators need to trace a supplier's answer to the exact question and terms it covers.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Requires: `inquiry-contact-lists`
+- Dependencies: Synthetic replies and permissions only.
+- User-visible outcome: Operators can record recipient outcomes, import sanitized answers,
+  inspect revisions and review disputed or incomplete evidence.
+- Scope boundary: Private prefetched packages, per-recipient events, suppression, conditional supply
+  observations, rights, retention and replay. Exclude correspondence, awards and ordering.
+- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/`,
+  `tests/integration/` and `$DATA_DIR/inquiries/<run-id>/`.
+- Execution path: Validate the reviewed package profile and rights before staging. Exercise
+  CLI intake through identity resolution, claim selection and supply projections. Rebuild
+  twice from permitted inputs and decisions.
+- Acceptance gates: Match answers to the correct request revision and respondent. Test
+  duplicate, corrected, conflicting and unmatched replies, missing quantities, expired prices,
+  declines and silence. Verify opt-outs across inquiries, refusal before storage, redacted
+  diagnostics and identical replay without restoring purged data. `make ci` passes.
+- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
 
 #### internal-surrogate-evaluation
 
@@ -4520,10 +4347,10 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Requires: `data-integrity-implementation-audit`, `internal-surrogate-evaluation`,
   `space-elt-implementation-audit`, `space-programs-implementation-audit`,
   `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
-  `microelectronics-context-implementation-audit`, `roboai-elt-implementation-audit`,
-  `distedge-elt-implementation-audit`, `supplier-inquiries-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
+  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`,
+  `inquiry-response-evidence`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
   `authorize-distedge-sources`
 - Dependencies: The [contract workflow](../guide/schema-first-development.md), registered
   core/domain contracts, reviewed seeds and deterministic fixture data. No live source is needed.
@@ -4548,41 +4375,10 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   across owners. The real SATCOM fixture remains lossless. Two rebuilds preserve deterministic
   model data and human decision provenance; no live fetch or runtime engine is required. Review
   the generated diff as one baseline. Record recovery inputs, the development database backfill
-  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-local` pass.
+  and post-rebuild verification in the checkpoint record. `make ci` passes.
   Existing snapshot-shaped SATCOM tables and new canonical tables have explicit ownership and
   non-colliding names/field IDs; original source fields are not silently reinterpreted.
 - Documentation target: [Data contracts](current/data-contracts.md).
-
-#### model-baseline-implementation-audit
-
-Later engines and counterpart adapters will depend on the shared model boundaries and keys.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Requires: `development-model-baseline`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
-  `authorize-distedge-sources`
-- Dependencies: The model task records and [implementation audit](../guide/planning-workflow.md#implementation-audits)
-  checks. No live pipeline or owner access is needed.
-- User-visible outcome: The integrated model has a documented result for every audit check and
-  a disposition for every finding before release migration work.
-- Scope boundary: Keys and versions, cross-model references, shared verification and measurement
-  traits, source/run and exchange state, source preservation, extension points, any adopted
-  surrogates or partitions, and rebuild replay. Fix in-scope defects; new capabilities follow the
-  planning workflow.
-- Data and artifact paths: `contracts/`, `src/kn/`, `tests/integration/`, and the task record.
-- Execution path: Rerun model acceptance fixtures, plant mismatched references/traits, a changed
-  review target, a missing unit/condition, a surrogate in an export and a replay interruption, then
-  complete the six checks.
-- Acceptance gates: Every finding has severity, evidence and disposition. No blocker is accepted;
-  fixes start with a failing regression. Extensions cannot silently redefine stable field IDs. The
-  record gives the decision on surrogates and partitions for each table family, with the first and
-  last bounds checked where partitions are adopted. `make ci` and the applicable integration checks
-  pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
-### Bilingual dashboard and map acceptance -- `localization`
 
 #### bilingual-acceptance-suite
 
@@ -4591,12 +4387,11 @@ both languages.
 
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
-- Requires: `space-dashboards-implementation-audit`, `analyst-views-implementation-audit`,
-  `gdelt-dashboards-implementation-audit`, `microelectronics-dashboards-implementation-audit`,
-  `microelectronics-context-implementation-audit`, `roboai-dashboards-implementation-audit`,
-  `distedge-dashboards-implementation-audit`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
+- Requires: `space-views-implementation-audit`, `gdelt-elt-implementation-audit`,
+  `microelectronics-mvp-implementation-audit`, `roboai-elt-implementation-audit`,
+  `distedge-elt-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
   `authorize-distedge-sources`
 - Dependencies: Browser automation when product browser surfaces exist. The available CLI and
   multilingual data checks are documented in
@@ -4612,60 +4407,11 @@ both languages.
   `make bilingual-acceptance` to require all release paths. Retain screenshots and fallback metadata
   for both languages.
 - Acceptance gates: Both languages pass on every dashboard and map with no untranslated critical
-  strings. Missing data translations use the documented fallback and retain original metadata.
+  strings. That includes the texts that Superset 6.1.0 keeps in English in its code
+  ([language gaps](current/dashboard-platform.md#language-gaps)): each is translated, avoided by the
+  dashboards or recorded as a release blocker. Missing data translations use the documented fallback
+  and retain original metadata.
 - Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
-
-#### localization-implementation-audit
-
-Message keys, plural rules, and locale fallback need verification across dashboards and maps.
-
-- Serves: `localization` -- [Localization](../design/spec.md#localization)
-- Agent status: CLEAR
-- Requires: `bilingual-acceptance-suite`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `authorize-space-source-sampling`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
-  `authorize-distedge-sources`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Every dashboard and map works in `en` and `uk`. The audit record gives
-  every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Dashboard and map key parity, Ukrainian plurals, number/date/unit formatting,
-  missing-interface-key rejection, text expansion, Cyrillic rendering, and source-text fallback.
-  Verify that the CLI uses English and that its JSON contract is stable.
-- Data and artifact paths: `src/kn/i18n/`, `locales/`, `tests/e2e/`, `docs/impl/plan.md`, and the
-  task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Remove
-  one `uk` key, add a pseudo-locale with long strings, and render the plural cases 0, 1, 2, 5, 11,
-  12, 21, and 22.
-- Acceptance gates: A missing key fails the catalog check in either direction. The pseudo-locale
-  shows no truncated or hard-coded string on the tested surfaces. Plural forms follow the CLDR rules
-  for `uk`. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
-- Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
-
-#### review-ukrainian-terminology
-
-Core Ukrainian terminology needs review by a Ukrainian technical speaker.
-
-- Serves: `localization` -- [Localization](../design/spec.md#localization)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Requires: `localization-implementation-audit`
-- Dependencies: A Ukrainian technical speaker named by the owner. An agent prepares a glossary
-  export of every `uk` UI string and every vocabulary label that still falls back to English, with
-  context and the [translation review fields](current/ontology-taxonomy/text.md#label-and-review-rules).
-- User-visible outcome: Reviewed Ukrainian terminology for dashboards, maps, and vocabulary labels.
-- Scope boundary: Review and corrections of catalogs and labels.
-- Data and artifact paths: `locales/uk/`, `domains/<domain>/seeds/`, and the task record.
-- Execution path: The agent exports the glossary. The reviewer annotates it. The agent applies the
-  corrections and reruns the bilingual checks.
-- Acceptance gates: The reviewer signs off in the task record, and the bilingual checks pass after
-  the corrections.
-- Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
-
-### Security, recovery and performance -- `operations-hardening`
 
 #### core-efficiency-comparison
 
@@ -4713,17 +4459,20 @@ Superset and Kestra must not be reachable without TLS and authentication.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
-- Requires: `space-dashboards-implementation-audit`, `orchestration-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`, `approve-space-source-enablement`
+- Requires: `space-views-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: The owner's choice of authentication backend; the default is proxy basic or OIDC
-  authentication on a private network.
+  authentication on a private network. Until the proxy exists, the
+  [Superset configuration](current/dashboard-platform.md#configuration) sends cookies over plain HTTP,
+  ignores forwarded headers, and counts login attempts in each process by itself.
 - User-visible outcome: Caddy fronts Superset and Kestra with TLS and authentication. Superset
   roles map to database roles.
 - Scope boundary: The proxy, its certificates, and role mapping. No public exposure.
 - Data and artifact paths: `deploy/proxy/`, `deploy/compose.yaml`, `tests/integration/`.
 - Execution path: Pin by digest, and test unauthenticated, analyst, and admin access.
 - Acceptance gates: Unauthenticated requests are refused. An analyst cannot reach Kestra. No
-  service port bypasses the proxy.
+  service port bypasses the proxy. Superset sets secure cookies and sees the address of the client,
+  and one login limit holds across its processes.
 - Documentation target: A new `current/operations.md` page listed in the
   [areas index](current.md#areas).
 
@@ -4733,16 +4482,15 @@ Security properties need one consolidated, repeatable proof.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
-- Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `supplier-inquiries-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`, `approve-space-source-enablement`
+- Requires: `reverse-proxy-auth`, `space-views-implementation-audit`, `inquiry-response-evidence`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
   restricted-fact denial, unauthorized users, secrets in logs and ZIPs, SSRF, archive traversal,
   decompression bombs, counterpart writes without approval, and personal data in counterpart
   reads.
 - Scope boundary: Consolidation and gap filling across existing tests.
-- Data and artifact paths: `tests/security/`, `Makefile`.
+- Data and artifact paths: `tests/security/`, `make/`.
 - Execution path: Map each property in the specification to a test. Withdraw permission for one
   of two supporting claims and rebuild the mart and ZIP from the remaining permitted evidence.
   Repeat with both supports restricted and verify that the value disappears from both outputs.
@@ -4760,9 +4508,9 @@ Recovery objectives must be measured, not assumed.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `provide-target-server-and-backup`, `security-test-suite`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `authorize-space-source-sampling`,
-  `approve-space-source-enablement`, `provide-target-server-and-backup`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `authorize-space-source-sampling`, `approve-space-source-enablement`,
+  `provide-target-server-and-backup`
 - Dependencies: The target server, the off-host backup destination, and the archive
   [backup and restore order](current/raw-archive.md#back-up-and-restore).
 - User-visible outcome: Nightly backups of databases, globals, committed archive batches,
@@ -4773,13 +4521,42 @@ Recovery objectives must be measured, not assumed.
   achieved RPO and RTO.
 - Data and artifact paths: `deploy/backup/`, `docs/guide/operations-runbook.md`,
   `$DATA_DIR/backups/`, and the task record.
-- Execution path: Restore into an isolated stack with an explicit archive root. Apply current
-  withdrawal records and reapply reported purges before opening reader access. Rebuild the fetch
-  index in its configured root and verify hashes, constraints and dashboard queries. Time the drill
-  including index recovery.
+- Execution path: Use a copy of the data lake for the durable inputs, as `make data-sync` writes it.
+  Restore into an isolated stack with an explicit archive root. Apply current withdrawal records and
+  reapply reported purges before opening reader access. Rebuild the fetch index in its configured
+  root and verify hashes, constraints and dashboard queries. Time the drill including index
+  recovery.
 - Acceptance gates: The restore passes its checks with the index backup withheld. The achieved
   RPO and RTO are recorded against the proposed 24 h and 8 h objectives. Restored inputs
   reproduce the topic investigation answers.
+- Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
+
+#### server-data-lake
+
+A new server starts without data, and collecting everything again would spend the request budgets
+and lose what sources no longer show.
+
+- Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
+- Agent status: RUN NEEDED
+- Requires: `source-acquisition-implementation-audit`, `backup-restore-drill`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `authorize-space-source-sampling`, `approve-space-source-enablement`,
+  `provide-target-server-and-backup`
+- Dependencies: The [data lake](../design/spec.md#one-data-lake-on-several-computers) rules for a
+  server, and the target server.
+- User-visible outcome: The server gets its first data from a copy of the development lake. Later it
+  takes new captures and decisions into the running database, and a computer can get a copy of what
+  its user may read. The dashboards then show the new data.
+- Scope boundary: The sync of `data-lake` with the server as the leading side. No rebuild of a
+  released database, no continuous replication, and no sync of dashboards or accounts, because their
+  definitions come from Git.
+- Data and artifact paths: `src/kn/archive/`, `deploy/`, `docs/guide/operations-runbook.md`, `tests/engine/`.
+- Execution path: Mark a synthetic environment as released, and sync into it while readers use it.
+  Then fill the server.
+- Acceptance gates: The sync into a released environment gives the rows of a rebuild, without one.
+  Readers see the old or the new state and never a mix. A capture without the rights for the target
+  stays out and is counted. The leading side never loses an entry to an older copy. Each dashboard
+  shows the time of its newest data after the sync.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
 #### lifecycle-replay-scale
@@ -4813,7 +4590,7 @@ and the scale test of replay has neither history.
 - Acceptance gates: The record shows that four times the relinks take less than eight times the
   replay time, and more without the fix. The merge chain does too, or its limitation names a measured
   bound. Identity rows of
-  every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
+  every existing fixture are identical before and after. `make ci` passes.
 - Documentation target: [Object identity](current/object-identity.md).
 
 #### performance-gate
@@ -4822,12 +4599,11 @@ The target host must handle the declared load within the memory budget.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
-- Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`,
-  `analyst-views-implementation-audit`, `core-efficiency-comparison`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `authorize-space-source-sampling`,
-  `approve-space-source-enablement`, `authorize-gdelt-collection`,
-  `provide-target-server-and-backup`
+- Requires: `backup-restore-drill`, `gdelt-elt-implementation-audit`,
+  `space-views-implementation-audit`, `core-efficiency-comparison`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `authorize-space-source-sampling`, `approve-space-source-enablement`,
+  `authorize-gdelt-collection`, `provide-target-server-and-backup`
 - Dependencies: Access to the target server.
 - User-visible outcome: A measured report covering synthetic load, dashboard (including the
   dossier page) and map p95, ingestion
@@ -4858,39 +4634,86 @@ The target host must handle the declared load within the memory budget.
 
 #### operations-hardening-implementation-audit
 
-Authentication, isolation, and recovery protect every service, so a gap found after deployment
-exposes the whole host.
+Verify the full path from a brief to a rights-filtered answer before integrated backfill. Later
+engines and counterpart adapters will depend on the shared model boundaries and keys. Message keys,
+plural rules, and locale fallback need verification across dashboards and maps. Authentication,
+isolation, and recovery protect every service, so a gap found after deployment exposes the whole
+host.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
-- Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`,
+- Requires: `development-model-baseline`, `bilingual-acceptance-suite`, `server-data-lake`,
   `lifecycle-replay-scale`, `performance-gate`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `authorize-space-source-sampling`,
-  `approve-space-source-enablement`, `authorize-gdelt-collection`,
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `authorize-space-source-sampling`, `approve-space-source-enablement`,
+  `authorize-gdelt-collection`, `authorize-roboai-sources`, `authorize-distedge-sources`,
   `provide-target-server-and-backup`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. Inspect the measured
   restore and performance reports.
-- User-visible outcome: The host runs on verified security controls. The audit record gives every
-  check a result and every finding a disposition. The current-state page lists known limitations,
-  and each scheduled finding is a plan task.
-- Scope boundary: Focus: TLS and authentication on every endpoint published beyond loopback,
-  and authentication on loopback endpoints such as the database port; session and cookie
-  settings; schema isolation and least-privilege roles; loader DDL denial; secrets in the
-  environment, logs, and backups; dependency and image vulnerability scans; outbound network limits;
-  a test for each threat the specification names. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `deploy/proxy/`, `deploy/compose.yaml`, `tests/security/`,
-  `tests/integration/`, `Makefile`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run
-  `make security`, scan every published port without credentials, try each role against a schema it
-  must not reach, and search logs and generated files for a planted secret.
-- Acceptance gates: No endpoint published beyond loopback answers without TLS and
-  authentication, and no loopback endpoint answers without authentication. Each role is
-  refused outside its grants. No planted secret appears in any output. Every finding has a severity,
-  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
-  regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
+- User-visible outcome: Reproducible contact lists and response lineage with documented limits. The
+  integrated model has a documented result for every audit check and a disposition for every finding
+  before release migration work. Every dashboard and map works in `en` and `uk`. The host runs on
+  verified security controls. The audit record gives every check a result and every finding a
+  disposition. The current-state pages list known limitations, and each scheduled finding is a plan
+  task.
+- Scope boundary: Focus: CLI, access controls, contracts, evidence, supply and recovery, without
+  live contact; keys and versions, cross-model references, shared verification and measurement
+  traits, source/run and exchange state, source preservation, extension points, any adopted
+  surrogates or partitions, and rebuild replay; dashboard and map key parity, Ukrainian plurals,
+  number/date/unit formatting, missing-interface-key rejection, text expansion, Cyrillic rendering,
+  and source-text fallback; the CLI in English with a stable JSON contract; TLS and authentication
+  on every endpoint published beyond loopback, and authentication on loopback endpoints such as the
+  database port; session and cookie settings; schema isolation and least-privilege roles; loader DDL
+  denial; secrets in the environment, logs, and backups; dependency and image vulnerability scans;
+  outbound network limits; a test for each threat the specification names. Fixes only; new behavior
+  becomes plan tasks.
+- Data and artifact paths: `src/kn/`, `tests/`, `$DATA_DIR/inquiries/<run-id>/`, `contracts/`,
+  `tests/integration/`, `src/kn/i18n/`, `locales/`, `tests/e2e/`, `deploy/proxy/`,
+  `deploy/compose.yaml`, `tests/security/`, `make/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Repeat both fixture suites through the CLI. Withdraw
+  rights between review and export, then restore with a suppressed address and a restricted quote.
+  Rerun model acceptance fixtures, plant mismatched references/traits, a changed review target, a
+  missing unit/condition, a surrogate in an export and a replay interruption, then remove one `uk`
+  key, add a pseudo-locale with long strings, and render the plural cases 0, 1, 2, 5, 11, 12, 21,
+  and 22. Run `make security`, scan every published port without credentials, try each role against
+  a schema it must not reach, and search logs and generated files for a planted secret.
+- Acceptance gates: All six audit checks have evidence. No blocked channel or private value reaches
+  an unauthorized reader. Extensions cannot silently redefine stable field IDs. The record gives the
+  decision on surrogates and partitions for each table family, with the first and last bounds
+  checked where partitions are adopted. A missing key fails the catalog check in either direction.
+  The pseudo-locale shows no truncated or hard-coded string on the tested surfaces. Plural forms
+  follow the CLDR rules for `uk`. No endpoint published beyond loopback answers without TLS and
+  authentication, and no loopback endpoint answers without authentication. Each role is refused
+  outside its grants. No planted secret appears in any output. Every finding has a severity,
+  evidence, and a disposition, and no `blocker` is accepted. `make ci-release` passes.
+- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas);
+  [Data contracts](current/data-contracts.md); `current/localization.md` listed in the
+  [areas index](current.md#areas); `current/operations.md` listed in the
+  [areas index](current.md#areas).
+
+#### review-ukrainian-terminology
+
+Core Ukrainian terminology needs review by a Ukrainian technical speaker.
+
+- Serves: `localization` -- [Localization](../design/spec.md#localization)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `operations-hardening-implementation-audit`
+- Dependencies: A Ukrainian technical speaker named by the owner. An agent prepares a glossary
+  export of every `uk` UI string and every vocabulary label that still falls back to English, with
+  context and the [translation review fields](current/ontology-taxonomy/text.md#label-and-review-rules).
+- User-visible outcome: Reviewed Ukrainian terminology for dashboards, maps, and vocabulary labels.
+- Scope boundary: Review and corrections of catalogs and labels.
+- Data and artifact paths: `locales/uk/`, `deploy/superset/uk.po`, `domains/<domain>/seeds/`, and the
+  task record. The bundled Superset catalog mixes two words for a dashboard and has machine
+  translations, so the review covers the merged catalog of the service.
+- Execution path: The agent exports the glossary. The reviewer annotates it. The agent applies the
+  corrections and reruns the bilingual checks.
+- Acceptance gates: The reviewer signs off in the task record, and the bilingual checks pass after
+  the corrections.
+- Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
 
 ### Release migration -- `release-readiness`
 
@@ -4902,8 +4725,7 @@ Leaving the development phase is the owner's decision.
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
 - Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
-  `model-baseline-implementation-audit`, `localization-implementation-audit`,
-  `operations-hardening-implementation-audit`, `vocabulary-namespace-implementation-audit`,
+  `operations-hardening-implementation-audit`, `space-programs-implementation-audit`,
   `constraint-discovery-implementation-audit`, `space-product-sources-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
   checklist. Through their own prerequisites, these gates cover the bilingual suite, all five
@@ -4919,7 +4741,9 @@ Leaving the development phase is the owner's decision.
 - Scope boundary: Release decision only.
 - Data and artifact paths: The task record.
 - Execution path: The owner reviews the checklist and decides.
-- Acceptance gates: A recorded decision with its scope.
+- Acceptance gates: A recorded decision with its scope. Every
+  task of the group `source-access` at the end of this plan has left the plan with its decisions.
+  Each follow-up task that the owner wants before the release is accepted.
 - Documentation target: `current/release.md` listed in the [areas index](current.md#areas).
 
 #### release-migration-mode
@@ -4930,12 +4754,12 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `authorize-space-source-sampling`,
-  `approve-space-source-enablement`, `authorize-space-product-sources`,
-  `authorize-discovery-backtest-corpus`, `review-space-dashboards`, `authorize-gdelt-collection`,
-  `authorize-roboai-sources`, `authorize-distedge-sources`, `review-ukrainian-terminology`,
-  `provide-target-server-and-backup`, `approve-release`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `authorize-space-source-sampling`, `approve-space-source-enablement`,
+  `authorize-space-product-sources`, `authorize-discovery-backtest-corpus`,
+  `review-space-dashboards`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
+  `authorize-distedge-sources`, `provide-target-server-and-backup`, `review-ukrainian-terminology`,
+  `approve-release`
 - Dependencies: The release approval and its scope.
   [Record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-2:
   every Alembic run changes the grants of existing tables before its revisions, so a revision that
@@ -4968,12 +4792,12 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
-- Human prerequisites: `authorize-microelectronics-sources`, `review-microelectronics-samples`,
-  `review-microelectronics-mvp`, `authorize-space-source-sampling`,
-  `approve-space-source-enablement`, `authorize-space-product-sources`,
-  `authorize-discovery-backtest-corpus`, `review-space-dashboards`, `authorize-gdelt-collection`,
-  `authorize-roboai-sources`, `authorize-distedge-sources`, `review-ukrainian-terminology`,
-  `provide-target-server-and-backup`, `approve-release`
+- Human prerequisites: `review-microelectronics-samples`, `review-microelectronics-mvp`,
+  `authorize-space-source-sampling`, `approve-space-source-enablement`,
+  `authorize-space-product-sources`, `authorize-discovery-backtest-corpus`,
+  `review-space-dashboards`, `authorize-gdelt-collection`, `authorize-roboai-sources`,
+  `authorize-distedge-sources`, `provide-target-server-and-backup`, `review-ukrainian-terminology`,
+  `approve-release`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record
@@ -4985,14 +4809,36 @@ decision before the first versioned migration ships.
   contracts. Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `contracts/`, `migrations/`, `src/kn/db/`, `tests/integration/`,
   `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Apply
-  every migration to a copy of the development database, roll back one step, and compare the data
-  before and after.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Apply every migration to a copy of the development
+  database, roll back one step, and compare the data before and after.
 - Acceptance gates: Migrations keep every identity, claim, decision, and binding row. A rollback
   restores the previous schema without data loss. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test. `make
-  ci` passes with the scheduled tasks in the plan.
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/release.md` listed in the [areas index](current.md#areas).
+
+#### apply-post-release-process
+
+The working rules are made for quick development without users. They have to change before people
+depend on a released instance.
+
+- Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `release-readiness-implementation-audit`
+- Dependencies: The [instruction](../guide/post-release-development.md). An agent prepares the
+  changes when the owner starts this task.
+- User-visible outcome: After the release each task, bug fix and direct request gets the full gate,
+  an upgrade check and an independent review.
+- Scope boundary: The process only: rules, prompts, templates and gates. No product behavior.
+- Data and artifact paths: `AGENTS.md`, `docs/guide/`, `src/kn/quality/`, `tests/task_gate.py`, `make/`,
+  and the task record.
+- Execution path: The owner reads the instruction and changes it where needed. The agent applies it
+  step by step, and the owner approves the result.
+- Acceptance gates: Each step of the instruction has a result or a recorded reason why it does not
+  apply. The checks at its end pass. The owner approves the changed rules.
+- Documentation target: [Post-release development](../guide/post-release-development.md) and the
+  [development guide](../guide/development.md).
 
 ### Vocabulary drift monitoring -- `vocabulary-drift`
 
@@ -5033,10 +4879,12 @@ Verify the vocabulary drift monitoring handoff against its specification and the
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
 - Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
 - Data and artifact paths: Group fixtures, the numbered audit record and the forward plan.
-- Execution path: Compare an unchanged publication with a changed edition. Check that drift
-  preserves reviewed terms and opens an actionable review.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Compare an unchanged publication with a changed edition.
+  Check that drift preserves reviewed terms and opens an actionable review.
 - Acceptance gates: Reproduce the member gates, run the six audit checks and record each finding
-  with evidence, severity and disposition. Fix blockers before handoff and run `make ci`.
+  with evidence, severity and disposition. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: [Current-state areas](current.md#areas).
 
 ### Incremental InvenTree updates -- `inventree-feed`
@@ -5073,10 +4921,12 @@ Verify the incremental inventree updates handoff against its specification and t
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
 - Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
 - Data and artifact paths: Group fixtures, the numbered audit record and the forward plan.
-- Execution path: Replay a gap and a duplicate audit page. Compare the result with a full listing
-  and verify the recorded cursor.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Replay a gap and a duplicate audit page. Compare the
+  result with a full listing and verify the recorded cursor.
 - Acceptance gates: Reproduce the member gates, run the six audit checks and record each finding
-  with evidence, severity and disposition. Fix blockers before handoff and run `make ci`.
+  with evidence, severity and disposition. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: [Current-state areas](current.md#areas).
 
 ### Additional space sources -- `space-extensions`
@@ -5089,8 +4939,8 @@ Space-Track would corroborate catalog identity and status.
 - Agent status: CLEAR
 - Requires: `space-elt-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
-- Dependencies: An owner-provided Space-Track account and approval of its terms. Credentials stay
-  in the environment only.
+- Dependencies: The Space-Track account from `provide-space-source-accounts` and approval of its
+  terms. Credentials stay in the environment only.
 - User-visible outcome: Catalog status corroboration claims linked by NORAD ID, kept separate from
   GP data.
 - Scope boundary: Authenticated API use within the documented limits. No redistribution beyond
@@ -5098,8 +4948,7 @@ Space-Track would corroborate catalog identity and status.
 - Data and artifact paths: `domains/space/sources/space_track.yaml`,
   `tests/fixtures/space/space_track/`.
 - Execution path: Follow the onboarding workflow with credentials redacted from every record.
-- Acceptance gates: Corroboration claims link without merging sources. Redaction tests pass. All
-  earlier suites pass.
+- Acceptance gates: Corroboration claims link without merging sources. Redaction tests pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-source-regulatory-registers (optional)
@@ -5116,8 +4965,7 @@ UNOOSA registration and ITU filing evidence would add registration and intent fa
 - Scope boundary: Permitted exports or pages only. Filing, licence, and deployment stay distinct.
 - Data and artifact paths: `domains/space/sources/`, `tests/fixtures/space/`.
 - Execution path: Follow the onboarding workflow, with document extraction last in parser order.
-- Acceptance gates: No filing creates a constellation count or availability. All earlier suites
-  pass.
+- Acceptance gates: No filing creates a constellation count or availability.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-reference-source-terms-review (optional)
@@ -5169,8 +5017,7 @@ launches, vehicle configurations, agencies and pads.
   `src/kn/domains/space/launch_library.py`, `tests/fixtures/space/launch_library/`.
 - Execution path: Follow the onboarding workflow with a bounded sample and sanitized fixtures.
 - Acceptance gates: A planned assignment never counts as a flight. A placeholder unit creates no
-  object. An attempted landing keeps its result. A rerun creates no duplicates, and all earlier
-  suites pass.
+  object. An attempted landing keeps its result. A rerun creates no duplicates.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 #### space-mission-records (optional)
@@ -5206,17 +5053,19 @@ Verify the additional space sources handoff against its specification and the ne
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-source-space-track`, `space-source-regulatory-registers`,
-  `space-reference-source-terms-review`, `space-source-launch-library-units`, `space-mission-records`
+  `space-source-launch-library-units`, `space-mission-records`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
 - Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
 - Data and artifact paths: Group fixtures, the numbered audit record and the forward plan.
-- Execution path: Recheck each source authorization, quota and redistribution rule. Replay each
-  permitted fixture and check refusal paths for denied access.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Recheck each source authorization, quota and
+  redistribution rule. Replay each permitted fixture and check refusal paths for denied access.
 - Acceptance gates: Reproduce the member gates, run the six audit checks and record each finding
-  with evidence, severity and disposition. Fix blockers before handoff and run `make ci`.
+  with evidence, severity and disposition. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 ### GDELT native stream sampling -- `gdelt-native`
@@ -5228,9 +5077,10 @@ Selected GKG, Events, and Mentions rows would add native context to watches.
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Requires: `gdelt-elt-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-gdelt-collection`
-- Dependencies: Collection authorization for the 15-minute files. BigQuery only with an approved
-  budget.
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`
+- Dependencies: Collection authorization for the 15-minute files. BigQuery only with the
+  account and budget from `provide-gdelt-bigquery-access`.
 - User-visible outcome: Rows that match the watch criteria load with native grain and joins.
   Unselected files are discarded after filtering.
 - Scope boundary: Bounded windows only; no archive mirror.
@@ -5249,16 +5099,19 @@ Verify the gdelt native stream sampling handoff against its specification and th
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Requires: `gdelt-selective-native-streams`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-gdelt-collection`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`,
+  `approve-space-source-enablement`, `authorize-gdelt-collection`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
 - Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
 - Data and artifact paths: Group fixtures, the numbered audit record and the forward plan.
-- Execution path: Replay a bounded interval with missing joins. Verify coverage counts, edition
-  keys and the authorized byte budget.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Replay a bounded interval with missing joins. Verify
+  coverage counts, edition keys and the authorized byte budget.
 - Acceptance gates: Reproduce the member gates, run the six audit checks and record each finding
-  with evidence, severity and disposition. Fix blockers before handoff and run `make ci`.
+  with evidence, severity and disposition. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
 
 ### Local extraction evaluation -- `ai-extraction`
@@ -5307,13 +5160,12 @@ prompts would be costly to unwind.
   as candidates. Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `deploy/inference/`, `src/kn/ai/`, `tests/ai/`, `docs/impl/plan.md`, and
   the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Rerun
-  extraction with the recorded model, prompt, and seed, and search canonical tables for a candidate
-  that skipped review.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Rerun extraction with the recorded model, prompt, and
+  seed, and search canonical tables for a candidate that skipped review.
 - Acceptance gates: No candidate reaches a canonical value without a review decision. A rerun with
   the same model, prompt, and seed reproduces the candidates. Every finding has a severity,
-  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
-  regression test. `make ci` passes with the scheduled tasks in the plan.
+  evidence, and a disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/ai-extraction.md` listed in the [areas index](current.md#areas).
 
 ### Model-assisted triage -- `model-triage`
@@ -5325,7 +5177,7 @@ Reviewer minutes limit how many leads an analyst can check.
 - Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
 - Agent status: RUN NEEDED
 - Requires: `ai-extraction-implementation-audit`, `constraint-discovery-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-discovery-backtest-corpus`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `authorize-discovery-backtest-corpus`
 - Dependencies: The `gpu` profile host that local extraction uses.
 - User-visible outcome: The local model proposes claims, role mappings and counterexamples as
   candidates with input IDs and model revision.
@@ -5346,17 +5198,17 @@ Model proposals must stay candidates that a reviewer accepts or rejects.
 - Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
 - Agent status: RUN NEEDED
 - Requires: `model-assisted-triage`
-- Human prerequisites: `authorize-space-source-sampling`, `authorize-discovery-backtest-corpus`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `authorize-discovery-backtest-corpus`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Audited model triage with known limitations and follow-up tasks.
 - Scope boundary: Proposal storage, review gating, replay and the minutes comparison. Fixes only;
   new behavior becomes plan tasks.
 - Data and artifact paths: `src/kn/ai/`, `tests/ai/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays.
 - Acceptance gates: No proposal skipped review. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
-  `make ci` passes with the scheduled tasks in the plan.
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: `current/ai-extraction.md` listed in the [areas index](current.md#areas).
 
 ### Book knowledge extensions -- `book-extensions`
@@ -5368,8 +5220,8 @@ recovered text, so a reader has no route from a KN note to the passage it cites.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `obsidian-export-implementation-audit`
-- Human prerequisites: `authorize-space-source-sampling`
+- Requires: `space-views-implementation-audit`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: The `vault_file` and `vault_anchor` of each citation row in the package.
 - User-visible outcome: A KN evidence note that cites a book names the PDF page and the book vault
   note and anchor as an explicit reference.
@@ -5428,16 +5280,17 @@ rights or its uncertainty could leak into shared output.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `book-obsidian-references`, `book-concept-identity-matching`,
-  `book-claim-extraction`
-- Human prerequisites: `authorize-space-source-sampling`
+- Requires: `book-obsidian-references`, `book-concept-identity-matching`, `book-claim-extraction`
+- Human prerequisites: `review-microelectronics-samples`, `authorize-space-source-sampling`, `approve-space-source-enablement`
 - Dependencies: The accepted records of the group.
 - User-visible outcome: Every extension clause names its test and every finding its disposition.
 - Scope boundary: Rights per audience, marker spans, and review boundaries. Fixes only.
 - Data and artifact paths: `src/kn/books/`, `tests/books/`, and the task record.
-- Execution path: Rerun the group's acceptance commands with restricted and permitted books.
-- Acceptance gates: No restricted book content in any export, no accepted match or claim
-  without a decision, and `make ci` passes.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. with restricted and permitted books.
+- Acceptance gates: No restricted book content in any export, no accepted match or claim without a
+  decision, and `make ci` passes. Every finding has a severity, evidence, and a disposition, and no
+  `blocker` is accepted. `make ci-release` passes.
 - Documentation target: [Book sources](current/book-sources.md).
 
 ### Exchange between KN instances -- `instance-exchange`
@@ -5496,7 +5349,229 @@ A gap in the exchange design would return as one defect after another in its cod
 - User-visible outcome: The design covers every known case before any code depends on it.
 - Scope boundary: The specification section and the model. Fixes only.
 - Data and artifact paths: `docs/design/spec.md`, `tests/interchange/`, and the task record.
-- Execution path: Add a history that the model does not generate, and remove one rule from the model.
-- Acceptance gates: The removed rule fails the model. Every finding has a severity, evidence and a
-  disposition. `make ci` passes.
+- Execution path: Do the [direction check](../guide/planning-workflow.md#direction-check), then work
+  through the audit checks for what stays. Add a history that the model does not generate, and
+  remove one rule from the model.
+- Acceptance gates: The removed rule fails the model. Every finding has a severity, evidence, and a
+  disposition, and no `blocker` is accepted. `make ci-release` passes.
 - Documentation target: [Data interchange](../design/spec.md#data-interchange).
+
+### Decision on further source access -- `source-access`
+
+KN is built and accepted without these sources. When the implementation is complete and before the
+release, the owner decides for each source here if an account, a key, a paid licence or written
+consent is worth it. `approve-release` needs these decisions. "No" and "after the release" are valid.
+
+Rules for every task of this group:
+
+- An agent first updates the list from the catalogue and the dossiers. For each source it states what
+  KN misses without it, the cost, the terms for automated access and storage, and a recommendation.
+- The owner opens each account. Keys and passwords stay in `.env` under an environment alias, and the
+  record names only the alias. A service that several domains use needs one account.
+- Access is no permission to collect. For each "yes" the agent adds plan tasks for the terms dossier,
+  the sampling decision and the crawler. The owner says if they come before or after the release.
+- For each "no" the source keeps its state, and the page of the domain names the missing coverage.
+
+#### provide-microelectronics-source-accounts
+
+Some open registries of microelectronics give full access only to a personal account or key.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `microelectronics-mvp-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: OpenAlex (`D12`, key and limits) and EPO
+  Open Patent Services (`D13`, registration and quota). The accounts for DigiKey, Mouser, Nexar and
+  vendor websites belong to `provide-supply-source-access`.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/microelectronics/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/microelectronics-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-microelectronics-commercial-access
+
+Market data, a product classification and several manufacturers are closed without a contract or
+written consent.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `microelectronics-mvp-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: SEMI (`C04`) and WSTS (`C05`) market data,
+  the ECLASS data model (`C12`), JEDEC JEP30 (`C13`), and a larger plan of Nexar (`C03`) when its
+  free one is too small. Written consent of NXP, ams OSRAM, NanoXplore, Teledyne, LYNRED, X-FAB and
+  Melexis for copies or automated access, as their
+  [dossiers](../../domains/microelectronics/sources/dossiers/decision-sheet.md) describe.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/microelectronics/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/microelectronics-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-space-source-accounts
+
+Several space catalogues, patent and procurement services answer only a registered user.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-views-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: Space-Track (`row-11`), ESA DISCOS
+  (`row-13`), ITU Space Explorer (`row-15`), Copernicus (`row-18`), NASA Earthdata (`row-19`), NASA
+  TechPort (`row-20`), ESA-match (`row-22`), SAM.gov (`row-28`), EPO Open Patent Services
+  (`row-29`), Lens (`row-30`), the ESA radiation reports, the ECSS downloads and NASA DONKI. The
+  Space-Track account opens `space-source-space-track`. SPENVIS permits no automated collection and
+  stays out.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/space/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/space-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-space-commercial-access
+
+Market, launch and product databases of the space industry are sold, and KN has none of them.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-views-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: Space Insider (`row-8`), the two Novaspace
+  products (`row-33`, `row-34`), Seradata SpaceTrak (`row-35`), The Space List (`row-36`) and
+  satsearch (`row-23`). Paid plans of Launch Library 2 (`row-4`) and RocketLaunch.Live (`row-5`)
+  when the free ones are too slow, and the API of SatBase (`row-6`) on request.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/space/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/space-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-gdelt-bigquery-access
+
+The full GDELT history can be queried only in BigQuery, which needs a cloud account and can cost money.
+
+- Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `gdelt-elt-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: GDELT v2 in BigQuery (`row-17`). The other
+  GDELT sources need no account. The access would extend `gdelt-selective-native-streams`.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: A cloud account with a hard limit on cost for the listed sources. No crawler, no
+  collection, and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/gdelt/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/gdelt-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-roboai-source-accounts
+
+Research, patent, trade and repository services for AI and robotics limit a user without a key.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `roboai-elt-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: Hugging Face Hub (`R03`, optional token),
+  OpenAlex (`R08`), Semantic Scholar (`R09`), EPO Open Patent Services (`R13`), PatentsView (`R14`),
+  UN Comtrade (`R23`) and GitHub (`R25`).
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/roboai/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/roboai-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-roboai-commercial-access
+
+Robot market figures, standard texts and investment data are sold under licences.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `roboai-elt-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: The full World Robotics report of IFR
+  (`R21`), ISO standard texts (`R18`) and commercial investment databases (`R35`), whose licences
+  usually forbid redistribution.
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/roboai/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/roboai-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-distedge-source-accounts
+
+Repository, research, procurement and trade services for the distributed edge need a key.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `distedge-elt-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: GitHub (`E06`), SOSA publications of The
+  Open Group (`E17`), IEEE Xplore (`E21`), OpenAlex (`E22`), SAM.gov (`E32`) and UN Comtrade
+  (`E34`).
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Free accounts and keys for the listed sources. No crawler, no collection, and no
+  credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/distedge/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/distedge-domain.md` listed in the
+  [areas index](current.md#areas).
+
+#### provide-distedge-commercial-access
+
+Some interface standards and radio datasets are closed without a payment or a licence.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `distedge-elt-implementation-audit`, `operations-hardening-implementation-audit`
+- Dependencies: The decision of the owner on each source: Paid VITA standards (`E16`), O-RAN
+  specifications under their own licence (`E15`) and the RadioML datasets of DeepSig (`E30`,
+  non-commercial).
+- User-visible outcome: Each source has a decision: access given, not needed, or after the release.
+- Scope boundary: Paid access and written consent for the listed sources. No crawler, no collection,
+  and no credential in Git, logs or fixtures.
+- Data and artifact paths: `.env` (not tracked), `domains/distedge/`, and the task record.
+- Execution path: The agent prepares the list. The owner decides in one session and opens the chosen
+  access. The agent records the decisions and the aliases, and adds the follow-up tasks.
+- Acceptance gates: Each listed source has a recorded decision with its reason. Each access given has
+  an alias or a stored contract reference, and a follow-up task in the plan. No secret is in Git.
+- Documentation target: `current/distedge-domain.md` listed in the
+  [areas index](current.md#areas).

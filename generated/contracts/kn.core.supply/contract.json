@@ -349,142 +349,6 @@
             "defaultFieldContext": "record",
             "fieldContexts": {},
             "recordFields": [
-              "supply.organization_roles.kn_id",
-              "organization.role",
-              "supply.organization_roles.projected_at",
-              "supply.organization_roles.fact_digest"
-            ],
-            "resolver": "contract-v1",
-            "strategy": "external"
-          }
-        },
-        {
-          "property": "kn.temporalProfile",
-          "value": {
-            "asOf": "knowledge_time",
-            "nullSemantics": "unknown",
-            "recordedTime": "projected_at"
-          }
-        },
-        {
-          "property": "kn.lineageRefs",
-          "value": [
-            {
-              "dataset": "kn.core.evidence.canonical_facts",
-              "mapping": "supply.canonical-projection-v1"
-            }
-          ]
-        }
-      ],
-      "description": "Selected supply roles of an organization.",
-      "logicalType": "object",
-      "name": "organization_roles",
-      "physicalType": "table",
-      "properties": [
-        {
-          "customProperties": [
-            {
-              "property": "kn.fieldId",
-              "value": "supply.organization_roles.kn_id"
-            },
-            {
-              "property": "kn.key",
-              "value": {
-                "role": "opaque_id",
-                "unlinked": "projection"
-              }
-            }
-          ],
-          "description": "Organization KN ID",
-          "logicalType": "string",
-          "name": "kn_id",
-          "physicalType": "uuid",
-          "primaryKey": true,
-          "required": true
-        },
-        {
-          "customProperties": [
-            {
-              "property": "kn.enum",
-              "value": [
-                "manufacturer",
-                "brand_owner",
-                "distributor",
-                "authorized_reseller",
-                "contract_manufacturer"
-              ]
-            },
-            {
-              "property": "kn.updatePolicy",
-              "value": {
-                "emptyValueHandling": "review",
-                "freshnessSeconds": 0,
-                "minimumEvidenceClass": "secondary",
-                "minimumSourceRank": "third_party",
-                "mode": "accumulate",
-                "priorityCriteria": [
-                  "source_rank",
-                  "evidence_class",
-                  "data_time"
-                ],
-                "timeBasis": "observed",
-                "valueTolerance": 0
-              }
-            },
-            {
-              "property": "kn.fieldId",
-              "value": "organization.role"
-            }
-          ],
-          "description": "organization.role",
-          "logicalType": "string",
-          "name": "role",
-          "primaryKey": true,
-          "required": true
-        },
-        {
-          "customProperties": [
-            {
-              "property": "kn.fieldId",
-              "value": "supply.organization_roles.projected_at"
-            }
-          ],
-          "description": "UTC knowledge time of the selected facts",
-          "logicalType": "timestamp",
-          "name": "projected_at",
-          "primaryKey": false,
-          "required": true
-        },
-        {
-          "customProperties": [
-            {
-              "property": "kn.fieldId",
-              "value": "supply.organization_roles.fact_digest"
-            },
-            {
-              "property": "kn.key",
-              "value": {
-                "role": "version_digest"
-              }
-            }
-          ],
-          "description": "SHA-256 over the canonical fact versions the row reflects",
-          "logicalType": "string",
-          "name": "fact_digest",
-          "physicalType": "bytea",
-          "primaryKey": false,
-          "required": true
-        }
-      ]
-    },
-    {
-      "customProperties": [
-        {
-          "property": "kn.humanVerification",
-          "value": {
-            "defaultFieldContext": "record",
-            "fieldContexts": {},
-            "recordFields": [
               "supply.organization_brands.kn_id",
               "organization.brand",
               "supply.organization_brands.projected_at",
@@ -6050,9 +5914,11 @@
             "recordFields": [
               "supply.parameter_observations.observation_id",
               "supply.parameter_observations.subject_kn_id",
+              "supply.parameter_observations.subject_version",
               "parameter.field_id",
               "parameter.native_name",
               "parameter.native_code",
+              "supply.parameter_observations.missing_reason",
               "parameter.raw_value",
               "parameter.unit",
               "parameter.min",
@@ -6103,6 +5969,28 @@
         {
           "property": "kn.presence",
           "value": [
+            {
+              "fields": [
+                "raw_value",
+                "missing_reason"
+              ],
+              "name": "value_or_reason",
+              "rule": "exactly_one"
+            },
+            {
+              "fields": [
+                "missing_reason",
+                "unit",
+                "value_min",
+                "value_typ",
+                "value_max",
+                "normalized_unit",
+                "conversion_rule",
+                "value_text"
+              ],
+              "name": "reason_alone",
+              "rule": "excludes"
+            },
             {
               "fields": [
                 "normalized_unit",
@@ -6170,12 +6058,25 @@
               }
             }
           ],
-          "description": "Manufacturer part, orderable variant or product model KN ID",
+          "description": "KN ID of the object that the reading describes, of any entity class",
           "logicalType": "string",
           "name": "subject_kn_id",
           "physicalType": "uuid",
           "primaryKey": false,
           "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "supply.parameter_observations.subject_version"
+            }
+          ],
+          "description": "Version or revision of the subject that the reading applies to, as stated",
+          "logicalType": "string",
+          "name": "subject_version",
+          "primaryKey": false,
+          "required": false
         },
         {
           "customProperties": [
@@ -6285,6 +6186,30 @@
         {
           "customProperties": [
             {
+              "property": "kn.enum",
+              "value": [
+                "source_empty",
+                "not_found",
+                "not_disclosed",
+                "requires_vendor_quote",
+                "cannot_verify",
+                "not_applicable"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "supply.parameter_observations.missing_reason"
+            }
+          ],
+          "description": "Why the source gives no value; exclusive with every value and unit",
+          "logicalType": "string",
+          "name": "missing_reason",
+          "primaryKey": false,
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
               "property": "kn.updatePolicy",
               "value": {
                 "emptyValueHandling": "review",
@@ -6311,7 +6236,7 @@
           "logicalType": "string",
           "name": "raw_value",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [

@@ -81,7 +81,7 @@ The fewest roles for that export profile are view on `part_category`, `part`, an
 `purchase_order`, plus add and change on `part` and `purchase_order`. `kn-exchange` is staff
 and not superuser. Delete is unused. The owner then asked for a local grant so later tasks
 do not need the Admin Center. `make inventree-write-access INSTANCE=vl-itree`
-([record 0116](0116-inventree-exchange-inventree-write-access.md)) granted those roles and
+(record 0116) granted those roles and
 stored a new token. `make inventree-check INSTANCE=vl-itree` then reported write-capable
 access.
 

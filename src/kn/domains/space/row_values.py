@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
 
-from kn.contracts.physical import EXACTLY_ONE
+from kn.contracts.physical import presence_holds
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, Geometry
 from kn.domains.space.emit import SRID
 from kn.domains.space.keys import is_reference
@@ -130,8 +130,7 @@ def broken_rules(table: Table, row: Mapping[str, Any]) -> list[tuple[str, ...]]:
         (field.name,) for field in table.fields if field.required and row.get(field.name) is None
     ]
     for _, rule, names in table.presence:
-        present = sum(row.get(name) is not None for name in names)
-        if present != 1 if rule == EXACTLY_ONE else present not in {0, len(names)}:
+        if not presence_holds(rule, [row.get(name) is not None for name in names]):
             broken.append(names)
     start, end = (row.get(name) for name in VALIDITY)
     if start is not None and end is not None and end < start:

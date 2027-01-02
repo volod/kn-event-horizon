@@ -196,6 +196,8 @@ def _report_loaded(report: QualityReport, loaded: Loaded) -> None:
         report.note(CONTENT_PURGED)
     if loaded.incomplete_rows:
         report.note("row_incomplete")
+    if loaded.unknown_classifications:
+        report.note("classification_unknown")
     for left in loaded.left_out:
         evidence = left.item.delivery.archive_record_id
         report.quarantine(left.item.locator, evidence, (Problem(left.rule),))

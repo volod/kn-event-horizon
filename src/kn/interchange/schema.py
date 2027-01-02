@@ -10,6 +10,7 @@ from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE
 from kn.instants import TIMESTAMP_PATTERN
 from kn.interchange.model import EXCLUSION_REASONS, FieldSpec, InterchangeContract
+from kn.interchange.values import CONCEPT_PATTERN
 from kn.keys.forms import KN_ID_PATTERN
 from kn.partial_dates import PARTIAL_DATE
 
@@ -267,6 +268,8 @@ def _value_schema(spec: FieldSpec) -> dict[str, Any]:
         return _CONDITIONS
     if spec.value_kind == "enum":
         return {"type": "string", "enum": list(spec.enum)}
+    if spec.value_kind == "concept":
+        return {"type": "string", "pattern": CONCEPT_PATTERN}
     return {"type": "string"}
 
 

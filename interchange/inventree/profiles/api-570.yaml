@@ -141,8 +141,8 @@ resources:
       - {native: name, field_id: organization.name, owner: kn}
       - {native: website, field_id: organization.website, owner: kn}
       - {native: tax_id, field_id: organization.tax_id, owner: kn}
-      - {native: is_manufacturer, field_id: organization.role, owner: kn, values: [manufacturer]}
-      - {native: is_supplier, field_id: organization.role, owner: kn, values: [distributor, authorized_reseller]}
+      - {native: is_manufacturer, field_id: classification.core.organization_roles.scheme, owner: kn, values: [core.organization_roles.manufacturer]}
+      - {native: is_supplier, field_id: classification.core.organization_roles.scheme, owner: kn, values: [core.organization_roles.distributor, core.organization_roles.authorized_reseller]}
     parameters: [organization.country, organization.lei]
     unmapped:
       - {native: [currency], on_create: true, reason: "Trading currency that the owner chose; a create call needs one"}

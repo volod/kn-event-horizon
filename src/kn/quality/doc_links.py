@@ -21,6 +21,7 @@ _LOG = logging.getLogger(__name__)
 
 _EXTERNAL = ("http://", "https://", "mailto:", "/")
 _ROOT_DOCS = ("README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
+_DOC_DIRECTORIES = ("docs", "domains")
 
 _UNDEFINED = "undefined_reference"
 _POSITION = "position"
@@ -102,9 +103,8 @@ def anchors(path: Path) -> set[str]:
 def documentation_files(project_root: Path) -> list[Path]:
     """Return checked documentation without depending on repository initialization."""
     files = [project_root / name for name in _ROOT_DOCS if (project_root / name).is_file()]
-    docs = project_root / "docs"
-    if docs.is_dir():
-        files.extend(docs.rglob("*.md"))
+    for directory in _DOC_DIRECTORIES:
+        files.extend((project_root / directory).rglob("*.md"))
     cursor = project_root / ".cursor"
     if cursor.is_dir():
         files.extend(cursor.rglob("*.mdc"))

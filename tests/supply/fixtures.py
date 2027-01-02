@@ -23,7 +23,6 @@ from kn.supply.objects import (
     Organization,
     OrganizationAlias,
     OrganizationBrand,
-    OrganizationRole,
     OrganizationTaxId,
     PartAlias,
     ProductFamily,
@@ -169,11 +168,22 @@ def parameter(dictionary: Dictionary) -> Observed:
     return observe(dictionary, PART, reading, provenance())
 
 
+def missing_parameter(dictionary: Dictionary) -> Observed:
+    """A value that the source leaves out, for one version of the product."""
+    reading = Reading(
+        field_id="param.energy.active_current",
+        missing_reason="not_disclosed",
+        qualifier="declared",
+        subject_version="Rev B",
+        native_name="Active current",
+    )
+    return observe(dictionary, MODEL, reading, provenance())
+
+
 def objects() -> list[SupplyRow]:
     return [
         Organization(kn_id=MAKER, name="Example Sensortec GmbH", country="DE", **lineage()),
         Organization(kn_id=DISTRIBUTOR, name="Example Distribution Inc.", **lineage()),
-        OrganizationRole(kn_id=MAKER, role="manufacturer", **lineage()),
         OrganizationBrand(kn_id=MAKER, brand="Example Sensors", **lineage()),
         OrganizationAlias(kn_id=MAKER, alias="Example Sensortec", **lineage()),
         OrganizationTaxId(kn_id=MAKER, jurisdiction="DE", tax_id="DE000000000", **lineage()),
@@ -233,6 +243,7 @@ def observations(dictionary: Dictionary) -> list[SupplyRow]:
             **source, subject_kn_id=MAKER, parent_kn_id=PARENT, control_type="direct_parent"
         ),
         parameter(dictionary),
+        missing_parameter(dictionary),
         DocumentLink(**source, subject_kn_id=PART, document_kn_id=DATASHEET),
         MediaReference(
             **source, subject_kn_id=PART, kind="image", uri="https://example.invalid/bmi270.png"

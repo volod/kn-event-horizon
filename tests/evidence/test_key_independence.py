@@ -1,6 +1,6 @@
 """Selection gives the same winners, groups and conflicts when every key is replaced.
 
-The expected outcomes are literal: they are the key-independent baseline of record 0138.
+The expected outcomes are literal: they are the key-independent baseline.
 """
 
 import random

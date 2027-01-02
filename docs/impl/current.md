@@ -26,7 +26,8 @@ explains when to revisit earlier decisions.
   writers. The planned task `supply-row-writer` maps the first sources into the supply tables, and
   `space-source-celestrak-gp` those into the space tables.
 - [Packages](current/data-interchange.md#package-export) export objects, observations and relations.
-  KN does not import them, and exchange between KN instances is out of scope before the first release.
+  KN does not import them, and exchange between KN instances is out of scope before the first
+  release. The planned tasks of `data-lake` move the data of one instance between computers.
 - [Bilingual acceptance](current/localization.md#bilingual-acceptance) still needs browser evidence
   for dashboards and maps. The [integrated baseline](plan.md#development-model-baseline) and release
   migration are open.
@@ -49,6 +50,7 @@ documentation checks that came with the template are described in the
 | --- | --- |
 | [Product core](current/product-core.md) | Package, CLI and plan commands |
 | [Runtime platform](current/runtime-platform.md) | Compose, roles, database commands and test isolation |
+| [Dashboard platform](current/dashboard-platform.md) | Superset service, roles, query limits and interface languages |
 | [Localization](current/localization.md) | CLI output, catalogs, formatting and source-language fallback |
 | [Data contracts and SATCOM](current/data-contracts.md) | ODCS registry, compiler, keys, migrations, rebuild and snapshot import |
 | [Space domain model](current/space-domain.md) | Canonical tables, bands, visibility, coverage and match profiles |
@@ -56,6 +58,8 @@ documentation checks that came with the template are described in the
 | [Evidence model](current/evidence-model.md) | Claims, as-of facts, human verification, review decisions and replay |
 | [Object identity](current/object-identity.md) | Lifecycle, matching, calibration, partial updates, journal and lineage |
 | [Part and supply model](current/part-supply-model.md) | Vendor coverage, typed rows, comparison policies, offers and licence findings |
+| [Microelectronics domain](current/microelectronics-domain.md) | Source dossiers, proposed routes, decision sheet and watch topics |
+| [Vendor search](current/vendor-search.md) | Local page that opens vendor searches and compares noted values |
 | [Source management](current/source-management.md) | Catalogue, onboarding, lifecycle, sampling, status and crawler validation |
 | [Ingestion engine](current/ingestion-engine.md) | HTTP and package runs, mapping, quality checks, budgets, checkpoints and replay |
 | [Raw archive](current/raw-archive.md) | WARC, blobs, Parquet ledger, verification, retention and recovery |

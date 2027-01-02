@@ -1,0 +1,276 @@
+{
+  "format": "kn.watch-topics.proposal.v1",
+  "status": "phrases confirmed and sources decided by the owner on 2027-01-02",
+  "prepared_by": "agent",
+  "prepared_on": "2027-01-02",
+  "label_note": "An agent proposed the Ukrainian phrases. The owner confirmed them on 2027-01-02 without a change.",
+  "watches": [
+    {
+      "watch_id": "MT1",
+      "priority_topic": 1,
+      "name": "Event-driven sensing",
+      "parent_watches": [
+        "W01"
+      ],
+      "phrases": {
+        "en": [
+          "acoustic wake-up",
+          "vibration monitoring",
+          "wake-on-motion",
+          "batteryless sensing"
+        ],
+        "uk": [
+          "\u0430\u043a\u0443\u0441\u0442\u0438\u0447\u043d\u0435 \u043f\u0440\u043e\u0431\u0443\u0434\u0436\u0435\u043d\u043d\u044f",
+          "\u043c\u043e\u043d\u0456\u0442\u043e\u0440\u0438\u043d\u0433 \u0432\u0456\u0431\u0440\u0430\u0446\u0456\u0457",
+          "\u0431\u0435\u0437\u0431\u0430\u0442\u0430\u0440\u0435\u0439\u043d\u0438\u0439 \u0434\u0430\u0442\u0447\u0438\u043a"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.EVENT",
+        "microelectronics.technology.T.ULP",
+        "microelectronics.technology.T.HARV",
+        "microelectronics.technology.T.ACO",
+        "microelectronics.technology.T.IMU",
+        "microelectronics.technology.T.MEMS",
+        "microelectronics.technology.T.AFE"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.33",
+        "microelectronics.applications.APP.35",
+        "microelectronics.applications.APP.X2"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04",
+        "microelectronics:V17"
+      ],
+      "context_rule": "Vibration monitoring counts only together with low power, wake, event or harvesting.",
+      "coverage_gap": "No open source covers MEMS microphones."
+    },
+    {
+      "watch_id": "MT2",
+      "priority_topic": 2,
+      "name": "Inference and data reduction at the sensor",
+      "parent_watches": [
+        "W02",
+        "W04"
+      ],
+      "phrases": {
+        "en": [
+          "in-sensor computing",
+          "near-sensor computing",
+          "TinyML",
+          "FPGA feature extraction"
+        ],
+        "uk": [
+          "\u043e\u0431\u0447\u0438\u0441\u043b\u0435\u043d\u043d\u044f \u0432 \u0441\u0435\u043d\u0441\u043e\u0440\u0456",
+          "\u0432\u0438\u0434\u0456\u043b\u0435\u043d\u043d\u044f \u043e\u0437\u043d\u0430\u043a \u043d\u0430 \u041f\u041b\u0406\u0421"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.MCU",
+        "microelectronics.technology.T.FPGA",
+        "microelectronics.technology.T.NPU",
+        "microelectronics.technology.T.AIMC",
+        "microelectronics.technology.T.CIM",
+        "microelectronics.technology.T.NEURO"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.X6"
+      ],
+      "sources": [
+        "microelectronics:D16",
+        "microelectronics:D15",
+        "microelectronics:D04",
+        "microelectronics:V07",
+        "microelectronics:raspberry-pi"
+      ],
+      "context_rule": "Names of accelerators alone do not count. The record must name a sensor or a small device.",
+      "coverage_gap": "No open source covers microcontrollers with an accelerator, except their MLPerf Tiny results."
+    },
+    {
+      "watch_id": "MT3",
+      "priority_topic": 3,
+      "name": "Connectivity with intermittent coverage",
+      "parent_watches": [
+        "W05"
+      ],
+      "phrases": {
+        "en": [
+          "low-power mesh network",
+          "store-and-forward gateway",
+          "satellite IoT"
+        ],
+        "uk": [
+          "\u0441\u0443\u043f\u0443\u0442\u043d\u0438\u043a\u043e\u0432\u0438\u0439 \u0456\u043d\u0442\u0435\u0440\u043d\u0435\u0442 \u0440\u0435\u0447\u0435\u0439",
+          "\u0435\u043d\u0435\u0440\u0433\u043e\u043e\u0449\u0430\u0434\u043d\u0430 \u043a\u043e\u043c\u0456\u0440\u043a\u043e\u0432\u0430 \u043c\u0435\u0440\u0435\u0436\u0430"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.LPWAN",
+        "microelectronics.technology.T.NTN"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.X2",
+        "microelectronics.applications.APP.X4"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04"
+      ],
+      "context_rule": "The word mesh alone does not count. It also names simulation grids.",
+      "coverage_gap": "No open source covers LPWAN or satellite modules as products."
+    },
+    {
+      "watch_id": "MT4A",
+      "priority_topic": 4,
+      "name": "Event cameras",
+      "parent_watches": [
+        "W03"
+      ],
+      "phrases": {
+        "en": [
+          "event camera",
+          "event-based vision sensor"
+        ],
+        "uk": [
+          "\u043f\u043e\u0434\u0456\u0454\u0432\u0430 \u043a\u0430\u043c\u0435\u0440\u0430"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.EVENT",
+        "microelectronics.technology.T.CIS",
+        "microelectronics.technology.T.VISION"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.X3"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04"
+      ],
+      "context_rule": "Event as an occasion does not count.",
+      "coverage_gap": "Image sensors enter only by curated observations."
+    },
+    {
+      "watch_id": "MT4B",
+      "priority_topic": 4,
+      "name": "Polarimetric imaging",
+      "parent_watches": [
+        "W03"
+      ],
+      "phrases": {
+        "en": [
+          "polarimetric imaging",
+          "polarization image sensor"
+        ],
+        "uk": [
+          "\u043f\u043e\u043b\u044f\u0440\u0438\u0437\u0430\u0446\u0456\u0439\u043d\u0430 \u0432\u0456\u0437\u0443\u0430\u043b\u0456\u0437\u0430\u0446\u0456\u044f"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.CIS",
+        "microelectronics.technology.T.VISION"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.X3",
+        "microelectronics.applications.APP.35"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04"
+      ],
+      "context_rule": "Radar polarimetry does not count.",
+      "coverage_gap": "Image sensors enter only by curated observations."
+    },
+    {
+      "watch_id": "MT4C",
+      "priority_topic": 4,
+      "name": "Spectral reconstruction",
+      "parent_watches": [
+        "W03"
+      ],
+      "phrases": {
+        "en": [
+          "computational spectrometer",
+          "spectral reconstruction sensor"
+        ],
+        "uk": [
+          "\u0440\u0435\u043a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0456\u044f \u0441\u043f\u0435\u043a\u0442\u0440\u0430"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.IR",
+        "microelectronics.technology.T.VISION"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.X3",
+        "microelectronics.applications.APP.35"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04"
+      ],
+      "context_rule": "Audio spectra and mathematical spectra do not count.",
+      "coverage_gap": "Spectral sensors enter only by curated observations."
+    },
+    {
+      "watch_id": "MT4D",
+      "priority_topic": 4,
+      "name": "Metasurface optics",
+      "parent_watches": [
+        "W03"
+      ],
+      "phrases": {
+        "en": [
+          "metasurface optics",
+          "metalens imaging"
+        ],
+        "uk": [
+          "\u043c\u0435\u0442\u0430\u043f\u043e\u0432\u0435\u0440\u0445\u043d\u0435\u0432\u0430 \u043e\u043f\u0442\u0438\u043a\u0430"
+        ]
+      },
+      "technology_concepts": [
+        "microelectronics.technology.T.VISION"
+      ],
+      "application_concepts": [
+        "microelectronics.applications.APP.X3"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04"
+      ],
+      "context_rule": "Radio antennas made of metasurfaces do not count.",
+      "coverage_gap": "No exact tag exists. Keep the phrase searchable. No product source."
+    },
+    {
+      "watch_id": "MT4E",
+      "priority_topic": 4,
+      "name": "Distributed fiber sensing",
+      "parent_watches": [
+        "W03"
+      ],
+      "phrases": {
+        "en": [
+          "distributed acoustic sensing",
+          "distributed fiber sensing",
+          "distributed fibre sensing"
+        ],
+        "uk": [
+          "\u0440\u043e\u0437\u043f\u043e\u0434\u0456\u043b\u0435\u043d\u0438\u0439 \u0432\u043e\u043b\u043e\u043a\u043e\u043d\u043d\u043e-\u043e\u043f\u0442\u0438\u0447\u043d\u0438\u0439 \u0434\u0430\u0442\u0447\u0438\u043a"
+        ]
+      },
+      "technology_concepts": [],
+      "application_concepts": [
+        "microelectronics.applications.APP.X3",
+        "microelectronics.applications.APP.35"
+      ],
+      "sources": [
+        "microelectronics:D15",
+        "microelectronics:D04"
+      ],
+      "context_rule": "DAS alone does not count. It also names direct-attached storage. Do not assign T.PIC from the phrase.",
+      "coverage_gap": "No exact tag exists. No product source."
+    }
+  ]
+}

@@ -3,11 +3,17 @@
 import pytest
 import sqlalchemy as sa
 
+from kn.archive import Archive
 from kn.contracts.sqlalchemy import metadata
+from kn.engine.retention import enforce_retention
+from kn.identity.model import Merge
 from kn.interchange.inventree.crosswalks import Crosswalk
 from kn.interchange.inventree.imports import classify as classify_mod
+from kn.interchange.inventree.imports.classify_rows import TAG_METHOD
 from kn.interchange.inventree.imports.native import CATEGORIES, TAGS, concept_id, namespace_id
 from kn.semantic.structure import semantic_contract
+from tests.archive.withdrawals import chosen
+from tests.engine.test_retired_records import _change
 from tests.interchange.inventree.import_support import (
     INSTANCE,
     SOURCE,
@@ -125,10 +131,10 @@ def test_a_reviewed_crosswalk_classifies_only_the_mapped_category(
     assert classified == {parts["1"]}
     assert parts["2"] not in classified
     _assert_native_tags_after_crosswalk(import_engine, instance_profile, tags)
-    first = {(row["id"], row["entity_id"], row["concept_id"]) for row in tags}
+    first = {(row["record_id"], row["entity_id"], row["concept_id"]) for row in tags}
     rebuild_all(import_engine, instance_profile.data_dir)
     again = {
-        (row["id"], row["entity_id"], row["concept_id"])
+        (row["record_id"], row["entity_id"], row["concept_id"])
         for row in _rows(import_engine, "entity_tags")
     }
     assert again == first
@@ -153,3 +159,51 @@ def _assert_native_tags_after_crosswalk(
         and row["mapping_type"] == "analyst_crosswalk"
         for row in mappings
     )
+
+
+def _native_tags(engine: sa.Engine) -> set[tuple[object, object]]:
+    return {
+        (row["entity_id"], row["concept_id"])
+        for row in _rows(engine, "entity_tags")
+        if row["method"] == TAG_METHOD
+    }
+
+
+def test_a_native_tag_follows_its_object_through_a_merge_and_a_rebuild(
+    import_engine: sa.Engine,
+    instance_profile: ProfileFile,
+    instance_site: InstanceSite,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    run(instance_profile, caplog)
+    offers = _offer_ids(instance_profile)
+    moved, survivor = offers["1"], offers["2"]
+    tag = concept_id(SOURCE, TAGS, "2")
+    assert (moved, tag) in _native_tags(import_engine)
+    _change(import_engine, instance_profile.data_dir, Merge(kn_id=moved, survivor=survivor))
+    after = _native_tags(import_engine)
+    assert (survivor, tag) in after and moved not in {entity for entity, _ in after}
+    rebuild_all(import_engine, instance_profile.data_dir)
+    assert _native_tags(import_engine) == after
+    run(instance_profile, caplog)
+    assert _native_tags(import_engine) == after
+
+
+def test_a_withdrawn_page_takes_the_native_tags_that_it_states(
+    import_engine: sa.Engine,
+    instance_profile: ProfileFile,
+    instance_site: InstanceSite,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    run(instance_profile, caplog)
+    offers = {entity for entity in _offer_ids(instance_profile).values()}
+    before = _native_tags(import_engine)
+    assert offers & {entity for entity, _ in before}
+    archive = Archive.configured()
+    page = next(item for item in archive.iter_metadata() if item.key == "page.supplier_part.0001")
+    with chosen(page.record_id), import_engine.begin() as connection:
+        enforce_retention(connection, archive, instance_profile.data_dir, page.fetched_at, None)
+    swept = _native_tags(import_engine)
+    rebuild_all(import_engine, instance_profile.data_dir)
+    assert _native_tags(import_engine) == swept
+    assert swept == {item for item in before if item[0] not in offers}

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.key_profile import native_key, python_key
 from kn.contracts.model import Contract, Field, Table
-from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
+from kn.contracts.physical import EXACTLY_ONE, EXCLUDES, column_names, extensions, presence_rules
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.instants import FRACTION_DIGITS, TIMESTAMP_PATTERN
 from kn.partial_dates import PARTIAL_DATE
@@ -114,23 +114,33 @@ def _presence_validator(table: Table, name: str) -> list[str]:
     attributes = {
         field.name: _attribute(table, field, index) for index, field in enumerate(table.fields)
     }
-    groups = tuple(
-        (
-            rule["rule"] == EXACTLY_ONE,
-            tuple(attributes[n] for n in column_names(table, rule["fields"])),
-        )
+    named = [
+        (rule["rule"], tuple(attributes[n] for n in column_names(table, rule["fields"])))
         for rule in rules
-    )
-    return [
+    ]
+    counted = tuple((rule == EXACTLY_ONE, names) for rule, names in named if rule != EXCLUDES)
+    alone = tuple(names for rule, names in named if rule == EXCLUDES)
+    failure = "raise ValueError('presence rule violated: ' + ', '.join(_kn_names))"
+    lines = [
         "",
         "    @_kn_pydantic.model_validator(mode='after')",
         f"    def _kn_presence(self) -> {name!r}:",
-        f"        for _kn_exact, _kn_names in {groups!a}:",
-        "            _kn_count = sum(getattr(self, _kn_n) is not None for _kn_n in _kn_names)",
-        "            if _kn_count not in ((1,) if _kn_exact else (0, len(_kn_names))):",
-        "                raise ValueError('presence rule violated: ' + ', '.join(_kn_names))",
-        "        return self",
     ]
+    if counted:
+        lines += [
+            f"        for _kn_exact, _kn_names in {counted!a}:",
+            "            _kn_count = sum(getattr(self, _kn_n) is not None for _kn_n in _kn_names)",
+            "            if _kn_count not in ((1,) if _kn_exact else (0, len(_kn_names))):",
+            f"                {failure}",
+        ]
+    if alone:
+        lines += [
+            f"        for _kn_names in {alone!a}:",
+            "            _kn_first, *_kn_rest = (getattr(self, _kn_n) for _kn_n in _kn_names)",
+            "            if _kn_first is not None and any(_kn_n is not None for _kn_n in _kn_rest):",
+            f"                {failure}",
+        ]
+    return [*lines, "        return self"]
 
 
 def _model_field(table: Table, field: Field, index: int) -> str:

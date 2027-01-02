@@ -81,11 +81,12 @@ Channels studied, 2026-12-09, documentation only (through a web-fetch agent; no 
 Findings for later tasks (also on the current-state page):
 
 - DigiKey agreement section 5.1(e) forbids building a database from DigiKey data, which conflicts
-  with retained observations. The Nexar terms limit storage to 24 hours and forbid historical
-  price and inventory trends. Neither distributor channel can feed the price and stock time series
-  under its standard terms. Distributor onboarding is not in the forward plan. The finding goes to
+  with retained observations. The Nexar terms limit storage to 24 hours and forbid historical price
+  and inventory trends. Neither distributor channel can feed the price and stock time series under
+  its standard terms. Distributor onboarding is not in the forward plan. The finding goes to
   whichever task first onboards C01 to C03, and to the
-  [source terms review](../plan.md#microelectronics-source-terms-review) for its vendor dossiers.
+  [source terms review](0231-microelectronics-elt-microelectronics-source-terms-review.md) for its
+  vendor dossiers.
 - The Mouser, Bosch Sensortec, Sensirion, ST, and Infineon terms were not read. The matrix records
   these as blockers, and the terms review must read them before sampling.
 

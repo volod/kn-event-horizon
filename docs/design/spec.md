@@ -337,7 +337,9 @@ The project has two phases. The switch between them is the
   counterpart API versions they support. This code is required because counterpart systems change
   versions on their own schedule. Storage versions evolve independently.
 - KN keeps no reader, codec, alias or migration of a replaced development format, in the archive,
-  journals, ledgers, packages or tables. A format change replaces the code and its fixtures.
+  journals, ledgers, packages or tables. A format change replaces the code and its fixtures. Once a
+  [data lake](#one-data-lake-on-several-computers) holds a capture of a real source, the change also
+  converts it once.
 - The ontology, taxonomy, and source-catalogue "data migrations" are the idempotent seed loads
   that every rebuild runs, using deterministic identifiers.
 - Rebuild is refused in an environment marked as released.
@@ -365,10 +367,14 @@ effort on accounts, hosting and more domains.
 
 Delivery priorities, in this order:
 
-1. **Integrity first.** A change to a stored schema, a key, an identity rule or the way archived
-   data is read again comes before the first real load of the domain.
+1. **One early trial, then integrity first.** One approved source goes once from a request to one
+   simple dashboard, to show early whether the whole path works. The trial loads into a disposable
+   database and keeps the archived response. After it, a change to a stored schema, a key, an
+   identity rule or the way archived data is read again comes before the first real load of the
+   domain.
 2. **Fetch once.** Every permitted page, document and dataset enters the [raw archive](#raw-archive)
-   before KN interprets it. A better mapping, a new parser and an experiment send no request.
+   before KN interprets it. A better mapping, a new parser, an experiment and a
+   [change of the computer](#one-data-lake-on-several-computers) send no request.
 3. **Open sources first.** The MVP uses only the [open sources](#microelectronics-elt) of the domain.
 4. **Approvals early and together.** The owner approves, narrows or rejects prepared proposals. One
    decision covers all open sources, and one covers all their samples.
@@ -1134,6 +1140,77 @@ export keeps the rights of its source and never enters Git, a dashboard or a pac
 are left out. The [ingestion engine](#ingestion-engine) reads retained captures again under a changed
 mapping or parser.
 
+#### One data lake on several computers
+
+The data lake is what a rebuild needs and nobody can make again for free: the raw archive, and under
+`$DATA_DIR` the identity event log with its first runs, the review decisions, the exchange ledger
+and the investigation run manifests. These parts belong together. The archive alone gives every
+object a new KN ID and loses the decisions. Everything else has another home:
+
+| Data | Home |
+| --- | --- |
+| Mappings, curation, seeds, contracts, dashboard definitions | Git. A copy of the lake never brings them |
+| Database, fetch ledger, analytics tables, reports | Derived. Built again and never copied |
+| Secrets and `.env` | Stay on their computer |
+
+A data lake has an ID and can have copies: on a computer, on an external disk and on a server. Work
+moves from one computer to the next, so normally one copy is only older than the other. Two commands
+cover this:
+
+- **Status** changes nothing. It compares the checkout with the installed environment, the database,
+  the local lake and the configured copy. It names what is missing, outdated or ahead, and the one
+  command that repairs it. The start of a plan task shows its result only when something needs an
+  action.
+- **Sync** gives the local lake and the copy the same content and then brings the database up to
+  date. It never sends a request to a source. It removes only what a retention rule has withdrawn.
+
+Missing data comes back in this order: a rebuild from the local lake, then the copy, then a new
+fetch. The fetch is the last choice and an operator starts it, because it spends the request budget
+and cannot bring back what the source no longer shows. Status names the source runs for it.
+
+Each kind of data has one rule when two copies join:
+
+| Data | Rule |
+| --- | --- |
+| Captures | All are kept, and none is changed. One name with two contents stops the sync and is reported |
+| The same content, fetched on two computers | Both captures stay, and the facts exist once |
+| A newer state of a source | The newest state is current and the earlier one is history, by the time of the source or the fetch, not by the time of the copy |
+| Withdrawn and purged captures | The removal always wins, also over a later copy. Removed content never comes back from a disk |
+| Review decisions | All are kept. For one item the latest decision is in force, and the report names each item that both sides decided |
+| KN IDs | One ID per object. An ID that only one side gave stays readable and leads to the object |
+| Facts, and the order of loads | Never joined. They are computed from the rows above |
+
+**Histories that parted.** When both sides loaded data after their last common event, the identity
+log of the copy leads, because other computers took theirs from it. KN replays the captures of this
+computer onto it, each at its own time, and then applies its decisions. It never joins two identity
+logs line by line, and it never joins two databases.
+
+**A server.** The lake of a released instance leads, and the instance never rebuilds from a sync: new
+captures and decisions load into the running database. A computer gets only what its user may read.
+Dashboards follow the database, and their definitions come from Git.
+
+**Protected formats.** From the first capture of a real source, a format change of the archive or a
+journal comes with a conversion that every copy runs once. The code for it leaves the repository
+after that. Until then a reader refuses the other version and names the conversion.
+
+Boundary: no work on two copies at the same time as a normal way of working, no background service,
+no join of two lakes with different IDs, and no exchange of [packages](#data-interchange).
+
+Evaluation:
+
+- On an empty computer, sync from a copy gives the rows, KN IDs and decisions of the first computer with
+  zero requests. Work there and a sync back give the same on the first one.
+- Histories that parted give the same facts in both directions. No capture, decision or KN ID is
+  missing, no fact exists twice, and a second sync changes nothing.
+- A withdrawn capture on an older copy stays withdrawn and leaves that copy.
+- An interrupted sync, a full disk and a removed disk leave both sides readable, and a repeat
+  completes it.
+- A copy works on the common file systems of external disks.
+- A sync refuses to rebuild while the database holds data that the lake lacks.
+
+Negative result: two exchange ledgers that both grew for one counterpart are not joined. The report names
+them, and a person decides.
+
 #### Scale and evaluation
 
 The initial archive is local filesystem storage. Parquet is the initial metadata projection.
@@ -1157,7 +1234,8 @@ Evaluation:
   and reindex writes to the separately configured index root.
 - A killed writer leaves no partial committed batch. Concurrent source writes and retries leave
   complete batches without duplicate fetch IDs.
-- One reader handles both old and current capture metadata without rewriting either archive.
+- A reader accepts capture metadata of the current version and refuses every other version before it
+  changes anything.
 - Losing the ledger and rebuilding it reproduces the same logical rows and replay order.
 - Redaction keeps credentials out of archives, ledgers and diagnostics.
 - Revisit resolution and tombstones still agree after reindex and restore.
@@ -1441,6 +1519,33 @@ Negative result: a group that no permitted source delivers stays in the matrix a
 `no_permitted_source` with the reason. A group the contracts cannot type safely stays raw-only
 with the reason.
 
+### Vendor search
+
+An engineer looks for a part at several vendors. Each has its own search, and most terms forbid a
+program to collect the results. One local page forms the request once, explains which vendors fit it,
+and opens the search of each vendor in the browser of the operator.
+
+- KN sends no request to a vendor. The operator opens each search and reads the results there.
+- A reviewed vendor list holds the search address, the terms and what they allow. A vendor that
+  permits links only to its home page gets no search link. The page copies the request instead.
+- The operator notes values with part, parameter, unit, condition, basis and address. Two parts are
+  compared only when parameter, unit, condition and basis agree. Every other value is listed with
+  what it lacks.
+- Notes stay in the browser. Notes from a distributor or a directory are never stored or exported,
+  because their terms forbid a database made from their content.
+- The page works in `en` and `uk`.
+
+Boundary: no result is fetched, stored in the database or ranked. An approval for this page permits
+no collection and changes no lifecycle state. Results inside KN need the accepted terms and the key
+of the vendor API, which the account-based crawlers own.
+
+Evaluation: every listed vendor has a search or a copy action that its terms permit. The page loads
+nothing from a network. Values under different conditions never share a comparison, and distributor
+notes never reach storage or export.
+
+Negative result: a vendor whose terms forbid even a link stays out of the list, with the reason in its
+dossier.
+
 ### Supplier inquiries
 
 An operator investigating a product, company, or topic needs to know whom to ask, why that
@@ -1563,8 +1668,8 @@ errors are never retried.
 3. The agent captures a sample within a declared request budget into the raw archive and writes an
    investigation report: native keys, gaps, proposed mappings, and risks.
 4. The agent writes the crawler configuration, parser, sanitized fixtures from the archive,
-   and tests. Engine changes this source needs go into the core with tests, and every earlier
-   source's suite is rerun.
+   and tests. Engine changes this source needs go into the core with tests. The milestone
+   audit reruns the suite of every source.
 5. Review and merge.
 6. The owner approves enablement (a human-lane task).
 7. Runs follow the approved cron schedule or start on operator request for a manual profile.
@@ -1695,10 +1800,10 @@ Network acquisition fetches approved remote source sites and APIs under the sour
 safety rules. Google Drive publication and package import are possible future extensions.
 
 **TDD growth rule.** The engine starts as a skeleton proven on a synthetic fixture source. Each real
-source then adds failing fixture tests first, then the general engine change that makes them pass.
-The core never branches on a source ID. For changes to source processing, `make ci-task` checks
-affected suites and an appropriate ingestion or recovery path. Shared or uncertain impact widens to
-the group gate. `make ci-local` verifies the ordinary suites and a synthetic history across
+source then adds a failing fixture test of its main path first, then the general engine change that
+makes it pass. The core never branches on a source ID. For changes to source processing, `make ci-task`
+runs every unit test and an appropriate ingestion or recovery path. All source suites run together at
+the audit of the milestone. `make ci-local` verifies the ordinary suites and a synthetic history across
 transactions and clean rebuilds. At each group audit and before release, `make ci-release` adds the
 remaining heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured
 English JSON with secrets redacted.
@@ -1812,7 +1917,9 @@ never partial. `kn interchange validate` checks a package against its declared v
 package whose members, hashes, or record counts disagree with its manifest, or that lists an object
 twice.
 
-**Boundary: no exchange between KN instances.** No second instance exists before the first release,
+**Boundary: no exchange between KN instances.** Copies of one
+[data lake](#one-data-lake-on-several-computers) are one instance, and their sync reads no package.
+No second instance exists before the first release,
 so KN does not import packages and writes no deltas, and it keeps no code that reads an earlier
 development version. The contract keeps the package kind `delta` and the watermark, which is null in
 a full package, for an exchange after the release. An exchange needs settled rules for identities,
@@ -2220,8 +2327,9 @@ constrained worker service takes its place. The Docker socket is still never mou
 
 dbt models build the `analytics` marts listed in the [space design](domains/space.md#analytical-marts),
 including `data_freshness`, `run_quality`, and `fact_evidence_lookup`. Superset reads only
-`analytics` through a read-only role. SQL Lab is restricted to permitted schemas, with timeouts and
-row limits enforced by database roles independent of UI settings.
+`analytics` through a read-only role. SQL Lab is restricted to permitted schemas. The database role
+limits the time, the temporary disk space and the sessions of its queries. PostgreSQL has no row
+limit for a role, so the Superset server configuration caps the rows, and no user can raise it.
 
 The dbt project, Superset, the dashboard generator and "Why this fact?" form one service for every domain.
 It is built and audited on fixtures before the first domain uses it, and a domain adds only marts and
@@ -2429,11 +2537,14 @@ product baselines in parallel; see the [microelectronics design](domains/microel
   [part and supply model](#part-and-supply-model) classes. The domain adds dies, IP blocks, kits,
   facilities, projects, benchmarks, and condition-bound observations.
 - Condition-bound observations follow the attribute dictionary and comparison profiles.
+- [Technology watches](domains/topic-watches.md) combine existing technology and application tags
+  with narrower search terms. A phrase match is a candidate for review. It cannot establish a
+  classification by itself.
 - Legal manufacturer, design location, wafer fab, assembly and test site, and parent ownership are
   separate facts.
 
 The domain starts as an [MVP](#microelectronics-mvp) that uses only open sources: no account, no
-login and no page saved by the owner. They are MLPerf Tiny results, CORDIS project datasets, open
+login and no page saved by the owner. They are MLPerf Tiny results, CORDIS project records, open
 publication metadata, public manufacturer pages and files, and curated datasheet observations. Every
 permitted response and file is archived first, so that later extraction needs no second collection.
 Distributor APIs and restricted vendor content follow after the owner accepts the MVP. The
@@ -2460,21 +2571,24 @@ missing fields listed.
 
 ### Microelectronics dashboards
 
-Bilingual comparison dashboards that compare only matched condition sets, a technology scouting
-view that shows the analyst rubric as an editable policy (not a prediction), a technology landscape over
+Bilingual comparison dashboards that compare only matched condition sets, a technology scouting view
+that shows the analyst rubric as an editable policy (not a prediction), a technology landscape over
 products, projects, publications and benchmark results, a data coverage view, and the technology
-watch. The MVP answers reviewed [technology questions](domains/microelectronics.md#technology-questions)
-from the same data.
+watch. For a selected topic and period the watch shows newly seen records and source revisions
+across those four classes, with the source date, evidence and coverage of each approved source. The
+MVP answers reviewed [technology questions](domains/microelectronics.md#technology-questions) from
+the same data.
 
 Boundary: no ranking across comparison groups, and no comparison of advertised peak values against
 measured results without a label.
 
-Evaluation: bundles deploy in both locales. Fixtures prove that incomparable records never share
-a ranking.
+Evaluation: bundles deploy in both locales. Fixtures prove that incomparable records never share a
+ranking. A record or revision that matches several topics appears once in the combined view.
+Replaying the same archive leaves its review period unchanged.
 
 Negative result: a comparison that cannot be matched is shown as a list of candidates with their
 missing conditions. An MVP whose questions need no second source, or find no evidence, is reported
-as such.
+as such. The watch distinguishes a period with no matches from missing or incomplete coverage.
 
 ### AI and robotics ELT
 
@@ -2613,7 +2727,8 @@ Negative result: a comparison that cannot be matched is listed with its missing 
   and Git release artifacts. Rebuild the fetch index in `KN_RAW_INDEX_DIR` after restoring the archive.
   Copies are kept for 7 days daily and 4 weeks weekly. Proposed objectives are RPO <= 24 h and
   RTO <= 8 h, validated by a restore drill. An off-host encrypted destination is required beyond
-  development.
+  development. The off-host backup of the durable inputs is a copy of the
+  [data lake](#one-data-lake-on-several-computers).
 - **Disk.** Logical quotas over 4,000 GB:
 
 | Use | GB |
@@ -2721,7 +2836,8 @@ available implementation. Capabilities that the starter template provides are de
 project's own product behavior. A shipped capability may still have optional extension work.
 
 Registry rows identify capability owners. The agent lane orders delivery groups by their
-prerequisites and the result each group supplies. Each ends with an implementation audit.
+prerequisites and the result each group supplies. Each group is a milestone and ends with an
+implementation audit.
 The human lane retains registry grouping. MODEL and DELIVERY classify task evidence. Select
 ready required tasks in written order before optional work.
 
@@ -2763,6 +2879,7 @@ ready required tasks in written order before optional work.
 | 34 | `constraint-discovery` | planned | Constraint gaps recompute and explain from fixtures, frozen forecasts are scored with a proper scoring rule, and a reconstructed-corpus backtest reports yield against a keyword watch or closes negative | - |
 | 35 | `object-dossiers` | planned | Watch lists and dossier profiles render every watched object of a class from one engine in the CLI and both dashboard locales, with cited values, missing reasons and no class-specific code | - |
 | 36 | `space-programs` | planned | The HSN document loads every portfolio domain, program, component and coordination route with page evidence; a second portfolio and program need data only; every category lists cited products or an open need; targets and potential partners never appear as achieved or confirmed | - |
+| 37 | `vendor-search` | shipped | Each listed vendor opens only in a way its terms permit; the page loads nothing from a network; unequal conditions are never compared; distributor notes are never stored or exported | [Vendor search](../impl/current/vendor-search.md) |
 
 ## Extending This Specification
 

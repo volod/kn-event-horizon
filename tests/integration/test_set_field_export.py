@@ -27,13 +27,14 @@ from tests.integration.stated_source import (
 from tests.interchange.builders import ORG
 from tests.interchange.inventree.test_write_export import _plan
 from tests.interchange.sealing import read_records
+from tests.organization_roles import DISTRIBUTOR, MANUFACTURER, ROLE
 from tests.sample_keys import archive_id
 
-ALIAS, ROLE = "organization.alias", "organization.role"
+ALIAS = "organization.alias"
 PUBLIC, PRIVATE = "CC0-1.0", "owner_private"
 SHARED = Audience(rights=frozenset({PUBLIC}))
 STARTS = Time(at=datetime(2025, 1, 1, tzinfo=UTC), precision="day")
-BOTH = ["manufacturer", "distributor"]
+BOTH = [MANUFACTURER, DISTRIBUTOR]
 
 
 @pytest.fixture

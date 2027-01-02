@@ -92,9 +92,7 @@ def test_empty_scheme_and_reordered_input_are_stable(model: Snapshot) -> None:
     model["entity_tags"] = []
     model["alternative_labels"] = []
     model["terms"] = [
-        row
-        for row in model["terms"]
-        if row["kind"] not in {"concept", "concept_mapping", "entity_tag"}
+        row for row in model["terms"] if row["kind"] not in {"concept", "concept_mapping"}
     ]
     model["labels"] = [
         row

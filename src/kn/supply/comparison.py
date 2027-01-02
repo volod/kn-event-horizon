@@ -5,6 +5,10 @@ The strict profile `supply.parameter-strict-v1`, which the supply contract decla
 same parameter, qualifier and normalized unit, and equal gate conditions: every condition the
 parameter declares, compared after exact unit normalization. A condition stated on one side
 only is a difference. Domains register narrower profiles with explicit gate conditions.
+
+Under every profile, a missing value is never compared, and two readings of one product are compared
+only for the same stated version. A version names a state of its own product, so it is no difference
+between two products.
 """
 
 from collections.abc import Mapping
@@ -15,7 +19,7 @@ from kn.supply.dictionary import Dictionary, DictionaryError
 from kn.supply.parameters import ParameterObservation
 
 STRICT_PROFILE = "supply.parameter-strict-v1"
-type Difference = Literal["parameter", "qualifier", "unit", "condition"]
+type Difference = Literal["parameter", "missing_value", "version", "qualifier", "unit", "condition"]
 
 
 class ComparisonProfile(Frozen):
@@ -53,6 +57,11 @@ def compare(
     """Whether the two observations may be compared, or the first difference that forbids it."""
     if first.field_id != second.field_id:
         return Comparison(comparable=False, difference="parameter")
+    if first.missing_reason is not None or second.missing_reason is not None:
+        return Comparison(comparable=False, difference="missing_value")
+    one_product = first.subject_kn_id == second.subject_kn_id
+    if one_product and first.subject_version != second.subject_version:
+        return Comparison(comparable=False, difference="version")
     definition = dictionary[first.field_id]
     if rules.same_qualifier and first.qualifier != second.qualifier:
         return Comparison(comparable=False, difference="qualifier")

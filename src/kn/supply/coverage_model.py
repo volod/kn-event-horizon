@@ -25,6 +25,7 @@ type FieldType = Literal[
     "relation",
     "hash",
     "json",
+    "classification",
 ]
 type ValueType = Literal[
     "text", "enum", "list", "count", "quantity", "range", "curve", "dimensions"

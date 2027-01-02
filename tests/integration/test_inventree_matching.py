@@ -36,6 +36,7 @@ from tests.interchange.inventree.import_support import (
 )
 from tests.interchange.inventree.instance_site import InstanceSite
 from tests.interchange.inventree.planted import PUBLISHED, bind, text, vendor, write
+from tests.organization_roles import MANUFACTURER, ROLE
 
 ORGANIZATION, PART = "core.organization", "core.manufacturer_part"
 DESCRIPTION = "part.description_short"
@@ -162,7 +163,7 @@ def test_a_value_that_kn_wrote_is_no_claim_until_the_owner_changes_it(
     )
     company = bind(instance_profile, "company", ORGANIZATION, "1", maker)
     binding = bind(instance_profile, "manufacturer_part", PART, "1", part)
-    write(instance_profile, company, "organization.role", "manufacturer", PUBLISHED)
+    write(instance_profile, company, ROLE, MANUFACTURER, PUBLISHED)
     write(instance_profile, binding, "part.manufacturer", maker, PUBLISHED)
     write(instance_profile, binding, "part.mpn", "SMA-R0603-10K", PUBLISHED)
     # InvenTree collapsed the blanks of the text that KN wrote.
@@ -172,7 +173,7 @@ def test_a_value_that_kn_wrote_is_no_claim_until_the_owner_changes_it(
     assert first["exchange"]["echoes"] == 4
     for field in (DESCRIPTION, "part.mpn", "part.manufacturer"):
         assert _of(import_engine, part, field) == []
-    assert _of(import_engine, maker, "organization.role") == []
+    assert _of(import_engine, maker, ROLE) == []
     assert _of(import_engine, maker, "organization.name") == ["Seed Maker Alpha"]
     assert len(facts(import_engine, part, DESCRIPTION)) == 1
 

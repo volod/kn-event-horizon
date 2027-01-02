@@ -53,7 +53,7 @@
     "expected": {
       "exit_code": 0,
       "stderr": "",
-      "stdout": "usage: kn db [-h] {upgrade,verify,rebuild}\n\narguments:\n  {upgrade,verify,rebuild}\n\noptions:\n  -h, --help            show this help message and exit\n"
+      "stdout": "usage: kn db [-h] {upgrade,verify,rebuild,superset}\n\narguments:\n  {upgrade,verify,rebuild,superset}\n\noptions:\n  -h, --help            show this help message and exit\n"
     },
     "id": "database-help"
   },
@@ -65,7 +65,7 @@
     "expected": {
       "exit_code": 0,
       "stderr": "",
-      "stdout": "usage: kn source [-h] {list,validate,run,replay,status} ...\n\noptions:\n  -h, --help            show this help message and exit\n\ncommands:\n  {list,validate,run,replay,status}\n    list                list sources and their catalogue states\n    validate            validate a crawler configuration and its enablement\n                        evidence\n    run                 archive and load an enabled source snapshot\n    replay              load a source snapshot from a committed archive\n    status              show source run health and freshness\n"
+      "stdout": "usage: kn source [-h] {list,search-page,validate,run,replay,status} ...\n\noptions:\n  -h, --help            show this help message and exit\n\ncommands:\n  {list,search-page,validate,run,replay,status}\n    list                list sources and their catalogue states\n    search-page         write the local page that opens the search of each\n                        vendor\n    validate            validate a crawler configuration and its enablement\n                        evidence\n    run                 archive and load an enabled source snapshot\n    replay              load a source snapshot from a committed archive\n    status              show source run health and freshness\n"
     },
     "id": "source-help"
   },

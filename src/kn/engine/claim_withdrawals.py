@@ -32,6 +32,7 @@ from kn.evidence.withdrawn import WithdrawnClaim
 from kn.identity.state import State
 from kn.identity.tracking.stored import Slot
 from kn.review.deleted_rows import forget_evidence
+from kn.semantic.classification import tag_table
 
 _LOOKUP_BATCH = 500
 NO_CONDITIONS = json_object({})
@@ -218,11 +219,14 @@ def _delete_content(
     related = _related(connection, tables, places)
     renew(connection, tables, state, Withdrawn(archive), cited)
     deleted: dict[str, set[str]] = defaultdict(set)
+    tags = tag_table()
     for group in batched(cited, _LOOKUP_BATCH):
         for row in (Confirmation, Claim, Evidence):
             table = tables[row.TABLE]
             ended = table.delete().where(table.c.evidence_id.in_(group))
             deleted[row.TABLE].update(connection.scalars(ended.returning(table.c[row.KEY])))
+        # A tag of a claim follows with the facts. No claim tells about a tag that an import wrote.
+        connection.execute(tags.delete().where(tags.c.evidence_id.in_(group)))
     forget_evidence(connection, deleted)
     return places | related, records
 

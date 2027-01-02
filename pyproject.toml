@@ -133,6 +133,7 @@ where = ["src"]
 "kn.i18n.locales" = ["*/*.json"]
 "kn.semantic" = ["resources/*.json"]
 "kn.sources" = ["resources/*.json", "resources/*.yaml"]
+"kn.supply.vendor_search" = ["resources/*"]
 "kn.sources.config" = ["crawler.schema.json"]
 "kn.db" = ["migrations/*.py", "migrations/versions/*.py"]
 

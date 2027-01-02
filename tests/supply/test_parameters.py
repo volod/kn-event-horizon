@@ -10,7 +10,7 @@ from kn.supply.comparison import ComparisonProfile, compare, profile
 from kn.supply.coverage_model import DictionaryRow
 from kn.supply.dictionary import SUPPLY_OWNER, DictionaryError, load_dictionary
 from kn.supply.parameters import ConditionQuantity, ParameterObservation, Reading, observe
-from tests.supply.fixtures import PART, ROOT, provenance
+from tests.supply.fixtures import OTHER_PART, PART, ROOT, provenance
 
 DICTIONARY = load_dictionary(ROOT)
 
@@ -206,6 +206,69 @@ def test_typical_and_guaranteed_values_never_share_a_field() -> None:
         observed(qualifier="absolute_maximum")
     limit = observed(qualifier="absolute_maximum", typical=None, maximum=Decimal(500))
     assert (limit.value_typ, limit.value_max) == (None, Decimal("0.0005"))
+
+
+MISSING: dict[str, Any] = {"raw_value": None, "unit": None, "typical": None}
+
+
+def test_two_versions_of_one_product_give_two_rows() -> None:
+    first, second, unversioned = (
+        observed(subject_version=version) for version in ("Block 1", "Block 2", None)
+    )
+    assert first.row()["subject_version"] == "Block 1"
+    assert len({first.key, second.key, unversioned.key}) == 3
+    assert observed(subject_version="Block 1").key == first.key
+    for other in (second, unversioned):
+        for pair in ((first, other), (other, first)):
+            result = compare(*pair, DICTIONARY)
+            assert (result.comparable, result.difference) == (False, "version")
+    # A version names a state of its own product, so it says nothing about another product.
+    rival = observe(DICTIONARY, OTHER_PART, reading(subject_version="Rev C"), provenance())
+    assert compare(first, rival, DICTIONARY).comparable
+
+
+def test_a_missing_value_keeps_its_reason_and_is_never_compared() -> None:
+    missing = observed(**MISSING, missing_reason="not_disclosed")
+    row = missing.row()
+    values = ("raw_value", "value_min", "value_typ", "value_max", "value_text", "normalized_unit")
+    assert row["missing_reason"] == "not_disclosed" and not any(row[name] for name in values)
+    assert all(row[name] is None for name in values)
+    assert missing.key != observed(**MISSING, missing_reason="not_found").key
+    # A missing value states no unit, so the unit must not be the difference that refuses it.
+    zero = observed(field_id="param.fpga.flip_flops", unit=None, typical=Decimal(0), conditions={})
+    absent = observed(
+        **MISSING, field_id="param.fpga.flip_flops", conditions={}, missing_reason="not_found"
+    )
+    for pair in ((zero, absent), (absent, zero), (absent, absent)):
+        result = compare(*pair, DICTIONARY)
+        assert (result.comparable, result.difference) == (False, "missing_value")
+
+
+@pytest.mark.parametrize(
+    "stated",
+    [
+        {"raw_value": "0"},
+        {"typical": Decimal(0)},
+        {"minimum": Decimal(0)},
+        {"unit": "uA"},
+        {"text": "none"},
+        {"items": ("none",)},
+        {"x_unit": "nm"},
+    ],
+    ids=lambda stated: next(iter(stated)),
+)
+def test_a_reading_with_a_reason_and_a_value_is_refused(stated: dict[str, Any]) -> None:
+    with pytest.raises(DictionaryError, match="a missing value states only its reason"):
+        observed(**{**MISSING, "missing_reason": "not_disclosed", **stated})
+
+
+def test_a_reading_without_a_value_gives_a_known_reason() -> None:
+    with pytest.raises(ValidationError, match="state a value or a missing reason"):
+        observed(raw_value=None)
+    with pytest.raises(ValidationError, match="missing_reason"):
+        observed(**MISSING, missing_reason="forgotten")
+    with pytest.raises(DictionaryError, match="undeclared conditions humidity"):
+        observed(**MISSING, missing_reason="not_found", conditions={"humidity": "dry"})
 
 
 def test_comparison_needs_the_same_parameter_qualifier_unit_and_gate_conditions() -> None:

@@ -90,7 +90,7 @@ name; tests place each value at its declared scope and plant invalid types and m
 | `kn.vocabularyRefs` | Allowed scheme references | field |
 | `kn.index` | Array of `name`, `fields`, `method`, `unique` objects; optional nullable-field `whereNull` | table |
 | `kn.partition` | `strategy`, `fields` | table |
-| `kn.presence` | Array of `name`, `rule` (`exactly_one` or `all_or_none`), `fields` (two or more) objects | table |
+| `kn.presence` | Array of `name`, `rule` (`exactly_one`, `all_or_none` or `excludes`), `fields` (two or more) objects | table |
 | `kn.i18nKey` | Catalog key reference | contract, table, field |
 | `kn.lineageRefs` | Array of `dataset`, `mapping` reference objects | contract, table, field |
 

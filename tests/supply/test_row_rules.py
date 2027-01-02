@@ -87,6 +87,11 @@ def test_a_notice_states_its_identifier_and_kind_together() -> None:
         ({"normalized_unit": "A"}, "needs the conversion rule"),
         ({"value_typ": None}, "state numbers or a text value"),
         ({"value_text": "low"}, "state numbers or a text value"),
+        ({"raw_value": None}, "state a value or a missing reason"),
+        ({"missing_reason": "not_disclosed"}, "state a value or a missing reason"),
+        ({"raw_value": None, "missing_reason": "not_disclosed"}, "a missing value has no number"),
+        ({"raw_value": None, "value_typ": None}, "state a value or a missing reason"),
+        ({"subject_version": " "}, "subject_version"),
     ],
 )
 def test_an_observation_row_keeps_its_value_shape(changes: dict[str, Any], message: str) -> None:
@@ -99,6 +104,30 @@ def test_an_observation_row_keeps_its_value_shape(changes: dict[str, Any], messa
         "value_typ": Decimal("0.00012"),
     }
     with pytest.raises(ValidationError, match=message):
+        ParameterObservation.model_validate({**values, **changes})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"value_min": Decimal(0)},
+        {"value_max": Decimal(0)},
+        {"value_text": "none"},
+        {"unit": "A"},
+        {"normalized_unit": "A", "conversion_rule": "identity"},
+    ],
+    ids=lambda changes: next(iter(changes)),
+)
+def test_a_missing_value_is_alone_in_its_row(changes: dict[str, Any]) -> None:
+    values = {
+        **STATED,
+        "subject_kn_id": PART,
+        "field_id": "param.energy.active_current",
+        "missing_reason": "not_disclosed",
+        "qualifier": "declared",
+    }
+    assert ParameterObservation.model_validate(values).missing_reason == "not_disclosed"
+    with pytest.raises(ValidationError, match="a missing value has no number"):
         ParameterObservation.model_validate({**values, **changes})
 
 

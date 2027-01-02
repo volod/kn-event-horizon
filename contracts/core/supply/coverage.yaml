@@ -27,7 +27,7 @@ groups:
       - {id: organization.website, class: organization, type: uri}
       - {id: organization.domain, class: organization, type: identifier, note: "Registrable domain derived from the website; identity profile key."}
       - {id: organization.country, class: organization, type: country, note: "Legal seat; never a production origin."}
-      - {id: organization.role, class: organization, type: enum, enum: [manufacturer, brand_owner, distributor, authorized_reseller, contract_manufacturer]}
+      - {id: classification.core.organization_roles.scheme, class: organization, type: classification, note: "A concept of the scheme in the field ID, kept as an entity tag."}
       - {id: organization.parent, class: organization, type: relation, note: "Parent or controlling organization with control type and as-of date."}
     items:
       - {content: Legal name, fields: [organization.name]}
@@ -37,7 +37,7 @@ groups:
       - {content: tax or VAT ID, fields: [organization.tax_id]}
       - {content: website, fields: [organization.website, organization.domain]}
       - {content: country, fields: [organization.country]}
-      - {content: roles, fields: [organization.role]}
+      - {content: roles, fields: [classification.core.organization_roles.scheme]}
       - {content: parent or control, fields: [organization.parent], unsourced: "No studied channel publishes ownership; GLEIF level-2 relationships (microelectronics:C07) are the candidate."}
 
   - id: part_identity
@@ -387,7 +387,7 @@ channels:
       export_policy: unknown
       caching: "Unknown: every www.mouser.com page, including the API hub and terms candidates, timed out; the swagger has no terms."
       redistribution: "Unknown for the same reason; treat as forbidden until the terms are reviewed."
-      blocker: "Mouser API terms were not reachable on 2026-12-09; source-terms review must read them before sampling."
+      blocker: "Mouser API terms were not reachable on 2026-12-09; source-terms review must read them before sampling. They timed out again on 2027-01-02. A search result quotes a ban on caching, recording or storing any portion."
     fields:
       - {native: MouserPart.Availability, raw_only: "Display text duplicating AvailabilityInStock; kept for parser checks."}
       - {native: MouserPart.AvailabilityInStock, mapped: [stock.quantity, stock.kind]}
@@ -512,7 +512,7 @@ channels:
       - {native: Company.name, mapped: [organization.name]}
       - {native: Company.website, mapped: [organization.website]}
       - {native: Company.tax_id, mapped: [organization.tax_id]}
-      - {native: [Company.is_manufacturer, Company.is_supplier], mapped: [organization.role]}
+      - {native: [Company.is_manufacturer, Company.is_supplier], mapped: [classification.core.organization_roles.scheme]}
       - {native: [Company.is_customer, Company.is_internal, Company.active, Company.description, Company.link, Company.currency], raw_only: "Owner's commercial relations and notes; counterpart-owned and never exported."}
       - {native: [Company.phone, Company.email, Company.contact, Contact.name, Contact.email, Contact.phone, Contact.role], excluded: "Personal and contact data are outside the boundary."}
       - {native: Company.primary_address, mapped: [organization.country]}
@@ -648,12 +648,15 @@ channels:
     access: documented
     documentation:
       - {uri: "https://sensirion.com/products/catalog/SHT45", read: true}
+      - {uri: "https://sensirion.com/legal-notice/disclaimer", read: true, note: "No copyright or content-use clause."}
+      - {uri: "https://sensirion.com/media/media/file/62DE336D/691D91E3/Sensirion_AG_GTC_E_V_1_13_Columns_October_2025.pdf", read: true, note: "General terms of sale 1.13, October 2025; no clause on website content."}
     licence:
-      terms: not_read
-      export_policy: unknown
-      caching: "Unknown: the legal notice holds no content-use clause."
-      redistribution: "Treat as forbidden; keep link-and-hash references."
-      blocker: "https://sensirion.com/legal-notice and its disclaimer page were read on 2026-12-09 and hold no copyright or content-use clause; the general terms of sale and purchase PDFs linked there were not read."
+      terms: read
+      terms_uri: "https://sensirion.com/legal-notice"
+      export_policy: owner_private
+      caching: "Not addressed by the legal notice, the disclaimer or the terms of sale."
+      redistribution: "Not granted by any text read, so treated as forbidden."
+      note: "Private copies rest on an inference that the owner confirms; see domains/microelectronics/sources/dossiers/sensirion.md."
     fields:
       - {native: "Specification table", mapped: [parameter.native_name, parameter.raw_value]}
       - {native: "Specification.Size (LxWxH)", mapped: [physical.length, physical.width, physical.height]}
@@ -676,7 +679,7 @@ channels:
       export_policy: unknown
       caching: "Unknown."
       redistribution: "Unknown."
-      blocker: "Terms page unreachable."
+      blocker: "Terms page unreachable, also on 2027-01-02. A search result quotes it: no access through automated means, and links to the home page only."
     fields: []
 
   - id: infineon-product-pages
@@ -688,12 +691,14 @@ channels:
     documentation:
       - {uri: "https://www.infineon.com/part/CY8C6247BZI-D54", read: false}
       - {uri: "https://www.infineon.com/cms/en/about-infineon/company/terms-of-use/", read: false, note: "HTTP 404."}
+      - {uri: "https://www.infineon.com/legal/usage-terms", read: true, note: "Read on 2027-01-02."}
     licence:
-      terms: not_read
-      export_policy: unknown
-      caching: "Unknown."
-      redistribution: "Unknown."
-      blocker: "Terms URL returns HTTP 404; the footer link was not reached."
+      terms: read
+      terms_uri: "https://www.infineon.com/legal/usage-terms"
+      export_policy: restricted
+      caching: "Download and reproduction only for informational and non-commercial or personal use, unmodified, with notices and Infineon named; destroyed when the terms are violated."
+      redistribution: "Display and distribution under the same limits; anything else needs Infineon's prior written consent."
+      note: "robots.txt bars */search* for programs. See domains/microelectronics/sources/dossiers/vendor-search.md."
     fields: []
 
 attribute_dictionary:

@@ -36,7 +36,7 @@ def lifecycle_report(
         use(row["source_id"], "mapping", row["id"])
         use(row["target_id"], "mapping", row["id"])
     for row in snapshot.get("entity_tags", []):
-        use(row["concept_id"], "entity_tag", row["id"])
+        use(row["concept_id"], "entity_tag", row["entity_id"])
     for row in concepts.values():
         use(row.get("replacement_id"), "replacement", row["id"])
     for concept, records in sorted((external_uses or {}).items()):

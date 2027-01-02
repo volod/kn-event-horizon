@@ -92,6 +92,7 @@ successors. The view lists, in this order:
 | `matches` | Match records for linked records or naming a covered object, with candidates, features, decision and trace |
 | `records` | Linked and claimed source records with `last_seen` and every version: fetch ID, archive record ID, code digest, field hashes, change set and later sightings |
 | `claims`, `confirmations`, `evidence` | Claims about covered objects in field and recording order, their confirmations, and the evidence rows both cite |
+| `classifications` | Entity tags of the terminal objects: concept, record, method, evidence, state and validity, for every scheme or for that of a classification field |
 | `withdrawn` | Withdrawn claims about covered objects: claim key, KN ID, field, record, source version, archive record, recording and withdrawal time, and no content. Their rights went with the evidence, so a restricted audience gets only their number in `withheld` |
 | `facts`, `outcomes`, `review_items`, `review_decisions` | Current fact versions of the audience, the selection outcome of each evaluated claim, and the review items and decisions the facts name |
 | `receipts` | Outbound exchange receipts for covered objects, in time order: counterpart resource, interchange class, action, outcome, sync state, written value and read-back value |
@@ -289,6 +290,45 @@ contract fields and the counterpart resource:
 
 `kn identity show`, the lineage and the package export state every class with its validity. The
 database keeps the rows of ended classes.
+
+### Classifications
+
+An object has any number of classifications, for example the roles of an organization. Each one is
+an entity tag (`semantic.entity_tags`): the object, a concept of a scheme, the source record that
+states it, the method, the evidence and the validity. No scheme, domain or class has a table or a
+list of its own.
+
+A source states classifications in a field whose ID names the scheme: `classification.<scheme id>`,
+for example `classification.core.organization_roles.scheme` (`kn.semantic.classification`). The
+field lists every concept of the scheme that the record knows for the object, so it is a
+[set field](#partial-update-tracking). Its policy is that of `semantic.entity_tags.concept_id` for
+every scheme. A new role needs a concept, and a new scheme needs its vocabulary rows. Neither
+changes code or a contract. A mapping is refused when it does not map the field as many concepts, or
+when a code names a concept outside the namespace of the scheme.
+
+The tags with the method `stated by the source` are a projection of the current claims
+(`kn.review.tags`), written in the transaction that refreshes the facts:
+
+- A record that no longer states a classification, or whose page is withdrawn, loses only that tag.
+  The same classification from another record stays, with its own evidence.
+- A merge gives the survivor the tags of both objects. A split gives each successor the tags of the
+  records that it received. A later page of a record follows the object that the record belongs to.
+- A code without a mapping, a concept that its scheme does not have, and a classification under a
+  condition stays a claim and gives no tag
+  and no term. The run ends `partial` with the condition `classification_unknown`. A JSON log line names
+  the field, the object and the claim, and not the value.
+- A tag shows every record that states the classification, whatever its rank. The selected
+  [facts](evidence-model.md) follow the policy, and exchanges read those.
+
+`src/kn/semantic/resources/core.json` holds the shared scheme `core.organization_roles.scheme`:
+`manufacturer`, `brand_owner`, `distributor`, `authorized_reseller`, `contract_manufacturer`,
+`publisher` and `finance_company`. The space vocabulary has its own `space.organization_roles.scheme`.
+One organization can have concepts of both. `kn lineage` lists the tags of an object under
+`classifications`.
+
+An InvenTree import writes the [native tags and the crosswalk
+classes](inventree-exchange.md#read-import) itself, with methods of its own. They follow their
+source record through a merge or a split, and a withdrawn page takes them along.
 
 A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for review. An
 engine load resolves an observation that waits for a review again, because the candidates can have
@@ -666,8 +706,9 @@ also includes the local SKOS gate.
 
 Each entry names the open task that owns it.
 
-- The roles of an organization come from two fixed lists instead of an open vocabulary. The planned
-  task `object-classifications` owns this.
+- Native tags of InvenTree are no claims. When a whole later import is withdrawn while an earlier one
+  is kept, a rebuild can give a tag that the live database lost. The planned task
+  `native-tag-claims` owns this.
 - A new `Journal` instance or a write by another instance requires full file validation. It takes
   about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity. The
   first scored request for each field and normalizer builds its blocking index, and broad blocking

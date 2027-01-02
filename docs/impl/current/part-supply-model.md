@@ -65,17 +65,20 @@ fields it saw, so a vendor field missing from the matrix cannot pass unnoticed.
 The contract source is `src/kn/contracts/resources/supply/1.0.0.json`, linked as
 [`supply.odcs.json`][contract]; its local reference catalog resolves entity classes, relations,
 match profiles, normalizers, comparators, units, the comparison profile, the licence policy and
-lineage. It registers 24 tables and 255 fields, after the evidence claims in the
+lineage. It registers 24 tables and 257 fields, after the evidence claims in the
 [deployment set](data-contracts.md#deployment-set). Structural keys and provenance use
 `supply.<table>.<column>` IDs. Every table declares external human verification coverage.
 
 | Kind | Tables | Rows |
 | --- | --- | --- |
 | Object projections | `organizations`, `product_families`, `product_models`, `manufacturer_parts`, `orderable_variants`, `supplier_offers`, `document_references` | One row per KN ID with the selected facts, `kn.entityClass`, `kn.identity` and its match profile |
-| Set projections | `organization_roles`, `organization_brands`, `organization_aliases`, `organization_tax_ids`, `part_aliases` | One row per accumulated item |
+| Set projections | `organization_brands`, `organization_aliases`, `organization_tax_ids`, `part_aliases` | One row per accumulated item |
 | Offer time series | `price_observations`, `stock_observations`, `leadtime_observations` | One row per reading; never overwritten |
 | Cited declarations | `lifecycle_declarations`, `compliance_declarations`, `trade_declarations`, `organization_control` | One declared statement per row |
 | Observations and links | `parameter_observations`, `document_links`, `media_references`, `vendor_categories`, `substitute_relations` | One stated item per row |
+
+The roles of an organization are [classifications](object-identity.md#classifications). The coverage
+matrix names their field with the type `classification`, which no supply table has.
 
 Projection rows carry `projected_at` and `fact_digest`, the SHA-256 over the canonical fact
 versions they reflect, with lineage to `evidence.canonical_facts`. Claim-backed rows carry the
@@ -91,6 +94,8 @@ PostgreSQL enforces:
 - required price break quantity, unit price, currency, customer class and observed time;
 - exactly one statement per compliance and per trade declaration, a notice identifier with its
   kind, and a normalized unit with its conversion rule;
+- a raw value or a missing reason in each parameter observation, never both and never neither, and no
+  number, text or unit beside a reason;
 - enums, the admitted assertion types of each declaration table, partial ISO dates of the calendar,
   and `NUMERIC(38,18)` exact decimals.
 
@@ -128,7 +133,7 @@ Every matrix field declares its `kn.updatePolicy`, which canonical fact selectio
 | --- | --- | --- |
 | `fixed` | Legal manufacturer, exact MPN, variant part and ordering suffix, offer supplier, SKU and variant, family and model manufacturer | Third-party rank; `part.mpn_normalized` is derived |
 | `latest_observed` | Price, stock and lead-time fields; declared lifecycle status and dates | First-party rank; freshness 7 days for prices and lead times, 1 day for stock, 30 days for lifecycle |
-| `accumulate` | Aliases, brands, roles, tax IDs, parent, part aliases, categories, keywords, documents, notices, media, substitutes, parameters | Third-party rank, secondary evidence |
+| `accumulate` | Aliases, brands, tax IDs, parent, part aliases, categories, keywords, documents, notices, media, substitutes, parameters | Third-party rank, secondary evidence |
 | `priority` | Every other descriptive, physical, compliance and trade field | Compliance and trade fields need primary evidence |
 
 Stock, lifecycle, parent and parameter fields are `highImpact`. A derived or extracted origin or
@@ -167,10 +172,20 @@ modality, a unit of another quantity type or outside the registry, a conversion 
 a fractional count, repeated list items, a typical value under a limit qualifier, and numbers
 out of the order minimum, typical, maximum.
 
+The subject of a reading can be any KN object. `subject_version` is the version or revision of the
+subject that the reading applies to, as stated, and it is part of the row key. Two versions of one
+product therefore have two rows. A value that the source leaves out has a row with a
+`missing_reason` and no value or unit. The reasons are `kn.evidence.vocabulary.MissingReason`, the
+ones of evidence claims. Such a reading still names its qualifier and conditions, so it says which
+value is missing. A reading that gives a reason and a value is refused.
+
 `kn.supply.comparison.compare` applies a comparison profile. The contract's
 `supply.parameter-strict-v1` compares two observations only with the same parameter, qualifier and
 normalized unit, and equal values for every declared condition after unit normalization. A
-domain profile names its own gate conditions.
+domain profile names its own gate conditions. Under every profile a missing value is never compared,
+also not with zero or with another missing value. Two readings of one product are compared only for
+the same version, and a version on one side only is a difference. A version names a state of its own
+product, so it is no difference between two products.
 
 ### Offer series
 
@@ -228,10 +243,10 @@ Documentation was read on 2026-12-09. No data endpoint was called.
 | Nexar (Octopart) Supply GraphQL | C03 | partial | 23 / 9 / 11 | read | `forbidden` |
 | InvenTree 1.7.3 (API 570) | counterpart | documented | 35 / 64 / 103 | MIT | `owner_private` |
 | NXP MCX N family pages | V03, V04, V13 | partial | 15 / 3 / 0 | read | `restricted` |
-| Bosch Sensortec BMI270 page and datasheet | V17 | documented | 12 / 6 / 1 | not located | `unknown` |
-| Sensirion SHT45 catalogue page | V20 | documented | 5 / 3 / 0 | not read | `unknown` |
+| Bosch Sensortec BMI270 page and datasheet | V17 | documented | 12 / 6 / 1 | read | `restricted` |
+| Sensirion SHT45 catalogue page | V20 | documented | 5 / 3 / 0 | read | `owner_private` |
 | STMicroelectronics STM32U5 pages | V01, V02, V12, V16 | blocked | - | not reachable | `unknown` |
-| Infineon PSOC 6 pages | V05, V06, V14, V15 | blocked | - | not reachable | `unknown` |
+| Infineon PSOC 6 pages | V05, V06, V14, V15 | blocked | - | read | `restricted` |
 
 The InvenTree exclusions are mostly inventory, order, pricing-aggregate, and personal-data fields
 outside the [InvenTree exchange boundary](../../design/spec.md#inventree-exchange).
@@ -252,10 +267,14 @@ outside the [InvenTree exchange boundary](../../design/spec.md#inventree-exchang
   accessible to third parties for commercial purposes, and grants no licence to Bosch intellectual
   property. It is silent on storage, automated access, and AI training. Facts enter as cited
   observations, and documents stay link-and-hash references.
-- Sensirion's legal notice and disclaimer have no copyright or content-use clause. Its general
-  terms of sale and purchase were not read.
-- Mouser, Sensirion, STMicroelectronics, and Infineon terms are unread. Their channels record a
-  blocker, and the matrix treats redistribution as forbidden until the
+- Sensirion's legal notice, disclaimer and terms of sale (version 1.13) have no clause on website
+  content. Nothing grants redistribution, so its data stays private.
+- The [source dossiers](microelectronics-domain.md#source-dossiers) turn the NXP, Bosch Sensortec and
+  Sensirion findings into a proposed route for each.
+- Infineon permits unmodified copies for non-commercial or personal use only.
+- Mouser and STMicroelectronics terms are unread and known only from
+  [quotations](../../../domains/microelectronics/sources/dossiers/vendor-search.md). Their channels
+  record a blocker, and the matrix treats redistribution as forbidden until the
   [supply crawler terms dossiers](../plan.md#supply-source-terms-dossiers) read them.
 
 ### Attribute dictionary decisions

@@ -1,5 +1,5 @@
 {
-  "contract_digest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46",
+  "contract_digest": "ed44a5e4a33481b721ce5b3d0662bb3d57375364794ef0bb7b52a7366d6a08eb",
   "contract_version": "1.0.0",
   "schema": "semantic",
   "tables": {
@@ -648,37 +648,41 @@
           "name": "ck_entity_tags_entity_id_key"
         },
         {
+          "expression": "(get_byte(uuid_send(semantic.entity_tags.record_id), 8) & 192 = 128 AND get_byte(uuid_send(semantic.entity_tags.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(semantic.entity_tags.record_id), 0) << 4) | (get_byte(uuid_send(semantic.entity_tags.record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_entity_tags_record_id_key"
+        },
+        {
           "expression": "semantic.entity_tags.verification_state IN ('unreviewed', 'corroborated', 'verified', 'disputed', 'rejected')",
           "name": "ck_entity_tags_verification_state_enum"
         }
       ],
       "columns": [
         {
-          "comment": "Stable qualified identifier",
-          "name": "id",
-          "nullable": false,
-          "type": "TEXT"
-        },
-        {
-          "comment": "KN object reference resolved by caller",
+          "comment": "The object that has the classification. It follows a merge and a split.",
           "name": "entity_id",
           "nullable": false,
           "type": "UUID"
         },
         {
-          "comment": "Reference to concepts",
+          "comment": "The classification, a concept of a reviewed or native scheme. Its policy holds for the classification field of every scheme.",
           "name": "concept_id",
           "nullable": false,
           "type": "TEXT"
         },
         {
-          "comment": "Tagging method",
+          "comment": "The source record that states the classification",
+          "name": "record_id",
+          "nullable": false,
+          "type": "UUID"
+        },
+        {
+          "comment": "How the record gives the classification",
           "name": "method",
           "nullable": false,
           "type": "TEXT"
         },
         {
-          "comment": "Evidence reference resolved by caller",
+          "comment": "The evidence of the statement, in the evidence schema",
           "name": "evidence_id",
           "nullable": false,
           "type": "TEXT"
@@ -702,7 +706,7 @@
           "type": "TIMESTAMP WITH TIME ZONE"
         }
       ],
-      "comment": "Evidence-backed entity concepts with half-open validity.",
+      "comment": "The classifications of each object: one row for each concept, source record that states it and method.",
       "foreign_keys": [
         {
           "columns": [
@@ -714,23 +718,15 @@
           "targets": [
             "semantic.concepts.id"
           ]
-        },
-        {
-          "columns": [
-            "id"
-          ],
-          "deferrable": true,
-          "initially": "DEFERRED",
-          "name": "fk_entity_tags_id",
-          "targets": [
-            "semantic.terms.id"
-          ]
         }
       ],
       "indexes": [],
       "partition_by": null,
       "primary_key": [
-        "id"
+        "entity_id",
+        "concept_id",
+        "record_id",
+        "method"
       ],
       "unique_keys": []
     },
@@ -1169,7 +1165,7 @@
     "terms": {
       "checks": [
         {
-          "expression": "semantic.terms.kind IN ('entity_class', 'relation_type', 'concept_scheme', 'concept', 'concept_mapping', 'entity_tag', 'attribute_definition', 'condition_set', 'comparison_profile', 'rubric')",
+          "expression": "semantic.terms.kind IN ('entity_class', 'relation_type', 'concept_scheme', 'concept', 'concept_mapping', 'attribute_definition', 'condition_set', 'comparison_profile', 'rubric')",
           "name": "ck_terms_kind_enum"
         },
         {

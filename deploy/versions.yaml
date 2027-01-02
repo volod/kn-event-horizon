@@ -26,6 +26,24 @@ images:
     selection: >-
       Newest PostgreSQL major with a stable official PostGIS image at pin time. PostgreSQL 19 had
       only release-candidate images (19rc2-3.7). PostGIS 3.7 is the newest stable minor.
+  # The service runs an image that deploy/superset/Dockerfile builds from this one.
+  superset:
+    service: superset
+    image: docker.io/apache/superset
+    tag: "6.1.0"
+    digest: sha256:16b50bbef6648912a79e3293d418fefa743ce555d36c5af6b85d859119ed7f88
+    build: deploy/superset
+    platforms: [linux/amd64]
+    volumes: []
+    components:
+      superset: "6.1.0"
+      python: "3.10.21"
+      psycopg2-binary: "2.9.9"
+    pinned: "2027-01-02"
+    selection: >-
+      Newest stable release at pin time; 7.0.0 had only release candidates (7.0.0rc3). The image
+      ships the uk catalog as source only and no PostgreSQL driver, so KN adds both in a derived
+      image. The driver has the version that Superset 6.1.0 pins itself.
 
 # The InvenTree counterpart (docs/design/integrations/inventree.md#target-release). KN deploys no
 # InvenTree itself: the test stack runs the vl-itree release below, extracted from its tag, and
