@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
 from kn.contracts.registry import registered_contracts
-from kn.evidence.vocabulary import AssertionType
+from kn.evidence.vocabulary import AssertionType, MissingReason
 from kn.supply import declarations, objects, observations, parameters
 from kn.supply.contract import (
     CONTRACT_ID,
@@ -39,6 +39,7 @@ VOCABULARIES: list[tuple[str, Any]] = [
     ("document.kind", objects.DocumentKind),
     ("notice.kind", objects.NoticeKind),
     ("parameter.qualifier", parameters.Qualifier),
+    ("supply.parameter_observations.missing_reason", MissingReason),
     ("supply.price_observations.assertion_type", AssertionType),
 ]
 

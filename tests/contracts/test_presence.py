@@ -21,12 +21,16 @@ from tests.contracts.test_physical import contract_with, field
 RULES = [
     {"name": "value_or_reason", "rule": "exactly_one", "fields": ["value", "reason"]},
     {"name": "unit_pair", "rule": "all_or_none", "fields": ["unit", "rule"]},
+    {"name": "reason_alone", "rule": "excludes", "fields": ["reason", "low", "high"]},
 ]
 VALID = [
     {"id": 1, "value": 3},
     {"id": 1, "reason": 5},
     {"id": 1, "value": 3, "unit": 7, "rule": 8},
     {"id": 1, "reason": 5, "unit": None, "rule": None},
+    {"id": 1, "value": 3, "low": 1, "high": 2},
+    {"id": 1, "value": 3, "reason": None, "high": 0},
+    {"id": 1, "reason": 5, "low": None, "high": None},
 ]
 INVALID = [
     {"id": 1},
@@ -34,11 +38,15 @@ INVALID = [
     {"id": 1, "value": None, "reason": None},
     {"id": 1, "value": 3, "unit": 7},
     {"id": 1, "reason": 5, "rule": 8},
+    {"id": 1, "reason": 5, "low": 1},
+    {"id": 1, "reason": 5, "high": 0},
+    {"id": 1, "reason": 5, "low": 1, "high": 2},
 ]
 
 
 def _document(rules: list[dict[str, Any]], *, required: str | None = None) -> dict:
-    fields = [field("id", key=True), *(field(name) for name in ("value", "reason", "unit", "rule"))]
+    optional = ("value", "reason", "unit", "rule", "low", "high")
+    fields = [field("id", key=True), *(field(name) for name in optional)]
     if required:
         next(node for node in fields if node["name"] == required)["required"] = True
     data = contract_with(("facts", fields))
@@ -72,6 +80,8 @@ def test_rules_compile_to_named_postgresql_checks(tmp_path: Path) -> None:
         "ck_facts_value_or_reason_presence": "num_nonnulls(space.facts.value, space.facts.reason)"
         " = 1",
         "ck_facts_unit_pair_presence": "num_nonnulls(space.facts.unit, space.facts.rule) IN (0, 2)",
+        "ck_facts_reason_alone_presence": "space.facts.reason IS NULL OR"
+        " num_nonnulls(space.facts.low, space.facts.high) = 0",
     }
     result = artifacts(contract)
     assert "ck_facts_value_or_reason_presence" in result["postgresql/schema.sql"]

@@ -5954,7 +5954,20 @@
               }
             }
           ],
-          "description": "Manufacturer part, orderable variant or product model KN ID"
+          "description": "KN ID of the object that the reading describes, of any entity class"
+        },
+        {
+          "name": "subject_version",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "supply.parameter_observations.subject_version"
+            }
+          ],
+          "description": "Version or revision of the subject that the reading applies to, as stated"
         },
         {
           "name": "field_id",
@@ -6062,9 +6075,33 @@
           "description": "parameter.native_code"
         },
         {
+          "name": "missing_reason",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.enum",
+              "value": [
+                "source_empty",
+                "not_found",
+                "not_disclosed",
+                "requires_vendor_quote",
+                "cannot_verify",
+                "not_applicable"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "supply.parameter_observations.missing_reason"
+            }
+          ],
+          "description": "Why the source gives no value; exclusive with every value and unit"
+        },
+        {
           "name": "raw_value",
           "logicalType": "string",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "customProperties": [
             {
@@ -6509,9 +6546,11 @@
             "recordFields": [
               "supply.parameter_observations.observation_id",
               "supply.parameter_observations.subject_kn_id",
+              "supply.parameter_observations.subject_version",
               "parameter.field_id",
               "parameter.native_name",
               "parameter.native_code",
+              "supply.parameter_observations.missing_reason",
               "parameter.raw_value",
               "parameter.unit",
               "parameter.min",
@@ -6564,6 +6603,28 @@
         {
           "property": "kn.presence",
           "value": [
+            {
+              "name": "value_or_reason",
+              "rule": "exactly_one",
+              "fields": [
+                "raw_value",
+                "missing_reason"
+              ]
+            },
+            {
+              "name": "reason_alone",
+              "rule": "excludes",
+              "fields": [
+                "missing_reason",
+                "unit",
+                "value_min",
+                "value_typ",
+                "value_max",
+                "normalized_unit",
+                "conversion_rule",
+                "value_text"
+              ]
+            },
             {
               "name": "unit_conversion",
               "rule": "all_or_none",

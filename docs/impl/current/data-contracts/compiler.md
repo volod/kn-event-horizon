@@ -145,7 +145,9 @@ SQL checks, predicates and operator classes are outside this profile.
 
 `kn.presence` declares bounded table null rules over nullable fields, each with a lowercase name.
 `exactly_one` compiles to `num_nonnulls(...) = 1`, as for a value-or-missing-reason group, and
-`all_or_none` to `num_nonnulls(...) IN (0, n)`, as for a time and its precision. JSON Schema adds
+`all_or_none` to `num_nonnulls(...) IN (0, n)`, as for a time and its precision. `excludes` lets the
+first field stand only without any of the others, as for a missing reason beside several value
+columns. JSON Schema adds
 `oneOf` or `anyOf` clauses, where an absent optional property counts as null, and the Pydantic
 model gains a matching validator. Unknown, required or repeated fields, single-field rules and
 repeated rule names fail compilation; tables without rules keep their previous artifacts.

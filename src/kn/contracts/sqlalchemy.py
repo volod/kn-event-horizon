@@ -18,6 +18,7 @@ from kn.contracts.names import (
 from kn.contracts.physical import (
     ENUM_CHECK,
     EXACTLY_ONE,
+    EXCLUDES,
     GEOMETRY_CHECK,
     KEY_CHECK,
     check_kinds,
@@ -180,9 +181,14 @@ def _check(table: sa.Table, model: Table, field: Field, kind: str) -> sa.CheckCo
 
 
 def _presence(table: sa.Table, model: Table, rule: dict[str, Any]) -> sa.CheckConstraint:
-    """Exactly one value or reason, or a complete group; num_nonnulls counts SQL nulls only."""
+    """The null rule of `presence_holds` in SQL; num_nonnulls counts SQL nulls only."""
     columns = [table.c[name] for name in column_names(model, rule["fields"])]
     present = sa.func.num_nonnulls(*columns)
-    exact = rule["rule"] == EXACTLY_ONE
-    valid = present == 1 if exact else present.in_([0, len(columns)])
+    valid: sa.ColumnElement[bool]
+    if rule["rule"] == EXCLUDES:
+        valid = sa.or_(columns[0].is_(None), sa.func.num_nonnulls(*columns[1:]) == 0)
+    elif rule["rule"] == EXACTLY_ONE:
+        valid = present == 1
+    else:
+        valid = present.in_([0, len(columns)])
     return sa.CheckConstraint(valid, name=presence_name(model, rule["name"]))

@@ -38,33 +38,6 @@ archive.
 
 ### Data integrity before collection -- `data-integrity`
 
-#### parameter-version-and-missing-value
-
-A parameter observation cannot say which product version it applies to, and it cannot record that a
-source leaves an expected value out.
-
-- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The
-  [specification design](../design/domains/space-portfolio.md#product-specifications). Observed in
-  `src/kn/supply/parameters.py`: `raw_value` is required and no column names a version.
-- User-visible outcome: A specification of any domain keeps the product version that it applies to,
-  or the reason why its value is missing.
-- Scope boundary: The optional columns `subject_version` and `missing_reason` of the shared
-  `parameter_observations`, their part in the row key, the row checks, the comparison rule, and the
-  description of the subject, which can be any KN object. No new table and no domain attribute.
-- Data and artifact paths: `src/kn/supply/`, `src/kn/keys/kinds/supply.py`,
-  `src/kn/contracts/resources/supply/`, `contracts/core/supply/`, `tests/supply/`,
-  `tests/integration/test_supply.py`.
-- Execution path: Add failing row, key and comparison tests, change the contract, then rebuild the fixtures.
-- Acceptance gates: A row with a value and a missing reason, or with neither, is refused by the row
-  type and by PostgreSQL. Two versions of one product give two rows and are not compared as one. A
-  missing value is never compared or read as zero. The reasons are those of evidence claims, from
-  one definition. Existing readings keep their meaning. `make model-baseline` and `make ci-local`
-  pass.
-- Documentation target: [Part and supply model](current/part-supply-model.md).
-
 #### native-tag-claims
 
 InvenTree tags and crosswalk classes are written beside the claims, so a withdrawal can leave the live
@@ -132,7 +105,10 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
   takes, so two parameters can use one name for a token and for a quantity. A mapping has no value
   kind for a KN object (`_LOGICAL` in `src/kn/engine/mapping/rules.py`), so an ordinary source cannot
   state the maker of a part or the supplier of an offer as an object
-  ([record 0186](records/0186-object-identity-identity-effects-implementation-audit.md), D-1).
+  ([record 0186](records/0186-object-identity-identity-effects-implementation-audit.md), D-1). A
+  parameter row has a `subject_version`, but no claim field or condition states it, so a mapping
+  cannot fill it
+  ([record 0237](records/0237-part-supply-model-parameter-version-and-missing-value.md), D-2).
 - User-visible outcome: Parts, offers, prices, stock and declarations of a mapped source are in the `supply`
   tables with their evidence, and a correction replaces the row that it names.
 - Scope boundary: One writer from mapped claims and curated files to the existing rows, the link of a
@@ -147,8 +123,10 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
   names its supplier and a mapped part its maker by a stable key of that object, also when both are
   new in the same batch, and an unknown one is reported. A repeated load adds nothing. A correction
   gives one current row and keeps the history. A merge moves the rows of an object. A condition name
-  with two value kinds is refused. A rebuild gives identical rows. `make ci` and `make ci-local`
-  pass.
+  with two value kinds is refused. A source that states one parameter for two versions of a product,
+  and leaves it out for a third, gives three rows with their version and the missing reason, and an
+  export keeps the versions apart. A version text that is too long for a key is quarantined. A
+  rebuild gives identical rows. `make ci` and `make ci-local` pass.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### manufacturer-name-resolution
@@ -405,7 +383,7 @@ collection would touch all collected data.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `parameter-version-and-missing-value`, `native-tag-claims`,
+- Requires: `native-tag-claims`,
   `space-coverage-shape-key`, `supply-row-writer`, `manufacturer-name-resolution`,
   `engine-identity-decisions`, `inventree-rejected-matches`, `late-relation-targets`,
   `archive-reinterpretation`, `observation-source-choice`, `batch-reference-check-cost`,

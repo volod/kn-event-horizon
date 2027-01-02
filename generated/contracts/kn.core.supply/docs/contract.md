@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `baae075e4e5b48c3420daf6cf31a1272a6f6f810dbab29073b58191c4bb6d386`
+Digest: `7dfe2432bec3a3b0ff7708b70a7ea789a2e500d13b34a25141c78e9c300d4dda`
 
 Storage schema: `supply`
 
@@ -248,11 +248,13 @@ Technical parameters keyed by the attribute dictionary, with unit and condition 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
 | observation_id | supply.parameter_observations.observation_id | string | True | True | Key derived from the observation and its source version |
-| subject_kn_id | supply.parameter_observations.subject_kn_id | string | True | False | Manufacturer part, orderable variant or product model KN ID |
+| subject_kn_id | supply.parameter_observations.subject_kn_id | string | True | False | KN ID of the object that the reading describes, of any entity class |
+| subject_version | supply.parameter_observations.subject_version | string | False | False | Version or revision of the subject that the reading applies to, as stated |
 | field_id | parameter.field_id | string | True | False | Attribute dictionary parameter ID |
 | native_name | parameter.native_name | string | False | False | Channel-native attribute label, kept for crosswalk review. |
 | native_code | parameter.native_code | string | False | False | parameter.native_code |
-| raw_value | parameter.raw_value | string | True | False | Value text exactly as published. |
+| missing_reason | supply.parameter_observations.missing_reason | string | False | False | Why the source gives no value; exclusive with every value and unit |
+| raw_value | parameter.raw_value | string | False | False | Value text exactly as published. |
 | unit | parameter.unit | string | False | False | Unit symbol exactly as published. |
 | value_min | parameter.min | number | False | False | Expressed in parameter.normalized_unit. |
 | value_typ | parameter.typ | number | False | False | Expressed in parameter.normalized_unit. |

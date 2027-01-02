@@ -4,6 +4,7 @@
 convert to the registry's normalized unit with the rule that produced them; the original value
 and unit are kept. Conditions use only the parameter's declared names. Limit qualifiers carry
 minimum and maximum values only, so a typical value never shares a field with a guaranteed one.
+A value that the source leaves out has a missing reason instead, and never a number.
 """
 
 from collections.abc import Mapping
@@ -14,6 +15,7 @@ from pydantic import Field, model_validator
 
 from kn.contracts.model import canonical, decimal_text
 from kn.engine.mapping.units import Unit, unit
+from kn.evidence.vocabulary import MissingReason
 from kn.identity.model import KnId
 from kn.review.model import Frozen, Text
 from kn.supply.coverage_model import MODALITY_CONDITION
@@ -43,11 +45,13 @@ type Condition = Text | ConditionQuantity
 
 
 class Reading(Frozen):
-    """A parameter value as a source publishes it, before dictionary normalization."""
+    """A parameter value as a source publishes it, or why it gives none, before normalization."""
 
     field_id: Text
-    raw_value: Text
     qualifier: Qualifier
+    raw_value: Text | None = None
+    missing_reason: MissingReason | None = None
+    subject_version: Text | None = None
     unit: Text | None = None
     minimum: Amount | None = None
     typical: Amount | None = None
@@ -72,8 +76,10 @@ class ParameterObservation(Observed):
     LABEL: ClassVar[str] = "parameter"
     subject_kn_id: KnId
     field_id: Text
-    raw_value: Text
     qualifier: Qualifier
+    subject_version: Text | None = None
+    missing_reason: MissingReason | None = None
+    raw_value: Text | None = None
     unit: Text | None = None
     value_min: Amount | None = None
     value_typ: Amount | None = None
@@ -87,11 +93,18 @@ class ParameterObservation(Observed):
 
     @model_validator(mode="after")
     def _shape(self) -> Self:
+        if (self.raw_value is None) == (self.missing_reason is None):
+            raise ValueError("state a value or a missing reason, not both and not neither")
+        numbers = (self.value_min, self.value_typ, self.value_max)
+        if self.missing_reason is not None:
+            typed = (*numbers, self.value_text, self.unit, self.normalized_unit)
+            if any(value is not None for value in (*typed, self.conversion_rule)):
+                raise ValueError("a missing value has no number, text or unit")
+            return self
         if (self.normalized_unit is None) != (self.conversion_rule is None):
             raise ValueError("a normalized unit needs the conversion rule that produced it")
         if self.qualifier in LIMIT_QUALIFIERS and self.value_typ is not None:
             raise ValueError("a limit states minimum and maximum, never a typical value")
-        numbers = (self.value_min, self.value_typ, self.value_max)
         if all(value is None for value in numbers) == (self.value_text is None):
             raise ValueError("state numbers or a text value, not both and not neither")
         stated = [value for value in numbers if value is not None]
@@ -109,9 +122,11 @@ class ParameterObservation(Observed):
     def content(self) -> dict[str, Any]:
         return {
             "subject_kn_id": self.subject_kn_id,
+            "subject_version": self.subject_version,
             "field_id": self.field_id,
             "native_name": self.native_name,
             "native_code": self.native_code,
+            "missing_reason": self.missing_reason,
             "raw_value": self.raw_value,
             "unit": self.unit,
             "value_min": self.value_min,
@@ -143,13 +158,18 @@ def observe(
     """Type a published reading by its dictionary parameter; DictionaryError explains a refusal."""
     definition = dictionary[reading.field_id]
     _check_conditions(definition, reading.conditions)
-    values = _values(definition, reading)
+    if reading.missing_reason is None:
+        values = _values(definition, reading)
+    else:
+        values = _no_value(definition, reading)
     return ParameterObservation.model_validate(
         {
             **provenance.model_dump(),
             **values,
             "subject_kn_id": subject_kn_id,
+            "subject_version": reading.subject_version,
             "field_id": reading.field_id,
+            "missing_reason": reading.missing_reason,
             "raw_value": reading.raw_value,
             "qualifier": reading.qualifier,
             "unit": reading.unit,
@@ -169,6 +189,13 @@ def _check_conditions(definition: Parameter, conditions: Mapping[str, Condition]
     for value in conditions.values():
         if not isinstance(value, str):
             value.normalized()
+
+
+def _no_value(definition: Parameter, reading: Reading) -> dict[str, Any]:
+    """A missing value has no value columns; a value beside the reason is refused, never dropped."""
+    if _stated(reading) or (reading.raw_value, reading.unit, reading.x_unit) != (None,) * 3:
+        raise DictionaryError(f"{definition.id}: a missing value states only its reason")
+    return {}
 
 
 def _values(definition: Parameter, reading: Reading) -> dict[str, Any]:
@@ -191,17 +218,22 @@ def _values(definition: Parameter, reading: Reading) -> dict[str, Any]:
     return {**_rule(measured), "value_min": low, "value_typ": typical, "value_max": high}
 
 
-def _check_shape(definition: Parameter, reading: Reading) -> None:
-    """A reading states exactly the shape its value type stores."""
-    stated = {
+def _stated(reading: Reading) -> set[str]:
+    """The names of the value shapes that a reading states."""
+    shapes = {
         "numbers": any(value is not None for value in reading.numbers),
         "text": reading.text is not None,
         "items": reading.items is not None,
         "dimensions": reading.dimensions is not None,
         "points": reading.points is not None,
     }
+    return {name for name, present in shapes.items() if present}
+
+
+def _check_shape(definition: Parameter, reading: Reading) -> None:
+    """A reading states exactly the shape its value type stores."""
     expected = _EXPECTED[definition.value]
-    if {name for name, present in stated.items() if present} != {expected}:
+    if _stated(reading) != {expected}:
         raise DictionaryError(f"{definition.id}: a {definition.value} value states {expected}")
 
 

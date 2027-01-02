@@ -37,6 +37,18 @@
       }
     },
     {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.subject_version"
+      },
+      "kn.fieldId": "supply.parameter_observations.subject_version",
+      "name": "subject_version",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
       "kn.extensions": {
         "fieldId": "parameter.field_id",
         "key": {
@@ -120,6 +132,27 @@
       ]
     },
     {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable"
+        ],
+        "fieldId": "supply.parameter_observations.missing_reason"
+      },
+      "kn.fieldId": "supply.parameter_observations.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
       "kn.extensions": {
         "fieldId": "parameter.raw_value",
         "updatePolicy": {
@@ -140,7 +173,10 @@
       },
       "kn.fieldId": "parameter.raw_value",
       "name": "raw_value",
-      "type": "string"
+      "type": [
+        "null",
+        "string"
+      ]
     },
     {
       "default": null,
@@ -486,7 +522,7 @@
       }
     }
   ],
-  "kn.contractDigest": "baae075e4e5b48c3420daf6cf31a1272a6f6f810dbab29073b58191c4bb6d386",
+  "kn.contractDigest": "7dfe2432bec3a3b0ff7708b70a7ea789a2e500d13b34a25141c78e9c300d4dda",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "comparisonProfile": "supply.parameter-strict-v1",
@@ -506,9 +542,11 @@
       "recordFields": [
         "supply.parameter_observations.observation_id",
         "supply.parameter_observations.subject_kn_id",
+        "supply.parameter_observations.subject_version",
         "parameter.field_id",
         "parameter.native_name",
         "parameter.native_code",
+        "supply.parameter_observations.missing_reason",
         "parameter.raw_value",
         "parameter.unit",
         "parameter.min",
@@ -541,6 +579,28 @@
       }
     ],
     "presence": [
+      {
+        "fields": [
+          "raw_value",
+          "missing_reason"
+        ],
+        "name": "value_or_reason",
+        "rule": "exactly_one"
+      },
+      {
+        "fields": [
+          "missing_reason",
+          "unit",
+          "value_min",
+          "value_typ",
+          "value_max",
+          "normalized_unit",
+          "conversion_rule",
+          "value_text"
+        ],
+        "name": "reason_alone",
+        "rule": "excludes"
+      },
       {
         "fields": [
           "normalized_unit",

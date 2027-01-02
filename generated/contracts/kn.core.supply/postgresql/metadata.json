@@ -1,5 +1,5 @@
 {
-  "contract_digest": "baae075e4e5b48c3420daf6cf31a1272a6f6f810dbab29073b58191c4bb6d386",
+  "contract_digest": "7dfe2432bec3a3b0ff7708b70a7ea789a2e500d13b34a25141c78e9c300d4dda",
   "contract_version": "1.0.0",
   "schema": "supply",
   "tables": {
@@ -1449,12 +1449,20 @@
           "name": "ck_parameter_observations_evidence_id_key"
         },
         {
-          "expression": "(get_byte(uuid_send(supply.parameter_observations.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.parameter_observations.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.parameter_observations.observation_id), 0) << 4) | (get_byte(uuid_send(supply.parameter_observations.observation_id), 1) >> 4) IN (547)) IS true",
+          "expression": "supply.parameter_observations.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable')",
+          "name": "ck_parameter_observations_missing_reason_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.parameter_observations.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.parameter_observations.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.parameter_observations.observation_id), 0) << 4) | (get_byte(uuid_send(supply.parameter_observations.observation_id), 1) >> 4) IN (556)) IS true",
           "name": "ck_parameter_observations_observation_id_key"
         },
         {
           "expression": "supply.parameter_observations.qualifier IN ('measured', 'declared', 'derived', 'absolute_maximum', 'recommended_operating')",
           "name": "ck_parameter_observations_qualifier_enum"
+        },
+        {
+          "expression": "supply.parameter_observations.missing_reason IS NULL OR num_nonnulls(supply.parameter_observations.unit, supply.parameter_observations.value_min, supply.parameter_observations.value_typ, supply.parameter_observations.value_max, supply.parameter_observations.normalized_unit, supply.parameter_observations.conversion_rule, supply.parameter_observations.value_text) = 0",
+          "name": "ck_parameter_observations_reason_alone_presence"
         },
         {
           "expression": "(octet_length(supply.parameter_observations.source_version_id) = 32) IS true",
@@ -1467,6 +1475,10 @@
         {
           "expression": "num_nonnulls(supply.parameter_observations.normalized_unit, supply.parameter_observations.conversion_rule) IN (0, 2)",
           "name": "ck_parameter_observations_unit_conversion_presence"
+        },
+        {
+          "expression": "num_nonnulls(supply.parameter_observations.raw_value, supply.parameter_observations.missing_reason) = 1",
+          "name": "ck_parameter_observations_value_or_reason_presence"
         }
       ],
       "columns": [
@@ -1477,10 +1489,16 @@
           "type": "UUID"
         },
         {
-          "comment": "Manufacturer part, orderable variant or product model KN ID",
+          "comment": "KN ID of the object that the reading describes, of any entity class",
           "name": "subject_kn_id",
           "nullable": false,
           "type": "UUID"
+        },
+        {
+          "comment": "Version or revision of the subject that the reading applies to, as stated",
+          "name": "subject_version",
+          "nullable": true,
+          "type": "TEXT"
         },
         {
           "comment": "Attribute dictionary parameter ID",
@@ -1501,9 +1519,15 @@
           "type": "TEXT"
         },
         {
+          "comment": "Why the source gives no value; exclusive with every value and unit",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
           "comment": "Value text exactly as published.",
           "name": "raw_value",
-          "nullable": false,
+          "nullable": true,
           "type": "TEXT"
         },
         {

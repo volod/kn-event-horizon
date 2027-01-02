@@ -181,5 +181,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0234 | `authorize-microelectronics-sources` | [Authorize microelectronics sources](0234-microelectronics-elt-authorize-microelectronics-sources.md) |
 | 0235 | Direct request | [Decision on further source access](0235-adhoc-source-access-decisions.md) |
 | 0236 | `object-classifications` | [Object classifications](0236-object-identity-object-classifications.md) |
+| 0237 | `parameter-version-and-missing-value` | [Parameter version and missing value](0237-part-supply-model-parameter-version-and-missing-value.md) |
 
-Next unused sequence is `0237`.
+Next unused sequence is `0238`.

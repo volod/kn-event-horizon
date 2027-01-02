@@ -266,10 +266,12 @@ CREATE TABLE supply.organizations (
 CREATE TABLE supply.parameter_observations (
 	observation_id UUID NOT NULL,
 	subject_kn_id UUID NOT NULL,
+	subject_version TEXT,
 	field_id TEXT NOT NULL,
 	native_name TEXT,
 	native_code TEXT,
-	raw_value TEXT NOT NULL,
+	missing_reason TEXT,
+	raw_value TEXT,
 	unit TEXT,
 	value_min NUMERIC(38, 18),
 	value_typ NUMERIC(38, 18),
@@ -286,12 +288,15 @@ CREATE TABLE supply.parameter_observations (
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_parameter_observations PRIMARY KEY (observation_id),
-	CONSTRAINT ck_parameter_observations_observation_id_key CHECK ((get_byte(uuid_send(observation_id), 8) & 192 = 128 AND get_byte(uuid_send(observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(observation_id), 0) << 4) | (get_byte(uuid_send(observation_id), 1) >> 4) IN (547)) IS true),
+	CONSTRAINT ck_parameter_observations_observation_id_key CHECK ((get_byte(uuid_send(observation_id), 8) & 192 = 128 AND get_byte(uuid_send(observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(observation_id), 0) << 4) | (get_byte(uuid_send(observation_id), 1) >> 4) IN (556)) IS true),
 	CONSTRAINT ck_parameter_observations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_parameter_observations_missing_reason_enum CHECK (missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable')),
 	CONSTRAINT ck_parameter_observations_qualifier_enum CHECK (qualifier IN ('measured', 'declared', 'derived', 'absolute_maximum', 'recommended_operating')),
 	CONSTRAINT ck_parameter_observations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
 	CONSTRAINT ck_parameter_observations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_parameter_observations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
+	CONSTRAINT ck_parameter_observations_value_or_reason_presence CHECK (num_nonnulls(raw_value, missing_reason) = 1),
+	CONSTRAINT ck_parameter_observations_reason_alone_presence CHECK (missing_reason IS NULL OR num_nonnulls(unit, value_min, value_typ, value_max, normalized_unit, conversion_rule, value_text) = 0),
 	CONSTRAINT ck_parameter_observations_unit_conversion_presence CHECK (num_nonnulls(normalized_unit, conversion_rule) IN (0, 2))
 );
 
@@ -806,13 +811,17 @@ COMMENT ON TABLE supply.parameter_observations IS 'Technical parameters keyed by
 
 COMMENT ON COLUMN supply.parameter_observations.observation_id IS 'Key derived from the observation and its source version';
 
-COMMENT ON COLUMN supply.parameter_observations.subject_kn_id IS 'Manufacturer part, orderable variant or product model KN ID';
+COMMENT ON COLUMN supply.parameter_observations.subject_kn_id IS 'KN ID of the object that the reading describes, of any entity class';
+
+COMMENT ON COLUMN supply.parameter_observations.subject_version IS 'Version or revision of the subject that the reading applies to, as stated';
 
 COMMENT ON COLUMN supply.parameter_observations.field_id IS 'Attribute dictionary parameter ID';
 
 COMMENT ON COLUMN supply.parameter_observations.native_name IS 'Channel-native attribute label, kept for crosswalk review.';
 
 COMMENT ON COLUMN supply.parameter_observations.native_code IS 'parameter.native_code';
+
+COMMENT ON COLUMN supply.parameter_observations.missing_reason IS 'Why the source gives no value; exclusive with every value and unit';
 
 COMMENT ON COLUMN supply.parameter_observations.raw_value IS 'Value text exactly as published.';
 

@@ -131,6 +131,31 @@ def test_stock_readings_accumulate_as_a_series(supply_db: tuple[sa.Engine, Table
 
 
 @pytest.mark.parametrize(
+    ("changes", "constraint"),
+    [
+        ({"raw_value": "0"}, "value_or_reason_presence"),
+        ({"missing_reason": None}, "value_or_reason_presence"),
+        ({"missing_reason": "forgotten"}, "missing_reason_enum"),
+        ({"value_min": 0}, "reason_alone_presence"),
+        ({"value_typ": 0}, "reason_alone_presence"),
+        ({"value_max": 0}, "reason_alone_presence"),
+        ({"value_text": "none"}, "reason_alone_presence"),
+        ({"unit": "V"}, "reason_alone_presence"),
+        ({"normalized_unit": "V", "conversion_rule": "identity"}, "reason_alone_presence"),
+    ],
+)
+def test_postgresql_refuses_a_missing_value_beside_a_value(
+    supply_db: tuple[sa.Engine, Tables], changes: dict[str, Any], constraint: str
+) -> None:
+    engine, tables = supply_db
+    row = next(item.row() for item in one_of_each() if item.row().get("missing_reason"))
+    table = tables["parameter_observations"]
+    assert constraint in _refused(engine, table, {**row, **changes})
+    with engine.begin() as connection:
+        connection.execute(table.insert().values(**row))
+
+
+@pytest.mark.parametrize(
     ("table", "changes", "constraint"),
     [
         ("compliance_declarations", {"lead_free": True}, "one_declaration_presence"),

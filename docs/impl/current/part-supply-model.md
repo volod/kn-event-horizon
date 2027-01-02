@@ -65,7 +65,7 @@ fields it saw, so a vendor field missing from the matrix cannot pass unnoticed.
 The contract source is `src/kn/contracts/resources/supply/1.0.0.json`, linked as
 [`supply.odcs.json`][contract]; its local reference catalog resolves entity classes, relations,
 match profiles, normalizers, comparators, units, the comparison profile, the licence policy and
-lineage. It registers 24 tables and 255 fields, after the evidence claims in the
+lineage. It registers 24 tables and 257 fields, after the evidence claims in the
 [deployment set](data-contracts.md#deployment-set). Structural keys and provenance use
 `supply.<table>.<column>` IDs. Every table declares external human verification coverage.
 
@@ -94,6 +94,8 @@ PostgreSQL enforces:
 - required price break quantity, unit price, currency, customer class and observed time;
 - exactly one statement per compliance and per trade declaration, a notice identifier with its
   kind, and a normalized unit with its conversion rule;
+- a raw value or a missing reason in each parameter observation, never both and never neither, and no
+  number, text or unit beside a reason;
 - enums, the admitted assertion types of each declaration table, partial ISO dates of the calendar,
   and `NUMERIC(38,18)` exact decimals.
 
@@ -170,10 +172,20 @@ modality, a unit of another quantity type or outside the registry, a conversion 
 a fractional count, repeated list items, a typical value under a limit qualifier, and numbers
 out of the order minimum, typical, maximum.
 
+The subject of a reading can be any KN object. `subject_version` is the version or revision of the
+subject that the reading applies to, as stated, and it is part of the row key. Two versions of one
+product therefore have two rows. A value that the source leaves out has a row with a
+`missing_reason` and no value or unit. The reasons are `kn.evidence.vocabulary.MissingReason`, the
+ones of evidence claims. Such a reading still names its qualifier and conditions, so it says which
+value is missing. A reading that gives a reason and a value is refused.
+
 `kn.supply.comparison.compare` applies a comparison profile. The contract's
 `supply.parameter-strict-v1` compares two observations only with the same parameter, qualifier and
 normalized unit, and equal values for every declared condition after unit normalization. A
-domain profile names its own gate conditions.
+domain profile names its own gate conditions. Under every profile a missing value is never compared,
+also not with zero or with another missing value. Two readings of one product are compared only for
+the same version, and a version on one side only is a difference. A version names a state of its own
+product, so it is no difference between two products.
 
 ### Offer series
 

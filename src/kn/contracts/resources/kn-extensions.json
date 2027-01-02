@@ -578,7 +578,8 @@
             "type": "string",
             "enum": [
               "exactly_one",
-              "all_or_none"
+              "all_or_none",
+              "excludes"
             ]
           },
           "fields": {

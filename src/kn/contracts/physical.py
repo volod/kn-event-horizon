@@ -1,6 +1,7 @@
 """Validate the bounded PostgreSQL template inputs before building metadata."""
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
@@ -23,6 +24,8 @@ ENUM_CHECK = "enum"
 PRECISION_CHECK = "precision"
 KEY_CHECK = "key"
 EXACTLY_ONE = "exactly_one"
+# The first field of the rule excludes each of the others.
+EXCLUDES = "excludes"
 
 
 def extensions(node: Field | Table) -> dict[str, Any]:
@@ -43,8 +46,15 @@ def check_kinds(field: Field) -> tuple[str, ...]:
 
 
 def presence_rules(table: Table) -> list[dict[str, Any]]:
-    """Table-level null rules; the lint schema bounds them to two closed kinds."""
+    """Table-level null rules; the lint schema bounds them to three closed kinds."""
     return list(extensions(table).get("presence", []))
+
+
+def presence_holds(rule: str, present: Sequence[bool]) -> bool:
+    """Whether the stated fields of one row, in the order of the rule, keep that null rule."""
+    if rule == EXCLUDES:
+        return not (present[0] and any(present[1:]))
+    return sum(present) == 1 if rule == EXACTLY_ONE else sum(present) in {0, len(present)}
 
 
 def column_names(table: Table, refs: list[str], path: Location = ()) -> list[str]:

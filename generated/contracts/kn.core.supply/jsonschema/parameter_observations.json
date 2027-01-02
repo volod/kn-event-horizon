@@ -3,6 +3,142 @@
   "additionalProperties": false,
   "allOf": [
     {
+      "oneOf": [
+        {
+          "properties": {
+            "raw_value": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "raw_value"
+          ]
+        },
+        {
+          "properties": {
+            "missing_reason": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "missing_reason"
+          ]
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "not": {
+            "properties": {
+              "missing_reason": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "missing_reason"
+            ]
+          }
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "unit"
+                ]
+              },
+              {
+                "properties": {
+                  "value_min": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "value_min"
+                ]
+              },
+              {
+                "properties": {
+                  "value_typ": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "value_typ"
+                ]
+              },
+              {
+                "properties": {
+                  "value_max": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "value_max"
+                ]
+              },
+              {
+                "properties": {
+                  "normalized_unit": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "normalized_unit"
+                ]
+              },
+              {
+                "properties": {
+                  "conversion_rule": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "conversion_rule"
+                ]
+              },
+              {
+                "properties": {
+                  "value_text": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "value_text"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "anyOf": [
         {
           "allOf": [
@@ -172,6 +308,35 @@
         }
       }
     },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable"
+            ],
+            "fieldId": "supply.parameter_observations.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "native_code": {
       "anyOf": [
         {
@@ -260,7 +425,7 @@
       ]
     },
     "observation_id": {
-      "pattern": "^(?:parameter-223[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+      "pattern": "^(?:parameter-22c[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.parameter_observations.observation_id",
@@ -316,25 +481,32 @@
       }
     },
     "raw_value": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "parameter.raw_value",
-        "updatePolicy": {
-          "emptyValueHandling": "review",
-          "freshnessSeconds": 0,
-          "highImpact": true,
-          "minimumEvidenceClass": "secondary",
-          "minimumSourceRank": "third_party",
-          "mode": "accumulate",
-          "priorityCriteria": [
-            "source_rank",
-            "evidence_class",
-            "data_time"
-          ],
-          "timeBasis": "observed",
-          "valueTolerance": 0
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "parameter.raw_value",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "highImpact": true,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "accumulate",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
         }
-      }
+      ]
     },
     "recorded_at": {
       "format": "date-time",
@@ -374,6 +546,19 @@
           "unlinked": "projection"
         }
       }
+    },
+    "subject_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "supply.parameter_observations.subject_version"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "unit": {
       "anyOf": [
@@ -524,7 +709,6 @@
     "observation_id",
     "subject_kn_id",
     "field_id",
-    "raw_value",
     "qualifier",
     "conditions_json",
     "observed_at",
@@ -553,9 +737,11 @@
       "recordFields": [
         "supply.parameter_observations.observation_id",
         "supply.parameter_observations.subject_kn_id",
+        "supply.parameter_observations.subject_version",
         "parameter.field_id",
         "parameter.native_name",
         "parameter.native_code",
+        "supply.parameter_observations.missing_reason",
         "parameter.raw_value",
         "parameter.unit",
         "parameter.min",
@@ -588,6 +774,28 @@
       }
     ],
     "presence": [
+      {
+        "fields": [
+          "raw_value",
+          "missing_reason"
+        ],
+        "name": "value_or_reason",
+        "rule": "exactly_one"
+      },
+      {
+        "fields": [
+          "missing_reason",
+          "unit",
+          "value_min",
+          "value_typ",
+          "value_max",
+          "normalized_unit",
+          "conversion_rule",
+          "value_text"
+        ],
+        "name": "reason_alone",
+        "rule": "excludes"
+      },
       {
         "fields": [
           "normalized_unit",

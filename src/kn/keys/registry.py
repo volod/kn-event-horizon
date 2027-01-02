@@ -37,7 +37,7 @@ __all__ = [
 # only this digest, so KN accepts exactly the manifest it reviewed.
 KEY_REGISTRY_SHA256: Final = "3fad7d540511e53da5e533912631588a8e87617163ce9a85843bbefdd0b44745"
 # KN's own snapshot. A changed or added kind changes it, and a frozen kind never changes.
-KN_REGISTRY_SHA256: Final = "df9b8fd3c4e8e368a8705d05a59bc56e40b24d05c733a20478192ffe9c2ff5bd"
+KN_REGISTRY_SHA256: Final = "2bbb981db8d4b97b20f5d8d3038cbb3ac4d19a541ebf1363ab171a8eebd7968c"
 # A canonical key input has at most 65,536 bytes. The rest is for names, digests and references.
 _MAX_OUTSIDE_TEXT_BYTES: Final = 60_000
 _RESOURCES: Final = files("kn") / "contracts" / "resources" / "keys"

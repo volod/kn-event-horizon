@@ -787,12 +787,12 @@
     ],
     "positive": [
       {
-        "key": "parameter-2235147befe58c5196d246a21258336a",
+        "key": "parameter-22c51475410883f1b038b10f93e779b8",
         "raw": "{\"assertion_type\":\"assertion-type\",\"conditions_sha256\":\"9090909090909090909090909090909090909090909090909090909090909090\",\"evidence\":\"evidence-21051472f862858186a9d5ec3648dc84\",\"observed_at\":\"2026-12-20T09:30:00.123456Z\",\"parameter\":\"parameter\",\"qualifier\":\"qualifier\",\"raw_value_sha256\":\"615e15ed2361daed57bba6516779853263b12581fcb19c29fdabeae88321711c\",\"source\":\"source\",\"source_version\":\"1414141414141414141414141414141414141414141414141414141414141414\",\"subject\":\"kn:019a0000-0000-7000-8000-0000000002f0\"}"
       },
       {
-        "key": "parameter-22351478d8538c5589a6f86623af66d7",
-        "raw": "{\"assertion_type\":\"assertion-type\",\"conditions_sha256\":\"9090909090909090909090909090909090909090909090909090909090909090\",\"conversion_rule\":\"conversion-rule\",\"evidence\":\"evidence-21051472f862858186a9d5ec3648dc84\",\"maximum\":\"12.345678901234567891\",\"minimum\":\"12.345678901234567891\",\"native_code\":\"native-code\",\"native_name\":\"native-name\",\"normalized_unit\":\"normalized-unit\",\"observed_at\":\"2026-12-20T09:30:00.123456Z\",\"parameter\":\"parameter\",\"qualifier\":\"qualifier\",\"raw_value_sha256\":\"615e15ed2361daed57bba6516779853263b12581fcb19c29fdabeae88321711c\",\"source\":\"source\",\"source_version\":\"1414141414141414141414141414141414141414141414141414141414141414\",\"subject\":\"kn:019a0000-0000-7000-8000-0000000002f0\",\"typical\":\"12.345678901234567891\",\"unit\":\"unit\",\"value_text_sha256\":\"87cfcf13373759531ab2481acb0346ef1c7ddc2c90c83b0c38a0282049dc168e\"}"
+        "key": "parameter-22c514749b088a238ecef6fcdec865d3",
+        "raw": "{\"assertion_type\":\"assertion-type\",\"conditions_sha256\":\"9090909090909090909090909090909090909090909090909090909090909090\",\"conversion_rule\":\"conversion-rule\",\"evidence\":\"evidence-21051472f862858186a9d5ec3648dc84\",\"maximum\":\"12.345678901234567891\",\"minimum\":\"12.345678901234567891\",\"missing_reason\":\"missing-reason\",\"native_code\":\"native-code\",\"native_name\":\"native-name\",\"normalized_unit\":\"normalized-unit\",\"observed_at\":\"2026-12-20T09:30:00.123456Z\",\"parameter\":\"parameter\",\"qualifier\":\"qualifier\",\"raw_value_sha256\":\"615e15ed2361daed57bba6516779853263b12581fcb19c29fdabeae88321711c\",\"source\":\"source\",\"source_version\":\"1414141414141414141414141414141414141414141414141414141414141414\",\"subject\":\"kn:019a0000-0000-7000-8000-0000000002f0\",\"subject_version\":\"subject-version\",\"typical\":\"12.345678901234567891\",\"unit\":\"unit\",\"value_text_sha256\":\"87cfcf13373759531ab2481acb0346ef1c7ddc2c90c83b0c38a0282049dc168e\"}"
       }
     ]
   },

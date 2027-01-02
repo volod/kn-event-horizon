@@ -12,7 +12,7 @@
   },
   "comparisonProfile": {
     "supply.parameter-strict-v1": {
-      "description": "kn.supply.comparison: same parameter, qualifier, quantity type and gate conditions."
+      "description": "kn.supply.comparison: two stated values of the same parameter, qualifier, quantity type and gate conditions, and of one version when the product is the same."
     }
   },
   "conversionRule": {
